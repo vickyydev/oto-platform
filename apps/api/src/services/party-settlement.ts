@@ -48,7 +48,7 @@ import { readPartyPlan } from './party-plan';
 import { assertCartStock } from './stock';
 import { partyArrivalCountsOf } from './party-arrivals';
 import type { OtoAppDirectory } from './otoapp-directory';
-import { branchClockOf, partyOf, pushPartyEdit, stationAt } from './parties';
+import { branchClockOf, depositQrWaitingRefusal, depositQrsWaiting, partyOf, pushPartyEdit, stationAt } from './parties';
 import { depositWithFacts, lockParty, partyLedgersOf, partySettlementStateOf, waitingDepositFactsOf } from './party-tab';
 import { openAttempt, settleAttempt } from './payments/attempt';
 import {
@@ -939,6 +939,9 @@ export async function settleParty(
         tabChargesSatang: tabCharges,
       });
     }
+    // A QR deposit still waiting: once paid it is the deposit, which this settlement would leave out.
+    const depositQrs = await depositQrsWaiting(tx, branchId, event.id);
+    if (depositQrs.length > 0) throw depositQrWaitingRefusal(depositQrs);
 
     const locked = await readPartyPlan(tx, { branchId, eventId: event.id });
     if (!locked.plan) throw errors.conflict('PARTY_PLAN_CHANGED', 'Reload the party before settling it.');

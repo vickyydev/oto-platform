@@ -171,6 +171,41 @@ describe.skipIf(!browser)('SCRUM-1203 on an iPad mini: Redeem a Golden Ticket wi
   }
 });
 
+/**
+ * SCRUM-1203 — Redeem by code: once Check answers, the answer and the two
+ * choices are on screen in the strip above Ring up (each the element the
+ * browser finds at its centre), Ring up on screen too. At 1133 x 744 the
+ * answer and both cards waited below a strip 201px tall.
+ */
+describe.skipIf(!browser)('SCRUM-1203 on an iPad mini: the Golden Ticket code checked, its choices in view', () => {
+  for (const size of IPAD_LANDSCAPE) {
+    it(`golden-entry code checked, ${size.width}x${size.height}`, async () => {
+      await harness.read('screen=golden-entry&split=0', size);
+      const page = harness.page;
+      await page.getByTestId('golden-kind-code').click();
+      await page.getByLabel('Golden Ticket code').fill('ZZTESTGOLD1');
+      await page.getByTestId('golden-code-check').click();
+      await page.getByTestId('golden-code-ok').waitFor({ timeout: 10_000 });
+      // The scroll into view runs once the answer is drawn.
+      await page.waitForTimeout(300);
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `golden-entry-code-checked-${size.width}x${size.height}.png`) });
+      for (const testId of ['golden-code-ok', 'golden-option-child_adult', 'golden-option-child_dropoff', 'golden-confirm']) {
+        const seen = await page.getByTestId(testId).evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          // Ring up is disabled until a choice is made, and a disabled button takes no pointer: read as drawn.
+          const style = (el as HTMLElement).style;
+          const before = style.pointerEvents;
+          style.pointerEvents = 'auto';
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          style.pointerEvents = before;
+          return r.top >= 0 && r.bottom <= window.innerHeight && hit !== null && (hit === el || el.contains(hit));
+        });
+        expect(seen, `${testId} on screen and uncovered`).toBe(true);
+      }
+    }, 120_000);
+  }
+});
+
 describe.skipIf(!browser)('SCRUM-1203 at a desk (1280 and wider): the Golden Ticket choices stand as before', () => {
   for (const size of [{ width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
     it(`two cards a row, nothing scrolling, ${size.width}x${size.height}`, async () => {

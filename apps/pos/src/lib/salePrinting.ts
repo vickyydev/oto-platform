@@ -1,4 +1,4 @@
-import type { PrintKind } from '@oto/shared';
+import { PRINTED_ON_BOX, type PrintKind } from '@oto/shared';
 import type { ApiSalePrintJob } from '@/api/history';
 
 /**
@@ -88,9 +88,12 @@ export function platformPrintOutcome(
       if (row) row.count += 1;
       else sent.set(key, { kind: job.kind, copy, device, count: 1 });
     } else if (job.status === 'skipped') {
+      // SCRUM-1208 — the box printed this sale itself while offline: the paper came out.
+      if (job.errorCode === PRINTED_ON_BOX) continue;
       // The platform's notes say what IT skipped; a printer with no address
       // is the box's skip, which no note made at the sale's close can say.
       if (job.errorCode === NO_ADDRESS_CODE) notPrinted.push(noAddressSentence(job));
+      else if (job.errorCode === 'CLEARED_AT_TILL') notPrinted.push(`${PRINT_KIND_LABEL[job.kind]} not printed — cleared at the till`);
       else if (notes.length === 0) notPrinted.push(skippedSentence(job));
     } else if (job.status === 'failed') {
       notPrinted.push(

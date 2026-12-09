@@ -591,6 +591,49 @@ describe('SCRUM-1100 H1 — refused in words, nothing taken', () => {
   });
 });
 
+describe("SCRUM-1200 — a deposit never goes beyond the package's own balance, so none of it is applied nowhere", () => {
+  it("refuses a deposit over the package's balance when the tab holds guests' orders, takes up to it, and the settlement applies all of it", async () => {
+    const id = await newParty({ title: 'ZZ TEST deposit ceiling and tab', depositThb: 2_000 });
+    const charged = await call('POST', reception, `/parties/${id}/charges`, {
+      branchId: central,
+      stationId: till,
+      chargeId: newId(),
+      kind: 'fnb',
+      totalSatang: 300_000,
+      items: [{ name: 'ZZ TEST guests food', qty: 1, lineTotalSatang: 300_000 }],
+    });
+    expect(charged.status, JSON.stringify(charged.body)).toBe(200);
+    const quote = (await preview(id)).body.quote;
+    const packageBalance = quote.totalSatang - 200_000;
+    expect(quote.depositSatang).toBe(200_000);
+
+    // The package's balance and the tab together: refused, in words that send the tab to Take balance.
+    const over = await takeDeposit(id, depositBody({ amount: packageBalance + 300_000 }));
+    expect(over.status, JSON.stringify(over.body)).toBe(409);
+    expect(over.body.error?.code).toBe('PARTY_DEPOSIT_TOO_MUCH');
+    expect(over.body.error?.message).toContain("left to pay on the party's package");
+    expect(over.body.error?.message).toContain('Take balance');
+    expect(over.body.error?.details).toMatchObject({ stillToPaySatang: packageBalance, packageBalanceSatang: packageBalance, tabStillToPaySatang: 300_000 });
+    expect(await depositRows(id)).toHaveLength(0);
+
+    // Up to the package's balance: taken.
+    const taken = await takeDeposit(id, depositBody({ amount: packageBalance, tendered: packageBalance }));
+    expect(taken.status, JSON.stringify(taken.body)).toBe(200);
+    // Nothing more as a deposit: the tab is what is left, and it is said so.
+    const more = await takeDeposit(id, depositBody({ amount: 100_000 }));
+    expect(more.status, JSON.stringify(more.body)).toBe(409);
+    expect(more.body.error?.code).toBe('PARTY_DEPOSIT_NOTHING_OWED');
+    expect(more.body.error?.message).toContain('package is paid in full');
+
+    // Settled: the whole deposit pays the package, and the tab's ฿3,000 is still to take, once.
+    const settled = await settle(id);
+    expect(settled.status, JSON.stringify(settled.body)).toBe(200);
+    expect(settled.body.quote).toMatchObject({ depositSatang: quote.totalSatang, balanceSatang: 0 });
+    const after = await getParty(id);
+    expect(after.body.event.party!.bill).toMatchObject({ outstandingSatang: 300_000 });
+  });
+});
+
 describe('SCRUM-1100 H1 — bank transfer, and a write-back that waits', () => {
   it('a bank transfer: an "Other" tender with its reference, no drawer, counted once on its day', async () => {
     const id = await newParty({ title: 'ZZ TEST H1 transfer', depositThb: 0 });

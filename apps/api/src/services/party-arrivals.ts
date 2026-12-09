@@ -1,5 +1,5 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
-import { band, eventAttendeeLink, eventCheckin } from '@oto/db';
+import { band, eventAttendeeLink, eventCheckin, partySettlement, sale } from '@oto/db';
 import {
   PARTY_ARRIVAL_REFUSALS,
   bandShortCode,
@@ -9,6 +9,8 @@ import {
   newId,
   otoEventStatusOf,
   partyArrivalGuestName,
+  partySettlementLive,
+  type PartyPlanPackage,
   type PartyArrivalAnswer,
   type PartyArrivalBand,
   type PartyArrivalBody,
@@ -24,6 +26,7 @@ import type { SeamEvent } from './otoapp-events';
 import type { DirectoryAttendeeBody, DirectoryCheckinBody } from './otoapp-directory';
 import { partyOf, stationAt } from './parties';
 import { readPartyPlan } from './party-plan';
+import { partySettlementStateOf } from './party-tab';
 import type { ActorContext } from './sale';
 import { queueEventBandPrints, type SalePrintJobView } from './sale-printing';
 import { withTx, type Exec, type OpContext } from './tx';
@@ -143,6 +146,58 @@ export async function partyBandsOf(db: Exec, eventId: string): Promise<PartyArri
   }));
 }
 
+/**
+ * SCRUM-1200 — A GUEST BANDED AFTER THE PARTY IS SETTLED. The settlement
+ * charged the counts it was settled with and nothing reaches it after, so a
+ * guest beyond them — the party's bands of that kind so far (the arrivals' and
+ * the settlement sale's own) already as many as it settled — goes on the
+ * party's tab at the package's extra price as the settlement priced it (its
+ * rate mode, its package): the price and where it is billed, or null while
+ * the party is not settled or the guest is within its counts. A package with
+ * no extra price for that kind is refused in words, with nothing written.
+ */
+async function extraOnSettledParty(
+  tx: Exec,
+  branchId: string,
+  eventId: string,
+  kind: PartyArrivalKind,
+  counts: { kids: number; adults: number },
+): Promise<{ priceSatang: number; settlementId: string } | null> {
+  const rows = await tx
+    .select({ s: partySettlement, saleStatus: sale.status })
+    .from(partySettlement)
+    .innerJoin(sale, eq(sale.id, partySettlement.saleId))
+    .where(
+      and(
+        eq(partySettlement.branchId, branchId),
+        eq(partySettlement.otoappEventId, eventId.toLowerCase()),
+        isNull(partySettlement.releasedAt),
+      ),
+    );
+  const live = rows.find((r) => partySettlementLive({ state: partySettlementStateOf(r.saleStatus) }));
+  if (!live) return null;
+  const [sold] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(band)
+    .where(and(eq(band.saleId, live.s.saleId), eq(band.kind, kind), eq(band.status, 'active')));
+  const banded = (kind === 'kid' ? counts.kids : counts.adults) + Number(sold?.n ?? 0);
+  if (banded < (kind === 'kid' ? live.s.kids : live.s.adults)) return null;
+  const pkg = (live.s.plan as { package?: Partial<PartyPlanPackage> } | null)?.package;
+  const weekend = live.s.rateMode === 'weekend';
+  const price =
+    kind === 'kid'
+      ? (weekend ? pkg?.extraChildWeekendSatang : pkg?.extraChildWeekdaySatang)
+      : (weekend ? pkg?.extraAdultWeekendSatang : pkg?.extraAdultWeekdaySatang);
+  if (price === null || price === undefined) {
+    throw errors.conflict(
+      'PARTY_ARRIVAL_NO_EXTRA_PRICE',
+      `This party is settled and its package has no price for an extra ${kind === 'kid' ? 'kid' : 'adult'}, so this band cannot go on the party's tab. Sell this guest a ticket at the till instead. Nothing was issued.`,
+      { settlementId: live.s.id, kind },
+    );
+  }
+  return { priceSatang: price, settlementId: live.s.id };
+}
+
 const kindOf = (row: CheckinRow): PartyArrivalKind => (row.kidBandId === null && row.parentBandId !== null ? 'adult' : 'kid');
 
 async function answerOf(
@@ -232,6 +287,8 @@ export async function issuePartyArrival(
       return undefined;
     }
     const counts = await partyArrivalCountsOf(tx, event.id);
+    // SCRUM-1200 — after the party is settled, a guest beyond the counts it settled is on the tab.
+    const extra = await extraOnSettledParty(tx, clock.id, event.id, kind, counts);
     const guestName = partyArrivalGuestName(kind, (kind === 'kid' ? counts.kids : counts.adults) + 1);
     const host = event.parentName ?? event.bookingName ?? null;
     const attendee: DirectoryAttendeeBody = {
@@ -251,9 +308,11 @@ export async function issuePartyArrival(
       branchId: clock.id,
       otoappEventId: event.id,
       eventType: event.type,
-      // No price at the door: a guest beyond the package is the settlement's to charge.
-      billing: 'free',
-      priceSnapshotSatang: 0,
+      // No price at the door: a guest beyond the package is the settlement's to charge. Once
+      // the party is settled, a guest beyond the counts it settled goes on the party's tab at
+      // the package's extra price, kept here, so Take balance collects it.
+      billing: extra ? 'party_tab' : 'free',
+      priceSnapshotSatang: extra?.priceSatang ?? 0,
       parentAttending: kind === 'adult',
       attendanceDays: [],
       source: 'till',
@@ -345,6 +404,7 @@ export async function issuePartyArrival(
         bandId: minted.id,
         kidsArrived: counts.kids + (kind === 'kid' ? 1 : 0),
         adultsArrived: counts.adults + (kind === 'adult' ? 1 : 0),
+        ...(extra ? { billing: 'party_tab', priceSatang: extra.priceSatang, settlementId: extra.settlementId } : {}),
         stationId: where.id,
         boxId: where.boxId,
       },

@@ -1486,6 +1486,39 @@ async function settleWithin(
             source: input.source,
             requestId: input.requestId ?? null,
           });
+      /**
+       * SCRUM-1200 — A QR DEPOSIT THAT LANDS ON A PARTY ALREADY SETTLED OR
+       * CANCELLED: recorded (it was taken), and a person is told, as money on a
+       * closed sale is (below): the settlement will not take it again, so the
+       * family may have paid twice.
+       */
+      if (counterDepositQr?.partyClosed) {
+        await raiseAlert(
+          db,
+          {
+            key: `payments.party_deposit_on_closed_party:${settled.id}`,
+            category: 'payments.party_deposit_on_closed_party',
+            severity: 'critical',
+            subject: counterDepositQr.partyClosed === 'settled'
+              ? 'A party deposit QR was paid after the party was settled'
+              : 'A party deposit QR was paid after the party was cancelled',
+            summary:
+              `Invoice ${settled.invoiceNo} was paid (${settled.amountSatang} satang) as a deposit after the party was ` +
+              `${counterDepositQr.partyClosed}. The money is recorded as the party's deposit, but the party's bill no longer takes it: ` +
+              'check the party page and refund the family what they paid twice.',
+            detail: {
+              attemptId: settled.id,
+              eventId: counterDepositQr.eventId,
+              paymentId: counterDepositQr.paymentId,
+              partyClosed: counterDepositQr.partyClosed,
+              amountSatang: settled.amountSatang,
+            },
+            operatorId: settled.operatorId,
+            branchId: settled.branchId,
+          },
+          { flapWindowSeconds: env.ALERT_FLAP_WINDOW_S },
+        );
+      }
       // Otherwise a QR minted before the cart was committed. The money is
       // recorded; the sale attaches to it when it is committed (Slice F's flow).
       return {

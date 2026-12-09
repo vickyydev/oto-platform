@@ -1095,9 +1095,15 @@ export default function OrderStation() {
     setPartyCharging(false);
     if (outcome.ok) {
       partyOrder.forgetChargeIds();
+      // SCRUM-1200 — a ticket that did not go to a printer is said, as a food sale's printing note is.
+      const notes = outcome.notes ?? [];
       toast({
         title: `Added to the party bill${hit.party.bookingNumber ? ` · ${hit.party.bookingNumber}` : ''}`,
-        description: 'Nothing was paid here. The kitchen and bar tickets are sent as for any food order.',
+        description:
+          notes.length > 0
+            ? `Nothing was paid here. ${notes.map((n) => (n.endsWith('.') ? n : `${n}.`)).join(' ')}`
+            : 'Nothing was paid here. The kitchen and bar tickets are sent as for any food order.',
+        ...(notes.length > 0 ? { variant: 'destructive' as const } : {}),
       });
       resetOrder();
       return;

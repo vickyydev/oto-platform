@@ -1,11 +1,10 @@
-import { and, eq, notInArray, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import { partyEdit, partyPayment, paymentAttempt, type Db } from '@oto/db';
 import {
   PARTY_DEPOSIT_TAKE_REFUSALS,
   PARTY_PAYMENT_NOT_TAKEN,
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
-  PAYMENT_ATTEMPT_TERMINAL_STATUSES,
   STATION_QR_DISABLED,
   businessDate,
   deriveId,
@@ -21,6 +20,7 @@ import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
 import {
   branchClockOf,
+  depositQrsWaiting,
   getParty,
   liveBill,
   partyOf,
@@ -117,6 +117,50 @@ async function stillToPayOf(
   live: Awaited<ReturnType<typeof liveBill>>,
 ): Promise<number> {
   return (await partyMoneyOf(tx, actor, branchId, live)).stillToPaySatang;
+}
+
+/**
+ * What is still to pay, and the most a deposit may take: the package's own
+ * balance on a party Settle party prices, because the settlement applies a
+ * deposit to the package only and the tab's charges are taken with Take balance
+ * after it. A deposit beyond that would be applied nowhere.
+ */
+async function depositCeilingOf(
+  tx: Exec,
+  actor: ActorContext,
+  branchId: string,
+  live: Awaited<ReturnType<typeof liveBill>>,
+): Promise<{ owed: number; ceiling: number }> {
+  const money = await partyMoneyOf(tx, actor, branchId, live);
+  return { owed: money.stillToPaySatang, ceiling: Math.min(money.stillToPaySatang, money.depositRoomSatang) };
+}
+
+/** A deposit over what it may take, in words that say why when the tab is the difference. */
+function depositTooMuch(amount: number, room: number, owed: number, ceiling: number, reserved: number): AppError {
+  const message =
+    ceiling < owed
+      ? `A deposit of ${baht(amount)} is more than the ${baht(room)} left to pay on the party's package. ` +
+        "The guests' orders on the party's tab are paid with Take balance once the party is settled. Nothing was taken."
+      : `A deposit of ${baht(amount)} is more than the ${baht(room)} still to pay on this party. Nothing was taken.`;
+  return new AppError(409, PARTY_DEPOSIT_TAKE_REFUSALS.TOO_MUCH.code, message, {
+    amountSatang: amount,
+    stillToPaySatang: room,
+    ...(ceiling < owed ? { packageBalanceSatang: ceiling, tabStillToPaySatang: owed - ceiling } : {}),
+    ...(reserved > 0 ? { reservedSatang: reserved } : {}),
+  });
+}
+
+/** Nothing a deposit may take: in words that send staff to Take balance when the tab is what is left. */
+function depositNothingOwed(owed: number, ceiling: number, reserved: number): AppError {
+  if (ceiling < owed && ceiling - reserved <= 0) {
+    return new AppError(
+      409,
+      PARTY_DEPOSIT_TAKE_REFUSALS.NOTHING_OWED.code,
+      "The party's package is paid in full, so no deposit can be taken. The guests' orders on the party's tab are paid with Take balance once the party is settled. Nothing was taken.",
+      { stillToPaySatang: owed, packageBalanceSatang: ceiling, reservedSatang: reserved },
+    );
+  }
+  return refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.NOTHING_OWED, { stillToPaySatang: owed, reservedSatang: reserved });
 }
 
 /** `POST /parties/:id/deposits` — see the header. */
@@ -230,23 +274,15 @@ export async function takePartyDeposit(
     }
 
     // At most what is still to pay, less what a tender still waiting for its answer has asked for.
-    const owed = await stillToPayOf(tx, actor, clock.id, live);
+    // SCRUM-1200 — never more than the package's own balance (`depositCeilingOf`).
+    const { owed, ceiling } = await depositCeilingOf(tx, actor, clock.id, live);
     // SCRUM-1200 — and what a QR deposit still showing (or paid late) has asked for.
     const reserved =
       (await waitingOn(tx, clock.id, event.id)).filter((a) => !a.additionalBillId).reduce((sum, a) => sum + a.amountSatang, 0) +
       (await depositQrsWaiting(tx, clock.id, event.id)).reduce((sum, a) => sum + a.amountSatang, 0);
-    const room = Math.max(0, owed - reserved);
-    if (room <= 0) {
-      throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.NOTHING_OWED, { stillToPaySatang: owed, reservedSatang: reserved });
-    }
-    if (amount > room) {
-      throw new AppError(
-        409,
-        PARTY_DEPOSIT_TAKE_REFUSALS.TOO_MUCH.code,
-        `A deposit of ${baht(amount)} is more than the ${baht(room)} still to pay on this party. Nothing was taken.`,
-        { amountSatang: amount, stillToPaySatang: room, ...(reserved > 0 ? { reservedSatang: reserved } : {}) },
-      );
-    }
+    const room = Math.max(0, ceiling - reserved);
+    if (room <= 0) throw depositNothingOwed(owed, ceiling, reserved);
+    if (amount > room) throw depositTooMuch(amount, room, owed, ceiling, reserved);
 
     // The tender machine's own two steps, as a counter's tender always takes them.
     const opened = await openAttempt(tx, {
@@ -386,31 +422,6 @@ interface DepositQrPayload {
 }
 
 /**
- * The QR deposits on this party still waiting for the gateway: not a deposit
- * yet, and not room another deposit may take meanwhile.
- */
-async function depositQrsWaiting(tx: Exec, branchId: string, eventId: string, exceptAttemptId?: string) {
-  const rows = await tx
-    .select({
-      id: paymentAttempt.id,
-      amountSatang: paymentAttempt.amountSatang,
-      stationId: paymentAttempt.stationId,
-      status: paymentAttempt.status,
-      paymentId: sql<string>`${paymentAttempt.payload}->>'partyPaymentId'`,
-    })
-    .from(paymentAttempt)
-    .where(
-      and(
-        eq(paymentAttempt.branchId, branchId),
-        notInArray(paymentAttempt.status, [...PAYMENT_ATTEMPT_TERMINAL_STATUSES]),
-        sql`${paymentAttempt.payload}->>'partyDepositQr' = 'true'`,
-        sql`${paymentAttempt.payload}->>'partyEventId' = ${eventId}`,
-      ),
-    );
-  return rows.filter((r) => r.id !== exceptAttemptId);
-}
-
-/**
  * `POST /parties/:id/deposits/tender` — SCRUM-1200: a party's deposit by QR,
  * the park's main way to pay.
  *
@@ -520,12 +531,13 @@ export async function startPartyDepositQr(
     if (body.expectedDepositSatang !== undefined && body.expectedDepositSatang !== depositBefore) {
       throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.CHANGED, { depositSatang: depositBefore });
     }
-    const owed = await stillToPayOf(tx, actor, clock.id, live);
+    // SCRUM-1200 — never more than the package's own balance (`depositCeilingOf`).
+    const { owed, ceiling } = await depositCeilingOf(tx, actor, clock.id, live);
     const qrsWaiting = await depositQrsWaiting(tx, clock.id, event.id);
     const reserved =
       (await waitingOn(tx, clock.id, event.id)).filter((a) => !a.additionalBillId).reduce((sum, a) => sum + a.amountSatang, 0) +
       qrsWaiting.reduce((sum, a) => sum + a.amountSatang, 0);
-    const room = Math.max(0, owed - reserved);
+    const room = Math.max(0, ceiling - reserved);
     if (qrsWaiting.length > 0 && amount > room) {
       // Named, as a party balance's tender waiting is (`assessPayment`), so the deposit
       // window brings it back to be answered: a QR still showing, or paid late.
@@ -539,17 +551,8 @@ export async function startPartyDepositQr(
         },
       );
     }
-    if (room <= 0) {
-      throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.NOTHING_OWED, { stillToPaySatang: owed, reservedSatang: reserved });
-    }
-    if (amount > room) {
-      throw new AppError(
-        409,
-        PARTY_DEPOSIT_TAKE_REFUSALS.TOO_MUCH.code,
-        `A deposit of ${baht(amount)} is more than the ${baht(room)} still to pay on this party. Nothing was taken.`,
-        { amountSatang: amount, stillToPaySatang: room, ...(reserved > 0 ? { reservedSatang: reserved } : {}) },
-      );
-    }
+    if (room <= 0) throw depositNothingOwed(owed, ceiling, reserved);
+    if (amount > room) throw depositTooMuch(amount, room, owed, ceiling, reserved);
     held.depositBefore = depositBefore;
     held.owed = owed;
     held.partyDate = confirmed.startDate;
@@ -611,6 +614,8 @@ export interface CounterDepositQrOutcome {
   eventId: string;
   editId: string;
   amountSatang: number;
+  /** The party was already settled or cancelled when the money landed: a person must look. */
+  partyClosed?: 'settled' | 'cancelled';
 }
 
 /**
@@ -736,7 +741,8 @@ export async function confirmCounterDepositQr(
     now,
     stationId: counter?.id ?? null,
   });
-  return { paymentId, eventId, editId, amountSatang: attempt.amountSatang };
+  const partyClosed = live.party.status === 'cancelled' ? ('cancelled' as const) : settled ? ('settled' as const) : null;
+  return { paymentId, eventId, editId, amountSatang: attempt.amountSatang, ...(partyClosed ? { partyClosed } : {}) };
 }
 
 /**

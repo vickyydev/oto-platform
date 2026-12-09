@@ -223,9 +223,13 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
           under @xl the row stays at the panel's foot while what is above it
           scrolls, on the column's own ground (the background with the
           column's card tint over it). From @xl, on the phone, and in the
-          party modals (`stickyFoot={false}`), as before. */}
+          party modals (`stickyFoot={false}`), as before. On an iPad held
+          sideways (a window 768 to 1279 wide) the panel is over @xl, but the
+          screen is short: a stock or voucher notice pushed Confirm below it,
+          so there too the row stays at the foot. */}
       <div className={`mt-auto pt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4${stickyFoot
         ? ' md:@max-xl:sticky md:@max-xl:bottom-0 md:@max-xl:z-10 md:@max-xl:pb-1 md:@max-xl:bg-background md:@max-xl:bg-linear-to-b md:@max-xl:from-card/30 md:@max-xl:to-card/30'
+          + ' md:max-xl:sticky md:max-xl:bottom-0 md:max-xl:z-10 md:max-xl:pb-1 md:max-xl:bg-background md:max-xl:bg-linear-to-b md:max-xl:from-card/30 md:max-xl:to-card/30'
         : ''}`}>
         {/* While a gateway QR is pending, Back is the way out of it: the QR is
             cancelled and this step stays, back at "Select Payment Method". */}

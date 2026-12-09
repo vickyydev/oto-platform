@@ -38,7 +38,7 @@ import { PartyCalendar } from '../calendar/PartyCalendar';
 import { calendarGridOf, dayHeadingOf, guestsLineOf, itemsByDate } from '../calendar/partyCalendarDays';
 import { partyBookingApi } from './bookingApi';
 import { BookingConfirmationCard } from './BookingConfirmationCard';
-import { BirthdayDepositStep } from './BirthdayDepositStep';
+import { BirthdayDepositStep, depositProblemOf } from './BirthdayDepositStep';
 import { BirthdayOrderPanel } from './BirthdayOrderPanel';
 import {
   bookingBodyOf,
@@ -729,7 +729,12 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                     Leave the QR for now
                   </Button>
                 )}
-                <Button size="lg" className="h-14 px-8" onClick={close} disabled={sale.deposit.stage === 'collect'} data-testid="birthday-done">Done</Button>
+                {/* Nor while a deposit is typed and its way to pay chosen but not
+                    taken: "Take ฿… by …" is the press meant there, and Done
+                    would leave the party without it ("Not now" closes it first). */}
+                <Button size="lg" className="h-14 px-8" onClick={close} data-testid="birthday-done"
+                  disabled={sale.deposit.stage === 'collect' || (sale.depositOpen && sale.deposit.stage === 'form'
+                    && depositProblemOf(sale.deposit, Math.max(0, (summary.totalSatang - paidSatang) / 100)) === null)}>Done</Button>
               </>
             )}
           </div>

@@ -154,6 +154,14 @@ describe('the booking inside the till', () => {
     expect(byTestId('booking-confirmation')).not.toBeNull();
     await press(byTestId('birthday-take-deposit'));
     expect(byTestId('birthday-deposit-step')).not.toBeNull();
+    // A deposit typed and its way to pay chosen: "Take ฿100 by Cash" is the
+    // press meant, so Done is shut until it is taken or "Not now" closes it.
+    await type('birthday-deposit-amount', '100');
+    await press(buttonNamed('Cash'));
+    expect(byTestId('birthday-deposit-take')!.textContent).toBe('Take ฿100 by Cash');
+    expect((byTestId('birthday-done') as HTMLButtonElement).disabled).toBe(true);
+    await press(buttonNamed('Not now'));
+    expect(byTestId('birthday-deposit-step')).toBeNull();
     // Done ends the booking.
     await press(byTestId('birthday-done'));
     expect(birthdaySale.get()).toBeNull();

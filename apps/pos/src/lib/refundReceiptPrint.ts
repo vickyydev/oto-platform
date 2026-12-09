@@ -65,3 +65,17 @@ export function refundReceiptsAwaitingPrinter(jobs: readonly RefundJobLike[], no
     return state === 'sent_unconfirmed' && now - Date.parse(job.queuedAt) <= REPRINT_LOOKBACK_MS;
   });
 }
+
+/** What a till that has no receipt printer is told when its refund receipt copy cannot print. */
+export const REFUND_RECEIPT_NOT_PRINTED_HERE = 'Refund receipt not printed — no receipt printer at this station';
+
+/**
+ * SCRUM-1208 — the flash after "Print refund receipt again", from the copy the
+ * platform answered with: it prints at the till that pressed it, which may
+ * have no receipt printer, and "sent" must not be said of paper that is not.
+ */
+export function refundReprintFlash(job: { status: string }): { tone: 'ok' | 'bad'; text: string } {
+  return job.status === 'skipped'
+    ? { tone: 'bad', text: REFUND_RECEIPT_NOT_PRINTED_HERE }
+    : { tone: 'ok', text: 'Refund receipt sent to the printer again' };
+}

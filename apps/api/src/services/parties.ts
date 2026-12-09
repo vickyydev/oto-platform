@@ -2,8 +2,8 @@ import { billForNewCharge, paymentBillOf } from "./party-additional-bills";
 import { issueAdditionalBillReceipt, type AdditionalBillReceiptOutcome } from './party-additional-bill-receipt';
 import { assertPartyDepositHistory } from './party-deposit-balance';
 import { partyBandOf } from './party-guest-order-read';
-import { queuePartyOrderTickets } from './party-order-tickets';
-import { and, asc, eq, inArray, ne, or, sql } from 'drizzle-orm';
+import { partyOrderTicketNotesOf, queuePartyOrderTickets } from './party-order-tickets';
+import { and, asc, eq, inArray, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import { branch, partyCharge, partyEdit, partyPayment, paymentAttempt, station, type Db } from '@oto/db';
 import {
@@ -232,7 +232,9 @@ export async function chargeParty(
     await actor.assertBranchAllowed?.(row.branchId);
     const party = await partyNow(db, actor, row.branchId, event.id);
     const charge = party.party?.charges?.find((c) => c.id === row.id);
-    return { replayed: true, party, ...(charge ? { charge } : {}) };
+    // SCRUM-1200 — a retried guest order says again why a ticket of it did not print.
+    const notes = row.bandId ? await partyOrderTicketNotesOf(db, row) : [];
+    return { replayed: true, party, ...(charge ? { charge } : {}), ...(notes.length > 0 ? { receiptNotes: notes } : {}) };
   };
 
   const [prior] = await db.select().from(partyCharge).where(eq(partyCharge.id, body.chargeId)).limit(1);
@@ -244,10 +246,17 @@ export async function chargeParty(
   // SCRUM-1200 — a guest's order taken against their party wristband at the
   // food counter: the band must be one of this party's, still active.
   const bandId = body.bandId
-    ? (await partyBandOf(db, { operatorId: actor.operatorId, branchId: clock.id, eventId: event.id, bandId: body.bandId })).id
+    ? (await partyBandOf(db, {
+        operatorId: actor.operatorId,
+        branchId: clock.id,
+        eventId: event.id,
+        bandId: body.bandId,
+        // Only on the party's own day, and never on a cancelled or completed party.
+        day: { event, today: businessDate(now, clock.timezone, clock.dayStartMinutes) },
+      })).id
     : null;
 
-  const done: { raced: typeof partyCharge.$inferSelect | null } = { raced: null };
+  const done: { raced: typeof partyCharge.$inferSelect | null; notes: string[] } = { raced: null, notes: [] };
   await withTx(db, ctx, 'party.charge', async (tx) => {
     await lockParty(tx, event.id);
     const [again] = await tx.select().from(partyCharge).where(eq(partyCharge.id, body.chargeId)).limit(1);
@@ -306,7 +315,8 @@ export async function chargeParty(
     // sale's do, once. A charge from the party page has no band and prints
     // nothing, as before.
     if (bandId) {
-      await queuePartyOrderTickets(tx, {
+      // SCRUM-1200 — and the food station is told when a ticket did not go to a printer.
+      ({ notes: done.notes } = await queuePartyOrderTickets(tx, {
         charge: { id: body.chargeId, operatorId: actor.operatorId, branchId: clock.id, bandId, items: body.items },
         party: { title: event.title, bookingNumber: event.bookingNumber ?? null },
         orderNote: body.orderNote ?? null,
@@ -315,7 +325,7 @@ export async function chargeParty(
         actor: { accountId: actor.accountId, operatorId: actor.operatorId, requestId: actor.requestId },
         actionId,
         now,
-      });
+      }));
     }
     return undefined;
   });
@@ -323,7 +333,7 @@ export async function chargeParty(
 
   const party = await partyNow(db, actor, clock.id, event.id);
   const charge = party.party?.charges?.find((c) => c.id === body.chargeId);
-  return { replayed: false, party, ...(charge ? { charge } : {}) };
+  return { replayed: false, party, ...(charge ? { charge } : {}), ...(done.notes.length > 0 ? { receiptNotes: done.notes } : {}) };
 }
 
 // --- Payments --------------------------------------------------------------------
@@ -351,6 +361,54 @@ export async function waitingOn(tx: Exec, branchId: string, eventId: string) {
     (a) =>
       !PAYMENT_ATTEMPT_TAKEN_STATUSES.includes(a.status) &&
       (!PAYMENT_ATTEMPT_TERMINAL_STATUSES.includes(a.status) || isPaymentReversalPending(a.payload)),
+  );
+}
+
+/**
+ * The QR deposits on this party still waiting for the gateway: not a deposit
+ * yet, and not room another deposit, the balance or a settlement may take
+ * meanwhile. A QR deposit has no `pos.party_payment` row until the gateway
+ * confirms it, so `waitingOn` never sees one.
+ */
+export async function depositQrsWaiting(tx: Exec, branchId: string, eventId: string, exceptAttemptId?: string) {
+  const rows = await tx
+    .select({
+      id: paymentAttempt.id,
+      amountSatang: paymentAttempt.amountSatang,
+      stationId: paymentAttempt.stationId,
+      status: paymentAttempt.status,
+      paymentId: sql<string>`${paymentAttempt.payload}->>'partyPaymentId'`,
+    })
+    .from(paymentAttempt)
+    .where(
+      and(
+        eq(paymentAttempt.branchId, branchId),
+        notInArray(paymentAttempt.status, [...PAYMENT_ATTEMPT_TERMINAL_STATUSES]),
+        sql`${paymentAttempt.payload}->>'partyDepositQr' = 'true'`,
+        sql`${paymentAttempt.payload}->>'partyEventId' = ${eventId}`,
+      ),
+    );
+  return rows.filter((r) => r.id !== exceptAttemptId);
+}
+
+/**
+ * Refused while a QR deposit on the party is still waiting: once it is paid it
+ * is the deposit, so a balance or a settlement taken meanwhile would take that
+ * money twice. Not `PAYMENT_IN_FLIGHT`: the balance screen cannot finish a
+ * deposit's QR, the deposit window can.
+ */
+export function depositQrWaitingRefusal(
+  waiting: Awaited<ReturnType<typeof depositQrsWaiting>>,
+  details: Record<string, unknown> = {},
+): AppError {
+  return errors.conflict(
+    'PARTY_DEPOSIT_QR_WAITING',
+    'A deposit QR on this party is still waiting to be paid. Open Take a deposit and finish or cancel that QR first. Nothing was taken.',
+    {
+      ...details,
+      depositQrSatang: waiting.reduce((sum, a) => sum + a.amountSatang, 0),
+      depositQrs: waiting.map((a) => ({ attemptId: a.id, paymentId: a.paymentId, stationId: a.stationId, status: a.status })),
+    },
   );
 }
 
@@ -386,6 +444,14 @@ async function assessPayment(
       : errors.badRequest('A party payment is whole baht, at least ฿1', { amountSatang: body.amountSatang });
   }
   const waiting = (await waitingOn(tx, branchId, eventId)).filter((attempt) => (attempt.additionalBillId ?? null) === (body.additionalBillId ?? null));
+  // A QR deposit still waiting is reserved too: once paid it is the deposit, so the balance waits for it.
+  const depositQrs = body.additionalBillId ? [] : await depositQrsWaiting(tx, branchId, eventId);
+  if (depositQrs.length > 0) {
+    throw depositQrWaitingRefusal(depositQrs, {
+      reservedSatang: [...waiting, ...depositQrs].reduce((sum, a) => sum + a.amountSatang, 0),
+      outstandingSatang: bill.outstandingSatang,
+    });
+  }
   const reserved = waiting.reduce((sum, a) => sum + a.amountSatang, 0);
   if (reserved > 0 && amount > bill.outstandingSatang - reserved) {
     // Named, so the counter that opened it can bring it back after a reload, and

@@ -30,6 +30,21 @@ beforeEach(() => {
 describe('the host pays at the food station: the order carries its kitchen details', () => {
   const ids = { id: '0190a0a0-0000-7000-8000-0000000a1200', actionId: '0190a0a0-0000-7000-8000-0000000a1201' };
 
+  it("carries the platform's note when a ticket did not go to a printer, so the toast says so", async () => {
+    const note = 'Bar ticket not printed — no bar printer at this station';
+    postMock.mockResolvedValueOnce({ replayed: false, receiptNotes: [note] });
+    const out = await chargeOrderToParty({
+      branchId: BRANCH,
+      eventId: PARTY,
+      bandId: BAND,
+      items: [{ name: 'ZZ TEST Juice', qty: 1, lineTotal: 60, prepStation: 'bar' }],
+      total: 60,
+      stationId: TILL,
+      ids,
+    });
+    expect(out).toEqual({ ok: true, notes: [note] });
+  });
+
   it('sends each item with its preparation station and note, and the order note, beside the band', async () => {
     postMock.mockResolvedValueOnce({});
     const out = await chargeOrderToParty({

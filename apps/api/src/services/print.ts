@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, lt, notExists, sql } from 'drizzle-orm';
 import {
+  band,
   box,
   boxCommand,
   device,
@@ -974,6 +975,9 @@ export async function recordPrintJobResult(
   return { job: jobView(updated, null), replayed: false };
 }
 
+/** A job's subject is text: a band's is its id, read only when it has that shape. */
+const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Ask for the same thing again after a failure.
  *
@@ -991,25 +995,52 @@ export async function reprintJob(
   boxRow: typeof box.$inferSelect,
   reason: string,
   actionId: string,
+  /** SCRUM-1208 — where a refund receipt's copy prints instead (`refundReprintTarget`); `boxRow` is its box. */
+  at: { stationId: string; deviceId: string | null } | null = null,
 ): Promise<TestPrintResult> {
   const jobId = newId();
   const root = reprintRootOf({ id: source.id, reprintOf: source.reprintOf });
+  const stationId = at ? at.stationId : source.stationId;
+  const deviceId = at ? at.deviceId : source.deviceId;
+  // Re-routed to a till with no receipt printer: recorded as skipped, nothing sent to the box.
+  const skipped = at !== null && deviceId === null;
   return withTx(db, ctx, 'print_job.reprint', async (tx) => {
+    // SCRUM-1208 — a copy of a discarded or refunded band opens nothing at the
+    // gate; History's reprint prints active bands only, and so does this.
+    if (source.subjectType === 'band' && source.subjectId) {
+      const [subject] = UUID_SHAPE.test(source.subjectId)
+        ? await tx.select({ status: band.status }).from(band).where(eq(band.id, source.subjectId)).limit(1)
+        : [];
+      if (subject && subject.status !== 'active') {
+        throw new AppError(
+          409,
+          'BAND_NOT_ACTIVE',
+          'This band was discarded or refunded — it opens nothing, so it is not printed again',
+        );
+      }
+    }
     const [row] = await tx
       .insert(printJob)
       .values({
         id: jobId,
         operatorId: source.operatorId,
         branchId: source.branchId,
-        boxId: source.boxId,
-        stationId: source.stationId,
-        deviceId: source.deviceId,
+        boxId: at ? boxRow.id : source.boxId,
+        stationId,
+        deviceId,
         role: source.role,
         kind: source.kind,
         templateId: source.templateId,
         templateVersion: source.templateVersion,
         copies: source.copies,
-        status: 'queued',
+        status: skipped ? 'skipped' : 'queued',
+        ...(skipped
+          ? {
+              errorCode: 'NO_DEVICE_FOR_ROLE',
+              errorMessage: `No ${source.role ?? 'receipt'} printer is assigned to this station`,
+              finishedAt: new Date(),
+            }
+          : {}),
         subjectType: source.subjectType,
         subjectId: source.subjectId,
         reprintOf: root,
@@ -1026,18 +1057,19 @@ export async function reprintJob(
       action: 'print_job.reprint',
       entityType: 'print_job',
       entityId: jobId,
-      after: { reprintOf: root, reason, kind: source.kind },
+      after: { reprintOf: root, reason, kind: source.kind, ...(at ? { stationId, status: row.status } : {}) },
       requestId: ctx.requestId,
     });
+    if (skipped) return { printJob: jobView(row, null), commandId: '', actionId };
     const command = await queueCommand(tx, ctx, actor, boxRow, {
       kind: 'test_print',
       payload: {
         printJobId: jobId,
         kind: source.kind,
         role: source.role,
-        stationId: source.stationId,
+        stationId,
         copies: source.copies,
-        ...(source.deviceId ? { deviceId: source.deviceId } : {}),
+        ...(deviceId ? { deviceId } : {}),
         /**
          * S2-11 — a copy of a sale's printout (a receipt, a band, a prep
          * ticket) is printed from the platform's document for the NEW job,
@@ -1054,6 +1086,32 @@ export async function reprintJob(
     });
     return { printJob: jobView(row, null), commandId: command.commandId, actionId: command.actionId };
   });
+}
+
+/**
+ * SCRUM-1208 — WHERE A COPY OF A REFUND'S RECEIPT PRINTS: at the till that
+ * asked for it, as a sale's reprint does (`reprintSale`), not at the till the
+ * refund was made at. The receipt printer is routed again on that till's box;
+ * none there is a skipped copy, said so. Null keeps the original's place: a
+ * job that is not a refund's, a session at no till, or a till at another park
+ * or on no box.
+ */
+export async function refundReprintTarget(
+  db: Db,
+  source: typeof printJob.$inferSelect,
+  stationId: string | null | undefined,
+): Promise<{ boxRow: typeof box.$inferSelect; stationId: string; deviceId: string | null } | null> {
+  if (source.subjectType !== 'refund' || !stationId) return null;
+  const [here] = await db
+    .select()
+    .from(station)
+    .where(and(eq(station.id, stationId), eq(station.operatorId, source.operatorId)))
+    .limit(1);
+  if (!here || here.archivedAt || here.branchId !== source.branchId || !here.boxId) return null;
+  const [boxRow] = await db.select().from(box).where(eq(box.id, here.boxId)).limit(1);
+  if (!boxRow) return null;
+  const routed = await routeOnBox(db, boxRow.id, source.role ?? 'receipt', here.id);
+  return { boxRow, stationId: here.id, deviceId: routed?.deviceId ?? null };
 }
 
 export async function loadPrintJob(

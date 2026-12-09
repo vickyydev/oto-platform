@@ -2,6 +2,7 @@ import { and, desc, eq, gte, inArray, isNull, or, sql } from 'drizzle-orm';
 import { boxCommand, device, printJob, station, type Db } from '@oto/db';
 import type { PrintKind } from '@oto/shared';
 import { audit } from './audit';
+import { COMMAND_EXPIRED } from './box';
 import { listStationPrinters, type StationPrinterHealth } from './print';
 import { withTx, type OpContext } from './tx';
 
@@ -135,13 +136,20 @@ export async function stationPrinting(
         or(
           gte(printJob.queuedAt, new Date(now.getTime() - STATION_PRINTING_WINDOW_MS)),
           and(eq(printJob.status, 'queued'), gte(printJob.queuedAt, new Date(now.getTime() - WAITING_WINDOW_MS))),
+          // A job closed because the box never collected it is older than the
+          // window by then; it stays on the panel for the hour after it closed.
+          and(
+            eq(printJob.errorCode, COMMAND_EXPIRED),
+            gte(printJob.finishedAt, new Date(now.getTime() - STATION_PRINTING_WINDOW_MS)),
+          ),
         ),
       ),
     )
     .orderBy(desc(printJob.queuedAt))
     .limit(200);
 
-  const commands = await commandsOf(db, stationRow.boxId, rows.map((r) => r.job.id));
+  // Each job's own box: a job written before the station moved boxes keeps its command there.
+  const commands = await commandsOf(db, rows.map((r) => r.job.boxId), rows.map((r) => r.job.id));
   return {
     printers,
     jobs: rows.map(({ job, deviceLabel }) => ({
@@ -168,15 +176,16 @@ export async function stationPrinting(
 /** The `test_print` command that carries each job, by job id. */
 async function commandsOf(
   db: Pick<Db, 'select'>,
-  boxId: string | null,
+  boxIds: string[],
   jobIds: string[],
 ): Promise<Map<string, { id: string; state: string; claimedAt: Date | null }>> {
-  if (!boxId || jobIds.length === 0) return new Map();
+  const boxes = [...new Set(boxIds)];
+  if (boxes.length === 0 || jobIds.length === 0) return new Map();
   const jobIdOf = sql<string>`${boxCommand.payload}->>'printJobId'`;
   const rows = await db
     .select({ id: boxCommand.id, state: boxCommand.state, claimedAt: boxCommand.claimedAt, jobId: jobIdOf })
     .from(boxCommand)
-    .where(and(eq(boxCommand.boxId, boxId), eq(boxCommand.kind, 'test_print'), inArray(jobIdOf, jobIds)));
+    .where(and(inArray(boxCommand.boxId, boxes), eq(boxCommand.kind, 'test_print'), inArray(jobIdOf, jobIds)));
   return new Map(rows.map((r) => [r.jobId, { id: r.id, state: r.state, claimedAt: r.claimedAt }]));
 }
 
@@ -208,7 +217,7 @@ export async function clearWaitingPrintJobs(
 ): Promise<{ cleared: string[]; heldByBox: number }> {
   return withTx(db, ctx, 'print_job.clear_waiting', async (tx) => {
     const waiting = await tx
-      .select({ id: printJob.id })
+      .select({ id: printJob.id, boxId: printJob.boxId })
       .from(printJob)
       .where(and(eq(printJob.stationId, stationRow.id), eq(printJob.deviceId, deviceId), eq(printJob.status, 'queued')));
     // Nothing waiting is an answer, not a fault: two tills pressing it at once
@@ -216,9 +225,13 @@ export async function clearWaitingPrintJobs(
     if (waiting.length === 0) return { cleared: [], heldByBox: 0 };
     const ids = waiting.map((w) => w.id);
     const jobIdOf = sql<string>`${boxCommand.payload}->>'printJobId'`;
-    const onThisBox = stationRow.boxId
-      ? and(eq(boxCommand.boxId, stationRow.boxId), eq(boxCommand.kind, 'test_print'), inArray(jobIdOf, ids))
-      : sql`false`;
+    // Each job's own box, not the station's box of today: a job written before
+    // the station moved boxes has its command on the box it was written for.
+    const onThisBox = and(
+      inArray(boxCommand.boxId, [...new Set(waiting.map((w) => w.boxId))]),
+      eq(boxCommand.kind, 'test_print'),
+      inArray(jobIdOf, ids),
+    );
     const cancelled = await tx
       .update(boxCommand)
       .set({

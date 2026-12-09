@@ -1,6 +1,6 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { auditLog, box, branch, member, printJob, product, refund, sale, saleLine, station, stationDevice } from '@oto/db';
+import { auditLog, box, boxCommand, branch, member, partySettlement, printJob, product, refund, sale, saleLine, station, stationDevice } from '@oto/db';
 import { formatTHB, newId, refundReceiptDocument, refundSliceLabel } from '@oto/shared';
 import { REFUND_RECEIPT_NO_PRINTER } from '../src/services/refund-receipt';
 import { buildPrintDocument } from '../src/services/sale-printing';
@@ -239,6 +239,109 @@ describe('SCRUM-1209 — the refund receipt is queued with the refund', () => {
     expect(listed.map((j) => j.id).sort()).toEqual(jobs.map((j) => j.id).sort());
   });
 
+  it('SCRUM-1208 — Print again at another till prints the copy at that till, and says so when it has no receipt printer', async () => {
+    const saleId = await cashSale();
+    const res = await refundOf(saleId, { mode: 'whole', reason: 'Guest left', actionId: newId() });
+    expect(res.statusCode, res.body).toBe(200);
+    const [original] = await receiptJobsOf(res.json().refund.id);
+    expect(original!.stationId).toBe(tillId);
+    const [counterTwo] = await ctx.db.select().from(station).where(eq(station.id, counterTwoId));
+    await ctx.db.update(box).set({ registeredAt: new Date() }).where(eq(box.id, counterTwo!.boxId!));
+    const [twoReceipt] = await ctx.db
+      .select()
+      .from(stationDevice)
+      .where(and(eq(stationDevice.stationId, counterTwoId), eq(stationDevice.role, 'receipt')));
+    expect(twoReceipt, 'the seed gives Till 2 a receipt printer').toBeTruthy();
+    const atTwo = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
+    await takeStation(ctx.app, atTwo, counterTwoId);
+    const press = () =>
+      ctx.app.inject({
+        method: 'POST',
+        url: `/print-jobs/${original!.id}/reprint`,
+        headers: { cookie: atTwo, 'idempotency-key': newId() },
+        payload: { reason: 'Print refund receipt again' },
+      });
+
+    const copy = await press();
+    expect(copy.statusCode, copy.body).toBe(200);
+    expect(copy.json().printJob).toMatchObject({
+      stationId: counterTwoId,
+      deviceId: twoReceipt!.deviceId,
+      boxId: counterTwo!.boxId,
+      status: 'queued',
+      reprintOf: original!.id,
+    });
+    const [command] = await ctx.db.select().from(boxCommand).where(eq(boxCommand.id, copy.json().commandId));
+    expect(command).toMatchObject({ boxId: counterTwo!.boxId, kind: 'test_print' });
+    expect(command!.payload).toMatchObject({ printJobId: copy.json().printJob.id, stationId: counterTwoId, deviceId: twoReceipt!.deviceId });
+
+    await ctx.db.delete(stationDevice).where(eq(stationDevice.id, twoReceipt!.id));
+    try {
+      const none = await press();
+      expect(none.statusCode, none.body).toBe(200);
+      expect(none.json().printJob).toMatchObject({ stationId: counterTwoId, status: 'skipped', errorCode: 'NO_DEVICE_FOR_ROLE' });
+      expect(none.json().commandId).toBe('');
+    } finally {
+      await ctx.db.insert(stationDevice).values(twoReceipt!);
+    }
+  });
+
+  it('SCRUM-1208 — a whole refund after a custom amount prints the one amount it gave back, and the paper adds up', async () => {
+    const saleId = await cashSale();
+    const [saleRow] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    const custom = await refundOf(saleId, { mode: 'custom', amountSatang: 2_000, reason: 'Goodwill', actionId: newId() });
+    expect(custom.statusCode, custom.body).toBe(200);
+    const whole = await refundOf(saleId, { mode: 'whole', reason: 'Guest left', actionId: newId() });
+    expect(whole.statusCode, whole.body).toBe(200);
+    const left = saleRow!.grossSatang - 2_000;
+    expect(whole.json().refund.amountSatang).toBe(left);
+    const [job] = await receiptJobsOf(whole.json().refund.id);
+    const paper = await paperOf(job!.id);
+    expect(paper.data.lines).toEqual([{ qty: 1, name: 'Amount refunded', price: formatTHB(left) }]);
+    expect(paper.data.total).toBe(formatTHB(left));
+    expect(paper.data.tenders.slice(-3)).toEqual([
+      { label: 'Sale paid', amount: formatTHB(saleRow!.grossSatang) },
+      { label: 'Refunded so far', amount: formatTHB(saleRow!.grossSatang) },
+      { label: 'Left on this sale', amount: formatTHB(0) },
+    ]);
+  });
+
+  it('SCRUM-1208 — a party settlement whose deposit stays with the party says so, and counts only what the till took', async () => {
+    const saleId = await cashSale();
+    const [saleRow] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    const deposit = 3_000;
+    const atTill = saleRow!.grossSatang - deposit;
+    const res = await refundOf(saleId, { mode: 'custom', amountSatang: atTill, reason: 'Party cancelled', actionId: newId() });
+    expect(res.statusCode, res.body).toBe(200);
+    const refundId = res.json().refund.id as string;
+    // As a refund that closes a party settlement records it: the deposit paid in
+    // the OTO App was part of the sale's gross and stays the party's.
+    await ctx.db.update(refund).set({ retainedPartyDepositSatang: deposit }).where(eq(refund.id, refundId));
+    await ctx.db.insert(partySettlement).values({
+      id: newId(),
+      operatorId,
+      branchId: saleRow!.branchId,
+      otoappEventId: newId(),
+      saleId,
+      kids: 0,
+      adults: 0,
+      socksGiven: 0,
+      rateMode: 'weekday',
+      partyDate: '2026-12-09',
+      plan: {},
+      depositSatang: deposit,
+    });
+    const [job] = await receiptJobsOf(refundId);
+    const paper = await paperOf(job!.id);
+    expect(paper.data.total).toBe(formatTHB(atTill));
+    expect(paper.data.tenders.slice(-4)).toEqual([
+      { label: 'Deposit kept by the party', amount: formatTHB(deposit) },
+      { label: 'Sale paid', amount: formatTHB(atTill) },
+      { label: 'Refunded so far', amount: formatTHB(atTill) },
+      { label: 'Left on this sale', amount: formatTHB(0) },
+    ]);
+  });
+
   it('a void returns no money and prints no refund receipt', async () => {
     const saleId = newId();
     const rung = await ctx.app.inject({
@@ -306,6 +409,35 @@ describe('SCRUM-1209 — the paper’s words', () => {
     expect(paper.data.staffName).toBe('ZZ TEST Staff');
     expect(paper.data.lines).toEqual([{ qty: 1, name: 'Amount refunded', price: formatTHB(10_700) }]);
     expect(paper.data.vat).toBeUndefined();
+  });
+
+  it('SCRUM-1208 — lines that do not add up to the TOTAL print as the one amount given back; a retain-only refund too', () => {
+    const cash = { method: 'cash', methodCode: null, route: 'cash', status: 'done', detail: null } as const;
+    const paper = refundReceiptDocument({
+      ...base,
+      lines: [
+        { label: 'Hot dog', quantity: 1, grossSatang: 50_000 },
+        { label: 'Juice', quantity: 1, grossSatang: 50_000 },
+      ],
+      amountSatang: 80_000,
+      slices: [{ ...cash, amountSatang: 80_000 }],
+    });
+    expect(paper.data.lines).toEqual([{ qty: 1, name: 'Amount refunded', price: formatTHB(80_000) }]);
+    expect(paper.data.total).toBe(formatTHB(80_000));
+
+    const retainOnly = refundReceiptDocument({
+      ...base,
+      lines: [{ label: 'Party package', quantity: 1, grossSatang: 1_000_000 }],
+      amountSatang: 0,
+      slices: [],
+      keptByPartySatang: 300_000,
+    });
+    expect(retainOnly.data.lines).toEqual([{ qty: 1, name: 'Amount refunded', price: formatTHB(0) }]);
+    expect(retainOnly.data.tenders?.[0]).toEqual({ label: 'Deposit kept by the party', amount: formatTHB(300_000) });
+
+    // Lines that do add up still print one by one.
+    const agrees = refundReceiptDocument({ ...base, slices: [{ ...cash, amountSatang: 10_700 }] });
+    expect(agrees.data.lines).toEqual([{ qty: 1, name: 'Juice', price: formatTHB(10_700) }]);
   });
 
   it('a sale whose receipt shows VAT included: the refund shows its part of it', () => {

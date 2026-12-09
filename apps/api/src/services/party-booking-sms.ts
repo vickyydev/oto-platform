@@ -9,6 +9,7 @@ import {
   handleEndingOf,
   isPartyLinkCode,
   normalizePhone,
+  otoEventStatusOf,
   partyBookingSmsText,
   type PartyConfirmationRecord,
   type PartySmsCannotSend,
@@ -206,6 +207,10 @@ async function prepareText(
     now: new Date(),
   });
   if (party.archived) throw errors.notFound('Party not found');
+  // SCRUM-1200 — a cancelled party is never told it is confirmed.
+  if (otoEventStatusOf(party.status) === 'cancelled') {
+    throw errors.conflict('PARTY_CONFIRMATION_CANCELLED', 'This party is cancelled, so its booking confirmation cannot be sent.');
+  }
   const plan = await getEventPackage(db, { branchId: q.branchId, eventId: party.id }).catch(() => null);
   const existing = q.linkBase ? await linkOf(db, q.operatorId, party.id) : null;
   const link = partyLinkUrl(q.linkBase, existing?.code ?? null);
@@ -386,7 +391,8 @@ export async function partyBookingPageOf(db: Exec, code: string, now: Date = new
     return null;
   }
   const { party, totalSatang, paidSatang, balanceSatang } = found;
-  if (party.archived) return null;
+  // SCRUM-1200 — a cancelled party's link shows the page a link no longer valid shows: never "Confirmed".
+  if (party.archived || otoEventStatusOf(party.status) === 'cancelled') return null;
   const plan = await getEventPackage(db, { branchId: link.branchId, eventId: party.id }).catch(() => null);
   return {
     parkName: park.name,

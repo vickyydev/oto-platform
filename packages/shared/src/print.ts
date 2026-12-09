@@ -456,9 +456,21 @@ export function groupPrepTickets<T extends { prepStation?: string | null }>(
 export const SALE_REPRINT_KINDS = ['receipt', 'kids_bands', 'adult_bands', 'prep', 'merch_receipt', 'missed_prep'] as const;
 export type SaleReprintKind = (typeof SALE_REPRINT_KINDS)[number];
 
-/** Only a failed original prep job with no successful or pending copy needs another send. */
-export function missedPrepJobs<T extends { id: string; kind: string; status: string; reprintOf: string | null }>(jobs: readonly T[]): T[] {
+/**
+ * The code a box gives a late first print of a sale it already printed from its
+ * own queue while offline (`agent.ts`): the paper came out, at the counter.
+ */
+export const PRINTED_ON_BOX = 'PRINTED_ON_BOX';
+
+/**
+ * Only a failed original prep job with no successful or pending copy needs another send.
+ * A ticket the box refused because it already printed that sale offline (`PRINTED_ON_BOX`)
+ * reached the kitchen or bar: sending it again would make the order twice.
+ */
+export function missedPrepJobs<
+  T extends { id: string; kind: string; status: string; reprintOf: string | null; errorCode?: string | null },
+>(jobs: readonly T[]): T[] {
   return jobs.filter(job => (job.kind === 'kitchen_ticket' || job.kind === 'bar_ticket') && job.reprintOf === null
-    && (job.status === 'skipped' || job.status === 'failed')
+    && (job.status === 'skipped' || job.status === 'failed') && job.errorCode !== PRINTED_ON_BOX
     && !jobs.some(copy => copy.reprintOf === job.id && copy.status !== 'skipped' && copy.status !== 'failed'));
 }

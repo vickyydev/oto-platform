@@ -347,7 +347,11 @@ export function SupervisionGate({
         </div>
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto pr-1 max-[520px]:overflow-visible">
+      {/* On an iPad held sideways (768 to 1279 wide) the list was squeezed to
+          nothing under the agreements and "Before payment" drew over the
+          child's row: there the list keeps its own height and the till's
+          step scrolls as one (`pages/Till.tsx`), Back and Continue at its foot. */}
+      <div className="flex-1 space-y-3 overflow-y-auto pr-1 max-[520px]:overflow-visible md:max-xl:overflow-visible">
         {rows.map(({ slot, aged, requirement, waiverEligible, effective, optedIn, needsConsent }) => {
           const meta = REQUIREMENT_META[effective];
           const Icon = meta.icon;
@@ -449,7 +453,7 @@ export function SupervisionGate({
           row left it and ran to the screen's edge: it may now take less than
           its words (`min-w-0`) and wrap them, with a phone's padding. Where
           the words fit, as on the counter till, nothing moves. */}
-      <div className="mt-4 flex gap-3">
+      <div className="mt-4 flex gap-3 md:max-xl:mt-1 md:max-xl:pt-3 md:max-xl:sticky md:max-xl:bottom-0 md:max-xl:z-10 md:max-xl:pb-1 md:max-xl:bg-background md:max-xl:bg-linear-to-b md:max-xl:from-card/30 md:max-xl:to-card/30">
         <Button
           variant="outline"
           size="lg"

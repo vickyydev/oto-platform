@@ -3,6 +3,7 @@ import { Baby, Loader2, RotateCcw, User, Users } from 'lucide-react';
 import {
   newId,
   partyArrivalsDisplay,
+  partySettlementLive,
   type PartyArrivalBand,
   type PartyArrivalKind,
   type PartyArrivalsView,
@@ -234,7 +235,12 @@ export function PartyArrivals({
       {shown?.extra && (
         <p className="mt-3 rounded-lg bg-amber-500/10 px-3 py-2 text-sm" data-testid="party-arrivals-extra">
           <span className="font-semibold">{shown.extra}</span>
-          <span className="text-muted-foreground"> · charged at the package's extra price when the party is settled</span>
+          <span className="text-muted-foreground">
+            {/* SCRUM-1200 — once settled, a band issued for a guest beyond the settled counts is on the tab. */}
+            {partySettlementLive(party.settlement)
+              ? " · a guest banded after the party was settled goes on the party's tab at the package's extra price"
+              : " · charged at the package's extra price when the party is settled"}
+          </span>
         </p>
       )}
       {lastBand && !lastBandGone && (
