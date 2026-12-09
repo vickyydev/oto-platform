@@ -79,7 +79,7 @@ import { familyDoneDecision } from '@/lib/consentFinish';
 import { rungUpSaleOf, setSaleAtStake, setSaleOpen, setSaleRungUp } from '@/pwa/openSale';
 import { getAddOns } from '@/store/catalogStore';
 import { refreshSellableStock } from '@/api/stock';
-import { cartStockShortfalls } from '@/lib/stockPrecheck';
+import { cartStockShortfalls, socksInStock } from '@/lib/stockPrecheck';
 import { getActiveMerchItems, getDiscountReasons, recordSale, getTicketTypes, getDropOffPricing, getDefaultTier, getSupervisionPolicy, getDiscountByCode, incrementPromoUsage, ensureSaleGrantWallet, issueWalkInBands, type CheckInPaymentInput, type NewEventAttendeeInput } from '@/mockApi';
 import { useBranch } from '@/branch/BranchContext';
 import { apiCheckinToCheckIn, checkinApi, foodProvisionToWire, photoReuseRefused, photoUrlOf, TILL_NOT_LINKED, waitingStaysOf } from '@/api/checkin';
@@ -2220,7 +2220,8 @@ export default function Till() {
     // A child whose age needs a Nanny goes on: the Drop-Off form gives the
     // child the Nanny Service, included in the ticket.
     const orderTier = tier ?? getDefaultTier().id;
-    const built = buildGoldenLine(ticket, orderTier, campaignLineId(), soldNow);
+    // Free socks only as far as the shelf holds them: an empty shelf never blocks the entry.
+    const built = buildGoldenLine(ticket, orderTier, campaignLineId(), soldNow, socksInStock(getAddOns()));
     const line = heldCode ? withGoldenCode(built) : built;
     const next = [line];
     setCampaign(group);

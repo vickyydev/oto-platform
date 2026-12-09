@@ -208,6 +208,12 @@ export function buildGoldenLine(
    * the platform uses up the code it mints on this same sale.
    */
   soldNow: { item: MerchItem; unitTHB: number } | null = null,
+  /**
+   * Pairs of socks on the shelf (`socksInStock`): the free socks go on the line
+   * only as far as the shelf holds them, so an empty shelf never blocks the
+   * entry. The panel then says none are given (`freeSocksNoneInStock`).
+   */
+  socksOnShelf = Infinity,
 ): CartLine {
   const option = ticketCampaign(ticket)?.goldenOption ?? 'child_adult';
   const built = buildCampaignLine(ticket, orderTier, { kids: 1, adults: option === 'child_adult' ? 1 : 0 }, id, soldNow === null);
@@ -222,13 +228,32 @@ export function buildGoldenLine(
       ...(soldNow.item.taxCategoryOverride ? { taxCategoryOverride: soldNow.item.taxCategoryOverride } : {}),
     }],
   };
-  const freeSocks = ticketFreebiesOnLine(ticket, line.tier, { kids: 1, socks: GOLDEN_SOCKS_ASKED, addOns: [] }, 0).freeSocks;
+  const freeSocks = Math.min(ticketFreeSocks(ticket, line.tier, 1), Math.max(0, socksOnShelf));
   const withSocks = freeSocks > 0 ? { ...line, socks: freeSocks } : line;
   return { ...withSocks, lineTotal: computeLineTotal(withSocks) };
 }
 
 /** As many pairs as the ticket could make free; the free items cap it. */
 const GOLDEN_SOCKS_ASKED = 50;
+
+/** The pairs of socks a ticket makes free for this many children (Admin's "Free items in the rate"). */
+export function ticketFreeSocks(ticket: TicketType, tier: CustomerTier, kids: number): number {
+  return ticketFreebiesOnLine(ticket, tier, { kids, socks: GOLDEN_SOCKS_ASKED, addOns: [] }, 0).freeSocks;
+}
+
+/** What a line whose ticket gives free socks says when the shelf has none. */
+export const FREE_SOCKS_NONE_IN_STOCK = 'No socks in stock, so none are given.';
+
+/**
+ * True when the line's ticket gives free socks, the line carries none and the
+ * shelf is empty: the entry is sold without them, and the panel says so.
+ */
+export function freeSocksNoneInStock(
+  line: Pick<CartLine, 'ticketType' | 'tier' | 'kids' | 'socks'>,
+  socksOnShelf: number,
+): boolean {
+  return line.socks === 0 && socksOnShelf <= 0 && ticketFreeSocks(line.ticketType, line.tier, Math.max(1, line.kids)) > 0;
+}
 
 /**
  * THE SUPERVISION ON A GOLDEN TICKET. A child left with us ("Child + Drop-Off")
