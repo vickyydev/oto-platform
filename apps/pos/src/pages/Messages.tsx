@@ -1,37 +1,516 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Copy, ExternalLink, Info, Loader2, MessageCircle, Plus, Search, Send } from 'lucide-react';
 import { StationHeader } from '@/components/shared/StationHeader';
+import { UnreadBadge } from '@/components/mobile/messaging/UnreadBadge';
 import { Button } from '@/components/ui/button';
-import { inboxApi, inboxLaunchUrl } from '@/api/inbox';
-import { fullScreenTill, inboxFailure } from '@/lib/openInbox';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { idemKey } from '@/api/client';
+import { membersApi } from '@/api/platform';
+import {
+  KIND_LABEL,
+  POS_MESSAGE_MAX,
+  guestsOf,
+  lastTillRefusal,
+  posMessagesApi,
+  sendFailure,
+  stateLabel,
+  type PosGuest,
+  type PosMessage,
+} from '@/api/posMessages';
+import { useOperator } from '@/auth/OperatorContext';
+import { useInboxAttention } from '@/hooks/useInboxAttention';
+import { openInbox } from '@/lib/openInbox';
+import { formatDisplayPhone } from '@/lib/phoneUtils';
 
-/** A direct Messages bookmark takes this tab into the signed-in Inbox. */
-export function MessagesEntry() {
-  const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
-  const handoff = useRef<ReturnType<typeof inboxApi.handoff> | null>(null);
-  const fullscreen = fullScreenTill();
-  useEffect(() => {
-    if (fullscreen) return;
-    let current = true;
-    handoff.current ??= inboxApi.handoff();
-    void handoff.current.then(issued => {
-      if (current) window.location.replace(inboxLaunchUrl(issued));
-    }).catch(failure => {
-      if (current) setError(inboxFailure(failure));
-    });
-    return () => { current = false; };
-  }, [attempt, fullscreen]);
+/**
+ * SCRUM-733 — THE TILL'S MESSAGES TAB (prototype `pages/Messages.tsx`: one
+ * list of guests, a thread per guest, a composer).
+ *
+ * Every message the till sent a family of this branch, read from the Inbox's
+ * storage, newest first, with its honest state; search by name or number; a
+ * guest's messages oldest to newest; a new text to a registered member, sent
+ * by SMS only from the check-and-send window (who and what, then Send; Copy
+ * copies). The full Unified Inbox stays one press away, with its unread count.
+ */
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+const phoneText = (phone: string | null) => (phone ? formatDisplayPhone(phone) : 'Number removed');
+
+const STATE_TONE: Record<PosMessage['state'], string> = {
+  delivered: 'text-emerald-500',
+  sent: 'text-emerald-500',
+  not_sent: 'text-red-500',
+  no_report: 'text-muted-foreground',
+};
+
+/** The guest a new text goes to: a registered member, never a typed number. */
+interface Recipient {
+  memberId: string;
+  name: string;
+  phone: string;
+}
+
+function StateLine({ m }: { m: PosMessage }) {
   return (
-    <main className="mx-auto w-full max-w-lg space-y-4 p-6">
-      <h1 className="text-xl font-bold">Messages</h1>
-      {fullscreen ? <p>Open the Inbox on a phone, an iPad or a computer. This full-screen till shows the unread count.</p>
-        : error ? <><p role="alert">{error}</p>
-          <Button onClick={() => { handoff.current = null; setError(''); setAttempt(n => n + 1); }}>Try again</Button></>
-        : <p role="status">Opening Inbox…</p>}
-    </main>
+    <span className={`text-[11px] font-semibold ${STATE_TONE[m.state]}`}>
+      {stateLabel(m)}
+      {m.state === 'not_sent' && m.reason ? `: ${m.reason}` : ''}
+    </span>
+  );
+}
+
+function InboxButton({ unread }: { unread: number }) {
+  return (
+    <Button type="button" variant="outline" className="h-10 gap-2 shrink-0" aria-label="Open Inbox" onClick={() => void openInbox()}>
+      <span className="relative">
+        <MessageCircle className="w-4 h-4" />
+        <UnreadBadge count={unread} />
+      </span>
+      <span className="hidden sm:inline">Open Inbox</span>
+      <ExternalLink className="w-3.5 h-3.5 opacity-60" />
+    </Button>
+  );
+}
+
+function GuestRow({ guest, active, onSelect }: { guest: PosGuest; active: boolean; onSelect: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`w-full text-left px-4 py-3 border-b flex flex-col gap-0.5 transition-colors ${active ? 'bg-primary/10' : 'hover:bg-muted/50'}`}
+    >
+      <span className="flex items-center justify-between gap-2">
+        <span className="font-semibold truncate">{guest.name ?? 'Guest'}</span>
+        <span className="text-[11px] text-muted-foreground shrink-0">{when(guest.last.createdAt)}</span>
+      </span>
+      <span className="text-xs font-mono text-muted-foreground">{phoneText(guest.phone)}</span>
+      <span className="text-xs text-muted-foreground truncate">
+        {KIND_LABEL[guest.last.kind]} · {guest.last.body ?? 'Removed'}
+      </span>
+      <StateLine m={guest.last} />
+    </button>
+  );
+}
+
+function Bubble({ m }: { m: PosMessage }) {
+  return (
+    <div className="flex flex-col items-end">
+      <div className="max-w-[85%] rounded-2xl rounded-br-sm px-3 py-2 text-sm bg-emerald-600 text-white">
+        <p className="text-[10px] font-semibold uppercase tracking-wide opacity-80">{KIND_LABEL[m.kind]}</p>
+        <p className="whitespace-pre-wrap break-words">{m.body ?? 'This message was removed.'}</p>
+        <p className="mt-1 text-[10px] text-white/80 text-right">
+          {when(m.createdAt)}
+          {m.stationName ? ` · ${m.stationName}` : ''}
+          {m.staffName ? ` · ${m.staffName}` : ''}
+        </p>
+      </div>
+      <span className="px-1 pt-0.5">
+        <StateLine m={m} />
+      </span>
+    </div>
+  );
+}
+
+/** The check-and-send window: who and what, then Send. Copy copies the words. */
+function CheckAndSend({
+  recipient,
+  text,
+  open,
+  onOpenChange,
+  onSent,
+}: {
+  recipient: Recipient;
+  text: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSent: (m: PosMessage) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<PosMessage | null>(null);
+  const [copied, setCopied] = useState(false);
+  // One key per opening: a second press of Send while the first is on its way is the same send.
+  const key = useRef(idemKey());
+  useEffect(() => {
+    if (!open) return;
+    key.current = idemKey();
+    setError('');
+    setResult(null);
+    setCopied(false);
+  }, [open]);
+  const send = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const { message } = await posMessagesApi.send(recipient.memberId, text, key.current);
+      setResult(message);
+      onSent(message);
+    } catch (failure) {
+      setError(sendFailure(failure));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      setError('This till could not copy. Select the words and copy them instead.');
+    }
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Check and send</DialogTitle>
+          <DialogDescription>Nothing goes out until you press Send.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3 text-sm">
+          <div>
+            <p className="text-xs text-muted-foreground">To</p>
+            <p className="font-semibold">{recipient.name}</p>
+            <p className="font-mono text-xs">{formatDisplayPhone(recipient.phone)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">By text message (SMS)</p>
+            <p className="rounded-lg bg-muted px-3 py-2 whitespace-pre-wrap break-words">{text}</p>
+          </div>
+          {result && (
+            <p role="status" className={`font-semibold ${STATE_TONE[result.state]}`}>
+              {stateLabel(result)}
+              {result.state === 'not_sent' && result.reason ? `: ${result.reason}` : ''}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="text-red-500">
+              {error}
+            </p>
+          )}
+        </div>
+        <DialogFooter className="gap-2">
+          <Button type="button" variant="outline" onClick={() => void copy()} className="gap-2">
+            <Copy className="w-4 h-4" />
+            {copied ? 'Copied' : 'Copy'}
+          </Button>
+          {result ? (
+            <Button type="button" onClick={() => onOpenChange(false)}>
+              Done
+            </Button>
+          ) : (
+            <Button type="button" onClick={() => void send()} disabled={busy || !text} className="gap-2">
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              Send
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Find a registered member by phone: the only way to start a text to a new guest. */
+function FindGuest({
+  open,
+  onOpenChange,
+  onFound,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onFound: (r: Recipient) => void;
+}) {
+  const [phone, setPhone] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!open) return;
+    setPhone('');
+    setError('');
+  }, [open]);
+  const find = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const { member } = await membersApi.lookup(phone);
+      if (!member) {
+        setError('No registered member has this number. A message can only go to a registered member.');
+        return;
+      }
+      onFound({ memberId: member.id, name: member.nickname || member.name || 'Guest', phone: member.phone });
+      onOpenChange(false);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Try again in a moment.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>New message</DialogTitle>
+          <DialogDescription>Find the registered member by their phone number.</DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void find();
+          }}
+        >
+          <Input inputMode="tel" placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} autoFocus />
+          {error && (
+            <p role="alert" className="text-sm text-red-500">
+              {error}
+            </p>
+          )}
+          <Button type="submit" className="w-full" disabled={busy || !phone.trim()}>
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Find member'}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function PosMessagesView() {
+  const { can } = useOperator();
+  const unread = useInboxAttention();
+  const maySend = can('pos:member:update');
+  const [q, setQ] = useState('');
+  const [list, setList] = useState<PosMessage[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  /** The open guest: a contact from the list, or a member found by phone. */
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [contactId, setContactId] = useState<string | null>(null);
+  const [recipient, setRecipient] = useState<Recipient | null>(null);
+  const [heading, setHeading] = useState<{ name: string; phone: string | null }>({ name: 'Guest', phone: null });
+  const [thread, setThread] = useState<PosMessage[]>([]);
+  const [draft, setDraft] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [finding, setFinding] = useState(false);
+
+  const load = useCallback(async (term: string, more?: string) => {
+    setLoading(true);
+    setError('');
+    try {
+      const page = await posMessagesApi.list({ q: term, cursor: more });
+      setList((prev) => (more ? [...prev, ...page.messages] : page.messages));
+      setCursor(page.nextCursor);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'The messages could not be read. Try again in a moment.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => void load(q), q ? 300 : 0);
+    return () => clearTimeout(t);
+  }, [q, load]);
+
+  const loadThread = useCallback(async (id: string | null) => {
+    setThread([]);
+    if (!id) return;
+    try {
+      setThread((await posMessagesApi.list({ contactId: id, limit: 100 })).messages);
+    } catch {
+      setThread([]);
+    }
+  }, []);
+
+  const guests = useMemo(() => guestsOf(list), [list]);
+  const refusal = useMemo(() => lastTillRefusal(list), [list]);
+
+  const openGuest = (g: PosGuest) => {
+    setOpenKey(g.key);
+    setContactId(g.contactId);
+    setHeading({ name: g.name ?? 'Guest', phone: g.phone });
+    // A guest who is no registered member can be read, never written to.
+    setRecipient(g.memberId && g.phone ? { memberId: g.memberId, name: g.name ?? 'Guest', phone: g.phone } : null);
+    setDraft('');
+    void loadThread(g.contactId);
+  };
+
+  const openMember = (r: Recipient) => {
+    const known = guests.find((g) => g.memberId === r.memberId || g.phone === r.phone) ?? null;
+    setOpenKey(known?.key ?? `member:${r.memberId}`);
+    setContactId(known?.contactId ?? null);
+    setHeading({ name: r.name, phone: r.phone });
+    setRecipient(r);
+    setDraft('');
+    void loadThread(known?.contactId ?? null);
+  };
+
+  const onSent = (m: PosMessage) => {
+    setDraft('');
+    setThread((prev) => [...prev, m]);
+    setList((prev) => [m, ...prev]);
+    if (!contactId && m.contactId) {
+      setContactId(m.contactId);
+      setOpenKey(m.contactId);
+    }
+  };
+
+  const closeGuest = () => {
+    setOpenKey(null);
+    setRecipient(null);
+    setContactId(null);
+  };
+
+  const detailOpen = openKey !== null;
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <div className="shrink-0 flex items-center gap-2 px-4 py-3 border-b">
+        <span className="w-9 h-9 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+          <MessageCircle className="w-4 h-4" />
+        </span>
+        <div className="min-w-0 mr-auto">
+          <h1 className="font-bold text-lg leading-tight">Messages</h1>
+          <p className="text-xs text-muted-foreground truncate">What this till sent families, by text message</p>
+        </div>
+        {maySend && (
+          <Button type="button" className="h-10 gap-2 shrink-0" onClick={() => setFinding(true)} aria-label="New message">
+            <Plus className="w-4 h-4" />
+            <span className="hidden sm:inline">New message</span>
+          </Button>
+        )}
+        <InboxButton unread={unread} />
+      </div>
+
+      <div className="flex-1 min-h-0 flex overflow-hidden">
+        <section className={`${detailOpen ? 'hidden md:flex' : 'flex'} w-full md:w-[360px] lg:w-[400px] shrink-0 flex-col border-r min-h-0`}>
+          <div className="shrink-0 p-3 border-b">
+            <label className="relative block">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input className="pl-9 h-10" placeholder="Search by name or phone" value={q} onChange={(e) => setQ(e.target.value)} />
+            </label>
+          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            {error ? (
+              <div className="p-6 text-sm space-y-3">
+                <p role="alert">{error}</p>
+                <Button variant="outline" onClick={() => void load(q)}>
+                  Try again
+                </Button>
+              </div>
+            ) : guests.length === 0 && !loading ? (
+              <div className="flex flex-col items-center justify-center py-20 text-muted-foreground text-sm gap-2 px-8 text-center">
+                <MessageCircle className="w-12 h-12 opacity-20" />
+                <p>
+                  {q
+                    ? 'Nobody matches this search.'
+                    : 'No messages yet. Drop-Off checks, booking confirmations and texts from this tab will appear here.'}
+                </p>
+              </div>
+            ) : (
+              <>
+                {guests.map((g) => (
+                  <GuestRow key={g.key} guest={g} active={g.key === openKey} onSelect={() => openGuest(g)} />
+                ))}
+                {loading && (
+                  <p className="p-4 text-sm text-muted-foreground" role="status">
+                    Loading…
+                  </p>
+                )}
+                {cursor && !loading && (
+                  <div className="p-3">
+                    <Button variant="outline" className="w-full" onClick={() => void load(q, cursor)}>
+                      Show older
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </section>
+
+        <section className={`${detailOpen ? 'flex' : 'hidden md:flex'} flex-1 min-w-0 flex-col min-h-0`}>
+          {!detailOpen ? (
+            <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground px-8 text-center">
+              Choose a guest to see every message the till sent them.
+            </div>
+          ) : (
+            <>
+              <div className="shrink-0 flex items-center gap-2 px-4 py-3 border-b">
+                <Button type="button" variant="ghost" size="icon" className="md:hidden shrink-0" aria-label="Back to the list" onClick={closeGuest}>
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+                <div className="min-w-0">
+                  <p className="font-semibold truncate">{heading.name}</p>
+                  <p className="text-xs font-mono text-muted-foreground">{phoneText(heading.phone)}</p>
+                </div>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 flex flex-col gap-3">
+                {thread.length === 0 ? (
+                  <p className="text-center text-sm text-muted-foreground py-10">The till has not sent this guest a message yet.</p>
+                ) : (
+                  thread.map((m) => <Bubble key={m.id} m={m} />)
+                )}
+              </div>
+              {recipient && maySend ? (
+                <div className="shrink-0 border-t p-3 space-y-2">
+                  {refusal && (
+                    <p className="flex items-start gap-2 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 px-3 py-2 text-xs">
+                      <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                      The last text from this till was not sent: {refusal.reason ?? 'the provider refused it.'}
+                    </p>
+                  )}
+                  <div className="flex items-end gap-2">
+                    <Textarea
+                      className="resize-none min-h-[48px] max-h-32"
+                      placeholder={`Text message to ${recipient.name}`}
+                      value={draft}
+                      maxLength={POS_MESSAGE_MAX}
+                      onChange={(e) => setDraft(e.target.value)}
+                    />
+                    <Button type="button" className="h-12 px-4 shrink-0 gap-2" disabled={!draft.trim()} onClick={() => setChecking(true)}>
+                      <Send className="w-4 h-4" />
+                      <span className="hidden sm:inline">Check and send</span>
+                    </Button>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    By text message (SMS) only. {draft.length}/{POS_MESSAGE_MAX}
+                  </p>
+                  <CheckAndSend recipient={recipient} text={draft.trim()} open={checking} onOpenChange={setChecking} onSent={onSent} />
+                </div>
+              ) : (
+                <p className="shrink-0 border-t p-3 text-xs text-muted-foreground">
+                  {maySend
+                    ? 'This guest is not a registered member, so the till cannot write to them.'
+                    : 'You can read these messages but not send one.'}
+                </p>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+      <FindGuest open={finding} onOpenChange={setFinding} onFound={openMember} />
+    </div>
+  );
+}
+
+/** The phone layout's Messages tab (MobileShell): the same view inside its bars. */
+export function MessagesEntry() {
+  return (
+    <div className="h-full min-h-0 flex flex-col">
+      <PosMessagesView />
+    </div>
   );
 }
 
 export default function Messages() {
-  return <><StationHeader active="messages" /><MessagesEntry /></>;
+  return (
+    <div className="h-[100dvh] flex flex-col bg-background text-foreground overflow-hidden">
+      <StationHeader active="messages" />
+      <PosMessagesView />
+    </div>
+  );
 }
