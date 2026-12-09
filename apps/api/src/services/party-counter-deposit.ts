@@ -10,7 +10,6 @@ import {
   businessDate,
   deriveId,
   isoDateInTz,
-  partySettleFormDefaults,
   partySettlementLive,
   stationPaymentRoutes,
   type PartyDepositBody,
@@ -31,8 +30,7 @@ import {
   type PartyDeps,
   type PartyTenderDeps,
 } from './parties';
-import { readPartyPlan } from './party-plan';
-import { quotePartySettlement } from './party-settlement';
+import { depositSlipNoteOf, partyMoneyOf, printPartyDepositSlip, type DepositSlipOutcome } from './party-deposit-slip';
 import { lockParty } from './party-tab';
 import { openAttempt, settleAttempt, tenderMethodOf } from './payments/attempt';
 import { resolveDrawerKick, type DrawerKick } from './payments/drawer';
@@ -88,6 +86,10 @@ import { withTx, type Exec, type OpContext, type Tx } from './tx';
  * since the till showed it; a cancelled, archived or settled party. The same
  * deposit id again answers what it took, and takes nothing (an offline retry,
  * a double press).
+ *
+ * SCRUM-1200 — the deposit prints its slip on this counter's receipt printer,
+ * once (`printPartyDepositSlip`, inside this transaction, never undoing the
+ * money); a counter with no receipt printer answers why in `receiptNotes`.
  */
 
 export interface PartyDepositResult {
@@ -105,10 +107,8 @@ const refuse = (status: 400 | 409, r: { code: string; message: string }, details
 
 /**
  * What is still to pay on the party before a deposit, as the POS party page
- * shows it (`partyBillShown`): the package as Settle party would price it on
- * the form's own counts — the billing answer's quote — plus what the tab holds,
- * less the deposit and the tab's payments; else, with no plan the POS can
- * price (or a party the POS settles on its tab), the tab's own bill.
+ * shows it (`partyBillShown`): `partyMoneyOf`, which the deposit's slip reads
+ * its figures from too.
  */
 async function stillToPayOf(
   tx: Exec,
@@ -116,25 +116,7 @@ async function stillToPayOf(
   branchId: string,
   live: Awaited<ReturnType<typeof liveBill>>,
 ): Promise<number> {
-  const { party, bill } = live;
-  const read = await readPartyPlan(tx, { branchId, eventId: party.id });
-  if (read.plan) {
-    try {
-      const quote = await quotePartySettlement(
-        tx,
-        { ...actor, branchId },
-        { branchId, event: party, plan: read.plan, body: { branchId, ...partySettleFormDefaults(read.plan, party) } },
-      );
-      const settlesOnTab = quote.walkUps > 0 || bill.paidSatang > bill.chargesSatang;
-      if (!settlesOnTab) {
-        return Math.max(0, quote.totalSatang + bill.chargesSatang - quote.depositSatang - bill.paidSatang);
-      }
-    } catch (err) {
-      // The POS cannot price the plan (its own refusal): the tab's bill is what it shows.
-      if (!(err instanceof AppError && err.statusCode === 409)) throw err;
-    }
-  }
-  return bill.outstandingSatang;
+  return (await partyMoneyOf(tx, actor, branchId, live)).stillToPaySatang;
 }
 
 /** `POST /parties/:id/deposits` — see the header. */
@@ -183,8 +165,12 @@ export async function takePartyDeposit(
       const [edit] = await db.select({ syncState: partyEdit.syncState }).from(partyEdit).where(eq(partyEdit.id, row.writeBackEditId)).limit(1);
       if (edit && edit.syncState !== 'synced') await pushPartyEdit(deps, row.writeBackEditId, { requestId: actor.requestId ?? null });
     }
+    // SCRUM-1200 — why no slip came out, when none did: a QR deposit the gateway
+    // recorded is read back here, and a retry says what the first answer said.
+    const slipNote = await depositSlipNoteOf(db, row.operatorId, row.id);
+    const answer = await answerOf(row, true);
     // The drawer opened on the first answer; a retry must not open it again.
-    return { answer: await answerOf(row, true), drawerKick: null };
+    return { answer: slipNote ? { ...answer, receiptNotes: [slipNote] } : answer, drawerKick: null };
   };
 
   const [prior] = await db.select().from(partyPayment).where(eq(partyPayment.id, body.paymentId)).limit(1);
@@ -201,7 +187,11 @@ export async function takePartyDeposit(
   const amount = body.amountSatang;
   const editId = deriveId(body.paymentId, 'party-deposit:write-back');
 
-  const done: { raced: PaymentRow | null; drawerKick: DrawerKick | null } = { raced: null, drawerKick: null };
+  const done: { raced: PaymentRow | null; drawerKick: DrawerKick | null; slip: DepositSlipOutcome | null } = {
+    raced: null,
+    drawerKick: null,
+    slip: null,
+  };
   await withTx(db, ctx, 'party.deposit', async (tx) => {
     await lockParty(tx, event.id);
     const [again] = await tx.select().from(partyPayment).where(eq(partyPayment.id, body.paymentId)).limit(1);
@@ -361,6 +351,14 @@ export async function takePartyDeposit(
     if (method === 'cash') {
       done.drawerKick = await resolveDrawerKick(tx, { stationRow: counter, saleId: null, attemptId: opened.id, actionId });
     }
+    // SCRUM-1200 — the deposit's slip, once, on this counter's receipt printer; never undoes the money.
+    done.slip = await printPartyDepositSlip(tx, {
+      depositId: body.paymentId,
+      actorAccountId: actor.accountId,
+      actionId,
+      requestId: actor.requestId ?? null,
+      now,
+    });
     return undefined;
   });
   if (done.raced) return replay(done.raced);
@@ -368,7 +366,9 @@ export async function takePartyDeposit(
   // After the commit, as every party write-back: the deposit stands here whatever
   // the OTO App answers; one it has not taken waits on the Failures page.
   await pushPartyEdit(deps, editId, { requestId: actor.requestId ?? null });
-  return { answer: await answerOf({ id: body.paymentId, branchId: clock.id }, false), drawerKick: done.drawerKick };
+  const answer = await answerOf({ id: body.paymentId, branchId: clock.id }, false);
+  const slipNote = done.slip?.note;
+  return { answer: slipNote ? { ...answer, receiptNotes: [slipNote] } : answer, drawerKick: done.drawerKick };
 }
 
 // --- SCRUM-1200: a deposit by QR ---------------------------------------------------
@@ -623,6 +623,12 @@ export interface CounterDepositQrOutcome {
  * throws, which rolls the settlement back with the money still at the gateway:
  * the next notification or inquiry records it (`confirmPartyDepositPaid` does
  * the same for a deposit paid by link).
+ *
+ * Then its deposit slip, as a cash deposit's: once, on the receipt printer of
+ * the counter that showed the QR (the attempt's station, recorded on the
+ * deposit), under the slip's own savepoint (`printPartyDepositSlip`), never
+ * undoing or failing the money. A repeated confirmation returns above, before
+ * anything is recorded or printed.
  */
 export async function confirmCounterDepositQr(
   tx: Tx,
@@ -719,6 +725,16 @@ export async function confirmCounterDepositQr(
       ...(live.party.status === 'cancelled' ? { partyCancelled: true } : {}),
       ...(settled ? { partySettled: true } : {}),
     },
+  });
+  // The deposit's slip, once, at the counter that showed the QR; never undoes the money.
+  // No person asked for it: the gateway's answer did, as the deposit's audit says.
+  await printPartyDepositSlip(tx, {
+    depositId: paymentId,
+    actorAccountId: null,
+    actionId,
+    requestId: input.requestId ?? null,
+    now,
+    stationId: counter?.id ?? null,
   });
   return { paymentId, eventId, editId, amountSatang: attempt.amountSatang };
 }

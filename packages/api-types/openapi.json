@@ -87545,6 +87545,96 @@
         }
       }
     },
+    "/parties/{id}/deposits/{paymentId}/slip": {
+      "post": {
+        "description": "SCRUM-1200 — \"Print again\" on the party page's line of a deposit taken at the POS: a copy of its deposit slip, as it was composed when the deposit was recorded (the branch heading, \"Party deposit\", the booking number, the party's date and time, what was taken and how, the party's total, paid so far and balance after it, the member of staff and the time, and that it is not a tax invoice), on the receipt printer of the till named. A deposit recorded before slips gets its first slip here. A till with no receipt printer prints nothing and `note` says so. The same action id again answers the job it made, under x-oto-replay, and prints nothing. 404 for a deposit that is not this party's at this branch. Needs pos:party:payment at the branch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "stationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "actionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "branchId",
+                  "stationId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "paymentId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "replayed": {
+                      "type": "boolean"
+                    },
+                    "printed": {
+                      "type": "boolean"
+                    },
+                    "printJobId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "note": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "replayed",
+                    "printed",
+                    "printJobId",
+                    "note"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/parties/{id}/payments/tender": {
       "post": {
         "description": "Take money against a party's balance by a tender that answers later, routed by the station as a sale's tender is: a QR through the gateway or the terminal, a card on the terminal. The answer is the attempt the till then polls on GET /payments/attempts/:id, with the QR to show. Nothing is on the bill until the attempt is paid; meanwhile what it asked for is reserved, and another payment over the rest of the balance is refused 409 PAYMENT_IN_FLIGHT. A station that keys cards in by hand answers route `manual` and opens nothing. The same payment id again answers the same tender. Once it is paid, POST /parties/:id/payments under the same payment id answers what it took.",

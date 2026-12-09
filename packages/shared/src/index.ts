@@ -120,6 +120,8 @@ export * from './approval-requests';
 export * from './prep-slips';
 // SCRUM-1200: a party guest's order on the party bill gets the kitchen and bar tickets a food sale gets.
 export * from './party-order-tickets';
+// SCRUM-1200: a deposit taken at the POS prints its slip on the counter's receipt printer.
+export * from './party-deposit-slip';
 // SCRUM-907: a manager changes a party's kitchen plan on the till; the BEO is changed.
 export * from './party-kitchen-edit';
 

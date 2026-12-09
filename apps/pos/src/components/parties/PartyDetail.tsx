@@ -61,6 +61,7 @@ import {
   partyPaymentPress,
   partyWriteBlocker,
   payPartyOnPlatform,
+  printPartyDepositSlipAgain,
   readPartyKitchenChoicesOnPlatform,
   takePartyDepositOnPlatform,
   updatePartyOnPlatform,
@@ -110,6 +111,7 @@ import {
   MessageCircle,
   CheckCircle2,
   PiggyBank,
+  Printer,
 } from 'lucide-react';
 import { paymentMethodLabel, paymentMethodIcon, paymentMethodKind } from '@/lib/payments';
 import { bahtText, satangText } from '@/lib/bahtText';
@@ -405,7 +407,43 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
       });
     }
     const taken = outcome.answer.deposit?.amountSatang;
-    return { recorded: true, amount: taken === undefined ? amount : taken / 100 };
+    // SCRUM-1200 — why no deposit slip came out, when none did (a till with no receipt printer).
+    const slipNote = outcome.answer.receiptNotes?.[0];
+    return { recorded: true, amount: taken === undefined ? amount : taken / 100, ...(slipNote ? { slipNote } : {}) };
+  };
+
+  /**
+   * SCRUM-1200 — "Print again" on a deposit's line: a copy of its slip on this
+   * till's receipt printer. A press nothing answered keeps its id, so pressing
+   * again is the same request and prints one copy.
+   */
+  const slipPress = useRef<{ depositId: string; actionId: string } | null>(null);
+  const [slipBusy, setSlipBusy] = useState<string | null>(null);
+  const handlePrintDepositSlip = async (depositId: string) => {
+    const blocked = blockerOf(true);
+    if (blocked || !station) {
+      if (blocked) toast(blocked);
+      return;
+    }
+    const held = slipPress.current?.depositId === depositId ? slipPress.current : null;
+    const press = held ?? { depositId, actionId: newId() };
+    slipPress.current = press;
+    setSlipBusy(depositId);
+    try {
+      const outcome = await printPartyDepositSlipAgain({ party, depositId, stationId: station.stationId, actionId: press.actionId });
+      if (outcome.ok || !outcome.retryable) slipPress.current = null;
+      if (!outcome.ok) {
+        toast({ title: 'Deposit slip not printed', description: outcome.message, variant: 'destructive' });
+        return;
+      }
+      toast(
+        outcome.printed
+          ? { title: 'Deposit slip', description: 'Printing a copy on this till.' }
+          : { title: 'Deposit slip not printed', description: outcome.note ?? 'This till has no receipt printer.', variant: 'destructive' },
+      );
+    } finally {
+      setSlipBusy(null);
+    }
   };
 
   /**
@@ -983,8 +1021,22 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                 </span>
                 <span className="tabular-nums text-emerald-400">−฿{bahtText(p.amount)}</span>
               </div>
-              <div className="text-xs text-muted-foreground mt-1">
-                {p.takenBy} · {fmtTimestamp(p.takenAt)}
+              <div className="flex items-center justify-between gap-2 mt-1">
+                <span className="text-xs text-muted-foreground">
+                  {p.takenBy} · {fmtTimestamp(p.takenAt)}
+                </span>
+                {/* SCRUM-1200 — the deposit's slip again, on this till's receipt printer. */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 h-8 shrink-0"
+                  data-testid="party-deposit-print-again"
+                  disabled={slipBusy === p.id}
+                  onClick={() => void handlePrintDepositSlip(p.id)}
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Print again
+                </Button>
               </div>
             </div>
           );

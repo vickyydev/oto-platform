@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { toast } from '@/hooks/use-toast';
 import { partyWriteBlocker } from '@/api/parties';
-import { partySlipWords, printPartySlipsOnPlatform, readPartySlipsOnPlatform } from '@/api/partySlips';
+import { PARTY_SLIPS_NO_STATION, partySlipWords, printPartySlipsOnPlatform, readPartySlipsOnPlatform } from '@/api/partySlips';
 import type { PartyBooking } from '@/types';
 
 /**
@@ -53,6 +53,12 @@ export function PartySlipsBlock({
         />
         <SlipRow icon={GlassWater} label="Bar slip" value={partySlipWords(slips.latest.bar, slips.station, 'bar')} />
       </div>
+      {/* SCRUM-1200 — with no till named, nothing prints at the slip time: say what to set, and where. */}
+      {!slips.station && (
+        <p data-testid="party-slips-no-station" className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 p-3 text-xs">
+          {PARTY_SLIPS_NO_STATION}
+        </p>
+      )}
       <Button variant="outline" size="lg" className="gap-2 h-12 w-full mt-3" disabled={busy} onClick={onPrint}>
         <Printer className="w-5 h-5" />
         Print party slips now
@@ -104,7 +110,9 @@ export function PartySlipsCard({ party }: { party: Pick<PartyBooking, 'id' | 'br
       const bar = outcome.answer.printed.find((r) => r.station === 'bar') ?? null;
       toast({
         title: 'Print party slips now',
-        description: `Kitchen slip: ${partySlipWords(kitchen, now.station, 'kitchen')} · Bar slip: ${partySlipWords(bar, now.station, 'bar')}`,
+        description: `Kitchen slip: ${partySlipWords(kitchen, now.station, 'kitchen')} · Bar slip: ${partySlipWords(bar, now.station, 'bar')}${
+          now.station ? '' : ` · ${PARTY_SLIPS_NO_STATION}`
+        }`,
       });
     } finally {
       setBusy(false);

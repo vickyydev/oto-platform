@@ -2,14 +2,16 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { alert, auditLog, box, branch, partyPayment, paymentAttempt, paymentMethod, station } from '@oto/db';
+import { alert, auditLog, box, branch, partyPayment, paymentAttempt, paymentMethod, printJob, station } from '@oto/db';
 import {
   addDaysToIsoDate,
   businessDate,
+  formatTHB,
   newId,
   parseDayStart,
   type EndOfDayRecord,
   type EventDetailAnswer,
+  type PartyDepositSlipDocument,
   type PartyWriteAnswer,
 } from '@oto/shared';
 import type {
@@ -18,7 +20,9 @@ import type {
   DirectoryOutcome,
   OtoAppDirectory,
 } from '../src/services/otoapp-directory';
+import { DEPOSIT_SLIP_NO_PRINTER } from '../src/services/party-deposit-slip';
 import { simulateGatewayEvent } from '../src/services/payments/gateway';
+import { buildPrintDocument } from '../src/services/sale-printing';
 import { settlementSummary } from '../src/services/settlement';
 import {
   CENTRAL_BRANCH_CODE,
@@ -161,10 +165,10 @@ async function appDeposit(id: string): Promise<number> {
   return Number(res.rows[0]?.satang ?? 0);
 }
 
-function qrBody(o: { paymentId?: string; amount: number; expected?: number }) {
+function qrBody(o: { paymentId?: string; amount: number; expected?: number; stationId?: string }) {
   return {
     branchId: central,
-    stationId: till,
+    stationId: o.stationId ?? till,
     paymentId: o.paymentId ?? newId(),
     actionId: newId(),
     amountSatang: o.amount,
@@ -190,6 +194,18 @@ async function depositRows(eventId: string) {
 const depositAudits = (paymentId: string) =>
   ctx.db.select().from(auditLog).where(and(eq(auditLog.entityId, paymentId), eq(auditLog.action, 'party.deposit')));
 const attemptOf = async (attemptId: string) => (await ctx.db.select().from(paymentAttempt).where(eq(paymentAttempt.id, attemptId)))[0]!;
+/** The deposit's slip jobs (SCRUM-1200): a print job about the deposit, on the counter's receipt printer. */
+const slipJobs = (depositId: string) =>
+  ctx.db.select().from(printJob).where(and(eq(printJob.subjectType, 'booking'), eq(printJob.subjectId, depositId)));
+const slipAudits = (depositId: string) =>
+  ctx.db.select().from(auditLog).where(and(eq(auditLog.entityId, depositId), eq(auditLog.action, 'party.deposit_slip')));
+async function slipOf(jobId: string) {
+  const [job] = await ctx.db.select().from(printJob).where(eq(printJob.id, jobId));
+  const doc = await buildPrintDocument(ctx.db, { boxId: job!.boxId, operatorId }, jobId);
+  expect(doc.job.kind).toBe('receipt');
+  return doc.job.data as unknown as PartyDepositSlipDocument['data'];
+}
+const slipRow = (data: PartyDepositSlipDocument['data'], label: string) => data.tenders.find((t) => t.label === label)?.amount;
 
 async function endOfDay(): Promise<EndOfDayRecord> {
   const res = await call<EndOfDayRecord>('GET', `/branches/${central}/end-of-day?date=${T}`);
@@ -327,6 +343,37 @@ describe('SCRUM-1200 — a QR deposit the gateway confirms is the deposit, recor
     expect(audits[0]!.after).toMatchObject({ eventId: id, amountSatang: 300_000, kind: 'qr', provider: 'gateway', depositSatang: 500_000, attemptId });
   });
 
+  it('the confirmation queues ONE deposit slip on the receipt printer of the counter that showed the QR, saying QR and what is left', async () => {
+    const jobs = await slipJobs(paymentId);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ kind: 'receipt', role: 'receipt', status: 'queued', stationId: till, reprintOf: null });
+    const [qr] = await ctx.db
+      .select({ label: paymentMethod.label })
+      .from(paymentMethod)
+      .where(and(eq(paymentMethod.operatorId, operatorId), eq(paymentMethod.code, 'promptpay')));
+    const data = await slipOf(jobs[0]!.id);
+    expect(data.title).toBe('Party deposit');
+    expect(data.receiptNumber).toBe('ZZ TEST QR Mila turns 6');
+    expect(data.lines).toEqual([{ qty: 1, name: 'Deposit taken now', price: formatTHB(300_000), note: 'ZZ TEST QR Mila turns 6' }]);
+    expect(data.total).toBe(formatTHB(300_000));
+    // The tender row is the QR's own label, with nothing tendered and no change.
+    expect(qr?.label).toBeTruthy();
+    expect(slipRow(data, qr!.label)).toBe(formatTHB(300_000));
+    expect(slipRow(data, 'Cash')).toBeUndefined();
+    expect(slipRow(data, 'Change')).toBeUndefined();
+    // ฿2,000 by link and ฿3,000 by this QR: ฿5,000 paid so far, the rest the balance.
+    expect(slipRow(data, 'Paid so far')).toBe(formatTHB(500_000));
+    const total = Number(String(slipRow(data, 'Party total')).replace(/[^\d.]/g, ''));
+    const balance = Number(String(slipRow(data, 'Balance')).replace(/[^\d.]/g, ''));
+    expect(total).toBeGreaterThan(5_000);
+    expect(total - balance).toBe(5_000);
+    // The person who showed the QR, on the slip.
+    expect(data.staffName).toBeTruthy();
+    const slips = await slipAudits(paymentId);
+    expect(slips).toHaveLength(1);
+    expect(slips[0]!.after).toMatchObject({ eventId: id, status: 'printed', printJobId: jobs[0]!.id, stationId: till });
+  });
+
   it('the till reads it under the same id: the deposit as received, once', async () => {
     const res = await depositAnswer(id, body);
     expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -346,6 +393,23 @@ describe('SCRUM-1200 — a QR deposit the gateway confirms is the deposit, recor
     expect(await depositRows(id)).toHaveLength(1);
     expect(await depositAudits(paymentId)).toHaveLength(1);
     expect(await appDeposit(id)).toBe(500_000);
+  });
+
+  it('a repeated confirmation, and the till reading the deposit again, queue no second slip; the till hears nothing to warn of', async () => {
+    const before = await slipJobs(paymentId);
+    expect(before).toHaveLength(1);
+    await gatewaySays(attemptId, 'paid');
+    // The confirmation itself, called again in a transaction of its own: nothing more.
+    const { confirmCounterDepositQr } = await import('../src/services/party-counter-deposit');
+    const repeated = await ctx.db.transaction((tx) => confirmCounterDepositQr(tx, { attemptId, source: 'test' }));
+    expect(repeated).toBeNull();
+    const read = await depositAnswer(id, body);
+    expect(read.status, JSON.stringify(read.body)).toBe(200);
+    // The slip went to a printer: "Deposit recorded" says it is printing (no note).
+    expect(read.body.receiptNotes).toBeUndefined();
+    expect(await slipJobs(paymentId)).toEqual(before);
+    expect(await slipAudits(paymentId)).toHaveLength(1);
+    expect(await depositRows(id)).toHaveLength(1);
   });
 
   it('End of Day counts it once, on party prepayments under its QR channel, never on the QR line', async () => {
@@ -462,5 +526,50 @@ describe('SCRUM-1200 — refused before any QR is shown', () => {
     const after = await ctx.db.select({ n: sql<number>`count(*)::int` }).from(paymentAttempt);
     expect(after[0]!.n).toBe(before[0]!.n);
     await expectNothingRecorded(id, newId(), 200_000);
+  });
+});
+
+describe('SCRUM-1200 — a QR deposit at a counter with no receipt printer', () => {
+  it('is still recorded when the gateway confirms it; no slip comes out, and the till says why', async () => {
+    const [t1] = await ctx.db.select().from(station).where(eq(station.id, till));
+    const bare = newId();
+    await ctx.db.insert(station).values({
+      id: bare,
+      operatorId,
+      branchId: central,
+      boxId: t1!.boxId,
+      name: 'ZZ TEST QR till without printers',
+      kind: 'till',
+      codePrefix: 'ZQ',
+      paymentRouting: { qr: 'gateway', card: 'manual' },
+    });
+    const id = await newParty('ZZ TEST QR no printer', 2_000);
+    const paymentId = newId();
+    const body = qrBody({ paymentId, amount: 100_000, stationId: bare });
+    const started = await startQr(id, body);
+    expect(started.status, JSON.stringify(started.body)).toBe(200);
+    const attemptId = started.body.attempt!.id;
+    expect((await attemptOf(attemptId)).stationId).toBe(bare);
+
+    const outcome = await gatewaySays(attemptId, 'paid');
+    expect(outcome.webhookOutcome, JSON.stringify(outcome)).toBe('settled');
+    expect((await attemptOf(attemptId)).status).toBe('approved');
+    // The money is the deposit, exactly as with a printer.
+    const rows = await depositRows(id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.payment).toMatchObject({ id: paymentId, kind: 'deposit', stationId: bare });
+    expect(await depositAudits(paymentId)).toHaveLength(1);
+    expect(await appDeposit(id)).toBe(300_000);
+    // Nothing reached a printer: the one job is skipped, and the slip is kept for "Print again".
+    const jobs = await slipJobs(paymentId);
+    expect(jobs.filter((j) => j.status === 'queued')).toHaveLength(0);
+    const slips = await slipAudits(paymentId);
+    expect(slips).toHaveLength(1);
+    expect(slips[0]!.after).toMatchObject({ status: 'no_printer', stationId: bare });
+
+    const read = await depositAnswer(id, body);
+    expect(read.status, JSON.stringify(read.body)).toBe(200);
+    expect(read.body.deposit).toMatchObject({ id: paymentId, amountSatang: 100_000, kind: 'qr' });
+    expect(read.body.receiptNotes).toEqual([DEPOSIT_SLIP_NO_PRINTER]);
   });
 });

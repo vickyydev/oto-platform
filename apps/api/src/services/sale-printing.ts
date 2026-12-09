@@ -40,6 +40,7 @@ import {
   isPartyTicketLine,
   owesPartyBands,
   newId,
+  partyDepositSlipCopy,
   reprintRootOf,
   salePrintDocumentOf,
   salePrintRequests,
@@ -69,6 +70,7 @@ import { testPageDocumentOf } from './test-page';
 import { attachSaleBandKeys, creditVoucherDocumentOf, creditVoucherWalletsOf, saleCreditsOf, saleWalletsLeftOf } from './wallet';
 import { bandHolderOfSale, isPrepaidSetAside } from './band-food';
 import { endOfDayReceiptDocumentOf } from './end-of-day-receipt';
+import { PARTY_DEPOSIT_SLIP_SUBJECT, storedDepositSlipOf } from './party-deposit-slip-store';
 import { tillVoucherDocumentOf } from './voucher-promotions';
 import { maskedVoucherLineLabel, saleVoucherCodes } from './vouchers';
 import { issuedVouchersOfSale } from './voucher-sale-issue';
@@ -224,8 +226,11 @@ export interface SalePrintingResult {
 
 export interface JobRequest {
   kind: PrintKind;
-  /** SCRUM-805 — `party_slip`: one row of `pos.party_slip_print`, a party's kitchen or bar slip. */
-  subjectType: 'sale' | 'band' | 'sale_line' | 'wallet' | 'end_of_day' | 'party_slip' | 'prep_slip';
+  /**
+   * SCRUM-805 — `party_slip`: one row of `pos.party_slip_print`, a party's kitchen or bar slip.
+   * SCRUM-1200 — `booking`: a party deposit's slip, naming its `party_payment` (`party-deposit-slip.ts`).
+   */
+  subjectType: 'sale' | 'band' | 'sale_line' | 'wallet' | 'end_of_day' | 'party_slip' | 'prep_slip' | 'booking';
   subjectId: string;
   reprintOf?: string | null;
   reprintReason?: string | null;
@@ -1708,6 +1713,16 @@ export async function buildPrintDocument(
     const data = await endOfDayReceiptDocumentOf(db, row.subjectId, copy);
     if (!data) throw noDocument();
     return { ...base, job: data as RenderJob };
+  }
+  /**
+   * SCRUM-1200 — a party deposit's slip prints the slip composed when the
+   * deposit was recorded (`party-deposit-slip-store.ts`), on the receipt
+   * template; a copy from the party page says so in its title.
+   */
+  if (row.subjectType === PARTY_DEPOSIT_SLIP_SUBJECT && row.kind === 'receipt' && row.subjectId) {
+    const stored = await storedDepositSlipOf(db, row.operatorId, row.subjectId);
+    if (!stored) throw noDocument();
+    return { ...base, job: (copy ? partyDepositSlipCopy(stored.document) : stored.document) as RenderJob };
   }
   /**
    * SCRUM-861 — a void or updated-items slip prints the slip its record keeps
