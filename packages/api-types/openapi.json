@@ -87223,6 +87223,223 @@
         }
       }
     },
+    "/parties/{id}/booking-confirmation": {
+      "get": {
+        "description": "SCRUM-1200 — the party's booking confirmation as the till would send it on WhatsApp: the booking's phone, the exact words (English, then Thai: the park, the day and start time, the package, the booking number, the total, what is paid and the balance, and that a booking with nothing paid is not yet confirmed), a fingerprint Send must carry, whether the POS can send it (an open WhatsApp thread of that number inside the 24-hour window on one of the park's connected numbers) with the reason in words when it cannot, and the last confirmation sent. Writes nothing. Needs pos:party:book at the branch.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "phone": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "fingerprint": {
+                      "type": "string"
+                    },
+                    "canSend": {
+                      "type": "boolean"
+                    },
+                    "cannotSend": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "NO_PHONE",
+                            "NO_WHATSAPP_LINE",
+                            "NO_CONVERSATION",
+                            "OUTSIDE_WINDOW"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "lastSent": {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string"
+                        },
+                        "phoneEnding": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "byName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "accepted": {
+                          "type": "boolean"
+                        },
+                        "refusal": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "phoneEnding",
+                        "byName",
+                        "accepted",
+                        "refusal"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "phone",
+                    "text",
+                    "fingerprint",
+                    "canSend",
+                    "cannotSend",
+                    "lastSent"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "description": "SCRUM-1200 — send the party's booking confirmation the till showed, as a staff message in the family's WhatsApp thread through the Inbox's send path. Refused with nothing written: 422 PARTY_CONFIRMATION_NO_PHONE, 409 PARTY_CONFIRMATION_CHANGED (the preview no longer stands), 409 PARTY_CONFIRMATION_NO_WHATSAPP_LINE, PARTY_CONFIRMATION_NO_CONVERSATION or PARTY_CONFIRMATION_OUTSIDE_WINDOW (the POS cannot reach the number; copy the words instead). The answer records when, by whom, the number's last four and whether the channel took it. Needs pos:party:book at the branch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "fingerprint": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "branchId",
+                  "fingerprint"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "messageId": {
+                      "type": "string"
+                    },
+                    "record": {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string"
+                        },
+                        "phoneEnding": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "byName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "accepted": {
+                          "type": "boolean"
+                        },
+                        "refusal": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "phoneEnding",
+                        "byName",
+                        "accepted",
+                        "refusal"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "messageId",
+                    "record"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/branches/{branchId}/end-of-day/{date}/payment-access": {
       "get": {
         "description": "Read whether further counter payments are allowed after this close.",

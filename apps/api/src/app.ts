@@ -67,6 +67,7 @@ import { eventPricingRoutes } from './routes/event-pricing';
 import { partyRoutes } from './routes/parties';
 import { partyBookingRoutes } from './routes/party-bookings';
 import { partyArrivalRoutes } from './routes/party-arrivals';
+import { partyBookingConfirmationRoutes } from './routes/party-booking-confirmation';
 import { publicRoutes } from './routes/public';
 import { opsRoutes } from './routes/ops';
 import { opsAlertRoutingRoutes } from './routes/ops-alert-routing';
@@ -587,6 +588,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<App> {
   await app.register(partyBookingRoutes, { prefix: '/parties' });
   // SCRUM-1200 (wave 2) — one band per arriving party guest, counted.
   await app.register(partyArrivalRoutes, { prefix: '/parties' });
+  await app.register(partyBookingConfirmationRoutes, { prefix: '/parties' });
   // S2-15a round 1 — the End of Day (one combined count per branch-day) and
   // the paid-outs and safe drops it expects less of. Paths declared in full.
   await app.register((await import('./routes/end-of-day')).endOfDayRoutes);
