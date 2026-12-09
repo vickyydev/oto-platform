@@ -1000,6 +1000,8 @@ export interface ApproveAnswer {
     times?: Array<{ name: string; chat: string; held: string }>;
     /** SCRUM-1099 (D23): words for a moment that holds a manager's words: kept as they are. */
     stepWords?: Array<{ key: string; reason?: string }>;
+    /** SCRUM-1200 (D6.3): a Custom Party's parts left as the till wrote them, and why. */
+    customParty?: { reason?: string; message: string; parts: string[] };
   };
   /** SCRUM-1002 ruling 3: billed and paid lines the review would have lowered, kept as stored. */
   paidLinesKept?: BeoPaidLineKept[];
@@ -1065,7 +1067,12 @@ export function approvalResultWords(answer: ApproveAnswer): string {
   const copied = Number(answer.written?.adultsKidsLinesCopied) || 0;
   // SCRUM-1002 ruling 3: a paid line kept as billed is said, as after the BEO's Save.
   const paidKept = answer.paidLinesKept?.length ? ` ${paidLinesKeptWords(answer.paidLinesKept)}` : "";
-  return `${answer.additionalBilling?.status === "pending" ? `${answer.additionalBilling.message} ` : ""}Saved: ${saved}.${folded > 0 ? ` ${foldWords}` : ""}${copied > 0 ? ` ${adultsFoldedAsKidsLineWords(copied)}` : ""}${steps}${deposit}${times}${wordsKept}${paidKept}`;
+  // SCRUM-1200 (D6.3): what a Custom Party's till lines own was left as they are, and why.
+  const tillParts = answer.notWritten?.customParty?.parts ?? [];
+  const tillKept = tillParts.length > 0
+    ? ` Not written: ${tillParts.length === 1 ? tillParts[0] : `${tillParts.slice(0, -1).join(", ")} and ${tillParts.at(-1)}`} — ${answer.notWritten!.customParty!.message}`
+    : "";
+  return `${answer.additionalBilling?.status === "pending" ? `${answer.additionalBilling.message} ` : ""}Saved: ${saved}.${folded > 0 ? ` ${foldWords}` : ""}${copied > 0 ? ` ${adultsFoldedAsKidsLineWords(copied)}` : ""}${steps}${deposit}${times}${wordsKept}${paidKept}${tillKept}`;
 }
 
 /**
