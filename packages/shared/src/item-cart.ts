@@ -92,6 +92,20 @@ export function itemUnitPrice(
   return { base, options: deltas, unit };
 }
 
+/**
+ * A catalogue add-on's price on a ticket line at `mode`: the weekend price on
+ * a weekend or holiday when the product has one, the weekday price otherwise —
+ * the day rule the till prices an add-on with (`setAddOnQty`, which resolves
+ * the same pair at today's mode) and the one tickets and items use. The
+ * platform and the box both price a ticket's add-ons through this.
+ */
+export function addOnUnitPrice(
+  row: { priceSatang: Satang; priceWeekendSatang: Satang | null | undefined },
+  mode: RateMode,
+): Satang {
+  return itemUnitPrice(itemPricePair(row.priceSatang, row.priceWeekendSatang), [], mode).unit;
+}
+
 /** What `quantity` of an item at `unitPrice` comes to. */
 export function itemLineTotal(unitPrice: Satang, quantity: number): Satang {
   return unitPrice * quantity;

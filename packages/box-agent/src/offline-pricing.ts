@@ -1,4 +1,5 @@
 import {
+  addOnUnitPrice,
   applyStaffBenefits,
   BENEFIT_CHECKOUT_REFUSALS,
   BENEFIT_CHECKOUT_WORDS,
@@ -671,7 +672,8 @@ export function priceOfflineSale(
       return {
         id: product?.id ?? addOn.id,
         name: product?.name ?? addOn.name ?? 'Add-on',
-        price: product?.priceSatang ?? addOn.unitSatang ?? 0,
+        // SCRUM-1203 — at the day's rate (weekend or holiday: its weekend price), as the till and the platform price it.
+        price: product ? addOnUnitPrice(product, ctx.mode) : (addOn.unitSatang ?? 0),
         quantity: addOn.quantity,
         ...(area ? { taxCategoryOverride: area } : {}),
       };
