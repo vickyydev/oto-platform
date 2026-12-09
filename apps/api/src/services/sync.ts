@@ -23,6 +23,7 @@ import {
   memberTierVerification,
   modifierGroup,
   modifierOption,
+  partySettlement,
   paymentAttempt,
   paymentMethod,
   product,
@@ -5468,7 +5469,12 @@ export async function cacheBundle(
           and(
             eq(band.branchId, branchId),
             eq(band.status, 'active'),
-            sql`${band.createdAt} >= now() - interval '36 hours'`,
+            or(
+              sql`${band.createdAt} >= now() - interval '36 hours'`,
+              // SCRUM-1200 — a party's settlement banded ahead of the party's
+              // day: its bands are sent until that day has passed.
+              sql`${band.saleId} in (select ${partySettlement.saleId} from ${partySettlement} where ${partySettlement.partyDate} >= (now() - interval '36 hours')::date and ${partySettlement.releasedAt} is null)`,
+            ),
           ),
         )
         .orderBy(asc(band.id))

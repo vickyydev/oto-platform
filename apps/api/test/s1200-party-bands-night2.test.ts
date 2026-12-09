@@ -24,6 +24,8 @@ import type {
   OtoAppDirectory,
 } from '../src/services/otoapp-directory';
 import { withBandGateDetails } from '../src/services/band-gate-details';
+import { boxAuthFromRow } from '../src/services/box';
+import { cacheBundle } from '../src/services/sync';
 import { CENTRAL_BRANCH_CODE, RECEPTION, branchIdByCode, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
 
 /**
@@ -242,6 +244,35 @@ describe('n 9 — a party settled before its day', () => {
       expect(d.validUntil).toBe(tomorrowEnds.toISOString());
       expect(d.childEntryAllowed).toBeUndefined();
     }
+  });
+
+  it("the boxes are sent a settlement's bands printed days ahead of the party; no other old band", async () => {
+    const party = newId();
+    await appParty(party, { date: tomorrow });
+    await appPlan(party, { kids: 2, adults: 1, date: tomorrow });
+    const { settled } = await settle(party);
+    expect(settled.status, JSON.stringify(settled.body)).toBe(200);
+    await finalise(settled.body.sale.id, settled.body.sale.grossSatang);
+    // Printed three days ago, as for a party settled well before its day.
+    const threeDaysAgo = new Date(Date.now() - 3 * 24 * 3600_000);
+    await ctx.db.update(band).set({ createdAt: threeDaysAgo }).where(eq(band.saleId, settled.body.sale.id));
+    const minted = await ctx.db.select().from(band).where(eq(band.saleId, settled.body.sale.id));
+    expect(minted).toHaveLength(3);
+    // A party arrival's band of the same age (no sale): not sent, as before.
+    const other = newId();
+    await appParty(other);
+    await appPlan(other, { kids: 2, adults: 1 });
+    const arrived = await arrive(other, 'kid');
+    expect(arrived.status, JSON.stringify(arrived.body)).toBe(200);
+    await ctx.db.update(band).set({ createdAt: threeDaysAgo }).where(eq(band.eventCheckinId, arrived.body.arrival.id));
+    const [oldArrival] = await ctx.db.select().from(band).where(eq(band.eventCheckinId, arrived.body.arrival.id));
+
+    const [t1] = await ctx.db.select().from(station).where(and(eq(station.branchId, central), eq(station.codePrefix, 'T1')));
+    const [row] = await ctx.db.select().from(box).where(eq(box.id, t1!.boxId!));
+    const pulled = await cacheBundle(ctx.db, boxAuthFromRow(row!), { scopes: ['bands'] });
+    const sent = new Set((pulled.scopes.bands!.items as Array<{ id: string }>).map((i) => i.id));
+    for (const b of minted) expect(sent.has(b.id)).toBe(true);
+    expect(sent.has(oldArrival!.id)).toBe(false);
   });
 });
 
