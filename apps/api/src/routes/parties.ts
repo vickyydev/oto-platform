@@ -3,6 +3,7 @@ import type { FastifyRequest } from 'fastify';
 import {
   PartyChargeBodySchema,
   PartyDepositBodySchema,
+  PartyDepositTenderBodySchema,
   PartyDetailWithSlipsAnswerSchema,
   PartyKitchenChoicesAnswerSchema,
   PartyKitchenChoicesQuerySchema,
@@ -26,7 +27,7 @@ import {
 import type { App } from '../app';
 import { hasPermission } from '../services/permissions';
 import { chargeParty, getParty, payParty, startPartyTender, updateParty } from '../services/parties';
-import { takePartyDeposit } from '../services/party-counter-deposit';
+import { startPartyDepositQr, takePartyDeposit } from '../services/party-counter-deposit';
 import { editPartyKitchenPlan, partyDetailWithPlan, partyKitchenChoices } from '../services/party-kitchen-edit';
 import { previewPartySettlement, settleParty } from '../services/party-settlement';
 import { printPartySlipsNow } from '../services/party-slips';
@@ -379,10 +380,11 @@ export async function partyRoutes(app: App): Promise<void> {
           'the bill, the settle quote and the BEO read the same figure, the settlement records it as "Deposit (paid in ' +
           'advance)" and never as tab money, and a refund of the settlement keeps it with the party. Refused in words with ' +
           'nothing taken: 400 PARTY_DEPOSIT_AMOUNT (not whole baht, under ฿1), 409 PARTY_DEPOSIT_TOO_MUCH (more than is ' +
-          'still to pay), PARTY_DEPOSIT_NOTHING_OWED, PARTY_DEPOSIT_TENDER (a QR, or a card with no approval code: the payment link takes those), ' +
+          'still to pay), PARTY_DEPOSIT_NOTHING_OWED, PARTY_DEPOSIT_TENDER (a QR: it goes by /deposits/tender; or a card with no approval code), ' +
           'PARTY_DEPOSIT_CHANGED (the deposit moved since `expectedDepositSatang`), PARTY_DEPOSIT_SETTLED, ' +
           'PARTY_DEPOSIT_CANCELLED, EVENT_ARCHIVED. The same payment id again answers what it took, under x-oto-replay, ' +
-          'and takes nothing. Needs pos:party:payment at the branch.',
+          'and takes nothing; a QR deposit, once the gateway has confirmed it, answers here under its own id. ' +
+          'Needs pos:party:payment at the branch.',
         params: PartyParams,
         body: PartyDepositBodySchema,
         response: { 200: PartyWriteAnswerSchema },
@@ -396,6 +398,59 @@ export async function partyRoutes(app: App): Promise<void> {
       });
       // Cash in the till opens the till, once the money is committed.
       if (drawerKick) await queueDrawerKick(app.db, opCtx(req), actor, drawerKick);
+      if (answer.replayed) reply.header('x-oto-replay', 'true');
+      return answer;
+    },
+  );
+
+  app.post(
+    '/:id/deposits/tender',
+    {
+      config: {
+        permission: 'pos:party:payment',
+        target: { branchId: 'body.branchId' },
+        stationTrading: true,
+      },
+      schema: {
+        description:
+          "SCRUM-1200 — a party's DEPOSIT by QR at a counter: the same payment gateway path a sale's QR and a party " +
+          "balance's QR take, opened with no sale behind it, at a counter whose QR goes through the gateway (else 409 " +
+          'PARTY_DEPOSIT_QR_ROUTE, or STATION_QR_DISABLED). The answer is the attempt the till then polls on ' +
+          'GET /payments/attempts/:id, with the QR to show; POST /payments/attempts/:id/cancel takes it down. NOTHING is ' +
+          "recorded as a deposit until the gateway confirms the money: then, in the settlement's own transaction, it is " +
+          'recorded exactly as a cash deposit is (the party_payment deposit row, the pos_deposit fact to the OTO App, ' +
+          'the party.deposit audit) with QR as its tender, End of Day counts it on the party prepayments line, and ' +
+          'POST /parties/:id/deposits under the same payment id answers it. A cancel or an expiry records nothing; money ' +
+          "the gateway reports after either is flagged for a person, as a sale's late QR is. Refused in words before " +
+          'any QR is shown, as a cash deposit is: 400 PARTY_DEPOSIT_AMOUNT, 409 PARTY_DEPOSIT_TOO_MUCH (more than is ' +
+          'still to pay, less what tenders still waiting have asked for), PARTY_DEPOSIT_NOTHING_OWED, ' +
+          'PARTY_DEPOSIT_CHANGED, PARTY_DEPOSIT_SETTLED, PARTY_DEPOSIT_CANCELLED, EVENT_ARCHIVED. The same payment id ' +
+          'again answers the same QR, under x-oto-replay. Needs pos:party:payment at the branch.',
+        params: PartyParams,
+        body: PartyDepositTenderBodySchema,
+        response: {
+          200: z.object({
+            route: z.enum(['card_terminal', 'manual', 'gateway']),
+            attempt: AttemptSchema.nullable(),
+            replayed: z.boolean(),
+            outstandingSatang: z.number().int(),
+            qrPayload: z.string().nullable(),
+            qrImageUrl: z.string().nullable(),
+            expiresAt: z.string().nullable(),
+            expiryTimerMs: z.number().int().nullable(),
+          }),
+        },
+      },
+    },
+    async (req, reply) => {
+      const actor = actorOf(req, 'pos:party:payment');
+      const answer = await startPartyDepositQr(
+        { ...deps(req), env: app.env, log: req.log },
+        opCtx(req),
+        actor,
+        req.params.id,
+        { ...req.body, actionId: actionIdOf(req, req.body.actionId) },
+      );
       if (answer.replayed) reply.header('x-oto-replay', 'true');
       return answer;
     },

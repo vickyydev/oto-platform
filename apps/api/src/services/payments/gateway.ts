@@ -52,6 +52,7 @@ import {
 } from '../booking-payment';
 import { writeBackSalePass } from '../booking-event-passes';
 import type { PartyDepositPaidOutcome } from '../party-deposit';
+import type { CounterDepositQrOutcome } from '../party-counter-deposit';
 import { assertSaleVouchersHeld } from '../vouchers';
 import { assertSalePromoUsesLeft } from '../promo-codes';
 import { assertSaleExtensionCollectable, extensionHoldsClose } from '../sale-extension-lifecycle';
@@ -1272,7 +1273,16 @@ export async function settlePaidAttempt(
     const { writeBackPartySettlement } = await import('../party-settlement');
     await writeBackPartySettlement(db, log, input.attempt.saleId);
   }
-  const { bookingPaid, partyDepositPaid: _partyDepositPaid, ...settled } = outcome;
+  // SCRUM-1200 — a QR deposit this money recorded: its fact goes to the OTO App now, till or no till.
+  if (outcome.counterDepositQr) {
+    try {
+      const { afterCounterDepositQrPaid } = await import('../party-counter-deposit');
+      await afterCounterDepositQrPaid(db, log, outcome.counterDepositQr, input.requestId ?? null);
+    } catch (err) {
+      log.error({ err, paymentId: outcome.counterDepositQr.paymentId }, 'after a QR deposit was paid');
+    }
+  }
+  const { bookingPaid, partyDepositPaid: _partyDepositPaid, counterDepositQr: _counterDepositQr, ...settled } = outcome;
   return {
     ...settled,
     booking: bookingPaid
@@ -1286,7 +1296,13 @@ async function settleWithin(
   env: Env,
   log: FastifyBaseLogger,
   input: { attempt: AttemptRow; facts: QrPaymentFacts; source: SettleSource; requestId?: string },
-): Promise<SettleOutcome & { bookingPaid?: BookingPaidOutcome | null; partyDepositPaid?: PartyDepositPaidOutcome | null }> {
+): Promise<
+  SettleOutcome & {
+    bookingPaid?: BookingPaidOutcome | null;
+    partyDepositPaid?: PartyDepositPaidOutcome | null;
+    counterDepositQr?: CounterDepositQrOutcome | null;
+  }
+> {
   const { attempt, facts } = input;
 
   /**
@@ -1457,6 +1473,19 @@ async function settleWithin(
       if (!bookingPaid && !partyDepositPaid) {
         await (await import('../party-additional-bill-receipt')).issueReceiptForPaidAttempt(tx, settled.id, input.requestId);
       }
+      /**
+       * SCRUM-1200 — A PARTY DEPOSIT SHOWN AS A QR AT THE COUNTER: the deposit
+       * is recorded now, IN THIS TRANSACTION, exactly as a cash deposit is, so
+       * the money and the deposit commit together or not at all. Null for any
+       * other attempt.
+       */
+      const counterDepositQr = bookingPaid || partyDepositPaid
+        ? null
+        : await (await import('../party-counter-deposit')).confirmCounterDepositQr(tx, {
+            attemptId: settled.id,
+            source: input.source,
+            requestId: input.requestId ?? null,
+          });
       // Otherwise a QR minted before the cart was committed. The money is
       // recorded; the sale attaches to it when it is committed (Slice F's flow).
       return {
@@ -1466,6 +1495,7 @@ async function settleWithin(
         outstandingSatang: null,
         bookingPaid,
         partyDepositPaid,
+        counterDepositQr,
       };
     }
 
@@ -1954,7 +1984,10 @@ async function actOn(
   if ((facts.state === 'late_paid' || (facts.state === 'paid' && closedWithoutMoney)) && !paysABooking) {
     const abandoned = closedWithoutMoney && cancelledByOf(attempt.payload) !== null;
     // SCRUM-732 — a party's balance has no sale: its next step is on the party's own screen.
-    const remedy = (attempt.payload as { partyPayment?: unknown } | null)?.partyPayment === true
+    // SCRUM-1200 — a party's QR deposit: nothing was recorded as the deposit, so a person decides.
+    const remedy = (attempt.payload as { partyDepositQr?: unknown } | null)?.partyDepositQr === true
+      ? "It is not the party's deposit yet: say in the party's Take a deposit window whether the money was taken (it is recorded as the deposit then), or refund it."
+      : (attempt.payload as { partyPayment?: unknown } | null)?.partyPayment === true
       ? "Say on the party's payment screen whether the money was taken, or refund it."
       : 'Apply it to the sale if it is still open, or refund it.';
     await flagForAPerson(db, env, attempt, {
