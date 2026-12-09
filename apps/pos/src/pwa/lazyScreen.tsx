@@ -1,7 +1,7 @@
 import { lazy, type ComponentType } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { saleOpenOtherThan } from '@/pwa/openSale';
+import { useWorkAtStakeOtherThan } from '@/pwa/openSale';
 import { applyServiceWorkerUpdate, getServiceWorkerState } from '@/pwa/register';
 
 /**
@@ -14,11 +14,12 @@ import { applyServiceWorkerUpdate, getServiceWorkerState } from '@/pwa/register'
  * white. Every lazily loaded screen goes through here instead: a failed load
  * draws "A new version of the till is ready" with one Reload button.
  *
- * A SALE IN PROGRESS IS KEPT, as the till's own update rule keeps it
- * (`ServiceWorkerUpdater`: it updates only with no sale open). The screen that
- * failed to load holds nothing of its own (it never drew), so only a sale
- * open somewhere else counts: then Reload waits, and "Back to the sale" leaves
- * the screen for staff to finish or cancel that sale first.
+ * A SALE IN PROGRESS IS KEPT. The screen that failed to load holds nothing of
+ * its own (it never drew), so only what a reload would really lose elsewhere
+ * counts (`workAtStakeOtherThan`: a sale with something at stake, a booking
+ * being built; never a connected customer display alone): then Reload waits,
+ * "Back to the sale" leaves the screen for staff to finish or cancel that
+ * sale first, and Reload enables itself once it is done.
  */
 
 export const NEW_VERSION_READY = 'A new version of the till is ready';
@@ -32,7 +33,7 @@ export function reloadTill(): void {
 }
 
 export function NewVersionReady({ surface, onBack }: { surface: string; onBack?: () => void }) {
-  const saleElsewhere = saleOpenOtherThan(surface);
+  const saleElsewhere = useWorkAtStakeOtherThan(surface);
   return (
     <div className="h-full flex items-center justify-center p-6" role="alert" data-testid="new-version-ready">
       <div className="max-w-md text-center space-y-4">
