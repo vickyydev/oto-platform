@@ -122,6 +122,8 @@ export function SupervisionAdditionPayment({
       if (err instanceof ApiError && err.status < 500 && err.code !== 'IDEMPOTENCY_IN_FLIGHT') {
         bodyRef.current = null;
         actionIdRef.current = null;
+        // The till forgets the refused id too, so a lock never brings it back.
+        onProgress?.({ actionId: undefined });
       }
     } finally {
       if (current.current) setPreparing(false);

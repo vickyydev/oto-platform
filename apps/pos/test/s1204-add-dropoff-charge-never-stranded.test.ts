@@ -173,6 +173,8 @@ describe('the Add Drop-Off window', () => {
     expect(window).toContain('onProgress?.({ sale: result.sale, addition: result.addition });');
     expect(till).toContain('displayHandoff={linkedDisplay.handover} progress={additionCharge.progress}');
     expect(till).toContain('? { ...prev, progress: { ...prev.progress, ...patch } } : prev)} />}');
+    // A refused action id is renewed in the window and forgotten by the till.
+    expect(window).toContain('actionIdRef.current = null;\n        // The till forgets the refused id too, so a lock never brings it back.\n        onProgress?.({ actionId: undefined });');
   });
 
   it('Close on a rung-up charge says the Drop-Off is not added and cancels the unpaid charge', () => {
