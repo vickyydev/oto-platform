@@ -795,6 +795,11 @@ export async function approveBeoAiFill(
     const eventUpdates: Partial<typeof coreEvents.$inferInsert> = {};
     for (const key of ["childName", "numChildren", "numAdults", "startTime", "endTime", "eventDate", "kidTurningAge", "whatsappPhoneRaw"] as const) {
       const v = body.event[key];
+      // SCRUM-1200 (D3.3): a Custom Party's kids and adults are its admission lines; they change at the POS.
+      if (builtAtPos && (key === "numChildren" || key === "numAdults") && v !== undefined && v !== ev?.[key]) {
+        keptForTill("the counts of kids and adults");
+        continue;
+      }
       if (v !== undefined) (eventUpdates as Record<string, unknown>)[key] = v;
     }
     // SCRUM-927: another WhatsApp number is written with its stored international form too, so

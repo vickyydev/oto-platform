@@ -161,7 +161,7 @@ const directory: OtoAppDirectory = {
 let fullDay: { id: string; shape: PackagePricingShape };
 let menuItem: { id: string; code: string; name: string; priceSatang: number };
 
-async function call<T>(method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown) {
+async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH', url: string, payload?: unknown) {
   const res = await ctx.app.inject({
     method,
     url,
@@ -428,6 +428,42 @@ describe('a booked Custom Party: its lines read and changed', () => {
     });
     expect(rate.status).toBe(409);
     expect(rate.body.error?.code).toBe('CUSTOM_PARTY_PRICE_CHANGED');
+  });
+
+  it("D3.3: Edit party leaves a Custom Party's kids and adults to Change lines; a fixed party's counts change as before", async () => {
+    const partyWith = async (custom: boolean) => {
+      const id = newId();
+      await ctx.db.execute(sql`
+        insert into otoapp.core_events (
+          id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
+          total_value, prepayment_amount, child_name, parent_name, num_children, num_adults, status, created_at, updated_at)
+        values (
+          ${id}, ${appTenant}, ${appCentral}, 'birthday', 'ZZ TEST Edit counts', ${SATURDAY}, '16:00', '18:00',
+          0, 0, 'ZZ TEST Child', 'ZZ TEST Host', 6, 8, 'upcoming',
+          (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour')`);
+      await ctx.db.execute(sql`
+        insert into otoapp.beo_package_snapshots (
+          id, event_id, package_name, base_price, kids_included, adults_included, socks_included, hours,
+          price_weekday, price_weekend, extra_child_weekday, extra_child_weekend, extra_adult_weekday, extra_adult_weekend, custom_party)
+        values (
+          ${newId()}, ${id}, ${custom ? 'Custom Party' : 'ZZ TEST Classic'}, ${custom ? 0 : 1_490_000}, ${custom ? 0 : 10}, 6, 0, 3,
+          ${custom ? 0 : 1_490_000}, ${custom ? 0 : 1_690_000}, 72000, 72000, 50000, 50000,
+          ${custom ? JSON.stringify({ guestRate: 'thai' }) : null}::jsonb)`);
+      return id;
+    };
+    const custom = await partyWith(true);
+    for (const counts of [{ expectedKids: 4 }, { expectedAdults: 12 }]) {
+      const res = await call('PATCH', `/parties/${custom}`, { branchId: central, editId: newId(), ...counts });
+      expect(res.status, JSON.stringify(res.body)).toBe(409);
+      expect(res.body.error).toMatchObject({ code: 'CUSTOM_PARTY_BUILT_AT_POS', message: "A Custom Party's kids and adults are its lines. Change them in Change lines." });
+    }
+    // The same counts with another field are no change of the lines.
+    const same = await call('PATCH', `/parties/${custom}`, { branchId: central, editId: newId(), expectedKids: 6, childName: 'ZZ TEST Child Two' });
+    expect(same.body.error?.code).not.toBe('CUSTOM_PARTY_BUILT_AT_POS');
+    const fixed = await partyWith(false);
+    const fixedRes = await call('PATCH', `/parties/${fixed}`, { branchId: central, editId: newId(), expectedKids: 4 });
+    expect(fixedRes.body.error?.code, JSON.stringify(fixedRes.body)).not.toBe('CUSTOM_PARTY_BUILT_AT_POS');
+    expect(fixedRes.status).toBeLessThan(300);
   });
 
   it('a party that is not a Custom Party is answered PARTY_NOT_CUSTOM', async () => {

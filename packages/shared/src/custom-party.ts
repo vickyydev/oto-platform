@@ -240,6 +240,11 @@ export const CUSTOM_PARTY_REFUSALS = {
     code: 'PARTY_NOT_CUSTOM',
     message: 'This party is not a Custom Party.',
   },
+  /** Edit party on a Custom Party: its kids and adults are its admission lines (D3.3, §5.3). */
+  countsAreLines: {
+    code: 'CUSTOM_PARTY_BUILT_AT_POS',
+    message: "A Custom Party's kids and adults are its lines. Change them in Change lines.",
+  },
 } as const;
 
 /**

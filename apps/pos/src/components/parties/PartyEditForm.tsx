@@ -70,6 +70,11 @@ interface PartyEditFormProps {
    * read-only, and Save never sends them.
    */
   mayEditMoney?: boolean;
+  /**
+   * SCRUM-1200 (D3.3) — a Custom Party: its kids and adults are its admission lines, so they are
+   * shown read-only here and change in Change lines, with the free adults and the total.
+   */
+  customParty?: boolean;
 }
 
 const newId = (prefix: string) => `${prefix}-${Math.random().toString(36).substring(2, 9)}`;
@@ -176,6 +181,7 @@ export function PartyEditForm({
   mayEditKitchen = false,
   kitchenChoices = null,
   mayEditMoney = false,
+  customParty = false,
 }: PartyEditFormProps) {
   // SCRUM-907 — the kitchen plan as the form opened on it: its draft, its sections and what Save
   // sends all stand on this one read, so a read of the page landing while the form is open never
@@ -346,17 +352,26 @@ export function PartyEditForm({
                   <Input
                     type="number"
                     value={draft.expectedKids}
-                    onChange={(e) => set('expectedKids', Number(e.target.value) || 0)}
+                    readOnly={customParty}
+                    disabled={customParty}
+                    onChange={(e) => !customParty && set('expectedKids', Number(e.target.value) || 0)}
                   />
                 </Field>
                 <Field label="Expected adults">
                   <Input
                     type="number"
                     value={draft.expectedAdults}
-                    onChange={(e) => set('expectedAdults', Number(e.target.value) || 0)}
+                    readOnly={customParty}
+                    disabled={customParty}
+                    onChange={(e) => !customParty && set('expectedAdults', Number(e.target.value) || 0)}
                   />
                 </Field>
               </Grid2>
+              {customParty && (
+                <p className="text-sm text-muted-foreground" data-testid="party-edit-counts-custom">
+                  Change them in Change lines
+                </p>
+              )}
               <Field label="Decoration">
                 <Input value={draft.decoration ?? ''} onChange={(e) => set('decoration', e.target.value || undefined)} />
               </Field>
