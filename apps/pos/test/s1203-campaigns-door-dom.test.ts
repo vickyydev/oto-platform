@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// SCRUM-1203 — the reception start screen's doors and the Campaigns door, in
+// SCRUM-1203 — Park Admission's Campaigns button and the Campaigns door, in
 // a DOM: what each press opens, and what each campaign path hands the till.
 // Every name and figure here is invented test data.
 import * as React from 'react';
@@ -8,7 +8,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TicketCampaign } from '@oto/shared';
-import { ReceptionDoors } from '@/components/till/campaigns/ReceptionDoors';
+import { StepIdentify } from '@/components/till/StepIdentify';
 import { CampaignsDoor } from '@/components/till/campaigns/CampaignsDoor';
 import { groupCampaigns } from '@/lib/campaigns';
 import type { TicketType } from '@/types';
@@ -63,17 +63,31 @@ const buttonNamed = (text: string) =>
 const cardNamed = (name: string) =>
   [...host.querySelectorAll('[data-testid="campaign-card"]')].find((c) => c.textContent?.includes(name)) ?? null;
 
-describe('the reception start screen', () => {
-  it('Park Admission and Campaigns each open their own door', () => {
-    const onParkAdmission = vi.fn();
+describe('Park Admission, the screen the till rests on', () => {
+  it('its Campaigns button opens the list with no phone asked; Redeem Booking and Birthday Sale stay beside it', () => {
+    const onRedeemBooking = vi.fn();
     const onCampaigns = vi.fn();
-    render(React.createElement(ReceptionDoors, { onParkAdmission, onCampaigns, campaignCount: 3 }));
-    press(byTestId('door-park-admission'));
-    expect(onParkAdmission).toHaveBeenCalledTimes(1);
-    expect(onCampaigns).not.toHaveBeenCalled();
-    press(byTestId('door-campaigns'));
+    render(React.createElement(StepIdentify, { phone: '', nickname: '', member: null, onRedeemBooking, onCampaigns, campaignCount: 3 }));
+    expect(host.textContent).toContain('Membership Check');
+    expect(byTestId('campaigns-count')?.textContent).toBe('3');
+    press(byTestId('campaigns-door'));
     expect(onCampaigns).toHaveBeenCalledTimes(1);
-    expect(byTestId('door-birthday-sale')).not.toBeNull();
+    expect(onRedeemBooking).not.toHaveBeenCalled();
+    expect(byTestId('birthday-sale-door')).not.toBeNull();
+    expect(buttonNamed('Redeem Booking')).not.toBeNull();
+    expect(byTestId('reception-doors')).toBeNull();
+  });
+
+  it('with no campaign on sale the button still opens the list, which says so', () => {
+    const onCampaigns = vi.fn();
+    render(React.createElement(StepIdentify, { phone: '', nickname: '', member: null, onCampaigns, campaignCount: 0 }));
+    expect(byTestId('campaigns-count')).toBeNull();
+    press(byTestId('campaigns-door'));
+    expect(onCampaigns).toHaveBeenCalledTimes(1);
+    render(React.createElement(CampaignsDoor, {
+      campaigns: [], onBack: vi.fn(), onStandard: vi.fn(), onGroupSale: vi.fn(), onGolden: vi.fn(), requirementForAge: () => 'none',
+    }));
+    expect(host.textContent).toContain('No campaign is on sale today');
   });
 });
 
@@ -121,11 +135,12 @@ describe('the Campaigns door', () => {
     expect(h.onGolden).toHaveBeenCalledWith(groups[2], goldenAdult, null);
   });
 
-  it('Back returns to the start screen from the list, and to the list from a campaign', () => {
+  it('Back returns to Park Admission from the list, and to the list from a campaign', () => {
     const h = setup();
     press(cardNamed('ZZ TEST School'));
     press(byTestId('campaign-back'));
     expect(byTestId('campaign-list')).not.toBeNull();
+    expect(byTestId('campaign-back')?.textContent).toContain('Back to Park Admission');
     press(byTestId('campaign-back'));
     expect(h.onBack).toHaveBeenCalledTimes(1);
   });

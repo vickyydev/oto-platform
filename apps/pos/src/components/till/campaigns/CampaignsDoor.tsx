@@ -73,7 +73,7 @@ const ScreenHeader = ({ title, text, onBack, backLabel }: { title: string; text:
 function CampaignList({ campaigns, onBack, onPick }: { campaigns: CampaignGroup[]; onBack: () => void; onPick: (group: CampaignGroup) => void }) {
   return (
     <div className="@container/step flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300" data-testid="campaign-list">
-      <ScreenHeader title="Campaigns" text="Campaign tickets are sold without a phone number." onBack={onBack} backLabel="Back to start" />
+      <ScreenHeader title="Campaigns" text="Campaign tickets are sold without a phone number." onBack={onBack} backLabel="Back to Park Admission" />
       <ScrollArea className="flex-1 min-h-0 -mx-2 px-2">
         {campaigns.length === 0 ? (
           <Card className="p-6 text-center text-muted-foreground bg-card/30 border-dashed">
