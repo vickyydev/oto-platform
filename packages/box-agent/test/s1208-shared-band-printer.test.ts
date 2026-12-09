@@ -498,6 +498,36 @@ test('2. a USB-linked band printer, one with the check off, and a receipt printe
   assert.equal((await printing.tick('band')).length, 0, 'the receipt is not on the band timer');
 });
 
+test('1. a family of bands on a printer that has stopped: only the first waits out the window', async () => {
+  const silent = await scriptedPrinter({ never: true });
+  try {
+    let clock = Date.parse(AT);
+    const printing = createPrintSubsystem({
+      bundle: () =>
+        bundleWith('192.168.0.104:9100', { label: { livenessWaitMs: 200, livenessWindowMs: 1500, livenessAfterMs: 0 } }),
+      templates: () => [],
+      // The row's network address, served by the silent printer on loopback.
+      open: (target) => (target.port === 9100 ? tcpChannel({ host: '127.0.0.1', port: silent.port }) : tcpChannel(target)),
+      now: () => new Date(clock),
+    });
+    const timed = async (id: string): Promise<number> => {
+      const startedAt = Date.now();
+      const out = await printing.submit(bandRequest(id));
+      assert.equal(out.errorCode, 'PRINTER_NOT_ANSWERING');
+      return Date.now() - startedAt;
+    };
+    assert.ok((await timed('job-family-1')) >= 1400, 'the first band waits out the window');
+    const asked = countQuestion(silent.received());
+    assert.ok((await timed('job-family-2')) < 1000, 'the next is asked once');
+    assert.equal(countQuestion(silent.received()) - asked, 1);
+    clock += 31_000;
+    assert.ok((await timed('job-family-3')) >= 1400, 'after a while, a whole window again');
+    assert.equal(countBands(silent.received()), 0, 'no band went out');
+  } finally {
+    await silent.stop();
+  }
+});
+
 test('3. the heartbeat check reports a band printer not answering only on the second silence in a row', async () => {
   const printer = fakeOpen();
   const printing = createPrintSubsystem({

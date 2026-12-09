@@ -519,6 +519,7 @@ const PREP_CONNECTION_ATTEMPT_CAP = Math.ceil(PREP_RECOVERY_WINDOW_MS / PREP_CON
 export const BAND_RETRY_MS = 3_000;
 const BAND_SHORT_RETRIES = 3;
 const BAND_SHORT_RETRY_ERRORS: readonly string[] = ['PRINTER_NOT_ANSWERING', 'PRINTER_UNREACHABLE'];
+const SILENT_PRINTER_MEMORY_MS = 30_000;
 
 function prepRole(p: PendingJob): 'kitchen' | 'bar' | null {
   const role = p.request.role ?? ROLE_FOR_KIND[p.request.kind];
@@ -689,6 +690,14 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
    * reported. Any answer, or a band printed, clears it.
    */
   const quietOnce = new Set<string>();
+  /**
+   * SCRUM-1208 — band printers that stayed silent through a whole window
+   * before a band, with when. A window outlasts the other till's band, so
+   * such a printer has stopped: for `SILENT_PRINTER_MEMORY_MS`, or until it
+   * answers, the next band asks it once instead of waiting out another
+   * window, so a family's bands on a stopped printer do not each cost one.
+   */
+  const silentWindowAt = new Map<string, number>();
 
   /** Asked again on every write: see `PrintSubsystemOptions.durable`. */
   const resolveDurable = options.durable ?? (() => null);
@@ -890,17 +899,15 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
         },
       },
     };
-    return device.protocol === 'tspl2' || device.kind === 'band_printer'
-      ? tsplAdapter({
-          ...deps,
-          // SCRUM-1208: asked on a network band printer, not behind the USB link.
-          liveness: livenessFor(
-            target,
-            ((device.settings ?? {}) as DeviceSettings).label,
-            device.transport,
-          ),
-        })
-      : escposAdapter(deps);
+    if (!(device.protocol === 'tspl2' || device.kind === 'band_printer')) return escposAdapter(deps);
+    // SCRUM-1208: asked on a network band printer, not behind the USB link.
+    const liveness = livenessFor(target, ((device.settings ?? {}) as DeviceSettings).label, device.transport);
+    const silentAt = silentWindowAt.get(device.id);
+    const justSilent = silentAt !== undefined && Math.abs(now().getTime() - silentAt) < SILENT_PRINTER_MEMORY_MS;
+    return tsplAdapter({
+      ...deps,
+      liveness: liveness && justSilent ? { ...liveness, windowMs: liveness.waitMs } : liveness,
+    });
   }
 
   /** Run `fn` when this printer is free, and keep it free for the next caller. */
@@ -956,6 +963,8 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
        */
       health[deviceId] = unansweredHealth(now().toISOString(), error.code);
     }
+    // SCRUM-1208: silent through the whole question before a band (`silentWindowAt`).
+    if (error.code === 'PRINTER_NOT_ANSWERING' && !error.partial) silentWindowAt.set(deviceId, now().getTime());
   }
 
   /**
@@ -1114,6 +1123,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
       );
       health[routed.device.id] = result.health;
       quietOnce.delete(routed.device.id);
+      silentWindowAt.delete(routed.device.id);
       return {
         ...base,
         status: 'printed',
@@ -1700,6 +1710,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
             continue;
           }
           if (read.lastError !== 'PRINTER_NOT_ANSWERING') quietOnce.delete(device.id);
+          if (read.lastError === null) silentWindowAt.delete(device.id);
           health[device.id] = read;
         }
       }
