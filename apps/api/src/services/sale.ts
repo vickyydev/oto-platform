@@ -6177,7 +6177,9 @@ export async function getSaleDetail(
       creditFor: (line.payload as SaleLinePayload | null)?.creditFor ?? null,
       supervised: stayById.has(line.cartLineId),
       // Pickup uses the current stay after payment. The tendering-only field below resumes an unfinished cart.
-      ...(line.kind === 'kids' && (row.status === 'finalised' || row.status === 'refunded')
+      // SCRUM-1204 — a Drop-Off added inside is a fee line on its own charge, with no kids line: the fee line names the stay.
+      ...((line.kind === 'kids' || (line.kind === 'service_fee' && !lines.some((other) => other.kind === 'kids' && other.cartLineId === line.cartLineId)))
+        && (row.status === 'finalised' || row.status === 'refunded')
         ? { pickupStay: pickupByStayId.get(line.cartLineId) } : {}),
       // Only a still-waiting child's original ticket can resume the door choice.
       // The registration stays authoritative for care and consent at check-in.

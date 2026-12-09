@@ -1,3 +1,9 @@
+**9 December 2026, SCRUM-1201 BEO deposit regression check.** The full App job on `3f2964594` reached a check that still looked for the former host database update. The BEO save route now writes hosts through `writeBeoHosts`. The deposit and extra-guest checks now verify that both validations run before the host write. All 11 deposit checks and all nine guest and socks checks pass locally.
+
+**9 December 2026, SCRUM-1202.** Event host tags and multi-host one-off and workshop assignments are live in staging and production. The combined main landing includes the SCRUM-1201 API contract and Inbox regression fixes. [Release details and images](../progress/STATUS.md).
+
+**9 December 2026, SCRUM-1201.** Both production App fixes are in main. Payroll preparation landed as #18 and warning letters as #19. The main repair covers the gate timer and the API, POS and BEO regression checks. See [STATUS](../progress/STATUS.md) and SCRUM-1201 for verification. Production App remains on `f570b430f`.
+
 **9 December 2026, payroll preparation (SCRUM-1198).** The designated accountant can enter employer and branch payroll details, save allocations and start a draft. Production setup remains with payroll. The hosted rehearsal and deployed revisions are recorded in [STATUS](../progress/STATUS.md). [PR 18](https://github.com/vickyydev/oto-platform/pull/18) carries the change for the next main-based release.
 
 **8 December 2026, whole-visit handover reconciled with the park conversation.** The [session report](../progress/plans/park-live-test/PARK_CHECKPOINT_2026-12-08.md) opens with payroll access, bank imports and tax exceptions, admission timing and reader setup, guest display and pickup, real-time roster updates, Radar, booth vouchers, the OTO SMS sender and birthday hosts. The paid order edit, bank review counts and sender-pool setup are recorded alongside the physical tests still outstanding. The timed receipts and Pi closeout follow.

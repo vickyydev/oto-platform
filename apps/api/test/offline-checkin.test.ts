@@ -647,6 +647,7 @@ describe('an Eat & Play drop-off child checked in on the box', () => {
       const gateId = newId();
       await ctx.db.insert(station).values({ id: gateId, operatorId: stay!.operatorId,
         branchId, boxId, name: `ZZ TEST Entrance ${arrival}`, kind: 'gate' });
+      expect(await agent.heartbeat()).toBeTruthy();
       const entry = { eventId: newId(), bandId, kind: 'entry' as const, direction: 'entry' as const,
         side: 'left' as const, stationId: gateId, occurredAt: new Date().toISOString() };
       await agent.outbox()!.queue(gateEventFact(entry));

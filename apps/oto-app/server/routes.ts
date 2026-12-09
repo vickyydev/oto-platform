@@ -1,3 +1,5 @@
+import { calendarHostGroups, calendarHostsOf, eventHostList } from "@shared/beoSupportingHosts";
+import { supportingHostDirectory, supportingHostsAreInScope } from "./lib/beoSupportingHosts";
 import { attendanceChanged, openAttendanceStream } from "./attendance-updates";
 import { scheduledChecklistMatches } from "./core/scheduled-checklists";
 import { attendanceDay, nextMidnight } from "./attendance-workday";
@@ -18425,64 +18427,11 @@ OTO Company Limited`,
         ? await db.select().from(beoPartyHostAssignments).where(inArray(beoPartyHostAssignments.eventId, eventIds))
         : [];
       
-      // Batch resolve party host and entertainment host employee/user names.
-      // The BEO editor stores the optional Entertainment Host in the party host
-      // assignment's backup employee/user fields.
-      const employeeIds = partyHostAssignments
-        .flatMap(ph => [ph.assignedEmployeeId, ph.backupEmployeeId])
-        .filter(Boolean) as string[];
-      const userIds = partyHostAssignments
-        .flatMap(ph => [ph.assignedUserId, ph.resolvedUserId, ph.backupUserId])
-        .filter(Boolean) as string[];
-      
-      const employeeMap = new Map<string, string>();
-      const userMap = new Map<string, string>();
-      
-      if (employeeIds.length > 0) {
-        const employeeRecords = await db.select().from(employees).where(inArray(employees.id, employeeIds));
-        for (const emp of employeeRecords) {
-          employeeMap.set(emp.id, emp.nickname || emp.fullName || "");
-        }
-      }
-      
-      if (userIds.length > 0) {
-        const userRecords = await db.select().from(users).where(inArray(users.id, userIds));
-        for (const user of userRecords) {
-          userMap.set(user.id, user.fullName || "");
-        }
-      }
-      
-      // Build event -> assigned host mapping, preserving responsibility labels.
-      const assignedHostsMap = new Map<string, Array<{ name: string; role: "host" | "entertainment" }>>();
-      for (const ph of partyHostAssignments) {
-        const assignedHosts = assignedHostsMap.get(ph.eventId) || [];
-        let partyHostName = "";
-        if (ph.assignedEmployeeId && employeeMap.has(ph.assignedEmployeeId)) {
-          partyHostName = employeeMap.get(ph.assignedEmployeeId)!;
-        } else if (ph.assignedUserId && userMap.has(ph.assignedUserId)) {
-          partyHostName = userMap.get(ph.assignedUserId)!;
-        } else if (ph.resolvedUserId && userMap.has(ph.resolvedUserId)) {
-          partyHostName = userMap.get(ph.resolvedUserId)!;
-        }
-        if (partyHostName) {
-          assignedHosts.push({ name: partyHostName, role: "host" });
-        }
+      const groupsByEvent = partyHostAssignments.map(row => ({ eventId: row.eventId, groups: calendarHostGroups(row) }));
+      const people = groupsByEvent.flatMap(({ groups }) => groups.flatMap(({ lead, others }) => [...lead, ...others]));
+      const hostNames = await supportingHostDirectory(db, { activity: people }, user.tenantId);
+      const assignedHostsMap = new Map(groupsByEvent.map(({ eventId, groups }) => [eventId, calendarHostsOf(groups, hostNames)]));
 
-        let entertainmentHostName = "";
-        if (ph.backupEmployeeId && employeeMap.has(ph.backupEmployeeId)) {
-          entertainmentHostName = employeeMap.get(ph.backupEmployeeId)!;
-        } else if (ph.backupUserId && userMap.has(ph.backupUserId)) {
-          entertainmentHostName = userMap.get(ph.backupUserId)!;
-        }
-        if (entertainmentHostName) {
-          assignedHosts.push({ name: entertainmentHostName, role: "entertainment" });
-        }
-
-        if (assignedHosts.length > 0) {
-          assignedHostsMap.set(ph.eventId, assignedHosts);
-        }
-      }
-      
       // Fetch billing data for birthday/private events
       const billingRecords = eventIds.length > 0
         ? await db.select().from(beoEventBilling).where(inArray(beoEventBilling.eventId, eventIds))
@@ -18605,6 +18554,14 @@ OTO Company Limited`,
     }
   });
 
+  async function readEventHosts(raw: unknown, eventType: unknown, tenantId: string, operatorId: string | null) {
+    if (raw === undefined) return undefined;
+    if (eventType !== "studio_event" && eventType !== "workshop") return null;
+    const parsed = eventHostList.safeParse(raw);
+    if (!parsed.success || !await supportingHostsAreInScope(db, { activity: parsed.data }, tenantId, operatorId)) return null;
+    return parsed.data;
+  }
+
   // Create a studio event
   app.post("/api/admin/events", requireAuth, requireManager, async (req, res, next) => {
     try {
@@ -18633,8 +18590,11 @@ OTO Company Limited`,
       // SCRUM-836: an event is made with a start time, HH:MM (the column is NOT NULL: none answered 500).
       const startRefused = refuseStartTime(req.body.startTime, undefined, req.body.eventType);
       if (startRefused) return res.status(400).json({ message: startRefused });
+      const { eventHosts: rawHosts, ...eventFields } = req.body;
+      const hosts = await readEventHosts(rawHosts, req.body.eventType, user.tenantId, user.operatorId ?? null);
+      if (hosts === null) return res.status(400).json({ message: "Choose event hosts from the park staff list." });
       const eventData = {
-        ...req.body,
+        ...eventFields,
         ...(req.body.eventType === "workshop" ? { color: null } : {}),
         tenantId: user.tenantId,
         branchId,
@@ -18649,7 +18609,7 @@ OTO Company Limited`,
       const money = newEventMoneyOf({ eventType: req.body.eventType, fields: req.body ?? {}, posTakesDeposits });
       for (const field of money.drop) delete (eventData as Record<string, unknown>)[field];
       
-      const event = await storage.createStudioEvent(eventData);
+      const event = await storage.createStudioEvent(eventData, hosts);
       res.status(201).json(money.kept ? { ...event, moneyKept: money.kept } : event);
     } catch (error) {
       next(error);
@@ -18691,7 +18651,9 @@ OTO Company Limited`,
         return res.status(400).json({ message: "Other Event color must be selected from the available calendar colors" });
       }
       // SCRUM-840: `expectedPrepayment` is the deposit the form was opened with ({ amountThb, date }); no column.
-      const { expectedPrepayment: expectedRaw, depositSave: _note, moneyKept: _kept, ...fields } = (req.body ?? {}) as Record<string, unknown>;
+      const { expectedPrepayment: expectedRaw, depositSave: _note, moneyKept: _kept, eventHosts: rawHosts, ...fields } = (req.body ?? {}) as Record<string, unknown>;
+      const hosts = await readEventHosts(rawHosts, effectiveEventType, existingEvent.tenantId, user.operatorId ?? null);
+      if (hosts === null) return res.status(400).json({ message: "Choose event hosts from the park staff list." });
       const eventData: Record<string, unknown> = {
         ...fields,
         ...(req.body.eventType === "workshop" ? { color: null } : {}),
@@ -18766,7 +18728,7 @@ OTO Company Limited`,
         delete eventData.prepaymentDate;
       }
 
-      const event = await storage.updateStudioEvent(id, eventData);
+      const event = await storage.updateStudioEvent(id, eventData, hosts);
       res.json({ ...event, ...(depositSave ? { depositSave } : {}), ...(money.kept ? { moneyKept: money.kept } : {}) });
     } catch (error) {
       next(error);

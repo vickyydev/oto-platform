@@ -71,16 +71,17 @@ export function TouchText({ value, onChange, placeholder, className, id, disable
 }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(initiallyOpen);
+  const opensOnMount = useRef(initiallyOpen);
   const holder = useRef<HTMLDivElement>(null);
   const owner = useRef(Symbol('touch-text'));
   useEffect(() => {
     const listener = (who: symbol) => { if (who !== owner.current) setOpen(false); };
     opened.add(listener);
+    if (opensOnMount.current) announceOpen(owner.current);
     return () => { opened.delete(listener); };
   }, []);
   useEffect(() => {
     if (!open) return;
-    announceOpen(owner.current);
     keepKeysInView(holder.current);
   }, [open]);
 
@@ -97,7 +98,10 @@ export function TouchText({ value, onChange, placeholder, className, id, disable
   // away; autocomplete off keeps the last family's words off the screen.
   const press = () => {
     if (open) keepKeysInView(holder.current);
-    else setOpen(true);
+    else {
+      announceOpen(owner.current);
+      setOpen(true);
+    }
   };
   return (
     <div ref={holder} data-testid={testId ? `${testId}-holder` : undefined}>

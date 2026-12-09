@@ -1,3 +1,5 @@
+import { writeBeoHosts } from "./lib/beoSupportingHosts";
+import type { BeoHostPerson } from "@shared/beoSupportingHosts";
 import { attendanceChanged } from "./attendance-updates";
 import { assertScheduleSnapshotScope, assertScheduleWriteScope, ScheduleScopeError, scheduleParkPredicate } from "./schedule-scope";
 import {
@@ -1485,8 +1487,8 @@ export interface IStorage {
                 includeArchived?: boolean;
         }): Promise<Event[]>;
         getStudioEvent(id: string): Promise<Event | undefined>;
-        createStudioEvent(event: InsertEvent): Promise<Event>;
-        updateStudioEvent(id: string, event: Partial<InsertEvent>): Promise<Event>;
+        createStudioEvent(event: InsertEvent, hosts?: BeoHostPerson[]): Promise<Event>;
+        updateStudioEvent(id: string, event: Partial<InsertEvent>, hosts?: BeoHostPerson[]): Promise<Event>;
         deleteStudioEvent(id: string): Promise<void>;
 
         // Event Tasks (original core tasks)
@@ -11127,21 +11129,21 @@ export class DatabaseStorage implements IStorage {
                 return event;
         }
 
-        async createStudioEvent(event: InsertEvent): Promise<Event> {
-                const [created] = await db.insert(coreEvents).values(event).returning();
-                return created;
+        async createStudioEvent(event: InsertEvent, hosts?: BeoHostPerson[]): Promise<Event> {
+                return db.transaction(async tx => {
+                        const [created] = await tx.insert(coreEvents).values(event).returning();
+                        if (hosts?.length) await writeBeoHosts(tx, created.id, {}, { activity: hosts });
+                        return created;
+                });
         }
 
-        async updateStudioEvent(
-                id: string,
-                event: Partial<InsertEvent>,
-        ): Promise<Event> {
-                const [updated] = await db
-                        .update(coreEvents)
-                        .set({ ...event, updatedAt: new Date() })
-                        .where(eq(coreEvents.id, id))
-                        .returning();
-                return updated;
+        async updateStudioEvent(id: string, event: Partial<InsertEvent>, hosts?: BeoHostPerson[]): Promise<Event> {
+                return db.transaction(async tx => {
+                        const [updated] = await tx.update(coreEvents)
+                                .set({ ...event, updatedAt: new Date() }).where(eq(coreEvents.id, id)).returning();
+                        if (updated && hosts !== undefined) await writeBeoHosts(tx, id, {}, { activity: hosts });
+                        return updated;
+                });
         }
 
         async deleteStudioEvent(id: string): Promise<void> {

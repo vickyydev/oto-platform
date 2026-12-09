@@ -29,7 +29,7 @@ describe('SCRUM-1179 Accountant access', () => {
   it('keeps the manager fence and withholds contract signing links from an Accountant', () => {
     const fence = appSource('server/lib/managerHrAccess.ts');
     const contracts = routes.slice(routes.indexOf('const contractForReader'), routes.indexOf('// Delete a contract'));
-    expect(fence).toContain('hasAccountantAccess(req.userWithAccess) && accountantHrApiAllowed(req.method, req.path)');
+    expect(fence).toContain('hasAccountantAccess(req.userWithAccess) && accountantHrApiAllowed(req.method, req.path, canPreparePayroll(req.userWithAccess))');
     expect(fence).toContain('method !== "GET" && method !== "HEAD"');
     expect(contracts).toContain('signingToken: null');
     expect(contracts.match(/contractForReader\(req, contract\)/g)).toHaveLength(3);

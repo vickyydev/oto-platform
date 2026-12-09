@@ -122,7 +122,7 @@ await check("the BEO's Save holds the rule before it writes anything, in those w
   const guard = handler.indexOf("if (!mayChangeBeoDeposit(req.userWithAccess?.role)) {");
   assert.ok(guard > 0, "the rule is held in the Save");
   assert.match(handler.slice(guard), /return res\.status\(403\)\.json\(\{ error: BEO_DEPOSIT_MANAGERS_ONLY \}\);/);
-  for (const write of ["await db.update(coreEvents)", "await db.update(beoPartyHostAssignments)", "await db.insert(beoSetupPlans)", "writeKitchenPlanRow(", "writeBarPlanRow(", "await tx.update(beoEventBilling)"]) {
+  for (const write of ["await db.update(coreEvents)", "await writeBeoHosts(", "await db.insert(beoSetupPlans)", "writeKitchenPlanRow(", "writeBarPlanRow(", "await tx.update(beoEventBilling)"]) {
     const at = handler.indexOf(write);
     assert.ok(at > guard, `before ${write}`);
   }

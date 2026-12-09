@@ -286,14 +286,14 @@ test('over time at the ENTRY: refused, sent to the cashier, journalled as a deni
   await r.host.stop();
 });
 
-test('over time at the EXIT: refused and sent to the cashier; the band stays inside', async () => {
+test('over time at the EXIT, past the 15-minute grace (SCRUM-1205): refused, sent to pay; the band stays inside', async () => {
   const r = await rig();
   const b = band(r, ticket(r, 30));
   assert.equal((await scan(r, b.code, '0')).code, '1');
-  r.clock.v += 31 * MIN;
+  r.clock.v += 46 * MIN;
   const out = await scan(r, b.code, '1');
   assert.equal(out.code, '0');
-  assert.ok(out.message.startsWith(GATE_MESSAGES.OVER_TIME), out.message);
+  assert.ok(out.message.startsWith(GATE_MESSAGES.OVER_TIME_EXIT), out.message);
   assert.match(out.message, /time ended \d\d:\d\d$/);
   assert.deepEqual(kinds(r), ['entry', 'denied']);
   assert.equal(await r.host.occupancy(), 1);
@@ -304,8 +304,8 @@ test('after Add time on the till: online, the refused band is asked again and pa
   const r = await rig();
   const b = band(r, ticket(r, 30));
   assert.equal((await scan(r, b.code, '0')).code, '1');
-  r.clock.v += 31 * MIN;
-  // Offline, the box has only its old copy: refused on time.
+  r.clock.v += 46 * MIN;
+  // Offline, the box has only its old copy: refused on time (past the exit grace).
   assert.equal((await scan(r, b.code, '1')).code, '0');
   // The till adds an hour; the platform's row now ends an hour later.
   const later = new Date(Date.parse(b.row.validUntil!) + 60 * MIN).toISOString();
@@ -313,7 +313,7 @@ test('after Add time on the till: online, the refused band is asked again and pa
   r.online.value = true;
   const out = await scan(r, b.code, '1');
   assert.equal(out.code, '1', out.message);
-  assert.match(out.message, new RegExp(`until ${hhmm(Date.parse(later))} · 59 min left`));
+  assert.match(out.message, new RegExp(`until ${hhmm(Date.parse(later))} · 44 min left`));
   assert.equal(r.platform.pulls, 1);
   assert.deepEqual(kinds(r), ['entry', 'denied', 'exit']);
   assert.equal(await r.host.occupancy(), 0);

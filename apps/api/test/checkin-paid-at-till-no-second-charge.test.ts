@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { auditLog, band, branch, checkin, fileObject, paymentAttempt, sale, station, ticketPackage } from '@oto/db';
+import { auditLog, band, bandEvent, branch, checkin, fileObject, paymentAttempt, sale, station, ticketPackage } from '@oto/db';
 import { newId, saleReceiptDocument } from '@oto/shared';
 import { salePrintSnapshotOf } from '../src/services/sale-printing';
 import { checkinCacheItem } from '../src/services/sync-checkin';
@@ -215,8 +215,19 @@ describe('a child arriving at the counter', () => {
     await ctx.db.transaction(tx => startStayOnEntry(tx, { operatorId, branchId }, { ...credit, kind: 'denied' }));
     await ctx.db.transaction(tx => startStayOnEntry(tx, { operatorId, branchId: newId() }, credit));
     expect((await read()).checkedInAt).toBeNull();
-    await ctx.db.transaction(tx => startStayOnEntry(tx, { operatorId, branchId }, credit));
-    await ctx.db.transaction(tx => startStayOnEntry(tx, { operatorId, branchId }, { ...credit, eventId: newId(), occurredAt: new Date(Date.parse(at) + 60_000).toISOString() }));
+    async function recordEntry(occurredAt: string) {
+      const entry = { ...credit, occurredAt, eventId: newId() };
+      await ctx.db.transaction(async tx => {
+        await tx.insert(bandEvent).values({ id: entry.eventId, bandId: entry.bandId, kind: 'entry',
+          stationId, detail: { direction: 'entry', clockTrusted: true }, createdAt: new Date(occurredAt) });
+        await startStayOnEntry(tx, { operatorId, branchId }, entry);
+      });
+    }
+    const later = new Date(Date.parse(at) + 60_000).toISOString();
+    await recordEntry(later);
+    expect((await read()).checkedInAt).toEqual(new Date(later));
+    await recordEntry(at);
+    await recordEntry(new Date(Date.parse(later) + 60_000).toISOString());
     expect(await read()).toMatchObject({ status: 'in_park', checkedInAt: new Date(at), bandId: issued!.id });
     const due = new Date(Date.parse(at) + 120 * 60_000);
     const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }).format(due);
@@ -261,7 +272,7 @@ describe('a child arriving at the counter', () => {
       expect(arrival.statusCode, arrival.body).toBe(200);
       const [issued] = await ctx.db.select().from(band).where(eq(band.saleId, saleId));
       const [gateBand] = await withBandGateDetails(ctx.db, [issued!]);
-      expect(gateBand!.validUntil).toBe(new Date(issued!.createdAt.getTime() + 120 * 60_000).toISOString());
+      expect(gateBand).toMatchObject({ validUntil: null, playMinutes: 120 });
     } finally { vi.useRealTimers(); }
   });
 });

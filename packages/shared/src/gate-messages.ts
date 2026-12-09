@@ -75,6 +75,7 @@ export const GATE_MESSAGE_CASES = [
   'BAND_REVOKED',
   'ANTI_PASSBACK',
   'OVER_TIME',
+  'OVER_TIME_EXIT',
   'GATE_BUSY',
   'GATE_NOT_READY',
 ] as const;
@@ -148,7 +149,12 @@ export const GATE_MESSAGE_CASE_INFO: Record<GateMessageCase, GateMessageCaseInfo
   OVER_TIME: {
     title: 'Play time ended',
     opens: false,
-    when: 'The wristband’s play time has ended, at the entrance or the exit. The guest is sent to the cashier.',
+    when: 'The wristband’s play time has ended and it is scanned at the entrance. The guest is sent to the cashier.',
+  },
+  OVER_TIME_EXIT: {
+    title: 'Play time ended, pay to leave',
+    opens: false,
+    when: 'The wristband is scanned at the exit more than 15 minutes after its play time ended. The guest pays for the extra time at the cashier, then scans again. Staff can also allow one exit from the till.',
   },
   GATE_BUSY: {
     title: 'Gate busy',
@@ -275,6 +281,15 @@ export const GATE_MESSAGE_DEFAULT_CASES: Record<GateMessageCase, ByLang> = {
     th: '',
     ru: 'Ваше время игры закончилось. Обратитесь в кассу.',
     fr: 'Votre temps de jeu est terminé. Merci de passer à la caisse.',
+  },
+  // SCRUM-1205 — new English; zh, ru and fr are drafts for the park's review.
+  // No Thai yet, as for OVER_TIME: the gate shows the other languages.
+  OVER_TIME_EXIT: {
+    en: 'Your play time has ended. Please pay for the extra time at the cashier, then scan again.',
+    zh: '您的游玩时间已结束。请到收银台支付超时费用，然后再次扫描。',
+    th: '',
+    ru: 'Ваше время игры закончилось. Оплатите дополнительное время в кассе и отсканируйте снова.',
+    fr: 'Votre temps de jeu est terminé. Payez le temps supplémentaire à la caisse, puis scannez à nouveau.',
   },
   GATE_BUSY: {
     en: 'Please wait',
@@ -462,6 +477,7 @@ export const GATE_SCREEN_PARTS: Record<GateMessageCase, readonly GateScreenPart[
   BAND_REVOKED: [],
   ANTI_PASSBACK: [],
   OVER_TIME: ['ticket', 'time'],
+  OVER_TIME_EXIT: ['ticket', 'time'],
   GATE_BUSY: [],
   GATE_NOT_READY: [],
 };

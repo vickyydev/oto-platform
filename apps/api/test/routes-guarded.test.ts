@@ -431,6 +431,8 @@ describe('route guards (S2-01b)', () => {
       'POST /sales/:id/refunds',
       'POST /sales/:id/reprints',
       'POST /sales/:id/resume',
+      // SCRUM-1204: Drop-Off added to a child already inside is a charge against a cloud admission, as Add time is.
+      'POST /sales/:id/supervision-additions',
       'POST /sales/:id/void',
       'POST /sales/:id/vouchers',
       'POST /sales/food-pickups/claim',

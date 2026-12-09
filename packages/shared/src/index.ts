@@ -52,6 +52,8 @@ export * from './child-pickup';
 // SCRUM-797: the extra hour sold from History, per child per hour.
 export * from './extra-hour';
 export * from './supervision';
+// SCRUM-1204: Drop-Off or Nanny added to a visit already inside.
+export * from './supervision-addition';
 export * from './release';
 export * from './checkin-offline';
 export * from './wallet';

@@ -555,6 +555,15 @@ function printedMemberName(snapshot: Pick<SalePrintSnapshot, 'memberNickname'>):
 /** Each drop-off stay can start at a different Entrance scan. */
 function childPickupTimes(snapshot: SalePrintSnapshot): string[] {
   const times = snapshot.lines.flatMap(line => {
+    // SCRUM-1204 — a Drop-Off added to a child already inside: its fee line carries the stay.
+    if (line.kind === 'service_fee' && line.pickupStay) {
+      const minutes = line.pickupStay.bookedMinutes ?? 0;
+      if (minutes <= 0) return ['Ask reception for the pickup time.'];
+      const entered = line.pickupStay.checkedInAt;
+      if (!entered) return [`${extraPlayLabel(minutes)} after entry`];
+      const due = new Date(new Date(entered).getTime() + minutes * 60_000);
+      return [`${hhmm(due, snapshot.timezone)} (${bandDayLabel(isoDateInTz(due, snapshot.timezone))})`];
+    }
     if (!line.ticket || line.kind !== 'kids' || line.quantity <= 0) return [];
     const bands = snapshot.bands.filter(b => b.saleLineId === line.id && b.supervisionBadge === 'DROP-OFF');
     if (!line.pickupStay && line.payload?.doorChoice?.service !== 'drop_off' && !bands.length) return [];
@@ -589,7 +598,8 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
   }
   const hasFnb = snapshot.lines.some((l) => l.kind === 'fnb_item');
   const vouchers = saleItemVoucherGroups(snapshot.lines);
-  const pickupTimes = snapshot.receiptNumber && childOnlyAdmission(snapshot.lines.filter(line => line.ticket))
+  const pickupTimes = snapshot.receiptNumber && (childOnlyAdmission(snapshot.lines.filter(line => line.ticket))
+    || snapshot.lines.some(line => line.kind === 'service_fee' && line.pickupStay))
     ? childPickupTimes(snapshot) : [];
   const named = snapshot.operatorName && snapshot.branchName;
   return {

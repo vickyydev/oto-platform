@@ -275,6 +275,9 @@ describe('the screens are wired to it', () => {
     expect(source('pages/History.tsx')).toContain('decideHistoryTabScan(scan, selected !== null, addTimeScan.current !== null)');
     expect(source('pages/History.tsx')).toContain('bandScans={addTimeScan}');
     expect(source('components/history/SaleDetail.tsx')).toContain('bandScans: props.bandScans');
-    expect(source('pages/Till.tsx')).toContain('toast(ticketTillTabScanWords(tabScan))');
+    const ticketTill = source('pages/Till.tsx');
+    expect(ticketTill).toContain('setWearer({ scan, scope: draftScope })');
+    expect(ticketTill).toContain('<WristbandLookup');
+    expect(ticketTill).toContain('toast(ticketTillTabScanWords(scan))');
   });
 });

@@ -2057,6 +2057,9 @@ describe('the seam between this and the till', () => {
       '/sales/{id}/benefit',
       // SCRUM-774 — the branch's Held sales list.
       '/sales/held',
+      '/sales/band-holder',
+      // SCRUM-1205 — Allow exit on a scanned band.
+      '/sales/band-exit-pass',
       // S2-11 — History's band and phone search, a refund, and a reprint.
       '/sales/lookup',
       '/sales/{id}/refunds',
@@ -2064,6 +2067,8 @@ describe('the seam between this and the till', () => {
       '/sales/{id}',
       '/sales/{id}/extensions',
       '/sales/{id}/extensions/{extensionId}/bands',
+      // SCRUM-1204 — Add Drop-Off for a child already inside, and its list on the sale.
+      '/sales/{id}/supervision-additions',
       // SCRUM-772 — the Thai rate approved by hand, and the Console's count
       // of those approvals per staff member.
       '/sales/tier-approvals',
@@ -2115,6 +2120,9 @@ describe('the seam between this and the till', () => {
       'GET /sales/:id pos:sale:read no-target',
       'GET /sales/:id/extensions pos:sale:read no-target',
       'GET /sales/:id/food-pickup pos:sale:read no-target',
+      // SCRUM-1204 — Drop-Off added inside checks the branch on the sale row, as Add time does.
+      'GET /sales/:id/supervision-additions pos:sale:read no-target',
+      'GET /sales/band-holder pos:checkin:read query.branchId',
       // SCRUM-774 — the Held sales list names its branch; hold and resume check
       // the branch on the sale row, as finalise and void do.
       'GET /sales/held pos:sale:read query.branchId',
@@ -2136,8 +2144,11 @@ describe('the seam between this and the till', () => {
       'POST /sales/:id/refunds pos:refund:create no-target',
       'POST /sales/:id/reprints pos:print:reprint no-target',
       'POST /sales/:id/resume pos:sale:update no-target',
+      'POST /sales/:id/supervision-additions pos:sale:create no-target',
       'POST /sales/:id/void pos:sale:void no-target',
       'POST /sales/:id/vouchers dynamic no-target',
+      // SCRUM-1205 — Allow exit names the band's branch in the body.
+      'POST /sales/band-exit-pass pos:gate:allow_exit body.branchId',
       'POST /sales/food-pickups/claim pos:sale:create no-target',
       'POST /sales/quote pos:sale:create body.branchId',
       // SCRUM-772 — the hand approval takes the document check's permission

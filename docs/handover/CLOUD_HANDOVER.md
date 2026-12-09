@@ -47,6 +47,12 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**9 December 2026, SCRUM-1201 BEO deposit regression check.** The full App job on `3f2964594` reached a check that still looked for the former host database update. The BEO save route now writes hosts through `writeBeoHosts`. The deposit and extra-guest checks now verify that both validations run before the host write. All 11 deposit checks and all nine guest and socks checks pass locally.
+
+**9 December 2026, SCRUM-1202.** The production App serves `78b3a2469` and staging serves `e0b525632`. Both carry the calendar host tags and multi-host editor from their prior live release. [Verification](../progress/STATUS.md).
+
+**9 December 2026, SCRUM-1201.** The production App runs the combined warning-letter and payroll release `f570b430f`. Main contains both fixes after merges #18 and #19. [Main repair and verification](../progress/STATUS.md).
+
 **9 December 2026, payroll preparation (SCRUM-1198).** The designated accountant can maintain company and branch setup and start drafts. Production setup is reserved for payroll. [Release evidence and the next main merge](../progress/STATUS.md).
 
 **8 December 2026, whole-visit handover reconciled with the park conversation.** The [session report](../progress/plans/park-live-test/PARK_CHECKPOINT_2026-12-08.md) opens with payroll access, bank imports and tax exceptions, admission timing and reader setup, guest display and pickup, real-time roster updates, Radar, booth vouchers, the OTO SMS sender and birthday hosts. The paid order edit, bank review counts and sender-pool setup are recorded alongside the physical tests still outstanding. The timed receipts and Pi closeout follow.

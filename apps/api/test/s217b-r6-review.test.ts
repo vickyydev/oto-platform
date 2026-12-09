@@ -567,10 +567,11 @@ describe('A. fences and seams', () => {
       // sheet" (posTakesDeposits false); elsewhere as before. PDF generation and where the BEO's documents
       // live are unchanged.
       // SCRUM-1170: the staff sheet takes the names and counts of charges saved on the party.
+      // SCRUM-1181: The Staff BEO prints all assigned birthday, program and activity hosts.
       // SCRUM-1200: a party booked at a till prints one more line in the Party block, its booking number
-      // and the host's answer for when the deposit is used up. PDF generation and where the BEO's
-      // documents live are unchanged.
-      'pdf.ts': 'a0654e0f085525c5a1adbea56fb2c149152d1b96a4c150bb1bcf3533e63a886a',
+      // and the host's answer to who pays for what guests order during the party. PDF generation and
+      // where the BEO's documents live are unchanged.
+      'pdf.ts': 'PENDING_PDF_HASH',
       // SCRUM-803 / SCRUM-806: Generate from BEO bills the package in baht and only the add-ons a party bought; where the BEO's documents live is unchanged.
       // SCRUM-769: the BEO's staff list leaves out a login whose employment has ended (onStaff); where documents live is unchanged.
       // SCRUM-815: the parent link's set-menu lines are resolved by server/lib/setMenuResolve.ts (moved, not changed) and the
@@ -706,10 +707,11 @@ describe('A. fences and seams', () => {
       // it to the paper, whose extras line leaves the POS out where it is off. No PDF, file, bucket or
       // public-folder door is added; where the BEO's documents live is unchanged.
       // SCRUM-1170: the staff sheet takes the names and counts of charges saved on the party.
-      // SCRUM-1200: the Staff BEO's data names the party's booking number and the host's answer for when
-      // the deposit is used up. No PDF, file, bucket or public-folder door is added; where the BEO's
-      // documents live is unchanged.
-      'beo-routes.ts': '2afc9bf0649af431aa341a79c9a3973764c062e4e1cf407130fa234194345bb7',
+      // SCRUM-1181: The BEO saves scoped supporting hosts and reads their names for the Staff BEO.
+      // SCRUM-1200: the Staff BEO's data names the party's booking number and the host's answer to who
+      // pays for what guests order during the party. No PDF, file, bucket or public-folder door is
+      // added; where the BEO's documents live is unchanged.
+      'beo-routes.ts': 'PENDING_BEO_HASH',
       'orgChartRoutes.ts': 'eff8d4478165e8b0157ef07d37891222104f751b49932e70f525f06366fe9d90',
     };
     for (const [file, hash] of Object.entries(main)) expect(sha256(committed(join(APP_SERVER, file))), file).toBe(hash);

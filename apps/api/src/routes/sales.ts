@@ -29,6 +29,7 @@ import { AppError, errors } from '../lib/errors';
 import { PermissionDeniedError } from '../plugins/session';
 import { branchReach } from '../services/access-control';
 import { findBandsByCode, readBandHolder } from '../services/bands';
+import { grantBandExitPass } from '../services/band-exit-pass';
 import { refundsOfSale } from '../services/refund-slices';
 import { refundSale, settleGatewayRefunds, type RefundActor } from '../services/refunds';
 import { reprintSale } from '../services/sale-printing';
@@ -1119,11 +1120,47 @@ export async function saleRoutes(app: App): Promise<void> {
 
   app.get('/band-holder', {
     config: { permission: 'pos:checkin:read', target: { branchId: 'query.branchId' } },
-    schema: { querystring: z.object({ branchId: z.string().uuid(), band: z.string().trim().min(1).max(128) }) },
+    schema: {
+      querystring: z.object({ branchId: z.string().uuid(), band: z.string().trim().min(1).max(128) }),
+      response: { 200: z.discriminatedUnion('found', [
+        z.object({ found: z.literal(false), ambiguous: z.boolean() }),
+        z.object({ found: z.literal(true), kind: z.enum(['kid', 'adult']), status: z.string(),
+          name: z.string().nullable(), photoFileId: z.string().nullable(), timed: z.boolean(), entryAt: z.string().nullable(),
+          bandId: z.string().uuid(), saleId: z.string().uuid().nullable(),
+          // SCRUM-1205 — when the play ends, and until when the exit lets the guest out without paying.
+          validUntil: z.string().nullable(), exitGraceUntil: z.string().nullable() }),
+      ]) },
+    },
   }, async req => {
     const { branchId, band } = req.query;
     const mayReadEvents = await req.requirePermission('pos:event:read', { branchId }).then(() => true, () => false);
     return readBandHolder(app.db, req.requireAuth().operatorId, branchId, band, mayReadEvents);
+  });
+
+  /**
+   * SCRUM-1205 — "Allow exit" on a scanned band: a staff pass that lets the
+   * band out by the exit gate once within ten minutes, whatever its play
+   * time. Never the entrance. A reason is required; the pass is a band event
+   * and an audit row (`grantBandExitPass`).
+   */
+  app.post('/band-exit-pass', {
+    config: { permission: 'pos:gate:allow_exit', target: { branchId: 'body.branchId' } },
+    schema: {
+      description: 'Allow one exit by the exit gate for a band within ten minutes, whatever its play time, with a reason',
+      body: z.object({
+        branchId: z.string().uuid(),
+        band: z.string().trim().min(1).max(128),
+        reason: z.string().trim().min(1).max(300),
+      }).strict(),
+      response: { 200: z.object({
+        bandId: z.string().uuid(), passId: z.string().uuid(), validFrom: z.string(), validUntil: z.string(),
+      }) },
+    },
+  }, async req => {
+    const auth = req.requireAuth();
+    return withTx(app.db, opCtx(req), 'band.exit_pass.create', tx => grantBandExitPass(tx, {
+      accountId: auth.accountId, operatorId: auth.operatorId, stationId: auth.stationId ?? null, requestId: req.id,
+    }, req.body));
   });
 
   /**

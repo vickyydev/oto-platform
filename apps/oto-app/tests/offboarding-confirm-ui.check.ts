@@ -493,7 +493,11 @@ try {
     const leaving = await api("GET", `/api/employees/${leaver.id}`);
     await mount(React.createElement(CancelOffboardingAction, { employee: leaving }));
     await press(await waitFor("Cancel offboarding", () => button("button-cancel-offboarding")));
-    const lines = await waitFor("the dialog's lines", () => byTestId("list-cancel-offboarding"));
+    const lines = await waitFor("the resignation letter and property in the cancellation summary", () => {
+      const list = byTestId("list-cancel-offboarding");
+      const summary = list?.textContent ?? "";
+      return summary.includes("unsigned resignation letter") && summary.includes("Company property") && list;
+    });
     const said = (lines.textContent ?? "").replace(/\s+/g, " ");
     assert.ok(page().includes("Cancel this offboarding?"));
     assert.ok(said.includes("Status back to Active; the last working day, reason and notice date are cleared."), said);

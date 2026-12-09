@@ -174,13 +174,17 @@ export function bandCopyFrom(
  * chose at the till, only when it is one of the five.
  */
 function bandDetailsOf(row: unknown): BandDetails | undefined {
-  const r = row as { ticketLabel?: unknown; stayLabel?: unknown; playMinutes?: unknown; validUntil?: unknown; guestLanguage?: unknown; childEntryAllowed?: unknown };
+  const r = row as { ticketLabel?: unknown; stayLabel?: unknown; playMinutes?: unknown; validUntil?: unknown; guestLanguage?: unknown; childEntryAllowed?: unknown; exitPassFrom?: unknown; exitPassUntil?: unknown };
   const text = (v: unknown): string | undefined =>
     typeof v === 'string' && v.trim() ? v.trim() : undefined;
   const ticketLabel = text(r.ticketLabel);
   const stayLabel = text(r.stayLabel);
   const at = typeof r.validUntil === 'string' ? Date.parse(r.validUntil) : Number.NaN;
   const guestLanguage = readGuestLanguage(r.guestLanguage);
+  // SCRUM-1205 — a staff exit pass: both ends readable, or no pass at all.
+  const passFrom = typeof r.exitPassFrom === 'string' ? Date.parse(r.exitPassFrom) : Number.NaN;
+  const passUntil = typeof r.exitPassUntil === 'string' ? Date.parse(r.exitPassUntil) : Number.NaN;
+  const pass = Number.isFinite(passFrom) && Number.isFinite(passUntil);
   const details: BandDetails = {
     ...(typeof r.playMinutes === 'number' && Number.isFinite(r.playMinutes) && r.playMinutes > 0 ? { playMinutes: r.playMinutes } : {}),
     ...(r.childEntryAllowed === true ? { childEntryAllowed: true } : {}),
@@ -188,6 +192,7 @@ function bandDetailsOf(row: unknown): BandDetails | undefined {
     ...(stayLabel ? { stayLabel } : {}),
     ...(Number.isFinite(at) ? { validUntil: at } : {}),
     ...(guestLanguage ? { guestLanguage } : {}),
+    ...(pass ? { exitPassFrom: passFrom, exitPassUntil: passUntil } : {}),
   };
   return Object.keys(details).length ? details : undefined;
 }
@@ -207,6 +212,11 @@ const PASSAGE_RETAIN_MS = 36 * 60 * 60 * 1000;
 interface PassageState {
   bands: Record<string, { inside: boolean; at: number; firstEntryAt?: number }>;
   count: number;
+  /**
+   * SCRUM-1205 — per band, the `exitPassFrom` of the staff exit pass this box
+   * let it out on: one pass, one exit. Absent in state an older release wrote.
+   */
+  exitPasses?: Record<string, number>;
 }
 
 function parsePassages(raw: string | null): PassageState {
@@ -216,6 +226,7 @@ function parsePassages(raw: string | null): PassageState {
     return {
       bands: held.bands && typeof held.bands === 'object' ? held.bands : {},
       count: typeof held.count === 'number' && held.count >= 0 ? held.count : 0,
+      ...(held.exitPasses && typeof held.exitPasses === 'object' ? { exitPasses: held.exitPasses } : {}),
     };
   } catch {
     return { bands: {}, count: 0 };
@@ -422,6 +433,9 @@ export function createGateHost(deps: GateHostDeps): GateHost {
       for (const [id, entry] of Object.entries(state.bands)) {
         if (entry.at < cutoff) delete state.bands[id];
       }
+      for (const [id, from] of Object.entries(state.exitPasses ?? {})) {
+        if (!(from >= cutoff)) delete state.exitPasses![id];
+      }
       await deps.state.write(GATE_PASSAGES_KEY, JSON.stringify(state));
       return result;
     };
@@ -433,6 +447,21 @@ export function createGateHost(deps: GateHostDeps): GateHost {
   async function readPassages(): Promise<PassageState> {
     await stateChain.catch(() => null);
     return parsePassages(await deps.state.read(GATE_PASSAGES_KEY));
+  }
+
+  /** SCRUM-1205 — the exit opened on a staff pass: that pass lets this band out no more. */
+  async function spendExitPass(decision: Extract<GateDecision, { open: true }>): Promise<void> {
+    if (decision.exitPassFrom === undefined) return;
+    const from = decision.exitPassFrom;
+    try {
+      await withPassages((state) => {
+        state.exitPasses = { ...(state.exitPasses ?? {}), [decision.bandId.toLowerCase()]: from };
+      });
+      note('info', 'a band was let out on a staff exit pass', { band: decision.bandId });
+    } catch (err) {
+      // The gate has opened; the pass still ends with its ten minutes.
+      note('error', 'a staff exit pass could not be marked used', { err: String(err) });
+    }
   }
 
   async function journal(fact: QueuedFact): Promise<void> {
@@ -508,6 +537,7 @@ export function createGateHost(deps: GateHostDeps): GateHost {
     const passages = await readPassages();
     const inside = (id: string): boolean => passages.bands[id.toLowerCase()]?.inside === true;
     const firstEntryOf = (id: string) => passages.bands[id]?.firstEntryAt;
+    const exitPassUsed = (id: string) => passages.exitPasses?.[id.toLowerCase()];
     const firstCopy = bandCopyFrom(held.bands, held.deny, firstEntryOf);
     const first = decideGate({
       code,
@@ -518,13 +548,16 @@ export function createGateHost(deps: GateHostDeps): GateHost {
       inside,
       unknownMeans: 'offline',
       now: deps.now(),
+      exitPassUsed,
     });
     // OD-A5: online, an unknown band is asked of the platform before anyone
     // is sent to reception. SCRUM-68: so is a band refused on time — the till
     // may have added time since the copy was pulled — before anyone is sent
-    // to the cashier.
+    // to the cashier. SCRUM-1205: and a band refused at the exit after the
+    // grace — the extra time may be paid, or staff may have allowed the exit.
     const askAgain =
-      !first.open && (first.reason === 'BAND_UNKNOWN_OFFLINE' || first.reason === 'OVER_TIME');
+      !first.open &&
+      (first.reason === 'BAND_UNKNOWN_OFFLINE' || first.reason === 'OVER_TIME' || first.reason === 'OVER_TIME_EXIT');
     if (!askAgain || !online || !deps.refreshBands) return { decision: first, lookup: firstCopy.lookup };
     if (!(await refreshWithinBudget())) return { decision: first, lookup: firstCopy.lookup };
     const again = await deps.readCopy().catch(() => held);
@@ -539,6 +572,7 @@ export function createGateHost(deps: GateHostDeps): GateHost {
         inside,
         unknownMeans: 'not_found',
         now: deps.now(),
+        exitPassUsed,
       }),
       lookup: copy.lookup,
     };
@@ -594,7 +628,7 @@ export function createGateHost(deps: GateHostDeps): GateHost {
       const full = { ...facts, ...(credit === undefined ? {} : { creditSatang: credit }) };
       return { message: gateScreenMessage(lead, full, ['kind', 'ticket', 'time', 'credit']), facts: full, ...language };
     }
-    if (d.reason === 'KID_BAND' || d.reason === 'OVER_TIME')
+    if (d.reason === 'KID_BAND' || d.reason === 'OVER_TIME' || d.reason === 'OVER_TIME_EXIT')
       return { message: gateScreenMessage(lead, facts, ['ticket', 'time']), facts, ...language };
     return { message: lead, facts, ...language };
   }
@@ -659,8 +693,9 @@ export function createGateHost(deps: GateHostDeps): GateHost {
   }
 
   function refusalNote(lane: Lane, direction: GateDirection, reason: GateRefusal): void {
-    if (reason !== 'OVER_TIME') return;
-    note('info', `gate ${lane.config.stationName}: ${direction} refused, play time ended (sent to the cashier)`, {
+    if (reason !== 'OVER_TIME' && reason !== 'OVER_TIME_EXIT') return;
+    const why = reason === 'OVER_TIME_EXIT' ? 'past the exit grace (sent to pay the extra time)' : '(sent to the cashier)';
+    note('info', `gate ${lane.config.stationName}: ${direction} refused, play time ended ${why}`, {
       station: lane.config.stationId,
       direction,
       journalledAs: journalReason(reason),
@@ -775,6 +810,7 @@ export function createGateHost(deps: GateHostDeps): GateHost {
       await journalDenied(lane, denial('GATE_NOT_READY', decision.bandId), s.direction, !online);
       return withScreen({ code: '0', message: GATE_MESSAGES.GATE_NOT_READY }, 'GATE_NOT_READY');
     }
+    await spendExitPass(decision);
     return withScreen({ code: '1', message: granted.message }, greeting, granted.facts, granted.language);
   }
 
@@ -836,6 +872,7 @@ export function createGateHost(deps: GateHostDeps): GateHost {
       inside: commit.count,
       exitWithoutEntry: commit.exitWithoutEntry,
     });
+    await spendExitPass(decision);
     await journal(
       gateEventFact({
         eventId: deps.mintId(),

@@ -1448,6 +1448,11 @@ export const BAND_EVENT_KINDS = [
   'denied',
   'timeout',
   'alarm',
+  /**
+   * SCRUM-1205 — staff allowed this band out by the exit once, whatever its
+   * play time: `detail` holds `validUntil`, the reason and the account.
+   */
+  'exit_pass',
 ] as const;
 export type BandEventKind = (typeof BAND_EVENT_KINDS)[number];
 
@@ -1573,7 +1578,7 @@ export const bandEvent = pos.table(
     index('band_event_box_idx').on(t.boxId),
     check(
       'band_event_kind_check',
-      sql`${t.kind} in ('minted','reprinted','replaced','revoked','scanned','entry','exit','denied','timeout','alarm')`,
+      sql`${t.kind} in ('minted','reprinted','replaced','revoked','scanned','entry','exit','denied','timeout','alarm','exit_pass')`,
     ),
   ],
 );
