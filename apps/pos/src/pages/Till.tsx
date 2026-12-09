@@ -897,6 +897,11 @@ export default function Till() {
       toast({ title: 'Switch to the park where this ticket was sold', variant: 'destructive' });
       return;
     }
+    // Never over a sale in progress on this till: it is finished or cancelled first.
+    if (lines.length > 0 || saleWriter.committed) {
+      toast({ title: 'Add Drop-Off', description: 'Finish or cancel the sale on this till first, then add the Drop-Off.', variant: 'destructive' });
+      return;
+    }
     resetSale();
     let guardian: Member | null = null;
     if (handoff.memberId) {
@@ -1057,6 +1062,8 @@ export default function Till() {
 
   const resetSale = () => {
     saleEpochRef.current += 1;
+    // SCRUM-1204 — a Drop-Off form for a child already inside never outlives its sale.
+    additionRef.current = null;
     saleWriter.reset();
     setResumed(null);
     if (station?.stationId) forgetSaleOnScreen(station.stationId);
