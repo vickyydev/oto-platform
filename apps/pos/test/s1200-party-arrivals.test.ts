@@ -175,3 +175,79 @@ describe('the Arrivals block', () => {
     expect(block(party({ branchId: 'elsewhere' } as Partial<PartyBooking>)).result.current).toBeNull();
   });
 });
+
+describe('SCRUM-1208 — the band just issued', () => {
+  const bandJob = {
+    id: '0190a0a0-0000-7000-8000-0000000f1208',
+    kind: 'kids_wristband',
+    role: 'kids_band',
+    status: 'queued',
+    stationId: TILL,
+    deviceId: null,
+    deviceLabel: null,
+    subjectType: 'band',
+    subjectId: null,
+    reprintOf: null,
+    reprintReason: null,
+    requestedByName: null,
+    errorCode: null,
+    errorMessage: null,
+    queuedAt: '2026-12-09T12:00:00.000Z',
+    finishedAt: null,
+  };
+  const issued = (printJobs: PartyArrivalAnswer['printJobs']): PartyArrivalAnswer => ({
+    arrivals: view({ kidsArrived: 8 }),
+    arrival: { id: PARTY, kind: 'kid', guestName: 'Guest 8', bandShortCode: 'T1-ABC123' },
+    replayed: false,
+    printJobs,
+    notes: [],
+  });
+  const withReprint = (p: PartyBooking) =>
+    renderHook((props: { party: PartyBooking; surface: 'till' | 'fnb'; mayReprint: boolean }) => PartyArrivals(props), {
+      party: p,
+      surface: 'till',
+      mayReprint: true,
+    });
+
+  it('says the band was sent to the printer, and "Print again" sends its job again', async () => {
+    getMock.mockImplementation(async (path: string) =>
+      path === `/stations/${TILL}/printing` ? { printers: [], jobs: [] } : { arrivals: view() },
+    );
+    const r = withReprint(party());
+    await settle();
+    expect(byTestId(r.result.current, 'party-arrivals-print-again')).toBeNull();
+    postMock.mockResolvedValueOnce(issued([bandJob]));
+    (byTestId(r.result.current, 'party-arrivals-issue-kid')!.props.onClick as () => void)();
+    await settle();
+    expect(words(byTestId(r.result.current, 'party-arrivals-last-band'))).toContain('sent to the printer, not confirmed');
+    expect(words(byTestId(r.result.current, 'party-arrivals-print-again'))).toBe('Band did not come out? Print again');
+    postMock.mockResolvedValueOnce({ job: { id: 'copy' } });
+    (byTestId(r.result.current, 'party-arrivals-print-again')!.props.onClick as () => void)();
+    await settle();
+    expect(postMock).toHaveBeenLastCalledWith(
+      `/print-jobs/${bandJob.id}/reprint`,
+      { reason: expect.stringContaining('Band did not come out') },
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    );
+    expect(vi.mocked(toast)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: 'Kids band sent to the printer again — Guest 8' }),
+    );
+  });
+
+  it('a band that went to no printer offers no "Print again"; without the permission there is none', async () => {
+    const r = withReprint(party());
+    await settle();
+    postMock.mockResolvedValueOnce(issued([{ ...bandJob, status: 'skipped' }]));
+    (byTestId(r.result.current, 'party-arrivals-issue-kid')!.props.onClick as () => void)();
+    await settle();
+    expect(byTestId(r.result.current, 'party-arrivals-last-band')).toBeNull();
+
+    const plain = block(party());
+    await settle();
+    postMock.mockResolvedValueOnce(issued([bandJob]));
+    (byTestId(plain.result.current, 'party-arrivals-issue-kid')!.props.onClick as () => void)();
+    await settle();
+    expect(byTestId(plain.result.current, 'party-arrivals-last-band')).not.toBeNull();
+    expect(byTestId(plain.result.current, 'party-arrivals-print-again')).toBeNull();
+  });
+});
