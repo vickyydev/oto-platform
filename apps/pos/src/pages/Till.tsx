@@ -5022,6 +5022,8 @@ export default function Till() {
                   boxIssue={boxSaleIssue(shownResult.id)}
                   issue={saleIssue}
                   checkedIn={checkedInBands.saleId === shownResult.id ? checkedInBands.bands : undefined}
+                  // SCRUM-1208 — each kind of paper's honest state, and "Print again".
+                  printing={{ stationId: station?.stationId ?? null, mayReprint: can('pos:print:reprint') }}
                 />
               </div>
             </div>

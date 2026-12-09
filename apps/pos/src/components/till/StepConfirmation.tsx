@@ -23,6 +23,7 @@ import { withPlatformCredit } from '@/lib/saleCredit';
 import { platformId, taxRowsOf, ticketTotals } from '@/lib/cartWire';
 import { QrCode } from './QrCode';
 import { bahtText } from '@/lib/bahtText';
+import { SalePrintStatus } from '@/components/printing/SalePrintStatus';
 
 /**
  * WHAT THIS SALE IS CALLED — SCRUM-203.
@@ -192,6 +193,12 @@ interface StepConfirmationProps {
    * child's card went on reading "Prints at check-in" after the band printed.
    */
   checkedIn?: readonly CheckedInBand[];
+  /**
+   * SCRUM-1208 — this till's station and whether its account may reprint: the
+   * screen then shows what each kind of paper is doing ("Sent, not confirmed")
+   * with "Bands did not come out? Print again". Left out, nothing is shown.
+   */
+  printing?: { stationId: string | null; mayReprint: boolean };
 }
 
 /** One band "Check in now" issued: the stay, its code and the child it names. */
@@ -332,7 +339,7 @@ function CreditGrantRow({ voucher: grant, index, qrCode }: { voucher: CreditGran
   );
 }
 
-export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, issue: given, checkedIn = [] }: StepConfirmationProps) {
+export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, issue: given, checkedIn = [], printing }: StepConfirmationProps) {
   const asked = useSaleIssue(given ? '' : sale.id, saleNumber, given ? null : boxIssue);
   const issue = given ? (saleNumber ? { ...given, number: saleNumber } : given) : asked;
   // SCRUM-883 — the credit rows are the platform's grants, never the till's own list.
@@ -400,6 +407,22 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
   /** The i-th grant row's place among the F&B-credit rows — the platform's person order. */
   const creditIndexOf = (i: number): number =>
     creditGrants.slice(0, i).filter((g) => g.type === 'fnb_credit').length;
+  /**
+   * SCRUM-1208 — the sale's paper, honestly: only for a sale the platform
+   * holds and has answered for (the box lane's offline sale has no read).
+   */
+  const liveBands = (issue.bands ?? []).filter((b) => b.status !== 'revoked');
+  const printStatus =
+    printing && !boxIssue && PLATFORM_SALE_ID.test(sale.id) && issue.printJobs !== null ? (
+      <SalePrintStatus
+        saleId={sale.id}
+        stationId={printing.stationId}
+        mayReprint={printing.mayReprint}
+        kidBandIds={[...liveBands.filter((b) => b.kind === 'kid').map((b) => b.id), ...checkedIn.map((b) => b.id)]}
+        adultBandIds={liveBands.filter((b) => b.kind === 'adult').map((b) => b.id)}
+        saleJobs={issue.printJobs}
+      />
+    ) : null;
 
   return (
     <div className="flex flex-col h-full animate-in zoom-in-95 duration-500">
@@ -494,6 +517,7 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
                   No issued bands are listed for this sale. Check the sale in History before handing over a band.
                 </p>
               )}
+              {printStatus}
             </div>
           </ScrollArea>
         </Card>

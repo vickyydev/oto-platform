@@ -149,7 +149,7 @@ describe('the Arrivals block', () => {
     expect((second![1] as { arrivalId: string }).arrivalId).toBe((first![1] as { arrivalId: string }).arrivalId);
     expect(second![2]).toMatchObject({ idempotencyKey: `party-arrival:${(first![1] as { arrivalId: string }).arrivalId}` });
     expect(words(byTestId(r.result.current, 'party-arrivals-kid'))).toBe('Kids 8 / 10');
-    expect(vi.mocked(toast)).toHaveBeenLastCalledWith({ title: 'Kids band printed — Guest 8', description: 'Band T1-ABC123' });
+    expect(vi.mocked(toast)).toHaveBeenLastCalledWith({ title: 'Kids band sent to the printer — Guest 8', description: 'Band T1-ABC123' });
   });
 
   it('a refusal in words ends the press: the next press is a new band', async () => {

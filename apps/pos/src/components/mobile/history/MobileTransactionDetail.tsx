@@ -221,7 +221,7 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
           {state.bands.length > 0 && (
             <Card className="p-4 bg-card/50">
               <div className="text-xs uppercase font-bold text-muted-foreground">
-                Bracelets printed
+                Bracelets sent to the printer
               </div>
               <div className="text-3xl font-black">{state.bands.length}</div>
               <div className="text-sm text-muted-foreground">
@@ -319,6 +319,7 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
             bands={detail?.bands ?? []}
             madeBy={state.madeBy}
             fmt={fmt}
+            onRefresh={state.refresh}
           />
           <SaleBandDiscards bands={detail?.bands ?? []} fmt={fmt} onChange={state.refresh} />
           {extensions.card}
