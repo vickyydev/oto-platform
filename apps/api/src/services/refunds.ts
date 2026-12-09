@@ -45,6 +45,7 @@ import { restockForRefund } from './stock';
 import { releaseOpenHold } from './sale-hold-release';
 import { releaseEventPassHold } from './event-pass-hold';
 import { queueRefundPrepSlips, refundPrepSlipNotes } from './prep-slips';
+import { queueRefundReceipt, refundReceiptNotes } from './refund-receipt';
 import { withTx, type Exec, type OpContext, type Tx } from './tx';
 import { voidSoldVouchersForRefund } from './voucher-sale-issue';
 
@@ -225,7 +226,12 @@ export async function refundSale(
           requestedSatang: already.amountSatang,
           clamped: false,
         })),
-        printing: { notes: await refundPrepSlipNotes(tx, { saleId, refundId: already.id }) },
+        printing: {
+          notes: [
+            ...(await refundPrepSlipNotes(tx, { saleId, refundId: already.id })),
+            ...(await refundReceiptNotes(tx, already.id)),
+          ],
+        },
       };
     }
   }
@@ -767,6 +773,23 @@ export async function refundSale(
     now,
   });
 
+  /**
+   * SCRUM-1209 — the refund's own receipt, on the receipt printer of the
+   * station it was made at, in this transaction: no refund without its paper
+   * queued, no paper without its refund. Under its own savepoint, never
+   * throwing, as the slips above.
+   */
+  const receipt = await queueRefundReceipt(tx, {
+    refundId,
+    operatorId: row.operatorId,
+    branchId: row.branchId,
+    // The till that pressed Refund. A session at no till prints nothing.
+    stationId: actor.stationId,
+    actorAccountId: actor.accountId,
+    ...(actor.requestId ? { requestId: actor.requestId } : {}),
+    now,
+  });
+
   await audit.record(tx, {
     actorAccountId: actor.accountId,
     operatorId: actor.operatorId,
@@ -796,6 +819,7 @@ export async function refundSale(
       approvedByAccountId: actor.accountId,
       slices: slices.map((s) => ({ attemptId: s.attemptId, route: s.route, amountSatang: s.amountSatang, status: s.status })),
       revokedBandIds,
+      receiptPrintJobId: receipt.job?.id ?? null,
       ...(prepaidTakenBack.length ? { prepaidCreditTakenBack: prepaidTakenBack } : {}),
       ...(soldVouchersVoided.length ? { soldVouchersVoided } : {}),
       ...(releasedStayIds.length ? { releasedStayIds } : {}),
@@ -814,7 +838,7 @@ export async function refundSale(
       requestedSatang: amount.requestedSatang,
       clamped: amount.clamped,
     })),
-    printing: { notes: slips.notes },
+    printing: { notes: [...slips.notes, ...(receipt.note ? [receipt.note] : [])] },
   };
 }
 
