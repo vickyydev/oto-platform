@@ -7,6 +7,7 @@ import { printApi, type ApiPanelJob, type ApiPanelPrinter } from '@/api/platform
 import { JOB_STATE_LABEL, ROLES_OF_REPRINT, type JobState } from '@/lib/printingState';
 import {
   PRINT_AGAIN_LABEL,
+  reprintFlash,
   salePrintCounts,
   salePrintGroups,
   salePrintWaiting,
@@ -111,13 +112,15 @@ export function SalePrintStatus({ saleId, stationId, mayReprint, kidBandIds, adu
         .then((answer) => {
           keys.current.delete(kind);
           setMadeHere((prev) => [...prev, ...answer.jobs]);
+          // SCRUM-1210 — "sent" only for paper a printer was handed: a job skipped for want of a printer is not one.
+          const flash = reprintFlash([answer]);
           setNote(
-            answer.jobs.length > 0
+            flash.tone === 'ok'
               ? {
                   text: `Sent to the printer again — not confirmed yet.${answer.notes.length ? ` ${answer.notes.join(' ')}` : ''}`,
                   bad: false,
                 }
-              : { text: answer.notes.join(' ') || 'Nothing was sent to the printer.', bad: true },
+              : { text: flash.text, bad: true },
           );
         })
         .catch((err: unknown) => {

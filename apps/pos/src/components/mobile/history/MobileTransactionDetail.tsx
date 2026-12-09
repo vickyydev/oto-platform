@@ -34,6 +34,7 @@ import {
   restorableCreditSatang,
   refundSliceWords,
   voidSentence,
+  jobStateTone,
   useSaleDetail,
   type SaleDetailProps,
 } from '@/components/history/SaleDetail';
@@ -221,19 +222,24 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
           {state.bands.length > 0 && (
             <Card className="p-4 bg-card/50">
               <div className="text-xs uppercase font-bold text-muted-foreground">
-                Bracelets sent to the printer
+                {/* SCRUM-1210 — the sale's bracelets; whether each printed is on its own line. */}
+                Bracelets on this sale
               </div>
               <div className="text-3xl font-black">{state.bands.length}</div>
               <div className="text-sm text-muted-foreground">
                 {state.kidBands.length} child · {state.adultBands.length} adult
               </div>
               <div className="flex gap-x-3 flex-wrap text-xs font-mono mt-2">
-                {state.bands.map((band) => (
-                  <span key={band.id}>
-                    {band.shortCode ?? 'No code'}
-                    {band.childName ? ` ${band.childName}` : ''}
-                  </span>
-                ))}
+                {state.bands.map((band) => {
+                  const printed = state.bandPrint.get(band.id);
+                  return (
+                    <span key={band.id}>
+                      {band.shortCode ?? 'No code'}
+                      {band.childName ? ` ${band.childName}` : ''}
+                      {printed && <span className={`font-sans ${jobStateTone(printed.job, printed.view.state)}`}> · {printed.view.label}</span>}
+                    </span>
+                  );
+                })}
               </div>
             </Card>
           )}

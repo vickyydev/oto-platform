@@ -62,8 +62,8 @@ import { tierLabel } from '@/lib/membership';
 import { RECENT_SALE_MS } from '@/lib/tillVoucher';
 import { dispatchPlatformPrinting } from '@/lib/printRouting';
 import { NO_ADDRESS_CODE } from '@/lib/salePrinting';
-import { ROLES_OF_REPRINT, jobStateOf } from '@/lib/printingState';
-import { reprintsAwaitingPrinter } from '@/lib/salePrintStatus';
+import { ROLES_OF_REPRINT, jobStateOf, type JobState } from '@/lib/printingState';
+import { bandPrintStates, reprintFlash, reprintsAwaitingPrinter, type ReprintAnswerLike } from '@/lib/salePrintStatus';
 import {
   PRINT_REFUND_RECEIPT_AGAIN,
   REFUND_RECEIPT_LABEL,
@@ -700,6 +700,19 @@ export function RefundHistory({
 /** SCRUM-1208 — how often the reprint list reads the sale again while a copy is pending. */
 export const REPRINT_REFRESH_MS = 4_000;
 
+/** SCRUM-1208 — a job's state in the reprint list's colours; the sale's band lines use the same (SCRUM-1210). */
+export function jobStateTone(job: Pick<ApiSalePrintJob, 'status' | 'errorCode'>, state: JobState): string {
+  return state === 'printed'
+    ? 'text-emerald-400'
+    : state === 'waiting'
+      ? 'text-amber-400'
+      : state === 'sent_unconfirmed'
+        ? 'text-sky-400'
+        : job.status === 'skipped' && job.errorCode !== NO_ADDRESS_CODE && job.errorCode !== 'CLEARED_AT_TILL'
+          ? 'text-muted-foreground'
+          : 'text-rose-400';
+}
+
 /**
  * The prototype's "Reprint history" card, from the platform's print jobs: a
  * reprint is a job whose `reprintOf` names the job it copies. What, when,
@@ -730,17 +743,7 @@ export function ReprintHistory({
   // it came out. SCRUM-899's two skipped sentences read as before.
   const status = (job: ApiSalePrintJob): { text: string; tone: string } => {
     const view = jobStateOf(job);
-    const tone =
-      view.state === 'printed'
-        ? 'text-emerald-400'
-        : view.state === 'waiting'
-          ? 'text-amber-400'
-          : view.state === 'sent_unconfirmed'
-            ? 'text-sky-400'
-            : job.status === 'skipped' && job.errorCode !== NO_ADDRESS_CODE && job.errorCode !== 'CLEARED_AT_TILL'
-              ? 'text-muted-foreground'
-              : 'text-rose-400';
-    return { text: view.text, tone };
+    return { text: view.text, tone: jobStateTone(job, view.state) };
   };
   return (
     <Card className="p-4 shrink-0 bg-card/50" data-testid="reprint-history">
@@ -1248,6 +1251,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
     setFlash(null);
     const jobs: ApiSalePrintJob[] = [];
     const notes: string[] = [];
+    const answers: ReprintAnswerLike[] = [];
     const refused: string[] = [];
     for (const reprintKind of kinds) {
       try {
@@ -1259,6 +1263,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
         if (activeSaleRef.current !== sale.id) return;
         jobs.push(...answer.jobs);
         notes.push(...answer.notes);
+        answers.push(answer);
       } catch (err) {
         if (activeSaleRef.current !== sale.id) return;
         refused.push(
@@ -1282,10 +1287,9 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
         ? { text: [...new Set(refused)].join(' '), tone: 'bad' }
         : // SCRUM-1208 — asked for, not printed: whether it came out is the
           // Printing panel's to say (the printer button in the header).
-          {
-            text: `Sent ${labels.length} item${labels.length > 1 ? 's' : ''} to the printer — not confirmed yet. Printing in the header shows whether ${labels.length > 1 ? 'they' : 'it'} came out.`,
-            tone: 'ok',
-          },
+          // SCRUM-1210 — "sent" only for what was handed to a printer; what
+          // was skipped is "not printed", with why.
+          reprintFlash(answers),
     );
     if (sent > 0) refresh();
     if (refused.length === 0) setReprintOpen(false);
@@ -1327,6 +1331,8 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
   const bands = (detail?.bands ?? []).filter((b) => b.status !== 'revoked');
   const kidBands = bands.filter((b) => b.kind === 'kid');
   const adultBands = bands.filter((b) => b.kind === 'adult');
+  // SCRUM-1210 — each band's own print state, as the sale's jobs say it.
+  const bandPrint = bandPrintStates(bands, detail?.printJobs ?? []);
 
   return {
     correcting,
@@ -1391,6 +1397,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
     bands,
     kidBands,
     adultBands,
+    bandPrint,
   };
 }
 
@@ -1467,6 +1474,7 @@ export function SaleDetail(props: SaleDetailProps) {
     bands,
     kidBands,
     adultBands,
+    bandPrint,
   } = useSaleDetail(props);
   const printRefundReceiptAgain = (refundId: string, rootJobId: string) => {
     if (refundReprintHeld.current) return;
@@ -1586,8 +1594,8 @@ export function SaleDetail(props: SaleDetailProps) {
       <div className="shrink-0 mt-4 rounded-xl border bg-background/40 p-4" data-testid="bracelets-printed">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">
           <Users className="w-4 h-4" />
-          {/* SCRUM-1208 — a band printer cannot confirm what it prints. */}
-          Bracelets sent to the printer
+          {/* SCRUM-1210 — the sale's bracelets; whether each printed is on its own line. */}
+          Bracelets on this sale
         </div>
         <div className="flex items-end justify-between gap-3">
           <span className="text-4xl font-black tabular-nums leading-none">{bands.length}</span>
@@ -1597,12 +1605,16 @@ export function SaleDetail(props: SaleDetailProps) {
           </div>
         </div>
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-sm">
-          {bands.map((b) => (
-            <span key={b.id} className="whitespace-nowrap">
-              <span className="font-mono font-semibold">{b.shortCode ?? 'No code'}</span>
-              {b.childName && <span className="text-muted-foreground"> {b.childName}</span>}
-            </span>
-          ))}
+          {bands.map((b) => {
+            const printed = bandPrint.get(b.id);
+            return (
+              <span key={b.id} className="whitespace-nowrap">
+                <span className="font-mono font-semibold">{b.shortCode ?? 'No code'}</span>
+                {b.childName && <span className="text-muted-foreground"> {b.childName}</span>}
+                {printed && <span className={jobStateTone(printed.job, printed.view.state)}> · {printed.view.label}</span>}
+              </span>
+            );
+          })}
         </div>
       </div>
     ) : detail?.pickupCode && txn.kind === 'fnb' ? (
