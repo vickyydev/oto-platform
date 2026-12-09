@@ -5676,7 +5676,23 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            found: false;
+                            ambiguous: boolean;
+                        } | {
+                            /** @enum {boolean} */
+                            found: true;
+                            /** @enum {string} */
+                            kind: "kid" | "adult";
+                            status: string;
+                            name: string | null;
+                            photoFileId: string | null;
+                            timed: boolean;
+                            entryAt: string | null;
+                        };
+                    };
                 };
             };
         };

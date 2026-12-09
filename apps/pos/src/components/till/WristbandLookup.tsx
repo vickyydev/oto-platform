@@ -1,3 +1,4 @@
+import type { ApiResponse } from '@oto/api-types';
 import { useEffect, useState } from 'react';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
@@ -5,19 +6,16 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import type { BandDestination, BandRead } from '@/lib/bandHandoff';
 import { DropOffPhoto } from './DropOffPhoto';
 
-type Holder = { found: false; ambiguous: boolean } |
-  { found: true; name: string | null; kind: 'kid' | 'adult'; status: string; photoFileId: string | null; timed?: boolean; entryAt?: string | null };
-
 export function WristbandLookup({ scan, branchId, onClose, onOpen }: {
   scan: BandRead; branchId: string; onClose: () => void; onOpen: (target: BandDestination) => void;
 }) {
-  const [holder, setHolder] = useState<Holder | null>(null);
+  const [holder, setHolder] = useState<ApiResponse<'/sales/band-holder', 'get'> | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
     let current = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const query = new URLSearchParams({ band: scan.code || scan.key, branchId });
-    const refresh = () => api.get<Holder>(`/sales/band-holder?${query}`).then(result => {
+    const refresh = () => api.get<ApiResponse<'/sales/band-holder', 'get'>>(`/sales/band-holder?${query}`).then(result => {
       if (!current) return;
       setHolder(result);
       if (result.found && result.timed && !result.entryAt) timer = setTimeout(refresh, 5000);

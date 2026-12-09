@@ -11959,7 +11959,80 @@
         ],
         "responses": {
           "200": {
-            "description": "Default Response"
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "found": {
+                          "type": "boolean",
+                          "enum": [
+                            false
+                          ]
+                        },
+                        "ambiguous": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "found",
+                        "ambiguous"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "found": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "kid",
+                            "adult"
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "photoFileId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "timed": {
+                          "type": "boolean"
+                        },
+                        "entryAt": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "found",
+                        "kind",
+                        "status",
+                        "name",
+                        "photoFileId",
+                        "timed",
+                        "entryAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }

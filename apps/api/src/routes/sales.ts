@@ -1119,7 +1119,14 @@ export async function saleRoutes(app: App): Promise<void> {
 
   app.get('/band-holder', {
     config: { permission: 'pos:checkin:read', target: { branchId: 'query.branchId' } },
-    schema: { querystring: z.object({ branchId: z.string().uuid(), band: z.string().trim().min(1).max(128) }) },
+    schema: {
+      querystring: z.object({ branchId: z.string().uuid(), band: z.string().trim().min(1).max(128) }),
+      response: { 200: z.discriminatedUnion('found', [
+        z.object({ found: z.literal(false), ambiguous: z.boolean() }),
+        z.object({ found: z.literal(true), kind: z.enum(['kid', 'adult']), status: z.string(),
+          name: z.string().nullable(), photoFileId: z.string().nullable(), timed: z.boolean(), entryAt: z.string().nullable() }),
+      ]) },
+    },
   }, async req => {
     const { branchId, band } = req.query;
     const mayReadEvents = await req.requirePermission('pos:event:read', { branchId }).then(() => true, () => false);

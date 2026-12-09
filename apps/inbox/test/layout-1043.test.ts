@@ -30,7 +30,7 @@ describe('SCRUM-1043: layout repairs', () => {
 
   it('a line’s time and its delivery word stay on one line together', () => {
     expect(src('components/MessageBubble.tsx')).toMatch(
-      /<span className="inline-flex items-center gap-x-2 whitespace-nowrap">\s*<span>\{bubbleTime\(m\.sentAt \?\? m\.createdAt, now\)\}<\/span>\s*\{m\.direction === 'outbound' && <Delivery status=\{m\.providerStatus\} \/>\}\s*<\/span>/,
+      /<span className="inline-flex items-center gap-x-2 whitespace-nowrap">\s*<span>\{bubbleTime\(m\.sentAt \?\? m\.createdAt, now\)\}<\/span>\s*\{localNotice \? <span>Recorded only\. No message was sent\.<\/span> : m\.direction === 'outbound' && <Delivery status=\{m\.providerStatus\} \/>\}\s*<\/span>/,
     );
   });
 
