@@ -79,6 +79,13 @@ export interface PartySaleLineTag {
   settlementId: string;
   role: PartyLineRole;
   ticket?: true;
+  /**
+   * SCRUM-1200 (wave 2) — the guests on this admission line already wear their
+   * bands: each was issued one as they arrived (`party-arrivals.ts`). The line
+   * still prints as a ticket line (its item vouchers, its stay), but owes no
+   * band, so settling the party never prints a second set.
+   */
+  bandsIssued?: true;
   fnbCreditSatang?: number;
   creditHolder?: string;
 }
@@ -88,6 +95,13 @@ export function isPartyTicketLine(payload: unknown): boolean {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
   const party = (payload as { party?: unknown }).party;
   return !!party && typeof party === 'object' && (party as { ticket?: unknown }).ticket === true;
+}
+
+/** Whether a party admission line owes bands: one whose guests were banded on arrival owes none. */
+export function owesPartyBands(payload: unknown): boolean {
+  if (!isPartyTicketLine(payload)) return false;
+  const party = (payload as { party: { bandsIssued?: unknown } }).party;
+  return party.bandsIssued !== true;
 }
 
 /** The F&B credit one unit of a party add-on line grants, or 0. */
