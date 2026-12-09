@@ -164,6 +164,8 @@ export interface ApiCheckin {
   paidOnline?: { bookingId: string; reference: string } | null;
   /** SCRUM-740 — the till sale that already paid for this waiting child, on the board and the waiting list. */
   paidAtTill?: { saleId: string; receiptNumber: string | null } | null;
+  /** SCRUM-1204 — on the board: a Drop-Off added to the wristband the child already wears (no band at check-in). */
+  keepsBand?: true;
 }
 
 export interface ApiRegistration {
@@ -329,6 +331,7 @@ export function apiCheckinToCheckIn(c: ApiCheckin, reg: Pick<ApiRegistration, 'g
     ...(c.scheduledFor ? { scheduledFor: c.scheduledFor } : {}),
     ...(c.paidOnline ? { paidOnline: { ...c.paidOnline, redeemed: !!c.saleId } } : {}),
     ...(paidAtTillOf(c) ? { paidAtTill: paidAtTillOf(c)! } : {}),
+    ...(c.keepsBand && c.status === 'registered' ? { keepsBand: true } : {}),
     registeredAt: reg.createdAt,
   } as CheckIn;
 }

@@ -204,7 +204,7 @@ export function useSupervisionAdditions({
             </div>
             <div className="text-xs text-muted-foreground">
               {[
-                'Separate charge',
+                row.receiptNumber ? `Separate charge · Receipt ${row.receiptNumber}` : 'Separate charge',
                 ...(row.paymentMethods.length ? [row.paymentMethods.map((method) => paymentMethodLabel(method)).join(' + ')] : []),
                 fmt(row.createdAt),
                 `by ${row.createdByName ?? 'recorded staff'}`,

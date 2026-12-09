@@ -1232,6 +1232,8 @@ export interface SupervisionAddition {
   childName: string | null;
   stayStatus: string | null;
   paymentMethods: string[];
+  /** The charge's own receipt number, for History's "Drop-Off added" card. Absent from an older platform. */
+  receiptNumber?: string | null;
 }
 export interface SupervisionAdditionsRead {
   open: boolean;

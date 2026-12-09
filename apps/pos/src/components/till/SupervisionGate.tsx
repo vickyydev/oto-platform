@@ -151,6 +151,12 @@ interface SupervisionGateProps {
    */
   lastPhotos?: Readonly<Record<string, LastPhotoState>>;
   onPhotoChoice?: (slotId: string, choice: 'matches' | 'new') => void;
+  /**
+   * SCRUM-1204 — the form's own heading when it is not a sale of children
+   * playing alone: Add Drop-Off for a child already inside, whose parent is
+   * leaving. Absent, the heading is as it always was.
+   */
+  heading?: { title: string; subtitle: string };
 }
 
 const SHORT_DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -233,6 +239,7 @@ export function SupervisionGate({
   continueOpensForm = false,
   lastPhotos,
   onPhotoChoice,
+  heading,
 }: SupervisionGateProps) {
   // Only resolve children with a valid age — feeding a placeholder age for a
   // not-yet-typed child would trip the policy's "no band" warning on every
@@ -333,9 +340,9 @@ export function SupervisionGate({
           <ShieldAlert className="h-6 w-6" />
         </div>
         <div>
-          <h2 className="text-2xl font-bold">Children playing alone</h2>
+          <h2 className="text-2xl font-bold">{heading?.title ?? 'Children playing alone'}</h2>
           <p className="text-sm text-muted-foreground">
-            No adult on this sale. Name each child and confirm their age so we know who needs supervision.
+            {heading?.subtitle ?? 'No adult on this sale. Name each child and confirm their age so we know who needs supervision.'}
           </p>
         </div>
       </div>

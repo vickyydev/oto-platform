@@ -1825,6 +1825,11 @@ export interface CheckIn {
    * a line to charge: the board checks them in on that sale with no payment.
    */
   paidAtTill?: { saleId: string; receiptNumber: string | null };
+  /**
+   * SCRUM-1204 — a Drop-Off added to the wristband this child already wears:
+   * the board's check-in starts the stay on that band and prints none.
+   */
+  keepsBand?: boolean;
   /** SCRUM-886 — a waiting stay for another trading day: that day (YYYY-MM-DD), for the board's "Booked for" line. */
   bookedForDate?: string;
   /** SCRUM-886 — the booking's children checked in or collected on ANY day (the board's card holds today's only). */

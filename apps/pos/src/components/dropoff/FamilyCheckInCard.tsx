@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CheckIn, ContactChannel } from '@/types';
-import { arrivalOverdue, childNames, familyCheckInActions, familyCheckInNames, remainingMinutes, dueState, formatRemaining } from '@/lib/dropoff';
+import { arrivalOverdue, childNames, familyCheckInActions, familyCheckInNames, remainingMinutes, dueState, formatRemaining, KEEPS_BAND_WAITING } from '@/lib/dropoff';
 import { deriveWaStatus, showWaActions } from '@/lib/waConnection';
 import { WaChip } from './WaChip';
 import {
@@ -122,6 +122,14 @@ function StatusBadge({ child }: { child: CheckIn }) {
       >
         {overdue ? <AlertTriangle className="w-3 h-3" /> : <CalendarClock className="w-3 h-3" />}
         {overdue ? 'Overdue' : 'Scheduled'} · {fmtTime(child.scheduledFor)}
+      </span>
+    );
+  }
+  if (child.keepsBand) {
+    return (
+      <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+        <BadgeCheck className="w-3 h-3" />
+        {KEEPS_BAND_WAITING}
       </span>
     );
   }
