@@ -10,6 +10,7 @@ import { Link } from "wouter";
 import { formatDate, formatDateTime } from "@/lib/format-utils";
 import Handlebars from "handlebars";
 import DOMPurify from "isomorphic-dompurify";
+import { sampleLetterData } from "@/lib/template-sample-letter-data";
 
 const sampleData = {
   employee: {
@@ -35,6 +36,9 @@ const sampleData = {
     address: "456 Business Tower, Sukhumvit Road, Bangkok 10110, Thailand",
     logo_url: "",
   },
+  // SCRUM-1199: the letter fields, so a resignation, termination or warning
+  // template previews as a complete letter.
+  ...sampleLetterData,
 };
 
 export default function TemplatePreviewPage() {
@@ -129,10 +133,13 @@ export default function TemplatePreviewPage() {
             </CardHeader>
             <CardContent>
               <div 
-                className="bg-white border rounded-md p-8 min-h-[600px] prose prose-sm max-w-none"
+                // SCRUM-1199: the sheet is at least one A4 page and grows with
+                // its text. A fixed A4 height let a longer letter run out of
+                // the sheet onto the page behind it.
+                className="bg-white border rounded-md p-8 min-h-[600px] prose prose-sm max-w-none break-words"
                 style={{
                   width: "100%",
-                  aspectRatio: "210 / 297",
+                  height: "auto",
                 }}
                 dangerouslySetInnerHTML={{ __html: renderPreview() }}
                 data-testid="template-preview-content"

@@ -43,23 +43,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Loader2, AlertTriangle, FileSignature, Copy, Check, ExternalLink } from "lucide-react";
 import { formatDate } from "@/lib/format-utils";
-
-const warningReasonCodes = [
-  { value: "performance", label: "Performance issues" },
-  { value: "attendance", label: "Attendance/Punctuality" },
-  { value: "conduct", label: "Conduct/Behavior" },
-  { value: "policy_violation", label: "Policy violation" },
-  { value: "safety_violation", label: "Safety violation" },
-  { value: "insubordination", label: "Insubordination" },
-  { value: "quality_issues", label: "Quality issues" },
-  { value: "other", label: "Other" },
-] as const;
-
-const warningSeverityLevels = [
-  { value: "verbal", label: "Verbal Warning" },
-  { value: "written", label: "Written Warning" },
-  { value: "final", label: "Final Warning" },
-] as const;
+import { warningReasonCodes, warningReasonLabel, warningSeverityLevels } from "@shared/warning-letter";
 
 const warningSchema = z.object({
   reasonCode: z.string().min(1, "Reason is required"),
@@ -142,10 +126,19 @@ export function IssueWarningModal({ open, onOpenChange, employee, onSuccess }: I
 
   const createLetterMutation = useMutation({
     mutationFn: async () => {
-      const templateId = form.getValues("templateId");
+      // SCRUM-1199: the letter carries what this window asked. It used to be
+      // made from the template alone, so the description never reached it.
+      const values = form.getValues();
       const res = await apiRequest("POST", `/api/employees/${employee.id}/letters`, {
         letterType: "warning",
-        templateId: templateId || undefined,
+        templateId: chosenTemplateId || undefined,
+        warning: {
+          severity: values.severity,
+          reasonCode: values.reasonCode,
+          incidentDate: values.incidentDate,
+          description: values.description,
+          expectedImprovement: values.expectedImprovement || undefined,
+        },
       });
       return await res.json();
     },
@@ -200,6 +193,10 @@ export function IssueWarningModal({ open, onOpenChange, employee, onSuccess }: I
     const type = t.templateType || "employment";
     return type === "warning";
   });
+
+  // SCRUM-1199: a branch with one warning template gets that template without
+  // a second choice; leaving the box empty used to make a letter with no template.
+  const chosenTemplateId = form.watch("templateId") || (filteredTemplates?.length === 1 ? filteredTemplates[0]!.id : "");
 
   const severity = form.watch("severity");
   const severityLabel = warningSeverityLevels.find(s => s.value === severity)?.label || "Warning";
@@ -390,7 +387,7 @@ export function IssueWarningModal({ open, onOpenChange, employee, onSuccess }: I
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Select Template</label>
                     <Select
-                      value={form.watch("templateId") || ""}
+                      value={chosenTemplateId}
                       onValueChange={(value) => form.setValue("templateId", value)}
                     >
                       <SelectTrigger data-testid="select-warning-template">
@@ -435,7 +432,13 @@ export function IssueWarningModal({ open, onOpenChange, employee, onSuccess }: I
                     <div>Branch: <span className="text-foreground">{branch?.name || "N/A"}</span></div>
                     <div>Severity: <span className="text-foreground">{severityLabel}</span></div>
                     <div>Date: <span className="text-foreground">{formatDate(form.getValues("incidentDate"))}</span></div>
+                    <div className="col-span-2">Reason: <span className="text-foreground">{warningReasonLabel(form.getValues("reasonCode"))}</span></div>
+                    <div className="col-span-2 whitespace-pre-wrap break-words">Description: <span className="text-foreground" data-testid="text-warning-letter-description">{form.getValues("description")}</span></div>
+                    {form.getValues("expectedImprovement") && (
+                      <div className="col-span-2 whitespace-pre-wrap break-words">Expected improvement: <span className="text-foreground">{form.getValues("expectedImprovement")}</span></div>
+                    )}
                   </div>
+                  <p className="text-xs text-muted-foreground">These details are written into the letter.</p>
                 </div>
               </CardContent>
             </Card>
