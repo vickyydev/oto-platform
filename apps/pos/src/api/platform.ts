@@ -518,8 +518,12 @@ export interface ApiTicketPackage {
   gateAccess: boolean;
   translations: Record<string, { name: string; description?: string }> | null;
   active: boolean;
-  /** SCRUM-1203 — the campaign the ticket belongs to; optional until the api types carry it. */
-  campaign?: unknown;
+  /**
+   * SCRUM-1203 — the campaign the ticket belongs to, null for a regular ticket:
+   * the staff catalogue's own field, from the generated api types. Absent only
+   * on the booking site's catalogue, which never lists a campaign ticket.
+   */
+  campaign?: ApiResponse<'/branches/{branchId}/ticket-packages', 'get'>['packages'][number]['campaign'];
 }
 export const catalogApi = {
 tiers: () =>

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { and, asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { branch, sale, saleLine, station, ticketPackage } from '@oto/db';
+import { band, branch, sale, saleLine, station, ticketPackage } from '@oto/db';
 import { businessDate, newId, parseDayStart, type TicketCampaign } from '@oto/shared';
 import { ADMIN, CENTRAL_BRANCH_CODE, RECEPTION, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
 import { planBands } from '../src/services/bands';
@@ -353,5 +353,205 @@ describe('SCRUM-1203 — the sale rules a campaign adds', () => {
     // Still refused for a child alone with no registration (SCRUM-478).
     const alone = await commit({ id: newId(), lines: [{ id: newId(), packageId: regularId, kids: 1, adults: 0 }] });
     expect(alone.statusCode, alone.body).toBe(409);
+  });
+});
+
+/**
+ * SCRUM-1203 — END TO END, AS THE TILL SELLS THEM. The set-up script makes the
+ * campaign tickets; every call after it is the one the till makes: the
+ * catalogue read with the supervision settings (`catalogApi.packages`), the
+ * commit at Pay with the cart nested under `cart` and no phone
+ * (`buildCartPayload`, `salesApi.commit`), each line at its own rate with the
+ * till's own figure and the voucher tick, and the cash press
+ * (`salesApi.finalise`).
+ */
+describe('SCRUM-1203 — the set-up script\'s campaigns, sold as the till sells them', () => {
+  type Offered = { id: string; name: string; hours: number; durationLabel: string; campaign: TicketCampaign | null };
+  let offered: Offered[] = [];
+  const pkg = (name: string): Offered => {
+    const found = offered.find((p) => p.name === name);
+    if (!found) throw new Error(`the till's catalogue does not offer ${name}`);
+    return found;
+  };
+  /** One cart line as `buildCartPayload` writes it. */
+  const tillLine = (p: Offered, tier: string, kids: number, adults: number, lineTotalSatang: number, extra: Record<string, unknown> = {}) => ({
+    id: newId(), packageId: p.id, packageName: p.name, tier, kids, adults, socks: 0, addOns: [],
+    serviceFee: null, foodProvision: null, promoItem: null, lineTotalSatang,
+    stayHours: p.hours, stayDurationLabel: p.durationLabel, ...extra,
+  });
+  const tillCart = (tier: string, lines: Record<string, unknown>[]) =>
+    ({ branchId, stationId, channel: 'till', tier, lines, promos: [], manualDiscounts: [] });
+  const tillQuote = (tier: string, lines: Record<string, unknown>[]) =>
+    ctx.app.inject({ method: 'POST', url: '/sales/quote', headers: { cookie: till }, payload: tillCart(tier, lines) });
+  const tillCommit = (saleId: string, tier: string, lines: Record<string, unknown>[]) => {
+    const actionId = `pay-${saleId}`;
+    return ctx.app.inject({
+      method: 'POST',
+      url: '/sales',
+      headers: { cookie: till, 'idempotency-key': `sale:${saleId}`, 'x-oto-action-id': actionId },
+      payload: { id: saleId, actionId, occurredAt: new Date().toISOString(), finalise: false, cart: tillCart(tier, lines) },
+    });
+  };
+  const tillCash = (saleId: string, amountSatang: number) => {
+    const actionId = `cash-${saleId}`;
+    return ctx.app.inject({
+      method: 'POST',
+      url: `/sales/${saleId}/finalise`,
+      headers: { cookie: till, 'idempotency-key': `sale:${saleId}:finalise:${actionId}`, 'x-oto-action-id': actionId },
+      payload: { actionId, tender: { method: 'cash', kind: 'cash', amountSatang, tenderedSatang: amountSatang, changeSatang: 0 } },
+    });
+  };
+  const bandsOf = (saleId: string) => ctx.db.select().from(band).where(eq(band.saleId, saleId));
+
+  beforeAll(async () => {
+    // The set-up script, run as the job runs it: School and the Thai Kid
+    // Voucher priced, Emirates priced with its last day yesterday, the two
+    // Golden Ticket entries at ฿0. Safe after the run above: it updates, never duplicates.
+    const url = (ctx.db as unknown as { $client: { options: { connectionString: string } } }).$client.options.connectionString;
+    const script = fileURLToPath(new URL('../../../tools/data/campaign-tickets-setup.mjs', import.meta.url));
+    const { stdout } = await execFileAsync(
+      process.execPath,
+      [script, '--branch', CENTRAL_BRANCH_CODE, '--school', '250', '--thai-voucher', '200',
+        '--emirates-1h', '300', '--emirates-until', shiftDay(today, -1), '--apply'],
+      { env: { ...process.env, DATABASE_URL: url } },
+    );
+    expect(stdout).toContain('APPLIED');
+    const read = await ctx.app.inject({
+      method: 'GET',
+      url: `/branches/${branchId}/ticket-packages?includeSupervision=1`,
+      headers: { cookie: till },
+    });
+    expect(read.statusCode, read.body).toBe(200);
+    offered = read.json().packages as Offered[];
+  }, 120_000);
+
+  it('the till\'s catalogue read offers the campaigns on sale today, each with its campaign', () => {
+    expect(pkg('School Admission Ticket').campaign).toEqual({
+      name: 'School Admission Ticket', mode: 'group', validFrom: null, validUntil: null,
+      voucherRequired: false, fixedTier: null, goldenOption: null,
+    });
+    expect(pkg('Thai Kid Voucher 2 Hours').campaign).toMatchObject({ name: 'Thai Kid Voucher', mode: 'standard', voucherRequired: true, fixedTier: 'thai' });
+    expect(pkg('Golden Ticket Child + Adult').campaign).toMatchObject({ name: 'Golden Ticket Entry', voucherRequired: true, goldenOption: 'child_adult' });
+    expect(pkg('Golden Ticket Child + Drop-Off').campaign).toMatchObject({ name: 'Golden Ticket Entry', voucherRequired: true, goldenOption: 'child_dropoff' });
+    expect(pkg('2 Hours Play').campaign).toBeNull();
+    const names = offered.map((p) => p.name);
+    // Past its last day, and switched off for want of a price: not offered.
+    expect(names).not.toContain('Emirates 1 Hour');
+    expect(names).not.toContain('International Admission Ticket');
+  });
+
+  it('a group sale: children only, no phone, rate tourist, paid in cash, no bands, counted as guests', async () => {
+    const school = pkg('School Admission Ticket');
+    const saleId = newId();
+    const rung = await tillCommit(saleId, 'tourist', [tillLine(school, 'tourist', 15, 0, 15 * 25000)]);
+    expect(rung.statusCode, rung.body).toBe(200);
+    const paid = await tillCash(saleId, 15 * 25000);
+    expect(paid.statusCode, paid.body).toBe(200);
+    const [row] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    expect(row!.status).toBe('finalised');
+    expect(row!.grossSatang).toBe(15 * 25000);
+    expect(row!.customerPhone).toBeNull();
+    expect(await bandsOf(saleId)).toHaveLength(0);
+    const facts = (await saleFactsOf(ctx.db, branchId, row!.businessDate)).find((f) => f.saleId === saleId);
+    expect(facts).toMatchObject({ kids: 15, adults: 0 });
+  });
+
+  it('a voucher ticket is refused without the tick and sold with it, at its fixed rate', async () => {
+    const voucher = pkg('Thai Kid Voucher 2 Hours');
+    // The till's engine and the platform price a line with the same shared
+    // engine; the quote's figure for the line stands in for the till's.
+    const { lineTotalSatang: _unpriced, ...line } = tillLine(voucher, 'thai', 1, 1, 0);
+    const quoted = await tillQuote('tourist', [line]);
+    expect(quoted.statusCode, quoted.body).toBe(200);
+    const figure = Number(quoted.json().lineTotals[line.id]);
+    const gross = Number(quoted.json().totals.grossSatang);
+    // The kid at the Thai rate (฿200) whatever the order's rate.
+    expect(figure).toBeGreaterThanOrEqual(20000);
+
+    const refusedId = newId();
+    const refused = await tillCommit(refusedId, 'tourist', [{ ...line, lineTotalSatang: figure }]);
+    expect(refused.statusCode, refused.body).toBe(409);
+    expect(refused.json().error.code).toBe(VOUCHER_NOT_COLLECTED);
+    expect(refused.json().error.message).toContain('needs the guest\'s physical voucher');
+    expect(await ctx.db.select().from(sale).where(eq(sale.id, refusedId))).toHaveLength(0);
+
+    const saleId = newId();
+    const rung = await tillCommit(saleId, 'tourist', [{ ...line, lineTotalSatang: figure, voucherCollected: true }]);
+    expect(rung.statusCode, rung.body).toBe(200);
+    const paid = await tillCash(saleId, gross);
+    expect(paid.statusCode, paid.body).toBe(200);
+    const [row] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    expect(row!.status).toBe('finalised');
+    expect(row!.grossSatang).toBe(gross);
+    expect(row!.customerPhone).toBeNull();
+  });
+
+  it('a ticket past its last day is refused, in plain words', async () => {
+    const [ended] = await ctx.db
+      .select()
+      .from(ticketPackage)
+      .where(and(eq(ticketPackage.branchId, branchId), eq(ticketPackage.name, 'Emirates 1 Hour')));
+    expect(ended!.active).toBe(true);
+    const p = { id: ended!.id, name: ended!.name, hours: ended!.hours, durationLabel: ended!.durationLabel, campaign: null };
+    const res = await tillCommit(newId(), 'tourist', [tillLine(p, 'tourist', 1, 1, 30000)]);
+    expect(res.statusCode, res.body).toBe(409);
+    expect(res.json().error.code).toBe(TICKET_NOT_ON_SALE);
+    expect(res.json().error.message).toBe('"Emirates 1 Hour" is not on sale today. Nothing was saved.');
+  });
+
+  it('Golden Ticket Entry: Child + Adult closes at ฿0; Child + Drop-Off is quoted at ฿0 with the till\'s ฿0 figure', async () => {
+    const adult = pkg('Golden Ticket Child + Adult');
+    const saleId = newId();
+    const rung = await tillCommit(saleId, 'tourist', [tillLine(adult, 'tourist', 1, 1, 0, { voucherCollected: true })]);
+    expect(rung.statusCode, rung.body).toBe(200);
+    // A ฿0 sale is closed at the confirm press with no tender.
+    const closed = await ctx.app.inject({
+      method: 'POST',
+      url: `/sales/${saleId}/finalise`,
+      headers: { cookie: till },
+      payload: { actionId: `confirm-${saleId}` },
+    });
+    expect(closed.statusCode, closed.body).toBe(200);
+    const [row] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    expect(row!.status).toBe('finalised');
+    expect(row!.grossSatang).toBe(0);
+
+    // The drop-off line as the till holds it once the form is done: the
+    // drop-off included, so no fee on the line and a ฿0 figure.
+    const drop = pkg('Golden Ticket Child + Drop-Off');
+    const dq = await tillQuote('tourist', [
+      tillLine(drop, 'tourist', 1, 0, 0, { voucherCollected: true, doorChoice: { service: 'drop_off', arrival: 'now' } }),
+    ]);
+    expect(dq.statusCode, dq.body).toBe(200);
+    expect(Number(dq.json().totals.grossSatang)).toBe(0);
+    // A till holding the drop-off fee in its figure disagrees with the platform and is refused.
+    const withFee = await tillQuote('tourist', [
+      tillLine(drop, 'tourist', 1, 0, 50000, {
+        voucherCollected: true,
+        doorChoice: { service: 'drop_off', arrival: 'now' },
+        serviceFee: { label: 'Drop-off service', amountSatang: 50000 },
+      }),
+    ]);
+    expect(withFee.statusCode, withFee.body).toBe(409);
+    expect(withFee.json().error.code).toBe('SALE_LINE_PRICE_MISMATCH');
+  });
+
+  it('an ordinary ticket sale is unchanged: paid in cash, its bands minted', async () => {
+    const regular = pkg('2 Hours Play');
+    const { lineTotalSatang: _unpriced, ...line } = tillLine(regular, 'tourist', 1, 1, 0);
+    const quoted = await tillQuote('tourist', [line]);
+    expect(quoted.statusCode, quoted.body).toBe(200);
+    const figure = Number(quoted.json().lineTotals[line.id]);
+    const gross = Number(quoted.json().totals.grossSatang);
+    const saleId = newId();
+    const rung = await tillCommit(saleId, 'tourist', [{ ...line, lineTotalSatang: figure }]);
+    expect(rung.statusCode, rung.body).toBe(200);
+    const paid = await tillCash(saleId, gross);
+    expect(paid.statusCode, paid.body).toBe(200);
+    const [row] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    expect(row!.status).toBe('finalised');
+    const lines = await linesOf(saleId);
+    expect(lines.every((l) => !(l.payload as { campaign?: unknown } | null)?.campaign)).toBe(true);
+    expect((await bandsOf(saleId)).length).toBeGreaterThan(0);
   });
 });

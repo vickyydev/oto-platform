@@ -19,8 +19,12 @@ import {
   type CampaignGroup,
 } from '@/lib/campaigns';
 
-/** The most children one group sale takes on the keypad. */
-const GROUP_MAX_KIDS = 999;
+/**
+ * The most children one group sale takes on the keypad: the platform's limit
+ * for one cart line (`kids`, max 50, in `apps/api/src/routes/sales.ts`). A
+ * larger group is rung up as a second sale.
+ */
+const GROUP_MAX_KIDS = 50;
 
 /** "31 Dec 2026" from a calendar date. */
 const dayLabel = (date: string): string =>

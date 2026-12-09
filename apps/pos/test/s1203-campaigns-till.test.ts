@@ -27,8 +27,9 @@ import {
   ticketsForStep,
   unaccompaniedKids,
 } from '@/lib/campaigns';
-import { getTicketTypes } from '@/mockApi';
-import type { CartLine, TicketType } from '@/types';
+import { getDropOffPricing, getTicketTypes } from '@/mockApi';
+import { makeDropOffLine, normalizeDropOffFees, resolveDropOffPricing } from '@/lib/dropoff';
+import type { CartLine, CheckIn, TicketType } from '@/types';
 
 /**
  * SCRUM-1203 — CAMPAIGNS AT THE TICKET TILL: the three doors of the reception
@@ -122,7 +123,8 @@ describe('the catalogue grouped into campaigns', () => {
     };
     expect(apiPackageToTicketType(base)).not.toHaveProperty('campaign');
     expect(apiPackageToTicketType({ ...base, campaign: null })).not.toHaveProperty('campaign');
-    expect(apiPackageToTicketType({ ...base, campaign: { name: 'broken' } })).not.toHaveProperty('campaign');
+    // A shape the typed catalogue never sends (a box serving an older catalogue), read as a regular ticket.
+    expect(apiPackageToTicketType({ ...base, campaign: { name: 'broken' } as unknown as TicketCampaign })).not.toHaveProperty('campaign');
     const c = campaign({ name: 'ZZ TEST Emirates Campaign', validUntil: '2026-12-31' });
     expect(apiPackageToTicketType({ ...base, campaign: c }).campaign).toEqual(c);
     expect(readTicketCampaign(undefined)).toBeNull();
@@ -253,6 +255,21 @@ describe('Golden Ticket Entry', () => {
   it('the till refuses a Golden drop-off that resolves to Nanny before anything is written', () => {
     const till = readFileSync(path.join(import.meta.dirname, '..', 'src', 'pages', 'Till.tsx'), 'utf8');
     expect(till).toMatch(/service === 'nanny' && goldenLineIds\.has\(slot\.sourceLineId\)\)\) \{\s*toast\(\{ title: 'Golden Ticket', description: GOLDEN_NO_NANNY/);
+  });
+
+  it('Child + Drop-Off once dropped off is ฿0, the drop-off included, as the platform prices it', () => {
+    const pricing = resolveDropOffPricing(getDropOffPricing(), 'weekday');
+    expect(pricing.oneTimeFeeTHB).toBeGreaterThan(0);
+    const ci = { id: 'stay-g', registrationId: 'reg-g', childName: 'ZZ TEST Child', childAge: 6, mayOrderFood: false,
+      serviceType: 'drop_off', status: 'registered' } as unknown as CheckIn;
+    const [golden, regular] = normalizeDropOffFees([
+      makeDropOffLine({ ci, ticket: goldenDrop, tier: 'tourist', service: 'drop_off', lengthChosen: true, pricing }),
+      makeDropOffLine({ ci: { ...ci, id: 'stay-r' }, ticket: regular2h, tier: 'tourist', service: 'drop_off', lengthChosen: true, pricing }),
+    ], pricing);
+    expect(golden).toMatchObject({ lineTotal: 0, dropOff: { serviceFeeTHB: 0 } });
+    // Any other drop-off child pays the fee as before.
+    expect(regular!.dropOff!.serviceFeeTHB).toBe(pricing.oneTimeFeeTHB);
+    expect(regular!.lineTotal).toBe(500 + pricing.oneTimeFeeTHB);
   });
 });
 
