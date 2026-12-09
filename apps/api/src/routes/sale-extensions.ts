@@ -5,6 +5,7 @@ import type { App } from '../app';
 import { errors } from '../lib/errors';
 import { opCtx, withTx } from '../services/tx';
 import { createSaleExtension, readSaleExtensions, reselectExtensionBands } from '../services/sale-extensions';
+import { createSupervisionAddition, readSupervisionAdditions } from '../services/sale-supervision-additions';
 import type { ActorContext } from '../services/sale';
 
 const Params = z.object({ id: z.string().uuid() });
@@ -53,4 +54,24 @@ export async function saleExtensionRoutes(app: App) {
       actorOf(req, 'pos:sale:create'), req.params.id, req.params.extensionId, req.body));
   });
 
+  // SCRUM-1204 — Drop-Off or Nanny added to a visit already inside: a separate
+  // charge linked to the admission, as Add time is. The supervision form is
+  // the fresh flow's (`POST /checkin/registrations`), written first.
+  app.get('/sales/:id/supervision-additions', { config: { permission: 'pos:sale:read' }, schema: {
+    description: 'The child wristbands of a paid ticket sale that can take a Drop-Off or Nanny now, and the ones already added',
+    params: Params } }, async (req) => {
+    return readSupervisionAdditions(app.db, actorOf(req, 'pos:sale:read'), req.params.id);
+  });
+  app.post('/sales/:id/supervision-additions', { config: { permission: 'pos:sale:create', stationTrading: true }, schema: {
+    description: 'Open a separate charge for a Drop-Off or Nanny on a child already inside, tied to the wristband the child wears; replays by actionId',
+    params: Params,
+    body: z.object({
+      actionId: z.string().min(1).max(160), stationId: z.string().uuid(), bandId: z.string().uuid(),
+      registrationId: z.string().uuid(), checkinId: z.string().uuid(),
+    }).strict() } }, async (req) => {
+    const auth = req.requireAuth();
+    if (auth.stationId !== req.body.stationId) throw errors.conflict('SUPERVISION_ADDITION_COUNTER_REQUIRED', 'Choose this counter before taking a Drop-Off payment.');
+    return withTx(app.db, opCtx(req), 'sale.supervision_addition.create', (tx) => createSupervisionAddition(tx,
+      actorOf(req, 'pos:sale:create'), req.params.id, req.body));
+  });
 }

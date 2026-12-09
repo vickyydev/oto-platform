@@ -1,0 +1,272 @@
+import { and, asc, eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { auditLog, band, bandEvent, branch, checkin, sale, saleLine, saleSupervisionAddition, station, ticketPackage } from '@oto/db';
+import { newId } from '@oto/shared';
+import { startStayOnEntry } from '../src/services/gate-checkin';
+import { countAt } from '../src/services/occupancy';
+import { checkinCacheItem } from '../src/services/sync-checkin';
+import { ADMIN, RECEPTION, createTestContext, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
+
+/**
+ * SCRUM-1204 — DROP-OFF ADDED TO A VISIT ALREADY INSIDE. A family is in the
+ * park on a paid ticket sale; the parent leaves. Reception takes the same
+ * supervision form (`POST /checkin/registrations`) and a separate charge for
+ * the service fee only, and the child's stay is tied to the band they already
+ * wear. Driven through the real routes; the seeded branch's VAT is 7 %
+ * inclusive with no service charge and the seeded drop-off fee is ฿225.
+ */
+
+let ctx: TestContext;
+let cookie: string;
+let stationId: string;
+let branchId: string;
+let operatorId: string;
+let twoHoursId: string;
+
+beforeAll(async () => {
+  ctx = await createTestContext();
+  cookie = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
+  const [hkt] = await ctx.db.select().from(branch).where(eq(branch.code, 'hkt-central'));
+  branchId = hkt!.id;
+  operatorId = hkt!.operatorId;
+  const tills = await ctx.db.select().from(station).where(and(eq(station.branchId, branchId), eq(station.kind, 'till')));
+  stationId = (tills.find((s) => s.codePrefix === 'T1') ?? tills[0]!).id;
+  const packages = await ctx.db.select().from(ticketPackage).where(eq(ticketPackage.branchId, branchId));
+  twoHoursId = packages.find((p) => p.name === '2 Hours Play')!.id;
+}, 180_000);
+
+afterAll(async () => {
+  await ctx.close();
+  await teardownAll();
+});
+
+/** A family's admission paid at the till: one child and one adult on 2 Hours Play. */
+async function admission() {
+  await takeStation(ctx.app, cookie, stationId);
+  const made = await ctx.app.inject({ method: 'POST', url: '/sales', headers: { cookie },
+    payload: { stationId, id: newId(), lines: [{ id: newId(), packageId: twoHoursId, kids: 1, adults: 1 }] } });
+  expect(made.statusCode, made.body).toBe(200);
+  const id = made.json().sale.id as string;
+  const closed = await ctx.app.inject({ method: 'POST', url: `/sales/${id}/finalise`, headers: { cookie }, payload: { actionId: newId() } });
+  expect(closed.statusCode, closed.body).toBe(200);
+  const bands = await ctx.db.select().from(band).where(eq(band.saleId, id)).orderBy(asc(band.createdAt), asc(band.id));
+  return { id, kid: bands.find((b) => b.kind === 'kid')!, adult: bands.find((b) => b.kind === 'adult')!, bands };
+}
+
+/** A trusted gate passage, recorded as the box's upload records it, and the stay start it triggers. */
+async function passage(bandId: string, at: Date, direction: 'entry' | 'exit' = 'entry') {
+  const eventId = newId();
+  await ctx.db.transaction(async (tx) => {
+    await tx.insert(bandEvent).values({ id: eventId, bandId, kind: direction, stationId,
+      detail: { direction, clockTrusted: true }, createdAt: at });
+    await startStayOnEntry(tx, { operatorId, branchId },
+      { eventId, bandId, kind: direction, direction, side: 'left', occurredAt: at.toISOString() });
+  });
+}
+
+/** The supervision form, as the fresh unaccompanied flow writes it. */
+async function form(input: { ageYears?: number; service?: 'drop_off' | 'nanny' | 'none' } = {}) {
+  const checkinId = newId();
+  const registrationId = newId();
+  const registered = await ctx.app.inject({ method: 'POST', url: '/checkin/registrations', headers: { cookie }, payload: {
+    id: registrationId, branchId, stationId, guardianName: 'ZZ TEST Guardian', guardianPhone: '0812345678', contactChannel: 'whatsapp',
+    consentAcknowledged: true, acknowledgedConfirmationIds: ['confirm-15min', 'confirm-no-refund', 'confirm-evac'],
+    children: [{ checkinId, name: 'ZZ TEST Child', ageYears: input.ageYears ?? 6, service: input.service ?? 'drop_off',
+      allergies: null, foodRestrictions: null, foodProvision: { mode: 'none', paidSatang: 0 } }] } });
+  expect(registered.statusCode, registered.body).toBe(200);
+  return { checkinId, registrationId };
+}
+
+function read(sourceId: string) {
+  return ctx.app.inject({ method: 'GET', url: `/sales/${sourceId}/supervision-additions`, headers: { cookie } });
+}
+
+function add(sourceId: string, bandId: string, f: { checkinId: string; registrationId: string }, actionId = newId()) {
+  return ctx.app.inject({ method: 'POST', url: `/sales/${sourceId}/supervision-additions`, headers: { cookie },
+    payload: { actionId, stationId, bandId, registrationId: f.registrationId, checkinId: f.checkinId } });
+}
+
+function finalise(chargeId: string) {
+  return ctx.app.inject({ method: 'POST', url: `/sales/${chargeId}/finalise`, headers: { cookie }, payload: { actionId: newId() } });
+}
+
+async function stayOf(checkinId: string) {
+  const [row] = await ctx.db.select().from(checkin).where(eq(checkin.id, checkinId));
+  return row!;
+}
+
+describe('adding Drop-Off to a child already inside', () => {
+  it('charges the fee only, makes no band, and ties the stay to the existing band at once', async () => {
+    const source = await admission();
+    const entered = new Date(Date.now() - 30 * 60_000);
+    await passage(source.kid.id, entered);
+    await passage(source.adult.id, entered);
+    const before = await read(source.id);
+    expect(before.statusCode, before.body).toBe(200);
+    expect(before.json().bands).toEqual([expect.objectContaining({ id: source.kid.id, eligible: true, refusal: null })]);
+
+    const f = await form();
+    const made = await add(source.id, source.kid.id, f);
+    expect(made.statusCode, made.body).toBe(200);
+    const chargeId = made.json().sale.id as string;
+    expect(made.json().addition).toMatchObject({ service: 'drop_off', feeSatang: 22_500, foodSatang: 0, amountSatang: 22_500, status: 'pending' });
+    const lines = await ctx.db.select().from(saleLine).where(eq(saleLine.saleId, chargeId));
+    expect(lines).toEqual([expect.objectContaining({ kind: 'service_fee', cartLineId: f.checkinId, grossSatang: 22_500,
+      taxableCategory: 'drop_off', ticketPackageId: null, kidCount: 0 })]);
+    // Not paid yet: the child is still only on the form.
+    expect(await stayOf(f.checkinId)).toMatchObject({ status: 'registered', saleId: null, bandId: null });
+
+    const closed = await finalise(chargeId);
+    expect(closed.statusCode, closed.body).toBe(200);
+    const stay = await stayOf(f.checkinId);
+    expect(stay).toMatchObject({ status: 'in_park', saleId: chargeId, bandId: source.kid.id, service: 'drop_off' });
+    expect(stay.checkedInAt).not.toBeNull();
+    // Booked until the band's end: two hours from the first entrance, 30 minutes of which are gone.
+    expect(stay.bookedMinutes).toBeGreaterThanOrEqual(89);
+    expect(stay.bookedMinutes).toBeLessThanOrEqual(91);
+    // No new band anywhere, and every band of the admission unchanged.
+    expect(await ctx.db.select().from(band).where(eq(band.saleId, chargeId))).toEqual([]);
+    const after = await ctx.db.select().from(band).where(eq(band.saleId, source.id)).orderBy(asc(band.createdAt), asc(band.id));
+    expect(after.map((b) => [b.id, b.code, b.status])).toEqual(source.bands.map((b) => [b.id, b.code, b.status]));
+    const [addition] = await ctx.db.select().from(saleSupervisionAddition).where(eq(saleSupervisionAddition.chargeSaleId, chargeId));
+    expect(addition).toMatchObject({ status: 'applied', sourceSaleId: source.id, bandId: source.kid.id });
+    const events = await ctx.db.select().from(auditLog).where(and(eq(auditLog.entityType, 'checkin'), eq(auditLog.entityId, f.checkinId)));
+    expect(events.some((row) => (row.after as { event?: string } | null)?.event === 'supervision_added_inside')).toBe(true);
+
+    // On the board's copy like any drop-off child.
+    const copy = await checkinCacheItem(ctx.db, operatorId, branchId);
+    expect(copy.families.flatMap((family) => family.children).find((c) => c.id === f.checkinId)).toMatchObject({ status: 'in_park' });
+
+    // The parent leaves through the exit: the child is still counted inside, once.
+    const exitAt = new Date(Date.now() - 1_000);
+    await passage(source.adult.id, exitAt, 'exit');
+    const count = await countAt(ctx.db, branchId, new Date(Date.now() - 6 * 3_600_000), new Date());
+    expect(count.adultBandIds).not.toContain(source.adult.id);
+    const fresh = await ctx.db.select({ id: checkin.id }).from(checkin).where(and(eq(checkin.bandId, source.kid.id), eq(checkin.status, 'in_park')));
+    expect(fresh).toHaveLength(1);
+    expect(count.kids).toBeGreaterThanOrEqual(1);
+
+    // A second Drop-Off on the same child is refused.
+    const again = await add(source.id, source.kid.id, await form());
+    expect(again.statusCode).toBe(409);
+    expect(again.json().error.code).toBe('SUPERVISION_ADDITION_ALREADY_SUPERVISED');
+
+    // Add time bought later on the admission moves the drop-off clock as it does today.
+    const booked = (await stayOf(f.checkinId)).bookedMinutes!;
+    const extended = await ctx.app.inject({ method: 'POST', url: `/sales/${source.id}/extensions`, headers: { cookie },
+      payload: { actionId: newId(), stationId, optionId: 'ext-60', selection: { mode: 'bands', bandIds: [source.kid.id] } } });
+    expect(extended.statusCode, extended.body).toBe(200);
+    expect((await finalise(extended.json().sale.id as string)).statusCode).toBe(200);
+    expect((await stayOf(f.checkinId)).bookedMinutes).toBe(booked + 60);
+  });
+
+  it('a band not yet through the entrance waits and starts the stay at its first entrance scan', async () => {
+    const source = await admission();
+    const f = await form();
+    const made = await add(source.id, source.kid.id, f);
+    expect(made.statusCode, made.body).toBe(200);
+    expect((await finalise(made.json().sale.id as string)).statusCode).toBe(200);
+    expect(await stayOf(f.checkinId)).toMatchObject({ status: 'registered', bandId: source.kid.id, checkedInAt: null, bookedMinutes: 120 });
+    const at = new Date(Date.now() - 1_000);
+    await passage(source.kid.id, at);
+    expect(await stayOf(f.checkinId)).toMatchObject({ status: 'in_park', checkedInAt: at });
+  });
+
+  it('a replayed press answers with the same charge', async () => {
+    const source = await admission();
+    const f = await form();
+    const actionId = newId();
+    const first = await add(source.id, source.kid.id, f, actionId);
+    const second = await add(source.id, source.kid.id, f, actionId);
+    expect(second.statusCode, second.body).toBe(200);
+    expect(second.json().sale.id).toBe(first.json().sale.id);
+    expect(await ctx.db.select().from(saleSupervisionAddition).where(eq(saleSupervisionAddition.sourceSaleId, source.id))).toHaveLength(1);
+  });
+});
+
+describe('what is refused', () => {
+  it('a band of another sale', async () => {
+    const source = await admission();
+    const other = await admission();
+    const answer = await add(source.id, other.kid.id, await form());
+    expect(answer.statusCode).toBe(409);
+    expect(answer.json().error.code).toBe('SUPERVISION_ADDITION_BAND_NOT_ON_SALE');
+    // An adult's band of the same sale is not a child's band either.
+    const adult = await add(source.id, source.adult.id, await form());
+    expect(adult.json().error.code).toBe('SUPERVISION_ADDITION_BAND_NOT_ON_SALE');
+  });
+
+  it('a revoked band', async () => {
+    const source = await admission();
+    await ctx.db.update(band).set({ status: 'revoked' }).where(eq(band.id, source.kid.id));
+    const answer = await add(source.id, source.kid.id, await form());
+    expect(answer.statusCode).toBe(409);
+    expect(answer.json().error.code).toBe('SUPERVISION_ADDITION_BAND_INACTIVE');
+  });
+
+  it('a band whose time has ended, until time is added', async () => {
+    const source = await admission();
+    await passage(source.kid.id, new Date(Date.now() - 3 * 3_600_000));
+    const listed = await read(source.id);
+    expect(listed.json().bands[0]).toMatchObject({ eligible: false, refusal: { code: 'SUPERVISION_ADDITION_TIME_ENDED' } });
+    const answer = await add(source.id, source.kid.id, await form());
+    expect(answer.statusCode).toBe(409);
+    expect(answer.json().error.code).toBe('SUPERVISION_ADDITION_TIME_ENDED');
+    expect(answer.json().error.message).toContain('Add time first');
+  });
+
+  it('a child whose age needs no service', async () => {
+    const source = await admission();
+    const answer = await add(source.id, source.kid.id, await form({ ageYears: 10, service: 'none' }));
+    expect(answer.statusCode).toBe(409);
+    expect(answer.json().error.code).toBe('SUPERVISION_ADDITION_NO_SERVICE');
+  });
+
+  it('a service the age does not give, at the form as for a fresh sale', async () => {
+    const registered = await ctx.app.inject({ method: 'POST', url: '/checkin/registrations', headers: { cookie }, payload: {
+      id: newId(), branchId, stationId, guardianName: 'ZZ TEST Guardian', guardianPhone: '0812345678', contactChannel: 'whatsapp',
+      consentAcknowledged: true, acknowledgedConfirmationIds: ['confirm-15min', 'confirm-no-refund', 'confirm-evac'],
+      children: [{ checkinId: newId(), name: 'ZZ TEST Toddler', ageYears: 3, service: 'drop_off', allergies: null,
+        foodRestrictions: null, foodProvision: { mode: 'none', paidSatang: 0 } }] } });
+    expect(registered.statusCode).toBe(409);
+    expect(registered.json().error.code).toBe('SERVICE_MISMATCH');
+  });
+});
+
+describe('refunding the charge before pickup', () => {
+  it('ends the supervision and lets go of the band, which stays the ticket band it was', async () => {
+    const admin = await signInAs(ctx.app, ADMIN.phone, ADMIN.password);
+    const source = await admission();
+    await passage(source.kid.id, new Date(Date.now() - 10 * 60_000));
+    const f = await form();
+    const made = await add(source.id, source.kid.id, f);
+    const chargeId = made.json().sale.id as string;
+    expect((await finalise(chargeId)).statusCode).toBe(200);
+    expect(await stayOf(f.checkinId)).toMatchObject({ status: 'in_park', bandId: source.kid.id });
+
+    const refunded = await ctx.app.inject({ method: 'POST', url: `/sales/${chargeId}/refunds`, headers: { cookie: admin },
+      payload: { actionId: newId(), mode: 'whole', reason: 'Parent came back' } });
+    expect(refunded.statusCode, refunded.body).toBe(200);
+    const ended = await stayOf(f.checkinId);
+    expect(ended).toMatchObject({ status: 'cancelled', bandId: null });
+    expect(ended.checkedOutAt).not.toBeNull();
+    const [addition] = await ctx.db.select().from(saleSupervisionAddition).where(eq(saleSupervisionAddition.chargeSaleId, chargeId));
+    expect(addition!.status).toBe('voided');
+    const [kept] = await ctx.db.select().from(band).where(eq(band.id, source.kid.id));
+    expect(kept).toMatchObject({ status: 'active', code: source.kid.code });
+    const [admissionSale] = await ctx.db.select().from(sale).where(eq(sale.id, source.id));
+    expect(admissionSale!.status).toBe('finalised');
+    // The child can take a Drop-Off again later.
+    expect((await read(source.id)).json().bands[0]).toMatchObject({ eligible: true });
+  });
+
+  it('a pending charge voided before payment leaves the form unused', async () => {
+    const source = await admission();
+    const f = await form();
+    const made = await add(source.id, source.kid.id, f);
+    const voided = await ctx.app.inject({ method: 'POST', url: `/sales/${made.json().sale.id as string}/void`, headers: { cookie },
+      payload: { reason: 'Changed their mind' } });
+    expect(voided.statusCode, voided.body).toBe(200);
+    expect(await stayOf(f.checkinId)).toMatchObject({ status: 'cancelled', bandId: null, checkedOutAt: null });
+  });
+});
