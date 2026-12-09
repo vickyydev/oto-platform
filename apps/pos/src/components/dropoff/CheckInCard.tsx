@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CheckIn, ContactChannel } from '@/types';
 import { remainingMinutes, dueState, formatRemaining } from '@/lib/dropoff';
-import { deriveWaStatus, showWaActions } from '@/lib/waConnection';
+import { deriveWaStatus, showWaActions, waNotSent } from '@/lib/waConnection';
 import { WaChip } from './WaChip';
 import { WaActionPanel } from './WaActionPanel';
 import {
@@ -194,7 +194,7 @@ export function CheckInCard({
           </span>
         )}
         {/* WA connection chip — only for WhatsApp contacts with a phone number */}
-        <WaChip status={waStatus} channel={checkIn.contactMethod} />
+        <WaChip status={waStatus} channel={checkIn.contactMethod} notSent={waNotSent(checkIn)} />
       </div>
 
       {/* WA action panel: shown for pending / failed / unverified connections */}

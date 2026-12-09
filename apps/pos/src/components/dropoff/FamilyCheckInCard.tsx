@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CheckIn, ContactChannel } from '@/types';
 import { arrivalOverdue, childNames, familyCheckInActions, familyCheckInNames, remainingMinutes, dueState, formatRemaining } from '@/lib/dropoff';
-import { deriveWaStatus, showWaActions } from '@/lib/waConnection';
+import { deriveWaStatus, showWaActions, waNotSent } from '@/lib/waConnection';
 import { WaChip } from './WaChip';
 import {
   bookedForLabel,
@@ -312,7 +312,7 @@ export function FamilyCheckInCard({
 
       {/* WA connection: shown once at family level */}
       <div className="flex items-center gap-2">
-        <WaChip status={waStatus} channel={rep.contactMethod} />
+        <WaChip status={waStatus} channel={rep.contactMethod} notSent={waNotSent(rep)} />
       </div>
 
       {waActions && waStatus && (

@@ -41,6 +41,7 @@ import { setBookingRedeemHandoff, setDropOffHandoff } from '@/lib/dropoffHandoff
 import { useStation } from '@/station/StationContext';
 import { dispatchPlatformPrinting } from '@/lib/printRouting';
 import { toast } from '@/hooks/use-toast';
+import { connectionCheckToast } from '@/lib/guestMessage';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card } from '@/components/ui/card';
@@ -723,15 +724,12 @@ export default function DropOff() {
     refresh();
   };
 
-  // The contact-channel test (R-95): the message goes out through the
-  // platform's console messaging adapter; the chip reads the family's state.
+  // The contact-channel test (R-95): the platform's guest sender; the toast
+  // says "sent" only when the text provider accepted it (SCRUM-1207).
   const handleResend = async (c: CheckIn) => {
     try {
-      await boardApi.contactTest(c.registrationId);
-      toast({
-        title: 'Message resent',
-        description: `Connection check resent to ${c.parentName} (${c.phone}).`,
-      });
+      const contact = await boardApi.contactTest(c.registrationId);
+      toast(connectionCheckToast(contact, { parentName: c.parentName, phone: c.phone }));
     } catch (err) {
       toast({ title: 'Could not resend', description: messageOf(err), variant: 'destructive' });
     }
@@ -771,12 +769,18 @@ export default function DropOff() {
       // A changed number or channel is re-tested by the platform with the
       // edit; an unchanged one is simply sent again.
       const res = Object.keys(body).length ? await boardApi.edit(c.id, body) : null;
-      if (!res || res.contact?.status !== 'pending') await boardApi.contactTest(c.registrationId);
-      toast({
-        title: 'Number updated & re-sent',
-        // SCRUM-914 — and, when it did, that the change withdrew the family's confirmation.
-        description: [`Confirmation resent to ${c.parentName} (${newPhone}).`, ...(res?.warnings ?? [])].join(' '),
-      });
+      const contact =
+        !res || res.contact?.status !== 'pending' ? await boardApi.contactTest(c.registrationId) : res.contact;
+      // SCRUM-914 — and, when it did, that the change withdrew the family's confirmation.
+      // SCRUM-1207 — "re-sent" only when the text provider accepted it.
+      toast(
+        connectionCheckToast(
+          contact,
+          { parentName: c.parentName, phone: newPhone },
+          { sent: 'Number updated & re-sent', notSent: 'Number updated, message not sent' },
+          res?.warnings ?? [],
+        ),
+      );
     } catch (err) {
       toast({ title: 'Could not save', description: messageOf(err), variant: 'destructive' });
     }

@@ -24,6 +24,14 @@ export function deriveWaStatus(checkIn: CheckIn): WaConnectionStatus | undefined
  * offered for a status. Confirmed channels need no action; only pending, failed,
  * and unverified do.
  */
+/**
+ * SCRUM-1207 — a pending check whose text did not leave the system: guest
+ * texts are not switched on (or the row predates the platform saying so).
+ */
+export function waNotSent(checkIn: CheckIn): boolean {
+  return checkIn.waConnection?.status === 'pending' && checkIn.waConnection.delivery !== 'sent';
+}
+
 export function showWaActions(status: WaConnectionStatus | undefined): boolean {
   return status === 'pending' || status === 'failed' || status === 'unverified';
 }

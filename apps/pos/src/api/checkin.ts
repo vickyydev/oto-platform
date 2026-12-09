@@ -621,6 +621,8 @@ export interface ApiContact {
   status: 'pending' | 'confirmed' | 'failed';
   sentAt: string | null;
   confirmedAt: string | null;
+  /** SCRUM-1207 — 'sent' only when the text provider accepted the check; absent from an older platform. */
+  delivery?: 'sent' | 'not_switched_on';
 }
 
 export interface ApiBoardChild extends ApiCheckin {
@@ -819,6 +821,7 @@ export function boardChildToCheckIn(c: ApiBoardChild, fam: ApiBoardFamily, photo
             status: fam.contact.status,
             ...(fam.contact.sentAt ? { sentAt: fam.contact.sentAt } : {}),
             ...(fam.contact.confirmedAt ? { confirmedAt: fam.contact.confirmedAt } : {}),
+            ...(fam.contact.delivery ? { delivery: fam.contact.delivery } : {}),
           },
         }
       : {}),

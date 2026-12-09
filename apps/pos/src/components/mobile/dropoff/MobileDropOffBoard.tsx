@@ -34,6 +34,7 @@ import { useDisplayPhoto } from '@/lib/displayPhoto';
 import { useBranch } from '@/branch/BranchContext';
 import { useLocation } from 'wouter';
 import { toast } from '@/hooks/use-toast';
+import { connectionCheckToast } from '@/lib/guestMessage';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -644,11 +645,9 @@ export function MobileDropOffBoard() {
       return;
     }
     try {
-      await boardApi.contactTest(c.registrationId);
-      toast({
-        title: 'Message resent',
-        description: `Connection check resent to ${c.parentName} (${c.phone}).`,
-      });
+      // SCRUM-1207 — "resent" only when the text provider accepted it.
+      const contact = await boardApi.contactTest(c.registrationId);
+      toast(connectionCheckToast(contact, { parentName: c.parentName, phone: c.phone }));
     } catch (err) {
       toast({ title: 'Could not resend', description: messageOf(err), variant: 'destructive' });
     }
@@ -688,12 +687,18 @@ export function MobileDropOffBoard() {
       // A changed number or channel is re-tested by the platform with the
       // edit; an unchanged one is simply sent again.
       const res = Object.keys(body).length ? await boardApi.edit(c.id, body) : null;
-      if (!res || res.contact?.status !== 'pending') await boardApi.contactTest(c.registrationId);
-      toast({
-        title: 'Number updated & re-sent',
-        // SCRUM-914 — and, when it did, that the change withdrew the family's confirmation.
-        description: [`Confirmation resent to ${c.parentName} (${newPhone}).`, ...(res?.warnings ?? [])].join(' '),
-      });
+      const contact =
+        !res || res.contact?.status !== 'pending' ? await boardApi.contactTest(c.registrationId) : res.contact;
+      // SCRUM-914 — and, when it did, that the change withdrew the family's confirmation.
+      // SCRUM-1207 — "re-sent" only when the text provider accepted it.
+      toast(
+        connectionCheckToast(
+          contact,
+          { parentName: c.parentName, phone: newPhone },
+          { sent: 'Number updated & re-sent', notSent: 'Number updated, message not sent' },
+          res?.warnings ?? [],
+        ),
+      );
     } catch (err) {
       toast({ title: 'Could not save', description: messageOf(err), variant: 'destructive' });
     }
