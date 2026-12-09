@@ -142,6 +142,20 @@ describe('the ticket resume never rebuilds an Add Drop-Off charge', () => {
   });
 });
 
+describe('a sale whose Drop-Off payment is unfinished', () => {
+  it('names where its unpaid charge is voided, so the child can be added again', async () => {
+    const { addDropOffBlocked } = await import('@/lib/supervisionAddition');
+    const pending = { id: 'a', chargeSaleId: 'c', bandId: 'b1', checkinId: 'k', registrationId: 'r', service: 'drop_off' as const,
+      hours: 2, feeSatang: 22_500, foodSatang: 0, amountSatang: 22_500, status: 'pending' as const, createdAt: '2026-12-09T08:00:00.000Z',
+      createdByName: null, appliedAt: null, voidedAt: null, childName: null, stayStatus: 'registered', paymentMethods: [] };
+    const read = { open: true, refusal: null, bands: [{ id: 'b1', shortCode: 'T1-AAAA', status: 'active', childId: null,
+      childName: 'ZZ TEST Child', ticketLabel: '2 Hours Play', stayHours: 2, enteredAt: null, endsAt: null, eligible: false, refusal: null }],
+      additions: [pending] };
+    expect(addDropOffBlocked({ online: true, mayCharge: true, hasStation: true, read }))
+      .toBe('A Drop-Off payment on this sale is unfinished. Finish it, or void its unpaid charge in History, then add again.');
+  });
+});
+
 describe('the Add Drop-Off window', () => {
   const read = (...parts: string[]) => readFileSync(path.resolve(import.meta.dirname, '..', 'src', ...parts), 'utf8');
   const window = read('components', 'till', 'SupervisionAdditionPayment.tsx');
