@@ -4,6 +4,7 @@ import {
   BAND_FOOD_REFUSALS,
   allergiesMedicalOf,
   bandNotInParkRefusal,
+  bandShortCode,
   bandOtherParkRefusal,
   normaliseBandCode,
   prepaidHeldRefusal,
@@ -1010,7 +1011,7 @@ export async function bandHolderOfSale(
   db: Exec,
   saleRow: { operatorId: string; branchId: string },
   lines: readonly { kind: string; payload: unknown }[],
-): Promise<{ name: string; allergiesMedical: string | null } | null> {
+): Promise<{ name: string; allergiesMedical: string | null; shortCode?: string | null } | null> {
   const named = lines
     .filter((l) => l.kind === 'fnb_item')
     .map((l) => {
@@ -1033,5 +1034,14 @@ export async function bandHolderOfSale(
     return { name: event.childName, allergiesMedical: event.allergy?.trim() || null };
   }
   const view = await bandStayViewOf(db, stay);
-  return { name: view.childName, allergiesMedical: view.allergiesMedical };
+  // SCRUM-1208 — the band the order was taken on, by its short code, for the
+  // kitchen and bar slips' "For" line; none when the stay carries no band.
+  const [worn] = stay.bandId
+    ? await db.select({ code: band.code }).from(band).where(eq(band.id, stay.bandId)).limit(1)
+    : [];
+  return {
+    name: view.childName,
+    allergiesMedical: view.allergiesMedical,
+    ...(worn ? { shortCode: bandShortCode(worn.code) } : {}),
+  };
 }

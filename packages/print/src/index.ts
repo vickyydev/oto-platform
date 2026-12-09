@@ -55,6 +55,7 @@ export * from './document';
 export * from './devices';
 export * from './templates/model';
 export type * from './templates/data';
+export { PREP_SIZE, PREP_GUEST_ORDER } from './templates/prep';
 // The Print Templates editor's named preview scenarios (SCRUM-472).
 export * from './samples';
 export { Bitmap1 } from './raster/bitmap';

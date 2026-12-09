@@ -166,6 +166,12 @@ export interface SalePrintSnapshot {
   operatorName: string | null;
   branchName: string | null;
   staffName: string | null;
+  /**
+   * SCRUM-1208 — the till the sale was rung up on, by its name ("Till 1"),
+   * for the kitchen and bar slips. Optional: a snapshot written before it, and
+   * a box's offline one, print their slips without it.
+   */
+  stationName?: string | null;
   memberNickname: string | null;
   /**
    * SCRUM-762 — the number the family gave at the counter (else the member's
@@ -255,6 +261,13 @@ export interface SalePrintBandHolder {
   name: string;
   /** Allergies and medical notes, joined; null when the parent declared none. */
   allergiesMedical: string | null;
+  /**
+   * SCRUM-1208 — the short code of the band the order was taken on
+   * ("PI1-8NJZGF"), printed beside the holder on the kitchen and bar slips.
+   * Optional: absent when the stay has no band, and on a snapshot written
+   * before it, whose slips name the holder alone.
+   */
+  shortCode?: string | null;
 }
 
 // --- The documents (`@oto/print` `templates/data.ts`, structurally) ----------------
@@ -264,6 +277,17 @@ export interface SalePrintedLine {
   name: string;
   price?: string;
   note?: string;
+}
+
+/**
+ * SCRUM-1208 — a prep slip's line: the printed line, and for a dish with
+ * options its plain name and the options one by one (`PrepLine` in
+ * `@oto/print`). `name` keeps the options folded in for a box whose renderer
+ * predates the two.
+ */
+export interface SalePrepLine extends SalePrintedLine {
+  dishName?: string;
+  options?: string[];
 }
 
 export interface SaleReceiptDocument {
@@ -344,8 +368,21 @@ export interface SalePrepDocument {
   time: string;
   holderName?: string;
   allergiesMedical?: string;
-  lines: SalePrintedLine[];
+  lines: SalePrepLine[];
   orderNote?: string;
+  /**
+   * SCRUM-1208 — each optional, so a renderer that predates them prints the
+   * slip it always printed and the current one leaves out what is not sent:
+   * the day ("9 Dec"), the till ("Till 1"), the first name of who took the
+   * order, the band's short code beside the holder, that the order was taken
+   * on no wristband, and that this is a reprint.
+   */
+  date?: string;
+  till?: string;
+  takenBy?: string;
+  bandCode?: string;
+  guestOrder?: boolean;
+  copy?: boolean;
 }
 
 /**
@@ -437,13 +474,34 @@ function stampIn(instant: Date, timezone: string): string {
   return `${isoDateInTz(instant, timezone)} ${hhmm(instant, timezone)}`;
 }
 
-function lineName(line: SalePrintLine): string {
+/** A line's chosen options: the size, then the modifiers, as the till took them. */
+function lineOptions(line: SalePrintLine): string[] {
   const payload = line.payload ?? {};
-  const extras = [
+  return [
     payload.variant?.variantLabel,
     ...(payload.modifiers ?? []).map((m) => m.optionName),
   ].filter((v): v is string => !!v);
+}
+
+function lineName(line: SalePrintLine): string {
+  const extras = lineOptions(line);
   return extras.length ? `${line.label} (${extras.join(', ')})` : line.label;
+}
+
+/** SCRUM-1208 — a prep slip's line: the printed line, and a dish's options one by one. */
+function prepLineOf(line: SalePrintLine): SalePrepLine {
+  const options = lineOptions(line);
+  return {
+    qty: line.quantity,
+    name: lineName(line),
+    note: lineNote(line),
+    ...(options.length ? { dishName: line.label, options } : {}),
+  };
+}
+
+/** SCRUM-1208 — the first name of whoever took the order: the first word of the name the receipt prints. */
+function firstNameOf(name: string | null | undefined): string | undefined {
+  return name?.trim().split(/\s+/)[0] || undefined;
 }
 
 function lineNote(line: SalePrintLine): string | undefined {
@@ -668,6 +726,7 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
 export function salePrepDocument(
   snapshot: SalePrintSnapshot,
   station: 'kitchen' | 'bar',
+  copy = false,
 ): SalePrepDocument {
   const lines = snapshot.lines.filter((l) => l.kind === 'fnb_item');
   const ticket = groupPrepTickets(
@@ -686,8 +745,15 @@ export function salePrepDocument(
     allergiesMedical: holder
       ? holder.allergiesMedical?.trim() || undefined
       : allergyTextOf(snapshot.orderChildren),
-    lines: (ticket?.lines ?? []).map((l) => ({ qty: l.quantity, name: lineName(l), note: lineNote(l) })),
+    lines: (ticket?.lines ?? []).map(prepLineOf),
     orderNote: snapshot.note ?? undefined,
+    // SCRUM-1208 — the day, the till, who took it, the band, and a reprint's mark.
+    date: bandDayLabel(isoDateInTz(at, snapshot.timezone)),
+    ...(snapshot.stationName?.trim() ? { till: snapshot.stationName.trim() } : {}),
+    ...(firstNameOf(snapshot.staffName) ? { takenBy: firstNameOf(snapshot.staffName) } : {}),
+    ...(holder?.shortCode ? { bandCode: holder.shortCode } : {}),
+    ...(holder ? {} : { guestOrder: true }),
+    ...(copy ? { copy: true } : {}),
   };
 }
 
@@ -845,7 +911,7 @@ export function salePrintDocumentOf(
     case 'bar_ticket':
       return {
         kind: request.kind,
-        data: salePrepDocument(snapshot, request.kind === 'kitchen_ticket' ? 'kitchen' : 'bar'),
+        data: salePrepDocument(snapshot, request.kind === 'kitchen_ticket' ? 'kitchen' : 'bar', copy),
       };
     case 'kids_wristband':
     case 'adult_wristband': {

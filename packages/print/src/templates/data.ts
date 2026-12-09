@@ -108,13 +108,44 @@ export interface PrepTicketData {
    * prints the rest, and the `title` the api sends carries the word for it.
    */
   variant?: 'void' | 'updated';
+  /**
+   * SCRUM-1208 — what the slip says under the order line and on its "For"
+   * line, each optional: a document without them (one a box composed before
+   * them, or stored on its disk) prints the slip with those lines left out,
+   * and a box whose renderer predates them prints the slip it always printed.
+   *
+   * `date` is the day the order was rung up on the park's clock ("9 Dec"),
+   * `till` the station it was rung up on ("Till 1"), `takenBy` the first name
+   * of the staff member who took it.
+   */
+  date?: string;
+  till?: string;
+  takenBy?: string;
+  /** The short code of the wristband the order was taken on ("PI1-8NJZGF"), printed beside the holder. */
+  bandCode?: string;
+  /** True when the order was taken on no wristband: the slip says so where a holder would be. */
+  guestOrder?: boolean;
+  /** True on a reprint: the foot says COPY, as a receipt's copy says so. */
+  copy?: boolean;
 }
 
 /** A prep ticket's line: a party's set menu may print a dish with no count. */
 export interface PrepLine {
   qty?: number;
+  /**
+   * The dish as a renderer before SCRUM-1208 prints it: its options folded in
+   * after the name, "Iced latte (Large, No sugar)".
+   */
   name: string;
   note?: string;
+  /**
+   * SCRUM-1208 — the dish's plain name and its chosen options (the size, the
+   * modifiers), each printed on a line of its own under the name. Sent only
+   * for a dish with options; `name` still carries them folded in for a box
+   * whose renderer predates these fields.
+   */
+  dishName?: string;
+  options?: string[];
   /**
    * SCRUM-1051 — a party dish's own serving time, "HH:MM", and the group it
    * is served under (`PartySlipLine` in `@oto/shared`). Lines sharing a group
