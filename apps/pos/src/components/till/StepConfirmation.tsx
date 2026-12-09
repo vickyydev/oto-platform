@@ -289,6 +289,28 @@ const ROW_CAPTION = 'text-sm text-muted-foreground truncate md:@max-sm/col:white
 const DURATION_BADGE = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide text-center';
 
 /**
+ * SCRUM-1208 — ON AN iPad mini HELD SIDEWAYS. The counter's tills are iPad
+ * minis in landscape: the desk layout at 1133 or 1024 wide, but under the
+ * till's chrome and Safari's bars only some 400 to 500 pixels tall. Stacked,
+ * the heading and Start New Sale left the bracelets card no room, and the
+ * Printing rows (each kind's state and "Print again") never showed. Under
+ * 1280 wide and wider than tall, the screen stands in two columns: the
+ * heading over Start New Sale on the left, the cards on the right in a column
+ * of their own that scrolls, one under the other. Under 1280 the Printing rows
+ * come first in the bracelets card, above the bracelet rows, so they show
+ * without scrolling. At 1280 and wider nothing here applies.
+ */
+const SCREEN_SIDEWAYS =
+  'max-xl:landscape:grid max-xl:landscape:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] max-xl:landscape:grid-rows-[minmax(0,1fr)_auto] max-xl:landscape:gap-x-6';
+const HEAD_SIDEWAYS =
+  'max-xl:landscape:col-start-1 max-xl:landscape:row-start-1 max-xl:landscape:mb-0 max-xl:landscape:min-h-0 max-xl:landscape:justify-start max-xl:landscape:overflow-y-auto';
+const CARDS_SIDEWAYS =
+  'max-xl:landscape:col-start-2 max-xl:landscape:row-start-1 max-xl:landscape:row-span-2 max-xl:landscape:min-h-0 max-xl:landscape:grid-cols-1 max-xl:landscape:auto-rows-max max-xl:landscape:content-start max-xl:landscape:gap-4 max-xl:landscape:overflow-y-auto';
+const NEW_SALE_SIDEWAYS = 'max-xl:landscape:col-start-1 max-xl:landscape:row-start-2 max-xl:landscape:mt-4';
+/** The bracelets card's list: a column under 1280 so the Printing rows can stand first. */
+const ROWS_LIST = 'space-y-3 max-xl:flex max-xl:flex-col max-xl:gap-3 max-xl:space-y-0';
+
+/**
  * The short codes the platform printed on these bands (`T1-7KMQ4X`), each with
  * the child it was issued to — what staff read out when a band does not print.
  * Never the signed code: that is the gate credential and no read carries it.
@@ -425,8 +447,8 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
     ) : null;
 
   return (
-    <div className="flex flex-col h-full animate-in zoom-in-95 duration-500">
-      <div className="flex flex-col items-center justify-center text-center mb-6">
+    <div className={cn('flex flex-col h-full animate-in zoom-in-95 duration-500', SCREEN_SIDEWAYS)}>
+      <div className={cn('flex flex-col items-center justify-center text-center mb-6', HEAD_SIDEWAYS)}>
         <div className="w-20 h-20 bg-emerald-500/20 rounded-full flex items-center justify-center mb-3 text-emerald-500">
           <CheckCircle2 className="w-11 h-11" />
         </div>
@@ -457,7 +479,7 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
         )}
       </div>
 
-      <div className={cn('flex-1 grid gap-6 overflow-hidden', platformPrintsCredit ? 'grid-cols-2' : 'grid-cols-1')}>
+      <div className={cn('flex-1 grid gap-6 overflow-hidden', platformPrintsCredit ? 'grid-cols-2' : 'grid-cols-1', CARDS_SIDEWAYS)}>
         <Card className={COLUMN_CARD}>
           <div className={COLUMN_HEAD}>
             <div className="flex items-center gap-3">
@@ -469,7 +491,7 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
             </span>
           </div>
           <ScrollArea className={ROWS_SCROLL}>
-            <div className="space-y-3">
+            <div className={ROWS_LIST}>
               {braceletRows.map((row) => {
                 const bands = rowBands(bandsOnRow(row.lineId, row.kind), row.checkinId, checkedIn);
                 return (
@@ -517,7 +539,7 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
                   No issued bands are listed for this sale. Check the sale in History before handing over a band.
                 </p>
               )}
-              {printStatus}
+              {printStatus && <div className="max-xl:order-first">{printStatus}</div>}
             </div>
           </ScrollArea>
         </Card>
@@ -560,7 +582,7 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
         )}
       </div>
 
-      <div className="mt-6">
+      <div className={cn('mt-6', NEW_SALE_SIDEWAYS)}>
         <Button size="lg" className="w-full h-20 text-2xl font-bold" onClick={onNewSale}>
           Start New Sale
         </Button>
