@@ -128,3 +128,33 @@ export async function decideApprovalRequest(
   }
 }
 
+
+/**
+ * SCRUM-1200 (contract 3.1) — whether an approved request covers a fourth party
+ * at this slot, and if so, that booking takes it. For the joining step to call
+ * from `approvalCoversPartySlot` (APP's `server/lib/approvalCoversPartySlot.ts`),
+ * inside the booking's transaction: approved, the same park group and app
+ * branch, `party_fourth_at_time`, the payload's date and start time the
+ * booking's, and not used by another booking. The same booking again (a replay
+ * of its create) is still covered. One approval covers one booking.
+ */
+export async function takeApprovalForPartySlot(
+  tx: PoolClient,
+  input: { tenantId: string; branchId: string; approvalRequestId: string; eventDate: string; startTime: string; eventId: string },
+): Promise<boolean> {
+  if (!z.string().uuid().safeParse(input.approvalRequestId).success) return false;
+  const { rows } = await tx.query<{ id: string; used_by_event_id: string | null }>(
+    `select id, used_by_event_id
+       from approval_requests
+      where id = $1 and tenant_id = $2::uuid and branch_id = $3
+        and request_type = 'party_fourth_at_time' and status = 'approved'
+        and payload->>'eventDate' = $4 and payload->>'startTime' = $5
+      for update`,
+    [input.approvalRequestId, input.tenantId, input.branchId, input.eventDate, input.startTime],
+  );
+  const row = rows[0];
+  if (!row) return false;
+  if (row.used_by_event_id) return row.used_by_event_id.toLowerCase() === input.eventId.toLowerCase();
+  await tx.query(`update approval_requests set used_by_event_id = $2, updated_at = now() where id = $1`, [row.id, input.eventId]);
+  return true;
+}

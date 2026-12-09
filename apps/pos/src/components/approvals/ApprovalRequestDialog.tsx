@@ -146,6 +146,8 @@ export function ApprovalRequestDialog(props: ApprovalRequestDialogProps) {
         if (outcome.request.status !== 'pending') update({ request: outcome.request });
       }
     };
+    // Once at once (a dialog opened again may have an answer waiting), then every few seconds.
+    void tick();
     const timer = window.setInterval(() => void tick(), APPROVAL_POLL_MS);
     return () => {
       stopped = true;

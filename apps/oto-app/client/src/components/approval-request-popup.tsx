@@ -109,25 +109,32 @@ export function ApprovalRequestPopup({
     }
   }, [requestedId, data, pending, onRequestedHandled]);
 
+  /** A decided request leaves this browser's list at once, before the next look confirms it. */
+  const dropFromPending = (id: string) =>
+    queryClient.setQueryData<{ requests: ApprovalRequestItem[] }>(PENDING_KEY, (old) =>
+      old ? { requests: old.requests.filter((r) => r.id !== id) } : old,
+    );
+
   const decide = useMutation({
-    mutationFn: async (decision: "approve" | "refuse") => {
-      if (!shown) throw new Error("Nothing to decide.");
+    mutationFn: async ({ id, decision }: { id: string; decision: "approve" | "refuse" }) => {
       const trimmed = note.trim();
-      const res = await apiRequest("POST", `/api/approval-requests/${shown.id}/decision`, {
+      const res = await apiRequest("POST", `/api/approval-requests/${id}/decision`, {
         decision,
         ...(trimmed ? { note: trimmed } : {}),
       });
       return (await res.json()) as { request: ApprovalRequestItem };
     },
-    onSuccess: () => {
+    onSuccess: (_answer, { id }) => {
+      dropFromPending(id);
       if (requestedId) onRequestedHandled();
       void queryClient.invalidateQueries({ queryKey: PENDING_KEY });
       void queryClient.invalidateQueries({
         predicate: (q) => typeof q.queryKey[0] === "string" && (q.queryKey[0] as string).startsWith("/api/notifications"),
       });
     },
-    onError: (error: Error & { status?: number }) => {
+    onError: (error: Error & { status?: number }, { id }) => {
       if (error.status === 409 || error.status === 404) {
+        dropFromPending(id);
         setNotice(error.message || "Another manager has already decided this request.");
         if (requestedId) onRequestedHandled();
         void queryClient.invalidateQueries({ queryKey: PENDING_KEY });
@@ -218,7 +225,7 @@ export function ApprovalRequestPopup({
             variant="outline"
             className="border-red-200 text-red-700 hover:bg-red-50 dark:border-red-500/40 dark:text-red-400"
             disabled={decide.isPending}
-            onClick={() => decide.mutate("refuse")}
+            onClick={() => decide.mutate({ id: shown.id, decision: "refuse" })}
             data-testid="approval-request-refuse"
           >
             Refuse
@@ -226,7 +233,7 @@ export function ApprovalRequestPopup({
           <Button
             className="bg-emerald-600 text-white hover:bg-emerald-700"
             disabled={decide.isPending}
-            onClick={() => decide.mutate("approve")}
+            onClick={() => decide.mutate({ id: shown.id, decision: "approve" })}
             data-testid="approval-request-approve"
           >
             Approve

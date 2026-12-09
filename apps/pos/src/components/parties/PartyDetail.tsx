@@ -59,6 +59,7 @@ import {
   type PartyChargeConfirmation,
   type PartyChargeLine,
   type PartyPaymentConfirmation,
+  type PartySlip,
   type PartyTenderPress,
   type PartyWriteIds,
   type PartyWriteOutcome,
@@ -353,6 +354,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
     method: PartyPaymentMethod,
     shownDeposit: number,
     reference: string,
+    slip?: PartySlip,
   ): Promise<PartyDepositConfirmation> => {
     const blocked = blockerOf(true);
     if (!operator || blocked || !station) {
@@ -365,8 +367,9 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
       method,
       shownDeposit,
       ...(reference ? { reference } : {}),
+      ...(slip ? { slip } : {}),
       stationId: station.stationId,
-      ids: idsFor('deposit', partyDepositPress(amount, method, shownDeposit, reference)),
+      ids: idsFor('deposit', partyDepositPress(amount, method, shownDeposit, reference, slip)),
     });
     if (!settled('deposit', outcome, 'Deposit not taken', PARTY_DEPOSIT_NOT_CONFIRMED) || !outcome.ok) {
       return { recorded: false, retry: !outcome.ok && outcome.retryable };

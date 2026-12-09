@@ -17,7 +17,11 @@
 //   - the managers' side: the pending list holds only reachable branches;
 //     staff cannot decide; a manager of another branch is answered not found;
 //     a decision marks every bell row read and is final — the same decision
-//     again answers what is stored, the other one is refused 409.
+//     again answers what is stored, the other one is refused 409;
+//   - an approved request covers one booking at its own slot only (the joining
+//     step's `approvalCoversPartySlot`): another slot, a refused or pending one,
+//     another branch is no cover; a second booking is no cover; the same
+//     booking again is.
 //
 // Run from apps/oto-app: DATABASE_URL=<migrated scratch> npx tsx tests/approval-requests.check.ts
 import assert from "node:assert/strict";
@@ -28,7 +32,12 @@ import express from "express";
 import pg from "pg";
 import { directoryApprovalRequestRouter } from "../server/directory/approvalRequestRoutes";
 import { generateDirectoryKey, hashDirectoryKey } from "../server/directory/clientAuth";
-import { decideApprovalRequest, pendingApprovalRequestsFor, type Decider } from "../server/lib/approvalRequestDecisions";
+import {
+  decideApprovalRequest,
+  pendingApprovalRequestsFor,
+  takeApprovalForPartySlot,
+  type Decider,
+} from "../server/lib/approvalRequestDecisions";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -287,6 +296,35 @@ try {
     const refuse = await decideApprovalRequest(pool, decider(users.secondManager, { allowedBranchIds: [branches.second] }), atSecond.id, { decision: "refuse" });
     assert.ok(refuse.ok && refuse.request.status === "refused" && refuse.request.decisionNote === null);
   });
+
+  await check("coversOneBookingAtItsSlot", async () => {
+    const slot = { tenantId: tenants.mine, branchId: branches.main, approvalRequestId: first.id, eventDate: "2026-12-20", startTime: "14:00" };
+    const client = await pool.connect();
+    try {
+      const take = async (over: Partial<typeof slot> & { eventId: string }) => {
+        await client.query("begin");
+        try {
+          const covered = await takeApprovalForPartySlot(client, { ...slot, ...over });
+          await client.query("commit");
+          return covered;
+        } catch (error) {
+          await client.query("rollback");
+          throw error;
+        }
+      };
+      const booking = randomUUID();
+      assert.equal(await take({ eventId: booking, startTime: "15:00" }), false, "another time");
+      assert.equal(await take({ eventId: booking, branchId: branches.second }), false, "another branch");
+      assert.equal(await take({ eventId: booking, approvalRequestId: atSecond.id }), false, "a refused request");
+      assert.equal(await take({ eventId: booking }), true, "the approved slot");
+      assert.equal(await take({ eventId: booking }), true, "the same booking again");
+      assert.equal(await take({ eventId: randomUUID() }), false, "one approval, one booking");
+      const { rows } = await pool.query(`select used_by_event_id from approval_requests where id = $1`, [first.id]);
+      assert.equal(rows[0].used_by_event_id, booking);
+    } finally {
+      client.release();
+    }
+  });
 } finally {
   await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()));
   const all = Object.values(tenants);
@@ -301,4 +339,4 @@ try {
 }
 
 console.log(JSON.stringify({ results, failures }, null, 2));
-if (Object.values(results).some((ok) => !ok) || Object.keys(results).length !== 9) process.exit(1);
+if (Object.values(results).some((ok) => !ok) || Object.keys(results).length !== 10) process.exit(1);

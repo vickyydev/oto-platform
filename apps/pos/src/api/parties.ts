@@ -326,12 +326,15 @@ export async function takePartyDepositOnPlatform(args: {
   shownDeposit: number;
   /** A bank transfer's reference, as staff read it. */
   reference?: string;
+  /** SCRUM-1200 — a card's approval code and TID, off the terminal's slip. */
+  slip?: PartySlip;
   stationId: string;
   ids: PartyWriteIds;
 }): Promise<PartyWriteOutcome> {
   const branchId = apiBranchIdForSlug(args.party.branchId);
   if (!branchId) return { ok: false, message: EVENTS_NOT_LINKED, retryable: false };
   const reference = args.reference?.trim();
+  const slip = args.slip ? { approvalCode: args.slip.approvalCode.trim(), tid: args.slip.tid.trim() } : null;
   try {
     const answer = await partiesApi.deposit(args.party.id, {
       branchId,
@@ -339,7 +342,12 @@ export async function takePartyDepositOnPlatform(args: {
       paymentId: args.ids.id,
       actionId: args.ids.actionId,
       amountSatang: satang(args.amount),
-      tender: { method: args.method, kind: paymentMethodKind(args.method), ...(reference ? { reference } : {}) },
+      tender: {
+        method: args.method,
+        kind: paymentMethodKind(args.method),
+        ...(reference ? { reference } : {}),
+        ...(slip ? { approvalCode: slip.approvalCode, ...(slip.tid ? { tid: slip.tid } : {}) } : {}),
+      },
       expectedDepositSatang: satang(args.shownDeposit),
     });
     return { ok: true, party: partyOf(answer, args.party.branchId), answer };
@@ -348,9 +356,21 @@ export async function takePartyDepositOnPlatform(args: {
   }
 }
 
-/** One press of "Deposit received", told apart from another: its amount, tender, reference and the deposit shown. */
-export const partyDepositPress = (amount: number, method: PartyPaymentMethod, shownDeposit: number, reference = ''): string =>
-  JSON.stringify([satang(amount), method, satang(shownDeposit), reference.trim()]);
+/** One press of "Deposit received", told apart from another: its amount, tender, reference, card slip and the deposit shown. */
+export const partyDepositPress = (
+  amount: number,
+  method: PartyPaymentMethod,
+  shownDeposit: number,
+  reference = '',
+  slip?: PartySlip,
+): string =>
+  JSON.stringify([
+    satang(amount),
+    method,
+    satang(shownDeposit),
+    reference.trim(),
+    ...(slip ? [slip.approvalCode.trim(), slip.tid.trim()] : []),
+  ]);
 
 /** A deposit nothing answered may have been taken: the same press again confirms it, and never takes it twice. */
 export const PARTY_DEPOSIT_NOT_CONFIRMED = {
@@ -360,8 +380,12 @@ export const PARTY_DEPOSIT_NOT_CONFIRMED = {
   variant: 'destructive' as const,
 };
 
-/** The tenders a deposit is taken in at the POS: cash, and the park's "Other" tenders such as a bank transfer. */
-export const isPartyDepositTender = (kind: string): boolean => kind === 'cash' || kind === 'other';
+/**
+ * The tenders a deposit is taken in at the POS: cash, the park's "Other" tenders
+ * such as a bank transfer, and (SCRUM-1200) a card with the approval code and
+ * TID off the terminal's slip. A QR deposit is paid through the payment link.
+ */
+export const isPartyDepositTender = (kind: string): boolean => kind === 'cash' || kind === 'other' || kind === 'card';
 
 /** What staff are told while a routed tender does the collecting. */
 export const PARTY_TENDER_HINT = {
