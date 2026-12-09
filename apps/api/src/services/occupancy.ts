@@ -77,6 +77,21 @@ import type { Exec } from './tx';
  *     from the group rule so they can't double-count"). Windowed to the
  *     trading day like every passage, so nobody strands as inside across days.
  *
+ *   EVERY BAND THAT ENTERED (SCRUM-1200, the owner's rule of 9 December:
+ *     "if the program detects check in or entrance of any sold wrist band, it
+ *     should check in that person in park until its checked out"). A band is
+ *     inside from its own entrance passage until its exit passage, the end of
+ *     its stay, its revoke or discard, or the end of the trading day. A band
+ *     without Gate access that passed the gate itself (a child let in on their
+ *     own band) cannot go out through the gate alone, so it is counted out
+ *     when the adults of its group have all left after it came in, and stays
+ *     in until the day ends when no adult of its group is seen leaving. A band
+ *     that never passed the gate today follows its group as above, and the
+ *     group is widened: the bands of one PARTY (every event check-in of the
+ *     same party event — an arriving guest's band is its own check-in) are one
+ *     group, as one sale's bands are. A stopped band (revoked by a refund,
+ *     discarded, replaced) is not counted, adult or child.
+ *
  * THE BRANCH is the gate station's, not the band's: a band sold at one park
  * and walked through another's gate is inside the second.
  *
@@ -242,29 +257,86 @@ export async function countAt(
       from lane_latest l
       order by l.band_id, l.at desc, l.id desc
     ),
-    inside as (
-      select b.id, b.sale_id, b.event_checkin_id
+    -- Every band's latest passage, with its groups: its sale, its own event
+    -- check-in and — SCRUM-1200 — its party (every event check-in of one party
+    -- event), which a party's bands share as one sale's bands do.
+    grouped as (
+      select b.id, b.sale_id, b.event_checkin_id, b.gate_access, b.status, l.kind, l.at,
+        case when e.event_type = 'party' then e.otoapp_event_id end as party_id
       from latest l
       join pos.band b on b.id = l.band_id
-      where l.kind = 'entry' and b.gate_access
-        and l.at >= ${from.toISOString()}::timestamptz
+      left join pos.event_checkin e on e.id = b.event_checkin_id
+    ),
+    inside as (
+      select g.id, g.sale_id, g.event_checkin_id, g.party_id
+      from grouped g
+      -- SCRUM-1200: a band stopped (a refund's revoke, a discard) is no longer inside.
+      where g.kind = 'entry' and g.gate_access and g.status = 'active'
+        and g.at >= ${from.toISOString()}::timestamptz
         and not exists (
           select 1 from pos.occupancy_resolution r
-          where r.band_id = b.id
-            and r.resolved_at >= l.at
+          where r.band_id = g.id
+            and r.resolved_at >= g.at
             and r.resolved_at <= ${at.toISOString()}::timestamptz
         )
+    ),
+    -- SCRUM-1200: when each group's adults last went out today.
+    group_exit as (
+      select g.sale_id, g.event_checkin_id, g.party_id, g.at
+      from grouped g
+      where g.kind = 'exit' and g.gate_access and g.at >= ${from.toISOString()}::timestamptz
+    ),
+    -- SCRUM-1200: a band without Gate access that passed the gate itself today
+    -- (a child let in on their own band) is inside from that entrance. It cannot
+    -- go out through the gate alone, so it is counted out when the adults of its
+    -- group have all left after it came in; with no adult of its group seen
+    -- leaving, it stays in until the day ends.
+    self_in as (
+      select g.id, g.sale_id, g.event_checkin_id, g.party_id, g.at
+      from grouped g
+      where g.kind = 'entry' and not g.gate_access and g.status = 'active'
+        and g.at >= ${from.toISOString()}::timestamptz
+        and not exists (select 1 from pos.checkin c where c.band_id = g.id)
+        and not exists (
+          select 1 from pos.occupancy_resolution r
+          where r.band_id = g.id
+            and r.resolved_at >= g.at
+            and r.resolved_at <= ${at.toISOString()}::timestamptz
+        )
+    ),
+    self_counted as (
+      select s.id from self_in s
+      where exists (
+          select 1 from inside i
+          where (s.sale_id is not null and i.sale_id = s.sale_id)
+            or (s.event_checkin_id is not null and i.event_checkin_id = s.event_checkin_id)
+            or (s.party_id is not null and i.party_id = s.party_id))
+        or not exists (
+          select 1 from group_exit x
+          where x.at > s.at
+            and ((s.sale_id is not null and x.sale_id = s.sale_id)
+              or (s.event_checkin_id is not null and x.event_checkin_id = s.event_checkin_id)
+              or (s.party_id is not null and x.party_id = s.party_id)))
+    ),
+    -- A band without Gate access that never passed the gate today follows its
+    -- group: the sale its ticket was on, or — S2-20 E3 — the event check-in that
+    -- issued it and its parent's band, or — SCRUM-1200 — its party.
+    followers as (
+      select k.id from pos.band k
+      left join pos.event_checkin e on e.id = k.event_checkin_id
+      where not k.gate_access and k.status = 'active'
+        and (k.sale_id in (select i.sale_id from inside i where i.sale_id is not null)
+          or k.event_checkin_id in (select i.event_checkin_id from inside i where i.event_checkin_id is not null)
+          or (e.event_type = 'party'
+            and e.otoapp_event_id in (select i.party_id from inside i where i.party_id is not null)))
+        and not exists (select 1 from pos.checkin c where c.band_id = k.id)
+        and not exists (
+          select 1 from grouped g where g.id = k.id and g.at >= ${from.toISOString()}::timestamptz)
     )
     select
       coalesce((select json_agg(i.id order by i.id) from inside i), '[]'::json) as "adultBandIds",
       coalesce((select json_agg(distinct i.sale_id) filter (where i.sale_id is not null) from inside i), '[]'::json) as "saleIds",
-      -- A kid follows its group: the sale its ticket was on, or — S2-20 E3 —
-      -- the event check-in that issued it and its parent's band.
-      (select count(*)::int from pos.band k
-        where not k.gate_access and k.status = 'active'
-          and (k.sale_id in (select i.sale_id from inside i where i.sale_id is not null)
-            or k.event_checkin_id in (select i.event_checkin_id from inside i where i.event_checkin_id is not null))
-          and not exists (select 1 from pos.checkin c where c.band_id = k.id)) as "kids",
+      (select count(*)::int from (select id from self_counted union select id from followers) k) as "kids",
       (select count(*)::int from pos.checkin c
         where c.branch_id = ${branchId}
           and c.status <> 'registered'
