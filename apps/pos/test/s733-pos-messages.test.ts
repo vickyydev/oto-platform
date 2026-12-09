@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api } from '@/api/client';
+import { ApiError, api } from '@/api/client';
 import {
   KIND_LABEL,
+  guestLastRefusal,
   guestsOf,
   lastTillRefusal,
   posMessagesApi,
+  recipientChanged,
   sendFailure,
   stateLabel,
   type PosMessage,
@@ -54,6 +56,22 @@ describe('SCRUM-733 — states are told honestly', () => {
     expect(lastTillRefusal([msg({ id: 'd', kind: 'dropoff', state: 'not_sent' })])).toBeNull();
   });
 
+  it("speaks above the composer only of the open guest's own last text", () => {
+    const mine = (over: Partial<PosMessage>) => msg({ contactId: '0192f000-0000-7000-8000-0000000000c1', ...over });
+    // The thread arrives oldest first; another guest's refusal is never in it.
+    expect(guestLastRefusal([mine({ id: '1' }), mine({ id: '2' })])).toBeNull();
+    const refused = mine({ id: '3', state: 'not_sent', reason: 'This number cannot receive text messages.' });
+    expect(guestLastRefusal([mine({ id: '1' }), refused])).toBe(refused);
+    expect(guestLastRefusal([refused, mine({ id: '4' })])).toBeNull();
+    expect(guestLastRefusal([refused, mine({ id: '5', kind: 'dropoff', state: 'no_report' })])).toBe(refused);
+    expect(guestLastRefusal([])).toBeNull();
+    const page = src('pages/Messages.tsx');
+    expect(page).toContain('guestLastRefusal(thread)');
+    expect(page).not.toContain('lastTillRefusal(list)');
+    expect(page).toContain('The last text to this guest was not sent:');
+    expect(page).not.toContain('The last text from this till was not sent');
+  });
+
   it('a send refused because the number is no member says so', () => {
     expect(sendFailure({ status: 404 })).toMatch(/registered member/);
   });
@@ -83,10 +101,20 @@ describe('SCRUM-733 — the list and search', () => {
     ]);
   });
 
-  it('sends a member id and the words with an idempotency key, never a typed number', async () => {
+  it('sends a member id, the words and the number the window showed, with an idempotency key', async () => {
     const post = vi.spyOn(api, 'post').mockResolvedValue({ message: msg({}) });
-    await posMessagesApi.send('0192f000-0000-7000-8000-0000000000d1', 'ZZ TEST hello', 'key-1');
-    expect(post).toHaveBeenCalledWith('/pos-messages', { memberId: '0192f000-0000-7000-8000-0000000000d1', body: 'ZZ TEST hello' }, { idempotencyKey: 'key-1' });
+    await posMessagesApi.send('0192f000-0000-7000-8000-0000000000d1', 'ZZ TEST hello', '+66800000731', 'key-1');
+    expect(post).toHaveBeenCalledWith(
+      '/pos-messages',
+      { memberId: '0192f000-0000-7000-8000-0000000000d1', body: 'ZZ TEST hello', expectedPhone: '+66800000731' },
+      { idempotencyKey: 'key-1' },
+    );
+  });
+
+  it('a refused send because the number changed is told apart, so the window re-reads the member', () => {
+    expect(recipientChanged(new ApiError(409, 'RECIPIENT_CHANGED', 'changed'))).toBe(true);
+    expect(recipientChanged(new ApiError(409, 'MESSAGE_NOT_FILED', 'x'))).toBe(false);
+    expect(recipientChanged(new Error('x'))).toBe(false);
   });
 });
 
@@ -101,6 +129,10 @@ describe('SCRUM-733 — the screen', () => {
     expect(window).toContain("{copied ? 'Copied' : 'Copy'}");
     expect(window).toContain('recipient.name');
     expect(window).toContain('formatDisplayPhone(recipient.phone)');
+    // The send carries the number shown; a changed number re-reads the member and shows them again.
+    expect(window).toContain('posMessagesApi.send(recipient.memberId, text, recipient.phone, key.current)');
+    expect(window).toContain('membersApi.get(recipient.memberId)');
+    expect(window).toContain('onRecipientChanged(');
     // The composer opens the window; it never sends by itself.
     const composer = page.slice(page.indexOf('<Textarea'), page.indexOf('<CheckAndSend'));
     expect(composer).toContain('setChecking(true)');

@@ -1,5 +1,5 @@
 import type { ApiResponse } from '@oto/api-types';
-import { api, idemKey } from './client';
+import { ApiError, api, idemKey } from './client';
 
 /**
  * SCRUM-733 — THE TILL'S MESSAGES TAB: what the till sent families of this
@@ -24,9 +24,13 @@ export const posMessagesApi = {
     const qs = params.toString();
     return api.get<ApiResponse<'/pos-messages/', 'get'>>(`${POS_MESSAGES_PATH}${qs ? `?${qs}` : ''}`);
   },
-  /** Only ever called from the check-and-send window's Send button. */
-  send: (memberId: string, body: string, key: string = idemKey()) =>
-    api.post<ApiResponse<'/pos-messages/', 'post'>>(POS_MESSAGES_PATH, { memberId, body }, { idempotencyKey: key }),
+  /**
+   * Only ever called from the check-and-send window's Send button.
+   * `expectedPhone` is the number the window showed: the platform refuses
+   * (409 RECIPIENT_CHANGED, nothing sent) when the member's number is not it.
+   */
+  send: (memberId: string, body: string, expectedPhone: string, key: string = idemKey()) =>
+    api.post<ApiResponse<'/pos-messages/', 'post'>>(POS_MESSAGES_PATH, { memberId, body, expectedPhone }, { idempotencyKey: key }),
 };
 
 export const KIND_LABEL: Record<PosMessage['kind'], string> = {
@@ -75,6 +79,11 @@ export function guestsOf(messages: readonly PosMessage[]): PosGuest[] {
   return [...byKey.values()];
 }
 
+/** The send was refused because the member's number is no longer the one the window showed. */
+export function recipientChanged(failure: unknown): boolean {
+  return failure instanceof ApiError && failure.code === 'RECIPIENT_CHANGED';
+}
+
 /** Plain words for a send that did not complete. */
 export function sendFailure(failure: unknown): string {
   if (failure && typeof failure === 'object' && 'status' in failure) {
@@ -93,4 +102,13 @@ export function sendFailure(failure: unknown): string {
 export function lastTillRefusal(messages: readonly PosMessage[]): PosMessage | null {
   const newest = messages.find((m) => m.kind === 'till');
   return newest?.state === 'not_sent' ? newest : null;
+}
+
+/**
+ * The open guest's own newest text from this tab, when it was refused: what
+ * the composer says above itself. `thread` is that guest's messages oldest
+ * first; another guest's refusal is never told as this guest's.
+ */
+export function guestLastRefusal(thread: readonly PosMessage[]): PosMessage | null {
+  return lastTillRefusal([...thread].reverse());
 }

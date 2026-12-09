@@ -118257,7 +118257,7 @@
         }
       },
       "post": {
-        "description": "Send a text to a registered member from the till (SMS through the guest sender); stored in their Inbox thread with the provider’s answer",
+        "description": "Send a text to a registered member from the till (SMS through the guest sender), only to the number the check-and-send window showed; stored in their Inbox thread with the provider’s answer",
         "requestBody": {
           "required": true,
           "content": {
@@ -118273,6 +118273,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 600
+                  },
+                  "expectedPhone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
                   }
                 },
                 "required": [

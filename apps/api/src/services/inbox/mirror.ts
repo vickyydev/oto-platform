@@ -344,14 +344,16 @@ async function upsertContact(
   const noticeName = input.displayName?.trim() || null;
   if (
     found.erasedAt === null &&
-    ((memberId && !found.memberId) ||
+    ((memberId && memberId !== found.memberId) ||
       (!found.displayName && noticeName) ||
       (noticeName && noticeName !== found.profileName))
   ) {
     await sp
       .update(contact)
       .set({
-        memberId: found.memberId ?? memberId,
+        // The live holder of this number wins: a contact follows its number
+        // to the family who holds it now (a corrected or re-used number).
+        memberId: memberId ?? found.memberId,
         displayName: found.displayName ?? noticeName,
         profileName: noticeName ?? found.profileName,
         updatedAt: new Date(),

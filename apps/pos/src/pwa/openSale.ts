@@ -47,19 +47,50 @@ function publish(): void {
  * driven straight from a render effect.
  */
 export function setSaleOpen(surface: string, isOpen: boolean): void {
+  const had = openSurfaces.has(surface);
   if (isOpen) openSurfaces.add(surface);
   else openSurfaces.delete(surface);
   publish();
+  if (had !== isOpen) tellWork();
 }
 
 export function getSaleOpen(): boolean {
   return snapshot;
 }
 
-/** Whether a surface other than `surface` holds an unfinished sale (a screen that failed to load asks this). */
-export function saleOpenOtherThan(surface: string): boolean {
-  for (const open of openSurfaces) if (open !== surface) return true;
+/**
+ * WHAT A RELOAD WOULD REALLY LOSE, apart from `surface` (a screen that failed
+ * to load asks this before it offers Reload). Narrower than "open": a selling
+ * surface's sale with something at stake (`setSaleAtStake`: a cart line, a
+ * member or tier chosen, a sale rung up and unpaid), or a booking being built.
+ * A connected customer display, a finished sale still on screen or a number
+ * only typed never holds a reload back here.
+ */
+const BOOKING_SURFACES: ReadonlySet<string> = new Set(['birthday-booking']);
+
+export function workAtStakeOtherThan(surface: string): boolean {
+  for (const at of atStakeSince.keys()) if (at !== surface) return true;
+  for (const open of openSurfaces) if (open !== surface && BOOKING_SURFACES.has(open)) return true;
   return false;
+}
+
+const workListeners = new Set<() => void>();
+
+function tellWork(): void {
+  for (const listener of workListeners) listener();
+}
+
+/** Told whenever a surface's open or at-stake mark changes, so a held Reload enables itself. */
+export function subscribeSaleWork(listener: () => void): () => void {
+  workListeners.add(listener);
+  return () => {
+    workListeners.delete(listener);
+  };
+}
+
+export function useWorkAtStakeOtherThan(surface: string): boolean {
+  const read = () => workAtStakeOtherThan(surface);
+  return useSyncExternalStore(subscribeSaleWork, read, read);
 }
 
 /**
@@ -67,8 +98,10 @@ export function saleOpenOtherThan(surface: string): boolean {
  * `atStakeSince`). Idempotent, so it can be driven straight from an effect.
  */
 export function setSaleAtStake(surface: string, atStake: boolean): void {
+  const had = atStakeSince.has(surface);
   if (!atStake) atStakeSince.delete(surface);
-  else if (!atStakeSince.has(surface)) atStakeSince.set(surface, Date.now());
+  else if (!had) atStakeSince.set(surface, Date.now());
+  if (had !== atStake) tellWork();
 }
 
 /**

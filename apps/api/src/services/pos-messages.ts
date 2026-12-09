@@ -164,7 +164,10 @@ export async function listPosMessages(db: Exec, q: ListQuery): Promise<{ message
       error: message.error,
       createdAt: message.createdAt,
       contactId: contact.id,
-      memberId: contact.memberId,
+      // The member only while they still hold the contact's number: a number
+      // that moved to someone else (or was corrected away) leaves the row
+      // read-only, so the tab never offers to write to a family it does not show.
+      memberId: member.id,
       displayName: contact.displayName,
       profileName: contact.profileName,
       phone: contact.phone,
@@ -177,6 +180,15 @@ export async function listPosMessages(db: Exec, q: ListQuery): Promise<{ message
     .innerJoin(message, sql`${message.id}::text = ${auditLog.entityId}`)
     .leftJoin(sql`inbox.conversation`, sql`inbox.conversation.id = ${message.conversationId} and inbox.conversation.operator_id = ${message.operatorId}`)
     .leftJoin(contact, sql`${contact.id} = inbox.conversation.contact_id`)
+    .leftJoin(
+      member,
+      and(
+        eq(member.id, contact.memberId),
+        eq(member.operatorId, q.operatorId),
+        eq(member.phone, contact.phone),
+        isNull(member.archivedAt),
+      ),
+    )
     .leftJoin(account, eq(account.id, auditLog.actorAccountId))
     .leftJoin(employee, eq(employee.id, account.employeeId))
     .leftJoin(station, sql`${station.id}::text = ${auditLog.after}->>'stationId'`)
@@ -223,7 +235,12 @@ export interface SendActor {
 export async function sendPosMessage(
   tx: Tx,
   actor: SendActor,
-  input: { memberId: string; body: string },
+  /**
+   * `expectedPhone`: the number the check-and-send window showed. The text
+   * goes only there: a member whose number is no longer that one is refused
+   * before the provider is asked, so staff check the recipient again.
+   */
+  input: { memberId: string; body: string; expectedPhone?: string | null },
   deps: { log: Logger; sender?: SmsSender },
   now: Date = new Date(),
 ): Promise<PosMessageRow> {
@@ -238,6 +255,15 @@ export async function sendPosMessage(
   if (!m) throw errors.notFound('Only a registered member can be sent a message from the till');
   const phone = normalizePhone(m.phone);
   if (!phone) throw errors.badRequest('This member has no number a text can go to');
+  if (!input.expectedPhone) {
+    throw errors.conflict('RECIPIENT_CHANGED', 'Lock this till and unlock it to take its new version, then check who the text goes to and send again.');
+  }
+  if (normalizePhone(input.expectedPhone) !== phone) {
+    throw errors.conflict(
+      'RECIPIENT_CHANGED',
+      "This member's number has changed since the window opened. Check who the text goes to again before sending.",
+    );
+  }
 
   const sender = deps.sender ?? buildGuestNoticeSender(deps.log);
   let result: GuestSmsResult;
