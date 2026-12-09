@@ -39,8 +39,11 @@ interface CampaignsDoorProps {
   onStandard: (group: CampaignGroup) => void;
   /** A group campaign, confirmed: straight to payment. */
   onGroupSale: (group: CampaignGroup, ticket: TicketType, kids: number, voucherCollected: boolean) => void;
-  /** Golden Ticket Entry, the option chosen and the ticket collected. */
-  onGolden: (group: CampaignGroup, ticket: TicketType, childAgeYears: number | null) => void;
+  /**
+   * Golden Ticket Entry, the option chosen: a ticket collected (redeem), or
+   * the Golden Ticket itself sold on this sale (`soldNow`, sell and enter now).
+   */
+  onGolden: (group: CampaignGroup, ticket: TicketType, childAgeYears: number | null, soldNow?: GoldenGift | null) => void;
   /** The supervision policy's answer for a child's age: 'none' | 'drop_off' | 'nanny'. */
   requirementForAge: (age: number) => string;
   /**
@@ -125,7 +128,7 @@ function CampaignList({ campaigns, onBack, onPick, goldenGift, onPickGift }: {
                     <div className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-x-3">
                       {group.mode === 'group' && <span>Group sale: number of children only</span>}
                       {group.voucherRequired && <span>Collect the physical voucher</span>}
-                      {group.golden && goldenGift && <span data-testid="campaign-golden-gift-note">Sell a Golden Ticket {bahtLabel(goldenGift.unitTHB)}</span>}
+                      {group.golden && goldenGift && <span data-testid="campaign-golden-gift-note">Sell or redeem · {bahtLabel(goldenGift.unitTHB)}</span>}
                       {group.validUntil && (
                         <span className="inline-flex items-center gap-1"><CalendarDays className="w-3 h-3" />Until {dayLabel(group.validUntil)}</span>
                       )}
@@ -232,13 +235,18 @@ const AGES = Array.from({ length: 18 }, (_, age) => age);
  * or the Nanny Service when the child's age needs one or the family chooses it,
  * picked in the Drop-Off form that follows.
  */
-export function GoldenEntry({ group, onBack, onConfirm, requirementForAge, giftPriceTHB = null }: {
+export function GoldenEntry({ group, onBack, onConfirm, requirementForAge, giftPriceTHB = null, soldNow = null }: {
   group: CampaignGroup;
   onBack: () => void;
   onConfirm: (ticket: TicketType, childAgeYears: number | null) => void;
   requirementForAge: (age: number) => string;
   /** The Golden Ticket gift item's price, in baht; null when the branch sells none. */
   giftPriceTHB?: number | null;
+  /**
+   * SELL AND ENTER NOW: the Golden Ticket is sold on this sale at its price,
+   * so there is no ticket to collect. Null when redeeming one bought earlier.
+   */
+  soldNow?: GoldenGift | null;
 }) {
   const { childAdult, childDropOff } = goldenOptions(group);
   const [choice, setChoice] = useState<'child_adult' | 'child_dropoff' | null>(
@@ -247,7 +255,7 @@ export function GoldenEntry({ group, onBack, onConfirm, requirementForAge, giftP
   const [ticked, setTicked] = useState(false);
   const ticket = choice === 'child_adult' ? childAdult : choice === 'child_dropoff' ? childDropOff : null;
   const nannyNotice = choice === 'child_dropoff' && age !== null ? goldenNannyNotice(requirementForAge(age)) : null;
-  const ready = ticket !== null && ticked && (choice !== 'child_dropoff' || age !== null);
+  const ready = ticket !== null && (ticked || soldNow !== null) && (choice !== 'child_dropoff' || age !== null);
   const option = (value: 'child_adult' | 'child_dropoff', t: TicketType | null, icon: typeof User, title: string, text: string) => {
     if (!t) return null;
     const Icon = icon;
@@ -269,7 +277,9 @@ export function GoldenEntry({ group, onBack, onConfirm, requirementForAge, giftP
   };
   return (
     <div className="flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300" data-testid="campaign-golden">
-      <ScreenHeader title={group.name} text={goldenPaidLine(giftPriceTHB)} onBack={onBack} backLabel="Back to campaigns" />
+      <ScreenHeader title={soldNow ? 'Sell and enter now' : group.name}
+        text={soldNow ? `The Golden Ticket is paid now, ${bahtLabel(soldNow.unitTHB)}, and the child goes in today. The entry itself is ฿0.` : goldenPaidLine(giftPriceTHB)}
+        onBack={onBack} backLabel="Back to campaigns" />
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-5 pr-1 pb-1">
         <div className="grid grid-cols-2 gap-4">
           {option('child_adult', childAdult, User, 'Child + Adult', 'One child with one adult, both included')}
@@ -296,12 +306,12 @@ export function GoldenEntry({ group, onBack, onConfirm, requirementForAge, giftP
             <p>{nannyNotice}</p>
           </div>
         )}
-        <CollectedTick label="Golden Ticket collected" checked={ticked} onChange={setTicked} />
+        {soldNow === null && <CollectedTick label="Golden Ticket collected" checked={ticked} onChange={setTicked} />}
       </div>
       <div className="shrink-0 mt-6 pt-6 border-t">
         <Button size="lg" className="h-16 w-full text-xl font-bold" disabled={!ready}
           onClick={() => { if (ticket && ready) onConfirm(ticket, choice === 'child_dropoff' ? age : null); }} data-testid="golden-confirm">
-          {choice === 'child_dropoff' ? 'Ring up and open the Drop-Off form' : 'Ring up the Golden Ticket'}
+          {choice === 'child_dropoff' ? 'Ring up and open the Drop-Off form' : soldNow ? `Ring up the Golden Ticket ${bahtLabel(soldNow.unitTHB)}` : 'Ring up the Golden Ticket'}
         </Button>
       </div>
     </div>
@@ -313,14 +323,18 @@ export function GoldenEntry({ group, onBack, onConfirm, requirementForAge, giftP
  * Golden Ticket (the gift voucher, at the Shop's price) or let in a child who
  * brings one (Golden Ticket Entry, ฿0).
  */
-export function GoldenChoice({ title, gift, entry, onBack, onSell, onEntry }: {
+export function GoldenChoice({ title, gift, entry, onBack, onSell, onEntry, onSellNow }: {
   title: string;
   gift: GoldenGift;
   /** False when no Golden Ticket Entry is on sale today. */
   entry: boolean;
   onBack: () => void;
+  /** Sell for later: the gift sale. */
   onSell: () => void;
+  /** Redeem a Golden Ticket bought earlier. */
   onEntry: () => void;
+  /** Sell and enter now: the Golden Ticket paid and used on one sale. */
+  onSellNow?: () => void;
 }) {
   const choice = (testId: string, Icon: typeof Gift, heading: string, text: string, price: string, onPick: () => void) => (
     <Card role="button" tabIndex={0} onClick={onPick}
@@ -342,12 +356,14 @@ export function GoldenChoice({ title, gift, entry, onBack, onSell, onEntry }: {
   );
   return (
     <div className="@container/step flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300" data-testid="campaign-golden-choice">
-      <ScreenHeader title={title} text="Sell a Golden Ticket as a gift, or let in a child who brings one." onBack={onBack} backLabel="Back to campaigns" />
+      <ScreenHeader title={title} text="Sell one to use today, sell one for another day or another person, or let in a child who brings one." onBack={onBack} backLabel="Back to campaigns" />
       <div className="grid grid-cols-2 gap-4 md:@max-sm/step:grid-cols-1">
-        {choice('golden-choice-sell', Gift, 'Sell a Golden Ticket', 'A gift voucher for one child’s full day. Its code prints on the receipt. No phone number, no wristbands.',
+        {entry && onSellNow && choice('golden-choice-sell-now', Ticket, 'Sell and enter now', 'Paid now and used today: Child + Adult or a child left with us, the free socks and the wristbands.',
+          bahtLabel(gift.unitTHB), onSellNow)}
+        {choice('golden-choice-sell', Gift, 'Sell for later', 'Paid now, used another day or by someone else. Its code prints on the receipt. No phone number, no wristbands.',
           bahtLabel(gift.unitTHB), onSell)}
-        {entry && choice('golden-choice-entry', Ticket, 'Golden Ticket Entry', 'A child brings a physical Golden Ticket, already paid for: Child + Adult or a child left with us.',
-          'Already paid', onEntry)}
+        {entry && choice('golden-choice-entry', Ticket, 'Redeem a Golden Ticket', 'A child brings a Golden Ticket bought earlier: Child + Adult or a child left with us.',
+          'Nothing to pay', onEntry)}
       </div>
     </div>
   );
@@ -366,7 +382,7 @@ export function GoldenGiftSale({ gift, onBack, onConfirm }: {
   const [quantity, setQuantity] = useState(1);
   return (
     <div className="@container/step flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300" data-testid="campaign-golden-gift">
-      <ScreenHeader title="Sell a Golden Ticket" text="A gift voucher for one child’s full day. No phone number, no wristbands: each ticket’s code prints on the receipt."
+      <ScreenHeader title="Sell for later" text="Paid now, used another day or by someone else. No phone number, no wristbands: each ticket’s code prints on the receipt."
         onBack={onBack} backLabel="Back" />
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-6 pr-1 pb-1">
         <div>
@@ -396,7 +412,8 @@ type DoorScreen =
   | { kind: 'list' }
   | { kind: 'campaign'; group: CampaignGroup }
   | { kind: 'golden-choice'; group: CampaignGroup | null }
-  | { kind: 'golden-gift'; group: CampaignGroup | null };
+  | { kind: 'golden-gift'; group: CampaignGroup | null }
+  | { kind: 'golden-sell-now'; group: CampaignGroup };
 
 /**
  * SCRUM-1203 — THE CAMPAIGNS DOOR: the campaigns on sale today, grouped by
@@ -414,11 +431,18 @@ export function CampaignsDoor({ campaigns, onBack, onStandard, onGroupSale, onGo
       onBack={() => setScreen(screen.group ? { kind: 'golden-choice', group: screen.group } : { kind: 'list' })}
       onConfirm={(quantity) => onGoldenGiftSale?.(gift.item, quantity)} />;
   }
+  if (screen.kind === 'golden-sell-now' && gift) {
+    const group = screen.group;
+    return <GoldenEntry group={group} requirementForAge={requirementForAge} soldNow={gift}
+      onBack={() => setScreen({ kind: 'golden-choice', group })}
+      onConfirm={(ticket, age) => onGolden(group, ticket, age, gift)} />;
+  }
   if (screen.kind === 'golden-choice' && gift && screen.group) {
     const group = screen.group;
     return <GoldenChoice title={group.name} gift={gift} entry onBack={toList}
       onSell={() => setScreen({ kind: 'golden-gift', group })}
-      onEntry={() => setScreen({ kind: 'campaign', group })} />;
+      onEntry={() => setScreen({ kind: 'campaign', group })}
+      onSellNow={() => setScreen({ kind: 'golden-sell-now', group })} />;
   }
   if (screen.kind === 'campaign') {
     const open = screen.group;

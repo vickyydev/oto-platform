@@ -634,6 +634,11 @@ export interface CartLine {
    */
   voucherCollected?: boolean;
   /**
+   * SCRUM-1203 — sell and enter now: this Golden Ticket Entry is on a Golden
+   * Ticket bought on this sale, rung up as an add-on of this line.
+   */
+  goldenSoldNow?: boolean;
+  /**
    * SCRUM-1048 — extra food credit for one child on a ticket line, as its own
    * line on the order (`lib/extraCredit.ts`): nobody on it, the child's own
    * ticket, `lineTotal` the amount. `forLineId` is the ticket line,

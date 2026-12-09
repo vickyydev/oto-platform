@@ -78,6 +78,22 @@ describe('SCRUM-1203 — the voucher line on the receipt', () => {
     expect(doc.lines[1]!.note).toBe(['Golden Ticket Entry · Full Day', 'Drop-Off included', 'Golden Ticket collected: attach it to this receipt'].join('\n  '));
   });
 
+  it('sell and enter now: the Golden Ticket at its price, the entry says it was bought and used on this sale, the Nanny included', () => {
+    const child: SalePrintSnapshot['lines'][number] = {
+      id: 'l-now', kind: 'kids', label: 'Golden Ticket Child + Drop-Off', quantity: 1, grossSatang: 0,
+      ticket: true, stayHours: 8, stayDurationLabel: 'Full Day',
+      payload: { doorChoice: { service: 'nanny' }, campaign: { name: 'Golden Ticket Entry', voucherRequired: true, goldenOption: 'child_dropoff', goldenSoldNow: true } },
+    };
+    const gift: SalePrintSnapshot['lines'][number] = {
+      id: 'l-gift', kind: 'addon', label: 'ZZ TEST Golden Gift', quantity: 1, grossSatang: 150_000, payload: null,
+      ticket: false, stayHours: null, stayDurationLabel: null,
+    };
+    const doc = saleReceiptDocument({ ...snapshot([child, gift]), subtotalSatang: 150_000, grossSatang: 150_000 });
+    expect(doc.lines[0]!.note).toBe(['Golden Ticket Entry · Full Day', 'Nanny included', 'Golden Ticket bought and used on this sale'].join('\n  '));
+    expect(doc.lines[1]!.note).toBeUndefined();
+    expect(JSON.stringify(doc)).toContain('ZZ TEST Golden Gift');
+  });
+
   it('prints nothing more under any other ticket', () => {
     expect(saleReceiptDocument(snapshot([ticketLine(null)])).lines[0]!.note).toBeUndefined();
     const noVoucher = ticketLine({ campaign: { name: 'Emirates Campaign', voucherRequired: false } });

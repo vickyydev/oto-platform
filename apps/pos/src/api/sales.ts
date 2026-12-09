@@ -136,6 +136,8 @@ export interface SaleCartLinePayload {
   voucherGift?: boolean;
   /** SCRUM-1203 — staff ticked the campaign ticket's physical voucher collected. */
   voucherCollected?: boolean;
+  /** SCRUM-1203 — sell and enter now: the Golden Ticket is an add-on of this line. */
+  goldenSoldNow?: boolean;
   /** SCRUM-1048 — an extra food credit line: the child's ticket line and which of its children. */
   creditFor?: { cartLineId: string; kidOrdinal: number };
 }
@@ -1012,6 +1014,7 @@ export function buildCartPayload(
         ...(source ? { stayDurationLabel: source.ticketType.durationLabel } : {}),
         ...(source?.voucherGift ? { voucherGift: true } : {}),
         ...(source?.voucherCollected ? { voucherCollected: true } : {}),
+        ...(source?.goldenSoldNow ? { goldenSoldNow: true } : {}),
         ...(source?.extraCredit
           ? {
               creditFor: {

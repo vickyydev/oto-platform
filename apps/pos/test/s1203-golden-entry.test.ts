@@ -98,3 +98,35 @@ describe('SCRUM-1203 — the Golden Ticket\'s free child socks', () => {
     expect(bare.lineTotal).toBe(0);
   });
 });
+
+describe('SCRUM-1203 — sell and enter now: the Golden Ticket rung up on its own entry line', () => {
+  const giftItem = { id: '018f0000-0000-7000-8000-00000000a01d', name: 'ZZ TEST Golden Gift', active: true, price: { weekday: 1500, weekend: 1500 } };
+
+  it('the line carries the Golden Ticket as an add-on at its price, says it is sold now, and asks for no ticket collected', () => {
+    const line = buildGoldenLine(golden('t-now', 'child_adult'), 'tourist', 'l-now', { item: giftItem, unitTHB: 1500 });
+    expect(line.goldenSoldNow).toBe(true);
+    expect(line.voucherCollected).toBeUndefined();
+    expect(line.addOns).toEqual([{ id: giftItem.id, name: 'ZZ TEST Golden Gift', price: 1500, quantity: 1 }]);
+    expect(line.kids).toBe(1);
+    expect(line.adults).toBe(1);
+    // The entry and its free socks are ฿0: the line costs the Golden Ticket's price, once.
+    expect(line.lineTotal).toBe(1500);
+    expect(computeLineTotal(line)).toBe(1500);
+    expect(panel([line])).toContain('ZZ TEST Golden Gift');
+  });
+
+  it('a child left with us: one child, no adult, the same price once', () => {
+    const line = buildGoldenLine(golden('t-now-drop', 'child_dropoff'), 'tourist', 'l-now-drop', { item: giftItem, unitTHB: 1500 });
+    expect(line.adults).toBe(0);
+    expect(line.lineTotal).toBe(1500);
+    expect(line.goldenSoldNow).toBe(true);
+  });
+
+  it('redeeming is unchanged: no add-on, the ticket collected, ฿0', () => {
+    const line = buildGoldenLine(golden('t-redeem', 'child_adult'), 'tourist', 'l-redeem');
+    expect(line.goldenSoldNow).toBeUndefined();
+    expect(line.voucherCollected).toBe(true);
+    expect(line.addOns).toEqual([]);
+    expect(line.lineTotal).toBe(0);
+  });
+});

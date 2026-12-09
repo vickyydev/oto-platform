@@ -2188,13 +2188,19 @@ export default function Till() {
     setSupervisionResolved(false);
     setStep(5);
   };
-  const handleCampaignGolden = (group: CampaignGroup, ticket: TicketType, childAgeYears: number | null) => {
+  const handleCampaignGolden = (
+    group: CampaignGroup,
+    ticket: TicketType,
+    childAgeYears: number | null,
+    /** Sell and enter now: the Golden Ticket itself, rung up on this sale at its price. */
+    soldNow: { item: MerchItem; unitTHB: number } | null = null,
+  ) => {
     if (!ticket.campaign) return;
     const option = ticket.campaign.goldenOption;
     // A child whose age needs a Nanny goes on: the Drop-Off form gives the
     // child the Nanny Service, included in the ticket.
     const orderTier = tier ?? getDefaultTier().id;
-    const line = buildGoldenLine(ticket, orderTier, campaignLineId());
+    const line = buildGoldenLine(ticket, orderTier, campaignLineId(), soldNow);
     const next = [line];
     setCampaign(group);
     setTier(orderTier);
@@ -3301,6 +3307,8 @@ export default function Till() {
     const giftSourceIds = new Set(lines.filter((l) => l.voucherGift && !l.dropOff).map((l) => l.id));
     // SCRUM-1203 — a campaign line's collected voucher stays with its child once dropped off.
     const collectedSourceIds = new Set(lines.filter((l) => l.voucherCollected && !l.dropOff).map((l) => l.id));
+    // SCRUM-1203 — a Golden Ticket sold and entered on at once stays so once dropped off (its add-on carries above).
+    const soldNowSourceIds = new Set(lines.filter((l) => l.goldenSoldNow && !l.dropOff).map((l) => l.id));
     const dropLines: CartLine[] = supervised.map(({ slot, service }, i) => {
       let line = stayLine({
         ci: created[i],
@@ -3323,6 +3331,7 @@ export default function Till() {
       // SCRUM-798 — the Golden Ticket's child stays the gift's line once dropped off.
       if (giftSourceIds.has(slot.sourceLineId)) line = { ...line, voucherGift: true };
       if (collectedSourceIds.has(slot.sourceLineId)) line = { ...line, voucherCollected: true };
+      if (soldNowSourceIds.has(slot.sourceLineId)) line = { ...line, goldenSoldNow: true };
       return line;
     });
 

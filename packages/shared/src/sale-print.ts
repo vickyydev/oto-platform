@@ -70,7 +70,7 @@ export interface SalePrintLine {
     pickupCode?: string;
     doorChoice?: { service: string; arrival?: string };
     /** SCRUM-1203 — the campaign the line was sold under (api `services/campaigns.ts`). */
-    campaign?: { name?: string; voucherRequired?: boolean; goldenOption?: string | null };
+    campaign?: { name?: string; voucherRequired?: boolean; goldenOption?: string | null; goldenSoldNow?: boolean };
   } | null;
   pickupStay?: PickupStayTiming;
   stayHours: number | null;
@@ -458,7 +458,11 @@ function lineNote(line: SalePrintLine): string | undefined {
   // Kid Voucher) or a physical Golden Ticket: what was collected is attached
   // to this receipt for accounting.
   const campaign = line.kind === 'kids' ? line.payload?.campaign : undefined;
-  const voucher = campaign?.voucherRequired
+  // SCRUM-1203 — a Golden Ticket sold and entered on at once was bought on
+  // this receipt: nothing was collected.
+  const voucher = campaign?.goldenSoldNow && campaign.goldenOption
+    ? ['Golden Ticket bought and used on this sale']
+    : campaign?.voucherRequired
     ? [campaign.goldenOption
         ? 'Golden Ticket collected: attach it to this receipt'
         : 'Voucher collected: attach it to this receipt']

@@ -176,12 +176,33 @@ export function buildCampaignLine(
  * free, so they are on the sale, the receipt and the stock at ฿0. A ticket
  * with no free socks set carries none, as before.
  */
-export function buildGoldenLine(ticket: TicketType, orderTier: CustomerTier, id: string): CartLine {
+export function buildGoldenLine(
+  ticket: TicketType,
+  orderTier: CustomerTier,
+  id: string,
+  /**
+   * SELL AND ENTER NOW: the Golden Ticket gift item and its price today, in
+   * baht. The ticket itself is rung up as an add-on of this line at its own
+   * price, and the line says so (`goldenSoldNow`): no ticket to collect, and
+   * the platform uses up the code it mints on this same sale.
+   */
+  soldNow: { item: MerchItem; unitTHB: number } | null = null,
+): CartLine {
   const option = ticketCampaign(ticket)?.goldenOption ?? 'child_adult';
-  const line = buildCampaignLine(ticket, orderTier, { kids: 1, adults: option === 'child_adult' ? 1 : 0 }, id, true);
+  const built = buildCampaignLine(ticket, orderTier, { kids: 1, adults: option === 'child_adult' ? 1 : 0 }, id, soldNow === null);
+  const line: CartLine = soldNow === null ? built : {
+    ...built,
+    goldenSoldNow: true,
+    addOns: [{
+      id: soldNow.item.id,
+      name: soldNow.item.name,
+      price: soldNow.unitTHB,
+      quantity: 1,
+      ...(soldNow.item.taxCategoryOverride ? { taxCategoryOverride: soldNow.item.taxCategoryOverride } : {}),
+    }],
+  };
   const freeSocks = ticketFreebiesOnLine(ticket, line.tier, { kids: 1, socks: GOLDEN_SOCKS_ASKED, addOns: [] }, 0).freeSocks;
-  if (freeSocks <= 0) return line;
-  const withSocks = { ...line, socks: freeSocks };
+  const withSocks = freeSocks > 0 ? { ...line, socks: freeSocks } : line;
   return { ...withSocks, lineTotal: computeLineTotal(withSocks) };
 }
 

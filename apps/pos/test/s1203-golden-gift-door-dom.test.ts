@@ -95,16 +95,59 @@ function door(over: Partial<React.ComponentProps<typeof CampaignsDoor>> = {}) {
 }
 
 describe('the Golden Ticket card, when the branch sells the gift', () => {
-  it('says so on the card and opens two choices: Sell a Golden Ticket at the item’s price, and Golden Ticket Entry', () => {
+  it('says so on the card and opens three choices: sell and enter now and sell for later at the item’s price, redeem with nothing to pay', () => {
     door();
-    expect(byTestId('campaign-golden-gift-note')?.textContent).toBe('Sell a Golden Ticket ฿1,500');
+    expect(byTestId('campaign-golden-gift-note')?.textContent).toBe('Sell or redeem · ฿1,500');
     press(cardNamed('ZZ TEST Golden'));
     expect(byTestId('campaign-golden-choice')).not.toBeNull();
-    expect(byTestId('golden-choice-sell')?.textContent).toContain('Sell a Golden Ticket');
+    expect(byTestId('golden-choice-sell-now')?.textContent).toContain('Sell and enter now');
+    expect(byTestId('golden-choice-sell-now')?.textContent).toContain('฿1,500');
+    expect(byTestId('golden-choice-sell')?.textContent).toContain('Sell for later');
+    expect(byTestId('golden-choice-sell')?.textContent).toContain('another day or by someone else');
     expect(byTestId('golden-choice-sell')?.textContent).toContain('฿1,500');
-    expect(byTestId('golden-choice-entry')?.textContent).toContain('Golden Ticket Entry');
+    expect(byTestId('golden-choice-entry')?.textContent).toContain('Redeem a Golden Ticket');
     // Nothing to pay: the ticket was paid for when it was bought.
-    expect(byTestId('golden-choice-entry')?.textContent).toContain('Already paid');
+    expect(byTestId('golden-choice-entry')?.textContent).toContain('Nothing to pay');
+  });
+
+  it('Sell and enter now: the same two options and age, no ticket to collect, the price on the button, the gift handed on with the entry', () => {
+    const props = door({ requirementForAge: () => 'nanny' });
+    press(cardNamed('ZZ TEST Golden'));
+    press(byTestId('golden-choice-sell-now'));
+    expect(byTestId('campaign-golden')).not.toBeNull();
+    expect(byTestId('voucher-collected-tick')).toBeNull();
+    press(byTestId('golden-option-child_adult'));
+    expect(byTestId('golden-confirm')?.textContent).toBe('Ring up the Golden Ticket ฿1,500');
+    press(byTestId('golden-confirm'));
+    expect(props.onGolden).toHaveBeenCalledWith(withGolden.find((g) => g.golden), goldenAdult, null, gift);
+    expect(props.onGoldenGiftSale).not.toHaveBeenCalled();
+  });
+
+  it('Sell and enter now, a child left with us on the Nanny: the Nanny included, then the Drop-Off form', () => {
+    const props = door({ requirementForAge: () => 'nanny' });
+    press(cardNamed('ZZ TEST Golden'));
+    press(byTestId('golden-choice-sell-now'));
+    press(byTestId('golden-option-child_dropoff'));
+    const select = host.querySelector<HTMLSelectElement>('select')!;
+    act(() => {
+      select.value = '2';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(byTestId('golden-nanny-notice')?.textContent).toContain('included');
+    expect(byTestId('golden-confirm')?.textContent).toBe('Ring up and open the Drop-Off form');
+    press(byTestId('golden-confirm'));
+    expect(props.onGolden).toHaveBeenCalledWith(withGolden.find((g) => g.golden), goldenDrop, 2, gift);
+  });
+
+  it('Redeem still asks for the ticket collected and hands on no gift', () => {
+    const props = door();
+    press(cardNamed('ZZ TEST Golden'));
+    press(byTestId('golden-choice-entry'));
+    press(byTestId('golden-option-child_adult'));
+    expect((byTestId('golden-confirm') as HTMLButtonElement).disabled).toBe(true);
+    press(byTestId('voucher-collected-tick'));
+    press(byTestId('golden-confirm'));
+    expect(props.onGolden).toHaveBeenCalledWith(withGolden.find((g) => g.golden), goldenAdult, null);
   });
 
   it('Golden Ticket Entry is the existing entry with its two options; Back returns to the two choices', () => {
