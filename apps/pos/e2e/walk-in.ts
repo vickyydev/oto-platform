@@ -29,9 +29,26 @@ export async function walkInByPhone(page: Page, digits: string): Promise<void> {
   if (await offer.isVisible()) await offer.click();
 }
 
+/**
+ * SCRUM-1203 — the customer half starts hidden on every staff screen: a spec
+ * that has the guest use it presses "Show customer display" first, as staff
+ * do. The press stays until Hide or a page load. Where the customer's screen
+ * is already up (a separate display page, the phone's hand-over) or the half
+ * is already shown, this does nothing.
+ */
+export async function showCustomerHalf(page: Page): Promise<void> {
+  const choice = page.getByTestId('language-choice').last();
+  const show = page.getByRole('button', { name: 'Show customer display', exact: true }).first();
+  const hide = page.getByRole('button', { name: 'Hide customer display', exact: true }).first();
+  await expect.poll(async () => (await choice.isVisible()) || (await show.isVisible()) || (await hide.isVisible()),
+    { timeout: 30_000 }).toBe(true);
+  if (!(await hide.isVisible()) && (await show.isVisible())) await show.click();
+}
+
 /** SCRUM-763 — the sale's first customer screen: the guest presses their language. */
 export async function chooseLanguageFirst(page: Page, lang: 'en' | 'zh' | 'th' | 'ru' | 'fr'): Promise<void> {
   const choice = page.getByTestId('language-choice').last();
+  await showCustomerHalf(page);
   await expect(choice).toBeVisible({ timeout: 20_000 });
   await choice.getByTestId(`language-choice-${lang}`).click();
   await expect(page.getByTestId('language-choice')).toHaveCount(0);

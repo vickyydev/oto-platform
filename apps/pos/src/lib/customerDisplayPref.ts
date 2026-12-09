@@ -4,7 +4,11 @@ import { useCallback, useSyncExternalStore } from 'react';
 // test-harness/operator preference, NOT sale data — so it lives in module memory
 // (no browser storage, per the app's hard rules) and survives navigating between
 // staff screens or remounting a screen. It only resets on a full page reload.
-let showCustomerDisplay = true;
+// SCRUM-1203 — it starts HIDDEN on every load: the customer's half is drawn on
+// the staff screen only after a staff member presses "Show customer display".
+// Nothing opens it by itself (a band scan, F&B or Shop, a separate display that
+// cannot take the flow or has an error, a payment step).
+let showCustomerDisplay = false;
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
