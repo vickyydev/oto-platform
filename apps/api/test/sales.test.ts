@@ -2067,6 +2067,8 @@ describe('the seam between this and the till', () => {
       '/sales/{id}',
       '/sales/{id}/extensions',
       '/sales/{id}/extensions/{extensionId}/bands',
+      // SCRUM-1204 — Add Drop-Off for a child already inside, and its list on the sale.
+      '/sales/{id}/supervision-additions',
       // SCRUM-772 — the Thai rate approved by hand, and the Console's count
       // of those approvals per staff member.
       '/sales/tier-approvals',
