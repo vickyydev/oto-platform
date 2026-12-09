@@ -2058,6 +2058,8 @@ describe('the seam between this and the till', () => {
       // SCRUM-774 — the branch's Held sales list.
       '/sales/held',
       '/sales/band-holder',
+      // SCRUM-1205 — Allow exit on a scanned band.
+      '/sales/band-exit-pass',
       // S2-11 — History's band and phone search, a refund, and a reprint.
       '/sales/lookup',
       '/sales/{id}/refunds',
@@ -2140,6 +2142,8 @@ describe('the seam between this and the till', () => {
       'POST /sales/:id/resume pos:sale:update no-target',
       'POST /sales/:id/void pos:sale:void no-target',
       'POST /sales/:id/vouchers dynamic no-target',
+      // SCRUM-1205 — Allow exit names the band's branch in the body.
+      'POST /sales/band-exit-pass pos:gate:allow_exit body.branchId',
       'POST /sales/food-pickups/claim pos:sale:create no-target',
       'POST /sales/quote pos:sale:create body.branchId',
       // SCRUM-772 — the hand approval takes the document check's permission
