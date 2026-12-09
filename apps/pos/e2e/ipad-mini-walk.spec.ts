@@ -82,6 +82,12 @@ async function signIn(page: Page): Promise<void> {
 async function expectOnScreen(target: Locator, label: string, size: Size): Promise<void> {
   const at = `${label} at ${size.width}x${size.height}`;
   await expect(target, `${at}: drawn`).toBeVisible({ timeout: 20_000 });
+  // A screen still sliding in is not yet where it will stand (on a busy machine the
+  // read caught the incoming pane over the order panel): read once its animations end.
+  await target
+    .page()
+    .waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), undefined, { timeout: 3_000 })
+    .catch(() => undefined);
   const read = await target.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2;
