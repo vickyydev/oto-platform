@@ -1,5 +1,5 @@
 import { and, asc, eq } from 'drizzle-orm';
-import { account, branch, employee, operator, refund, sale } from '@oto/db';
+import { account, branch, employee, operator, partySettlement, refund, sale } from '@oto/db';
 import { refundReceiptDocument, type SaleReceiptDocument, type TaxBreakdown } from '@oto/shared';
 import type { Exec } from './tx';
 
@@ -46,17 +46,34 @@ export async function refundReceiptDocumentOf(
   // What the sale's refunds had given back once this one was recorded: this
   // one and every one before it, so a copy printed later says the same.
   const all = await db
-    .select({ id: refund.id, amountSatang: refund.amountSatang, createdAt: refund.createdAt })
+    .select({
+      id: refund.id,
+      amountSatang: refund.amountSatang,
+      retainedPartyDepositSatang: refund.retainedPartyDepositSatang,
+      createdAt: refund.createdAt,
+    })
     .from(refund)
     .where(eq(refund.saleId, row.saleId))
     .orderBy(asc(refund.createdAt), asc(refund.id));
   let refundedSoFarSatang = 0;
+  let keptByPartySatang = 0;
   for (const earlier of all) {
     refundedSoFarSatang += earlier.amountSatang;
+    keptByPartySatang += earlier.retainedPartyDepositSatang;
     if (earlier.id === row.id) break;
   }
+  // SCRUM-1208 — a party settlement's gross carries the deposit paid in the
+  // OTO App; what this sale took at the till is the rest of it.
+  const [settlement] = await db
+    .select({ depositSatang: partySettlement.depositSatang })
+    .from(partySettlement)
+    .where(eq(partySettlement.saleId, row.saleId))
+    .limit(1);
   // A part-paid sale closed by its refund (closed as void) gave back all it took.
-  const paidSatang = saleRow.status === 'voided' ? refundedSoFarSatang : saleRow.grossSatang;
+  const paidSatang =
+    saleRow.status === 'voided'
+      ? refundedSoFarSatang
+      : Math.max(0, saleRow.grossSatang - (settlement?.depositSatang ?? 0));
   return refundReceiptDocument({
     operatorName: place?.operatorName ?? null,
     branchName: place?.branchName ?? null,
@@ -74,6 +91,7 @@ export async function refundReceiptDocumentOf(
     note: row.note,
     paidSatang,
     refundedSoFarSatang,
+    keptByPartySatang,
     copy,
   });
 }

@@ -936,3 +936,36 @@ describe('SCRUM-1109 — what the platform hands the box for a band', () => {
     expect(adult.job.data.shortCode).toMatch(/-/);
   });
 });
+
+describe('SCRUM-1208 — Print again never prints a fresh copy of a band that opens nothing', () => {
+  const jobsOf = (done: { printing: { jobs: { id: string; kind: string; subjectId: string | null }[] } }, kind: string) =>
+    done.printing.jobs.filter((j) => j.kind === kind);
+  const printAgain = (jobId: string) =>
+    ctx.app.inject({
+      method: 'POST',
+      url: `/print-jobs/${jobId}/reprint`,
+      headers: { cookie: manager, 'idempotency-key': newId() },
+      payload: { reason: 'Printed again from the Printing panel' },
+    });
+
+  it('refuses a revoked band with BAND_NOT_ACTIVE and writes nothing, and still prints an active one', async () => {
+    const { saleId } = await commit({
+      memberId: jamesId,
+      lines: [{ id: newId(), packageId: twoHoursId, kids: 2, adults: 1 }],
+    });
+    const done = await finalise(saleId);
+    const [deadJob, liveJob] = jobsOf(done, 'kids_wristband');
+    // As a discard, or a refund that revoked it, leaves it.
+    await ctx.db.update(band).set({ status: 'revoked' }).where(eq(band.id, deadJob!.subjectId!));
+    const before = await ctx.db.select().from(printJob).where(eq(printJob.subjectId, deadJob!.subjectId!));
+
+    const refused = await printAgain(deadJob!.id);
+    expect(refused.statusCode, refused.body).toBe(409);
+    expect(refused.json().error.code).toBe('BAND_NOT_ACTIVE');
+    expect(await ctx.db.select().from(printJob).where(eq(printJob.subjectId, deadJob!.subjectId!))).toHaveLength(before.length);
+
+    const copied = await printAgain(liveJob!.id);
+    expect(copied.statusCode, copied.body).toBe(200);
+    expect(copied.json().printJob.reprintOf).toBe(liveJob!.id);
+  });
+});

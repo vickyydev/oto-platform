@@ -53,6 +53,12 @@ export interface RefundReceiptInput {
   /** What the sale took, what its refunds gave back up to and including this one. */
   paidSatang: number;
   refundedSoFarSatang: number;
+  /**
+   * SCRUM-1208 — a party's deposit that stays with the party when its
+   * settlement is refunded: not money this sale took at the till, so not in
+   * `paidSatang`, and said on its own row.
+   */
+  keptByPartySatang?: number;
   copy: boolean;
 }
 
@@ -114,13 +120,19 @@ export function refundVatSatang(amountSatang: number, saleGrossSatang: number, b
 export function refundReceiptDocument(input: RefundReceiptInput): { kind: 'receipt'; data: SaleReceiptDocument } {
   const named = input.operatorName && input.branchName;
   const moneyLines = input.lines.filter((l) => !l.restockOnly && l.quantity > 0);
-  const lines = moneyLines.length > 0
+  // SCRUM-1208 — the lines print with their amounts only when they add up to
+  // the TOTAL; a whole refund after a custom amount, or a party settlement
+  // whose deposit stays with the party, prints the one amount it gave back.
+  const linesAgree = moneyLines.reduce((sum, l) => sum + l.grossSatang, 0) === input.amountSatang;
+  const lines = moneyLines.length > 0 && linesAgree
     ? moneyLines.map((l) => ({ qty: l.quantity, name: l.label, price: formatTHB(l.grossSatang) }))
     : [{ qty: 1, name: 'Amount refunded', price: formatTHB(input.amountSatang) }];
   const vat = refundVatSatang(input.amountSatang, input.saleGrossSatang, input.saleTaxBreakdown);
   const tenders = input.slices
     .filter((s) => s.amountSatang > 0)
     .map((s) => ({ label: refundSliceLabel(s), amount: formatTHB(s.amountSatang) }));
+  const kept = input.keptByPartySatang ?? 0;
+  if (kept > 0) tenders.push({ label: 'Deposit kept by the party', amount: formatTHB(kept) });
   tenders.push(
     { label: 'Sale paid', amount: formatTHB(input.paidSatang) },
     { label: 'Refunded so far', amount: formatTHB(input.refundedSoFarSatang) },

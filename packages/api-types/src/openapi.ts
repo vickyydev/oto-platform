@@ -15980,7 +15980,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Ask for the same printout again. A new job pointing at the original, with a reason. */
+        /** @description Ask for the same printout again. A new job pointing at the original, with a reason. A copy of a refund’s receipt prints at the till this session is at (skipped, and said so, where that till has no receipt printer). A band that is no longer active is refused with 409 BAND_NOT_ACTIVE. */
         post: {
             parameters: {
                 query?: never;

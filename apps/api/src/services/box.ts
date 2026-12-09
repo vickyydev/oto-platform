@@ -1,7 +1,7 @@
 import { counterDayInstructions } from './trading-day-stop';
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { verify as verifyArgon2 } from '@node-rs/argon2';
-import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import {
   box,
@@ -9,6 +9,7 @@ import {
   boxHeartbeat,
   branch,
   device,
+  printJob,
   printTemplate,
   receiptSeries,
   station,
@@ -1392,12 +1393,13 @@ export async function pollCommands(
     // narrowed by `kinds`: a command is out of time whatever this poll came
     // for, and leaving stale rows queued because an offline box asked for
     // something else is how the late test print survives to fire.
-    const expired = await tx.execute<{ id: string; kind: string }>(
+    const expired = await tx.execute<ExpiredCommandRow>(
       sql`update edge.box_command set state = 'expired', finished_at = now(), updated_at = now()
           where box_id = ${auth.boxId} and state = 'queued'
             and expires_at is not null and expires_at <= now()
-          returning id, kind`,
+          returning id, kind, claimed_at, payload->>'printJobId' as print_job_id`,
     );
+    await closeUncollectedPrintJobs(tx, expired.rows);
     /**
      * `sql.param`, not the array on its own: an array interpolated bare into a
      * template is flattened into one placeholder per element, which is a
@@ -1750,12 +1752,32 @@ export function withinOpeningHours(openingHours: unknown, timezone: string, at: 
  * unlike `box_heartbeat`, which arrives on a timer and is swept beside this.
  */
 export async function expireStaleCommands(db: Db, ctx: OpContext = {}): Promise<number> {
-  const result = await db.execute<{ id: string; kind: string }>(
-    sql`update edge.box_command
-           set state = 'expired', finished_at = now(), updated_at = now()
-         where state = 'queued' and expires_at is not null and expires_at <= now()
-     returning id, kind`,
-  );
+  const result = await db.transaction(async (tx) => {
+    const rows = await tx.execute<ExpiredCommandRow>(
+      sql`update edge.box_command
+             set state = 'expired', finished_at = now(), updated_at = now()
+           where state = 'queued' and expires_at is not null and expires_at <= now()
+       returning id, kind, claimed_at, payload->>'printJobId' as print_job_id`,
+    );
+    await closeUncollectedPrintJobs(tx, rows.rows);
+    /**
+     * SCRUM-1208 — and any job left `queued` behind a command that expired
+     * uncollected before jobs were closed with it (or on a box the station has
+     * since left): the same end state, so none waits for ever.
+     */
+    await tx.execute(
+      sql`update edge.print_job pj
+             set status = 'failed', error_code = ${COMMAND_EXPIRED}, error_message = ${COMMAND_EXPIRED_MESSAGE},
+                 finished_at = now(), updated_at = now()
+           where pj.status = 'queued'
+             and exists (
+               select 1 from edge.box_command c
+                where c.box_id = pj.box_id and c.kind = 'test_print' and c.state = 'expired'
+                  and c.claimed_at is null and c.payload->>'printJobId' = pj.id::text
+             )`,
+    );
+    return rows;
+  });
   /**
    * SCRUM-979 — a card SALE or VOID among them settles its payment now, each
    * in a transaction of its own after this statement (the attempt's lock comes
@@ -1765,6 +1787,45 @@ export async function expireStaleCommands(db: Db, ctx: OpContext = {}): Promise<
   const terminal = result.rows.filter((row) => row.kind === 'terminal_sale').map((row) => row.id);
   if (terminal.length) await settleExpiredTerminalCommands(db, ctx, terminal);
   return result.rowCount ?? result.rows.length;
+}
+
+/** The code a print job carries when its command ran out of time before any box collected it. */
+export const COMMAND_EXPIRED = 'COMMAND_EXPIRED';
+const COMMAND_EXPIRED_MESSAGE = 'the box never collected it';
+
+interface ExpiredCommandRow extends Record<string, unknown> {
+  id: string;
+  kind: string;
+  claimed_at: unknown;
+  print_job_id: string | null;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * SCRUM-1208 — a print job whose `test_print` expired before any box came
+ * for it will never print. Left `queued`, History said "Waiting — not printed
+ * yet" for ever and a kitchen or bar ticket lost this way never reached the
+ * missed-prep notice. It is closed `failed` with `COMMAND_EXPIRED` in the
+ * expiry's own transaction, as the box's report of a failure would close it.
+ * Only a job still `queued`: one the box already answered for keeps its answer.
+ */
+async function closeUncollectedPrintJobs(tx: Pick<Db, 'update'>, rows: readonly ExpiredCommandRow[]): Promise<void> {
+  const ids = rows
+    .filter((row) => row.kind === 'test_print' && !row.claimed_at && row.print_job_id && UUID_RE.test(row.print_job_id))
+    .map((row) => row.print_job_id as string);
+  if (ids.length === 0) return;
+  const now = new Date();
+  await tx
+    .update(printJob)
+    .set({
+      status: 'failed',
+      errorCode: COMMAND_EXPIRED,
+      errorMessage: COMMAND_EXPIRED_MESSAGE,
+      finishedAt: now,
+      updatedAt: now,
+    })
+    .where(and(inArray(printJob.id, ids), eq(printJob.status, 'queued')));
 }
 
 export async function purgeOldBoxHeartbeats(db: Db, retentionDays?: number): Promise<number> {
