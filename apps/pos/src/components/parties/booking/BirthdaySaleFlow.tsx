@@ -127,7 +127,14 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
   const grid = useMemo(() => calendarGridOf(sale.windowStart), [sale.windowStart]);
   const calendar = useEventCalendar(branch.id, grid.from, grid.to);
   const calendarParties = useMemo(() => calendar.events.filter((e) => e.type === 'party' && e.status !== 'cancelled'), [calendar.events]);
-  const dayParties = useMemo(() => itemsByDate(calendarParties).get(draft.date) ?? [], [calendarParties, draft.date]);
+  // The chosen day stays chosen when the calendar moves to other days: its parties are then read on their own.
+  const dayInGrid = draft.date >= grid.from && draft.date <= grid.to;
+  const chosenDay = useEventCalendar(branch.id, draft.date, draft.date, 0, !dayInGrid && /^\d{4}-\d{2}-\d{2}$/.test(draft.date));
+  const dayRead = dayInGrid ? calendar : chosenDay;
+  const dayParties = useMemo(
+    () => itemsByDate(dayRead.events.filter((e) => e.type === 'party')).get(draft.date) ?? [],
+    [dayRead.events, draft.date],
+  );
 
   // The packages, priced for the chosen date, kept with the booking.
   useEffect(() => {
@@ -150,7 +157,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
 
   const packages = sale.packagesFor === draft.date ? sale.packages : null;
   const pkg = chosenPackageOf(sale);
-  const rateMode = rateModeOfSale(sale) ?? calendar.days.find((d) => d.date === draft.date)?.rateMode ?? null;
+  const rateMode = rateModeOfSale(sale) ?? dayRead.days.find((d) => d.date === draft.date)?.rateMode ?? null;
   const endTime = bookingEndTimeOf(draft.startTime, pkg?.hours ?? null);
   const overlapping = overlappingPartiesOf(dayParties, draft.startTime, endTime);
   const slotFull = needsManagerApproval(overlapping.length);
@@ -318,7 +325,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                       )}
                     </div>
                     {problemOf('date') && <p className="text-xs text-destructive mb-2">{problemOf('date')}</p>}
-                    {!calendar.loaded ? (
+                    {!dayRead.loaded ? (
                       <p className="text-sm text-muted-foreground">Reading the day…</p>
                     ) : dayParties.length === 0 ? (
                       <p className="text-sm text-muted-foreground">No parties booked yet.</p>

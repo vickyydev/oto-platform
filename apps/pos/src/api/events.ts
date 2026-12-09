@@ -962,13 +962,14 @@ export interface EventCalendarRead {
  * changes; an answer that arrives after a newer question is dropped, and the
  * same range keeps its last answer while it refreshes.
  */
-export function useEventCalendar(branchSlug: string, from: string, to: string, refreshKey: unknown = 0): EventCalendarRead {
+export function useEventCalendar(branchSlug: string, from: string, to: string, refreshKey: unknown = 0, enabled = true): EventCalendarRead {
   const [state, setState] = useState<EventCalendarRead & { key: string }>({ key: '', days: [], events: [], loaded: false, error: null });
   const asked = useRef(0);
   useEffect(() => {
     const key = `${branchSlug}|${from}|${to}`;
     const branchId = apiBranchIdForSlug(branchSlug);
     const ask = ++asked.current;
+    if (!enabled) return;
     if (!branchId) {
       setState({ key, days: [], events: [], loaded: true, error: EVENTS_NOT_LINKED });
       return;
@@ -984,7 +985,7 @@ export function useEventCalendar(branchSlug: string, from: string, to: string, r
         if (ask !== asked.current) return;
         setState((s) => ({ ...s, key, loaded: true, error: messageOf(err) }));
       });
-  }, [branchSlug, from, to, refreshKey]);
+  }, [branchSlug, from, to, refreshKey, enabled]);
   return { days: state.days, events: state.events, loaded: state.loaded, error: state.error };
 }
 
