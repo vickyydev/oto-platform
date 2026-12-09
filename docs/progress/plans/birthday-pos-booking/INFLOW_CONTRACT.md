@@ -85,6 +85,12 @@ and the chosen package (`PartyBookingPackage`):
 - `deposit` = `{ amountSatang, methodKind: paymentMethodKind(method), methodLabel: paymentMethodLabel(method), status }`
   on step `deposit` only; `status` is `choosing` (no method yet), `collecting`
   (after "Take deposit", before "Deposit received"), `received`.
+- A QR deposit (the deposit window's own QR, `usePartyDepositQr`): while its QR
+  waits for the gateway, `payment` is the tender's `DisplayPayment` (the QR and
+  the amount) and `status` is `collecting`; with no QR on screen (not shown yet,
+  cancelled, expired) `payment` is null and `status` is `choosing`; once the
+  gateway confirms and the deposit is read back, `payment` is null and `status`
+  is `received`. Nothing is recorded on a press.
 - `booked` = `{ bookingNumber, label }` on step `booked` (label `pending_deposit`
   or `confirmed`, `partyBookingLabelOf`).
 
