@@ -95,6 +95,7 @@ import { StatusBadge } from './StatusBadge';
 import { LEDGER_ONLY_NOTICE } from './ledgerNotice';
 import { RefundModal, type RefundResult } from './RefundModal';
 import { ReprintModal } from './ReprintModal';
+import { SaleVoucherCodes } from './SaleVoucherCodes';
 import { SaleBandDiscards } from './SaleBandDiscards';
 import {
   AlertTriangle,
@@ -1800,6 +1801,9 @@ export function SaleDetail(props: SaleDetailProps) {
               </div>
             </Card>
           )}
+
+          {/* SCRUM-1203 — the Golden Tickets this sale sold, their codes for staff who may reprint. */}
+          {mayReprint && <SaleVoucherCodes vouchers={detail?.issuedVouchers} />}
 
           {/* S2-11 — the prototype's refund and reprint histories, and the
               refunds asked for while the station was offline. */}
