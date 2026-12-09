@@ -205,6 +205,7 @@ import { CustomerDisplay, CustomerStage } from '@/components/till/CustomerDispla
 import { SupervisionGate, slotAge, type SupervisedSlot } from '@/components/till/SupervisionGate';
 import { WristbandLookup } from '@/components/till/WristbandLookup';
 import { SupervisionAdditionPayment, type AdditionChargeProgress } from '@/components/till/SupervisionAdditionPayment';
+import { goldenAnswerLands, type GoldenLandingView } from '@/lib/goldenLanding';
 import { additionFormHeading, takeSupervisionAdditionHandoff, type SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
 import { handoffBand, type BandRead } from '@/lib/bandHandoff';
 import { ChildPickupLookup } from '@/components/till/ChildPickupLookup';
@@ -2200,6 +2201,9 @@ export default function Till() {
     setSupervisionResolved(false);
     setStep(5);
   };
+  // SCRUM-1203 — where the till is now, for a Golden redeem's late answer.
+  const goldenViewRef = useRef<GoldenLandingView | null>(null);
+  goldenViewRef.current = { sale: saleEpochRef.current, door, step, lines: lines.length, member, campaign };
   const handleCampaignGolden = (
     group: CampaignGroup,
     ticket: TicketType,
@@ -2213,8 +2217,16 @@ export default function Till() {
   ) => {
     if (!ticket.campaign) return;
     if (code && !soldNow && !heldCode) {
+      const pressed = goldenViewRef.current!;
       void voucher.redeem(code, null, { goldenFromCampaigns: true }).then((held) => {
-        if (held) handleCampaignGolden(group, ticket, childAgeYears, null, null, code);
+        if (!held) return;
+        // Staff moved on before the platform answered: let the hold go, add nothing.
+        const now = { ...goldenViewRef.current!, sale: saleEpochRef.current };
+        if (!goldenAnswerLands(pressed, now)) {
+          void voucher.release();
+          return;
+        }
+        handleCampaignGolden(group, ticket, childAgeYears, null, null, code);
       });
       return;
     }
