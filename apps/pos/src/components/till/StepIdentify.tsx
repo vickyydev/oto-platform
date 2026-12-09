@@ -9,7 +9,7 @@ import { resolveAutoTier, tierLabel } from '@/lib/membership';
 import { formatStoredPhone } from '@/lib/phoneUtils';
 import { EventPassCard } from '@/components/till/EventPassCard';
 import { BirthdaySaleDoor } from '@/components/parties/booking/BirthdaySaleDoor';
-import { Smartphone, User, Loader2, IdCard, QrCode, Ticket, BadgeCheck, Baby, Monitor } from 'lucide-react';
+import { Smartphone, User, Loader2, IdCard, QrCode, Ticket, BadgeCheck, Baby, Monitor, Megaphone } from 'lucide-react';
 
 interface StepIdentifyProps {
   progress?: IdentifyProgress | null;
@@ -34,6 +34,12 @@ interface StepIdentifyProps {
    * on, so a guest who walks over is met with their booking already on screen.
    */
   kioskDesk?: ReactNode;
+  /**
+   * SCRUM-1203 — the Campaigns list, opened beside Birthday Sale with no phone
+   * number asked first; `campaignCount` is how many are on sale today.
+   */
+  onCampaigns?: () => void;
+  campaignCount?: number;
 }
 
 /** SCRUM-959 — the Phone and Nickname cards: the prototype's, tighter in the split view only. */
@@ -51,6 +57,8 @@ export function StepIdentify({
   onSellEventPass,
   kioskDesk,
   progress,
+  onCampaigns,
+  campaignCount = 0,
 }: StepIdentifyProps) {
   const savedChildren = member?.savedChildren ?? [];
   const autoTier = member ? resolveAutoTier(member) : null;
@@ -210,6 +218,27 @@ export function StepIdentify({
         )}
         {/* SCRUM-1200 — book a birthday party; the phone is asked inside, before Save, not first. */}
         <BirthdaySaleDoor />
+        {/* SCRUM-1203 — campaign tickets, sold without a phone number; the list says when none is on sale. */}
+        {onCampaigns && (
+          <Button
+            variant="outline"
+            size="lg"
+            className="h-16 px-6 flex items-center gap-2 border-primary/40 text-primary hover:bg-primary/5 hover:text-primary"
+            onClick={onCampaigns}
+            title={campaignCount > 0
+              ? `${campaignCount} campaign${campaignCount === 1 ? '' : 's'} on sale today. No phone number needed.`
+              : 'No campaign is on sale today.'}
+            data-testid="campaigns-door"
+          >
+            <Megaphone className="w-5 h-5" />
+            Campaigns
+            {campaignCount > 0 && (
+              <span className="ml-1 rounded-full bg-primary/10 px-2 py-0.5 text-sm font-semibold" data-testid="campaigns-count">
+                {campaignCount}
+              </span>
+            )}
+          </Button>
+        )}
         {onShowCustomerScreen && (
           <Button variant="outline" size="lg" className="h-16 px-8 flex items-center gap-2" onClick={onShowCustomerScreen}>
             <Monitor className="w-5 h-5" />

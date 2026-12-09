@@ -4,24 +4,28 @@ import { additionHandoff } from '@/lib/orderAddition';
 import type { ApiSaleDetail } from '@/api/history';
 
 /**
- * SCRUM-1203 x SCRUM-1204 — THE RECEPTION START SCREEN AND THE HAND-OVERS INTO
- * THE TILL. The three doors (Park Admission, Campaigns, Birthday Sale) are the
- * till's first screen for a NEW sale only; every hand-over into the till opens
- * where it opened before the doors existed. Every name here is invented test data.
+ * SCRUM-1203 x SCRUM-1204 — THE TILL'S RESTING SCREEN AND THE HAND-OVERS INTO
+ * THE TILL. The till rests on Park Admission (the Membership Check), with
+ * Campaigns and Birthday Sale as buttons at its foot; every hand-over into the
+ * till opens where it opened before. Every name here is invented test data.
  */
 
 const source = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
 const till = source('pages/Till.tsx');
 
-describe('the three doors stay on the first screen of a new sale', () => {
-  it('are drawn only on step 1 with the start door; a number on the display opens Park Admission', () => {
-    expect(till).toContain("{step === 1 && door === 'start' && (\n            <ReceptionDoors");
-    expect(till).toContain("if (step === 1 && door === 'start' && customerPhone.trim()) setDoor('admission');");
-    // A sale recovered after a reload is past the doors.
-    expect(till).toContain("useState<ReceptionDoor>(recovered ? 'admission' : 'start')");
+describe('the till rests on Park Admission', () => {
+  it('opens there on load and after every sale, with no three-door page and no way back to one', () => {
+    expect(till).toContain("useState<'admission' | 'campaigns'>('admission')");
+    expect(till).toMatch(/setStep\(1\);\n {4}\/\/ SCRUM-1203[^\n]*\n {4}setDoor\('admission'\);\n {4}setCampaign\(null\);/);
+    expect(till).not.toContain('ReceptionDoors');
+    expect(till).not.toContain("door === 'start'");
+    expect(till).not.toContain('back-to-doors');
+    expect(till).not.toContain('Back to start');
+    // A till locked on the Campaigns list with no sale under way unlocks on Park Admission.
+    expect(till).toContain("if (locked && step === 1) setDoor('admission');");
   });
 
-  it('"Start corrected order" and "Add to this order" open at the ticket step, past the doors and the phone step', () => {
+  it('"Start corrected order" and "Add to this order" open at the ticket step, past the phone step', () => {
     expect(till).toMatch(/const correction = takeCorrectedOrder\(\);[\s\S]*?addedSaleLink\.arm\(correction\.addTo\);[\s\S]*?setStep\(3\);\n {2}\}, \[branch\.apiId, addedSaleLink\]\);/);
   });
 
@@ -29,17 +33,16 @@ describe('the three doors stay on the first screen of a new sale', () => {
     expect(till).toMatch(/const loadDropOffRegistration = async[\s\S]*?setActiveLineId\(dropOffLines\[0\]\.id\);\n {4}setStep\(2\);/);
   });
 
-  it('"Add Drop-Off" opens its form over Park Admission, never over the doors', () => {
-    expect(till).toMatch(/resetSale\(\);\n {4}\/\/ SCRUM-1203 — the Drop-Off form opens over Park Admission, never the three doors\.\n {4}setDoor\('admission'\);\n {4}let guardian: Member \| null = null;/);
+  it('"Add Drop-Off" opens its form over Park Admission, never over the Campaigns list', () => {
+    expect(till).toMatch(/resetSale\(\);\n {4}\/\/ SCRUM-1203 — the Drop-Off form opens over Park Admission, never the Campaigns list\.\n {4}setDoor\('admission'\);\n {4}let guardian: Member \| null = null;/);
   });
 
-  it('a resumed sale opens at payment or its saved step, past the doors', () => {
+  it('a resumed sale opens at payment or its saved step', () => {
     expect(till).toContain('const resumeSale = async (saleId: string, fromHold?: ResumedHold): Promise<boolean> => {');
     expect(till).toMatch(/const resumeSale = async[\s\S]*?setStep\(5\);/);
   });
 
-  it('the Birthday Sale door opens the same booking flow from the start screen and from the phone step', () => {
-    expect(source('components/till/campaigns/ReceptionDoors.tsx')).toContain('<BirthdaySaleDoor');
+  it('the Birthday Sale button on the phone step opens the booking flow, as before', () => {
     expect(source('components/till/StepIdentify.tsx')).toContain('<BirthdaySaleDoor />');
     // SCRUM-1200 — the door opens the booking inside the till, the same one from either screen.
     expect(source('components/parties/booking/BirthdaySaleDoor.tsx')).toContain('birthdaySale.open(eventsToday())');

@@ -143,19 +143,28 @@ afterAll(async () => {
 });
 
 describe('every band that entered counts (SCRUM-1200)', () => {
-  it('an ordinary family is counted exactly as before: the children follow their adult in and out', async () => {
+  // SCRUM-1206: the family's kids bands open the entrance by themselves, so
+  // each child counts from their own scan, not from the adult's.
+  it('an ordinary family: each child counts from their own scan, and goes out with the last adult', async () => {
     const day = '2032-02-02';
     const s = await sell(2, 1);
     expect(await count(bkk(day, '09:59'))).toEqual({ adults: 0, kids: 0, total: 0 });
     await pass(s.adults[0]!, 'entry', bkk(day, '10:00'));
-    expect(await count(bkk(day, '10:01'))).toEqual({ adults: 1, kids: 2, total: 3 });
+    expect(await count(bkk(day, '10:01'))).toEqual({ adults: 1, kids: 0, total: 1 });
+    await pass(s.kids[0]!, 'entry', bkk(day, '10:01'));
+    await pass(s.kids[1]!, 'entry', bkk(day, '10:02'));
+    expect(await count(bkk(day, '10:03'))).toEqual({ adults: 1, kids: 2, total: 3 });
     await pass(s.adults[0]!, 'exit', bkk(day, '11:00'));
     expect(await count(bkk(day, '11:01'))).toEqual({ adults: 0, kids: 0, total: 0 });
+    // Back in: only the child who scanned again is inside.
     await pass(s.adults[0]!, 'entry', bkk(day, '12:00'));
-    expect(await count(bkk(day, '12:01'))).toEqual({ adults: 1, kids: 2, total: 3 });
+    await pass(s.kids[1]!, 'entry', bkk(day, '12:00'));
+    expect(await count(bkk(day, '12:01'))).toEqual({ adults: 1, kids: 1, total: 2 });
   });
 
-  it("a party's arriving children count while an adult of the PARTY is inside, each band its own check-in", async () => {
+  // SCRUM-1206: a party's arriving children scan in on their own bands; an
+  // adult of the party inside no longer brings in the ones who did not.
+  it("a party's arriving children count from their own scans, and go out when the PARTY's adults have all left", async () => {
     const day = '2032-02-03';
     const party = newId();
     const kids = [await partyArrival(party, 'kid', day), await partyArrival(party, 'kid', day), await partyArrival(party, 'kid', day)];
@@ -163,11 +172,13 @@ describe('every band that entered counts (SCRUM-1200)', () => {
     const other = await partyArrival(newId(), 'kid', day);
     expect(await count(bkk(day, '13:00'))).toEqual({ adults: 0, kids: 0, total: 0 });
     await pass(adult, 'entry', bkk(day, '13:05'));
-    // Three of the party's children, and not another party's child.
-    expect(await count(bkk(day, '13:06'))).toEqual({ adults: 1, kids: 3, total: 4 });
+    expect(await count(bkk(day, '13:06'))).toEqual({ adults: 1, kids: 0, total: 1 });
+    await pass(kids[0]!, 'entry', bkk(day, '13:06'));
+    await pass(kids[1]!, 'entry', bkk(day, '13:07'));
+    // Two of the party's children, and not another party's child.
+    expect(await count(bkk(day, '13:08'))).toEqual({ adults: 1, kids: 2, total: 3 });
     await pass(adult, 'exit', bkk(day, '15:00'));
     expect(await count(bkk(day, '15:01'))).toEqual({ adults: 0, kids: 0, total: 0 });
-    void kids;
     void other;
   });
 
@@ -175,10 +186,11 @@ describe('every band that entered counts (SCRUM-1200)', () => {
     const day = '2032-02-04';
     const s = await sell(2, 1);
     await pass(s.kids[0]!, 'entry', bkk(day, '10:00'));
-    // Only that child: the sibling who never scanned waits for an adult.
+    // Only that child: the sibling who never scanned is not inside.
     expect(await count(bkk(day, '10:01'))).toEqual({ adults: 0, kids: 1, total: 1 });
     await pass(s.adults[0]!, 'entry', bkk(day, '10:10'));
-    expect(await count(bkk(day, '10:11'))).toEqual({ adults: 1, kids: 2, total: 3 });
+    // SCRUM-1206: the adult does not bring in the sibling who never scanned.
+    expect(await count(bkk(day, '10:11'))).toEqual({ adults: 1, kids: 1, total: 2 });
     await pass(s.adults[0]!, 'exit', bkk(day, '12:00'));
     expect(await count(bkk(day, '12:01'))).toEqual({ adults: 0, kids: 0, total: 0 });
     // The next day starts again.
@@ -219,6 +231,7 @@ describe('every band that entered counts (SCRUM-1200)', () => {
     const s = await sell(1, 2);
     await pass(s.adults[0]!, 'entry', bkk(day, '10:00'));
     await pass(s.adults[1]!, 'entry', bkk(day, '10:00'));
+    await pass(s.kids[0]!, 'entry', bkk(day, '10:00'));
     expect(await count(bkk(day, '10:01'))).toEqual({ adults: 2, kids: 1, total: 3 });
     const discard = (bandId: string) =>
       ctx.app.inject({
@@ -240,6 +253,8 @@ describe('every band that entered counts (SCRUM-1200)', () => {
     const grace = await sell(1, 1);
     await pass(late.adults[0]!, 'entry', bkk(day, '10:00'));
     await pass(grace.adults[0]!, 'entry', bkk(day, '10:00'));
+    await pass(late.kids[0]!, 'entry', bkk(day, '10:00'));
+    await pass(grace.kids[0]!, 'entry', bkk(day, '10:00'));
     expect(await count(bkk(day, '10:01'))).toEqual({ adults: 2, kids: 2, total: 4 });
     // Inside the grace the exit lets the guest out normally: that family is out.
     await pass(grace.adults[0]!, 'exit', bkk(day, '12:10'));

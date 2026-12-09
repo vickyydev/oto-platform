@@ -41,7 +41,6 @@ import {
   unaccompaniedKids,
   type CampaignGroup,
 } from '@/lib/campaigns';
-import { ReceptionDoors, type ReceptionDoor } from '@/components/till/campaigns/ReceptionDoors';
 import { birthdaySale, useBirthdaySale } from '@/components/parties/booking/birthdaySaleStore';
 import { useBirthdayDisplay } from '@/components/parties/booking/useBirthdayDisplay';
 
@@ -93,7 +92,7 @@ import type { OtoEvent, EventAttendee } from '@/types';
 import { StationHeader } from '@/components/shared/StationHeader';
 import { OverstayBanner } from '@/components/dropoff/OverstayBanner';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, ArrowLeft, Monitor, User } from 'lucide-react';
+import { AlertTriangle, Monitor, User } from 'lucide-react';
 
 import { useOperator } from '@/auth/OperatorContext';
 import { toast } from '@/hooks/use-toast';
@@ -307,12 +306,12 @@ export default function Till() {
   const [, navigate] = useLocation();
   const [step, setStep] = useState<number>(recovered ? 7 : 1);
   /**
-   * SCRUM-1203 — the reception start screen's door, while the till is on its
-   * first step: the three doors, Park Admission's phone step (the wizard as
-   * before), or the Campaigns list. `campaign` is the campaign this sale came
+   * SCRUM-1203 — what the till's first step shows: Park Admission's phone step
+   * (the screen the till rests on, the wizard as before), or the Campaigns
+   * list opened from its button there. `campaign` is the campaign this sale came
    * in by: sold with no phone number, and its ticket step offers its tickets.
    */
-  const [door, setDoor] = useState<ReceptionDoor>(recovered ? 'admission' : 'start');
+  const [door, setDoor] = useState<'admission' | 'campaigns'>('admission');
   const [campaign, setCampaign] = useState<CampaignGroup | null>(null);
   const [tier, setTier] = useState<CustomerTier | null>(recovered?.tier ?? null);
   const [lines, setLines] = useState<CartLine[]>(recovered?.lines ?? []);
@@ -321,11 +320,11 @@ export default function Till() {
   const [customerPhone, setCustomerPhone] = useState<string>(recovered?.phone ?? '');
   const [customerNickname, setCustomerNickname] = useState<string>(recovered?.nickname ?? '');
   const [customerContactChannel, setCustomerContactChannel] = useState<ContactChannel>(recovered?.channel ?? 'whatsapp');
-  // SCRUM-1203 — a number that reaches the till while it shows the three doors
-  // (a display still on its phone screen) is a Park Admission: open that door.
+  // SCRUM-1203 — a till locked with no sale under way unlocks on Park Admission,
+  // and its display rests on the language screen meanwhile.
   useEffect(() => {
-    if (step === 1 && door === 'start' && customerPhone.trim()) setDoor('admission');
-  }, [step, door, customerPhone]);
+    if (locked && step === 1) setDoor('admission');
+  }, [locked, step]);
 
   // Changing channel mid-flow both updates the live draft AND, if the person is
   // already an identified member, persists the new preference for next visit
@@ -942,7 +941,7 @@ export default function Till() {
       return;
     }
     resetSale();
-    // SCRUM-1203 — the Drop-Off form opens over Park Admission, never the three doors.
+    // SCRUM-1203 — the Drop-Off form opens over Park Admission, never the Campaigns list.
     setDoor('admission');
     let guardian: Member | null = null;
     if (handoff.memberId) {
@@ -1119,8 +1118,8 @@ export default function Till() {
     setVoucherUsed(null);
     setCancelRefusal(null);
     setStep(1);
-    // SCRUM-1203 — every new sale starts at the three doors.
-    setDoor('start');
+    // SCRUM-1203 — every new sale starts on Park Admission, the till's resting screen.
+    setDoor('admission');
     setCampaign(null);
     setTier(null);
     setLines([]);
@@ -4333,10 +4332,10 @@ export default function Till() {
   if (step === 6) customerStage = 'thankyou';
   else if (step === 5) customerStage = 'payment';
   else if (step === 4 || step === 7 || step === 8) customerStage = 'input';
-  // SCRUM-1203 — the phone is asked only once Park Admission is chosen: the
-  // start screen and every campaign path leave the display on its welcome.
-  else if (step === 1 && door === 'admission') customerStage = 'identify';
-  else if (step === 1) customerStage = 'welcome';
+  // SCRUM-1203 — at rest on Park Admission the display asks for the language,
+  // then the phone, as before; the Campaigns list leaves it on its welcome.
+  else if (step === 1 && door === 'campaigns') customerStage = 'welcome';
+  else if (step === 1) customerStage = 'identify';
   else if (lines.length > 0) customerStage = 'order';
   else customerStage = 'welcome';
   // SCRUM-885 — what both customer screens are handed: the welcome greets the
@@ -4769,38 +4768,16 @@ export default function Till() {
       {/* LEFT AREA: MAIN WIZARD */}
       <div className="flex-1 flex flex-col border-r bg-card/30 min-w-0">
         <div className="flex-1 overflow-hidden relative p-6">
-          {/* SCRUM-1203 — the reception start screen's three doors, and the Campaigns list. */}
-          {step === 1 && door === 'start' && (
-            <ReceptionDoors
-              onParkAdmission={() => { setCampaign(null); setDoor('admission'); }}
-              onCampaigns={() => setDoor('campaigns')}
-              campaignCount={campaignsToday.length}
-              kioskDesk={
-                <KioskDeskPanel
-                  branchId={apiBranchIdForSlug(branch.id)}
-                  onOpenBooking={(bookingId) => openScannedBooking({ bookingId })}
-                  onOpenCheckIn={() => navigate('/drop-off')}
-                />
-              }
-            />
-          )}
+          {/* SCRUM-1203 — the Campaigns list, opened from its button on Park Admission. */}
           {step === 1 && door === 'campaigns' && (
             <CampaignsDoor
               campaigns={campaignsToday}
-              onBack={() => setDoor('start')}
+              onBack={() => { setCampaign(null); setDoor('admission'); }}
               onStandard={handleCampaignStandard}
               onGroupSale={handleCampaignGroupSale}
               onGolden={handleCampaignGolden}
               requirementForAge={(age) => resolveRequirement(age, getSupervisionPolicy())}
             />
-          )}
-          {step === 1 && door === 'admission' && !customerPhone && !member && (
-            <div className="absolute top-6 right-6 z-10">
-              <Button variant="ghost" className="gap-2" onClick={() => setDoor('start')} data-testid="back-to-doors">
-                <ArrowLeft className="w-4 h-4" />
-                Back to start
-              </Button>
-            </div>
           )}
           {step === 1 && door === 'admission' && (
             <StepIdentify
@@ -4823,6 +4800,9 @@ export default function Till() {
                   onOpenCheckIn={() => navigate('/drop-off')}
                 />
               }
+              // Offered while no number is in, as the start screen's door was.
+              onCampaigns={!customerPhone && !member ? () => { setCampaign(null); setDoor('campaigns'); } : undefined}
+              campaignCount={campaignsToday.length}
             />
           )}
           {step === 2 && (
