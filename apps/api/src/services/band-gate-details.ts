@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { band, branch, checkin, eventCheckin, partySettlement, sale, saleExtensionBand, saleLine, ticketPackage } from '@oto/db';
 import {
   bandValidUntil,
+  businessDate,
   businessDayEndsAt,
   isPartyTicketLine,
   parseDayStart,
@@ -83,13 +84,21 @@ export async function withBandGateDetails(
     const line = r.saleLineId ? lineOf.get(r.saleLineId) : undefined;
     const partyDay = facts.partyDays.get(r.id);
     const start = r.saleId && line?.saleId === r.saleId ? entries.get(r.id) : undefined;
-    const until = line && start ? bandValidUntil(start, line.stayHours, extraOf.get(r.id)) : (partyDay?.end ?? null);
+    // SCRUM-1206 — a sale's band admits on its day only. Never scanned, it has
+    // no end while that day lasts (the box counts the play from its own first
+    // entrance when the copy sends none), and the day's end once it has
+    // passed, so the box refuses it; nor does its kids band enter alone after
+    // it. The count needs no copy of this: a band refused at the entrance has
+    // no entrance of its own to be counted from.
+    const dayEnd = saleBandDayEnd(r, facts);
+    const dayOver = dayEnd && now.getTime() > dayEnd.getTime() ? dayEnd : null;
+    const until = line && start ? bandValidUntil(start, line.stayHours, extraOf.get(r.id)) : (partyDay?.end ?? dayOver);
     const stayLabel =
       line?.stayDurationLabel ??
       (line?.stayHours && line.stayHours > 0 ? `${line.stayHours} hours` : null);
     return {
       ...r,
-      ...(childEntryOfRow(r, facts, now) === 'allowed' ? { childEntryAllowed: true } : {}),
+      ...(childEntryOfRow(r, facts, now) === 'allowed' && !dayOver ? { childEntryAllowed: true } : {}),
       ticketLabel: line ? (line.packageName ?? line.label) : null,
       stayLabel,
       ...(line?.stayHours && line.stayHours > 0 ? { playMinutes: line.stayHours * 60 + (extraOf.get(r.id) ?? 0) } : {}),
@@ -167,6 +176,9 @@ async function childEntryFactsOf(db: Exec, rows: readonly BandRow[]) {
           guestLanguage: sale.guestLanguage,
           status: sale.status,
           branchId: sale.branchId,
+          businessDate: sale.businessDate,
+          businessDayStart: sale.businessDayStart,
+          timezone: sale.timezone,
         })
         .from(sale)
         .where(inArray(sale.id, saleIds))
@@ -203,6 +215,20 @@ async function childEntryFactsOf(db: Exec, rows: readonly BandRow[]) {
   );
   const partyDays = await partyBandDays(db, rows);
   return { lines, sales, lineOf, stayByBand, paidBranch, partySaleBranch, partyDays, refundedLines };
+}
+
+/**
+ * SCRUM-1206 — THE LAST DAY A SALE'S BAND ADMITS ON: the end of its sale's
+ * trading day, or of the day the band itself was issued when that is later
+ * (a stay checked in on its booked day, "Print wristbands" pressed later), on
+ * the day start and zone frozen on the sale. Undefined for a band of no sale.
+ */
+function saleBandDayEnd(r: BandRow, facts: ChildEntryFacts): Date | undefined {
+  const s = r.saleId ? facts.sales.find((row) => row.id === r.saleId) : undefined;
+  if (!s) return undefined;
+  const dayStart = parseDayStart(s.businessDayStart);
+  const issued = businessDate(r.createdAt, s.timezone, dayStart);
+  return businessDayEndsAt(issued > s.businessDate ? issued : s.businessDate, s.timezone, dayStart);
 }
 
 /**

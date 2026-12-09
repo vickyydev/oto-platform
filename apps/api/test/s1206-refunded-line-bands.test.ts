@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { band, bandEvent, branch, sale, saleLine, station, ticketPackage } from '@oto/db';
-import { newId, type TicketCampaign } from '@oto/shared';
+import { businessDayEndsAt, newId, parseDayStart, type TicketCampaign } from '@oto/shared';
 import { BRANCH_MANAGER, CENTRAL_BRANCH_CODE, RECEPTION, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
 import { configureBandKey, currentBandKey } from '../src/services/bands';
 import { withBandGateDetails } from '../src/services/band-gate-details';
@@ -130,5 +130,22 @@ describe('a ticket line refunded by item', () => {
     });
     expect(part.statusCode, part.body).toBe(200);
     expect((await bandsOf(saleId)).every((b) => b.status === 'active')).toBe(true);
+  });
+});
+
+describe('a band that was never scanned', () => {
+  it('has no end while its sale\'s day lasts, and stops at that day\'s end', async () => {
+    const { saleId } = await twoLineSale(false);
+    const [row] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    const dayEnd = businessDayEndsAt(row!.businessDate, row!.timezone, parseDayStart(row!.businessDayStart));
+    const bands = await bandsOf(saleId);
+
+    const sameDay = await withBandGateDetails(ctx.db, bands, row!.occurredAt);
+    expect(sameDay.find((d) => d.kind === 'kid')!.childEntryAllowed).toBe(true);
+    expect(sameDay.every((d) => d.validUntil === null)).toBe(true);
+
+    const nextDay = await withBandGateDetails(ctx.db, bands, new Date(dayEnd.getTime() + 8 * 3_600_000));
+    expect(nextDay.find((d) => d.kind === 'kid')!.childEntryAllowed).toBeUndefined();
+    expect(nextDay.every((d) => d.validUntil === dayEnd.toISOString())).toBe(true);
   });
 });
