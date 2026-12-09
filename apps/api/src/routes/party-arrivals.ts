@@ -19,7 +19,7 @@ import { opCtx } from '../services/tx';
  *
  * Both need `pos:event:checkin` at the branch the till names: an arrival is a
  * check-in of the party (`services/party-arrivals.ts`). The arrival id the
- * till mints is the press's replay key, as a check-in's own id is.
+ * till mints names the band: the same id again answers what it made.
  */
 
 function actorOf(req: FastifyRequest): ActorContext {
@@ -62,8 +62,6 @@ export async function partyArrivalRoutes(app: App): Promise<void> {
         permission: 'pos:event:checkin',
         target: { branchId: 'body.branchId' },
         stationTrading: true,
-        // The arrival id in the body IS this press's replay key, as a check-in's id is.
-        replaysByOwnId: true,
       },
       schema: {
         description:
@@ -75,7 +73,7 @@ export async function partyArrivalRoutes(app: App): Promise<void> {
           'a party with arrivals prints no second set of bands. Refused with nothing written: 409 ' +
           'PARTY_ARRIVAL_CANCELLED, PARTY_ARRIVAL_COMPLETED, PARTY_ARRIVAL_NOT_TODAY, PARTY_ARRIVAL_NO_STATION, ' +
           'PARTY_ARRIVAL_NO_PREFIX, PARTY_ARRIVAL_ID_IN_USE; 503 BAND_KEY_MISSING. The same `arrivalId` again ' +
-          'answers what it made (x-oto-replay); an `Idempotency-Key` is not stored for this route.',
+          'answers what it made (x-oto-replay), as does the same Idempotency-Key.',
         params: PartyArrivalParamsSchema,
         body: PartyArrivalBodySchema,
         response: { 200: PartyArrivalAnswerSchema },

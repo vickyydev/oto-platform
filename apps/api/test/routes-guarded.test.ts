@@ -399,6 +399,8 @@ describe('route guards (S2-01b)', () => {
       'POST /members',
       'POST /members/:id/children',
       'POST /members/:id/tier-verification',
+      // SCRUM-1200 (wave 2): a party guest's arrival band is a check-in at the counter, as an event check-in is.
+      'POST /parties/:id/arrivals',
       'POST /parties/:id/charges',
       // SCRUM-1100 (H1): a deposit taken at the counter is cloud trading, as a party payment is.
       'POST /parties/:id/deposits',
