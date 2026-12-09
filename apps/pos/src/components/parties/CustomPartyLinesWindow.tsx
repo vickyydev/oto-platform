@@ -117,6 +117,8 @@ export function CustomPartyLinesWindow({
         setChangeId(newId());
         setError(`${err.message} The new price is now on the line.`);
       } else {
+        // A refusal in words changed nothing and its answer is kept under this key: the next Save is a new change.
+        if (err instanceof ApiError && err.status >= 400 && err.status < 500) setChangeId(newId());
         setError(err instanceof Error ? err.message : "The party's lines were not changed.");
       }
     } finally {
