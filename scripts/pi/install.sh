@@ -133,6 +133,7 @@ PRINTER_LINK_ADDR="192.168.192.10/24"
 PRINTER_LINK_NETMASK="255.255.255.0"   # the /24 of PRINTER_LINK_ADDR, written the way dnsmasq wants it
 PRINTER_DHCP_ADDR="192.168.192.168"    # the one address the Pi hands the printer on that cable
 PRINTER_DHCP_CONF="/etc/dnsmasq.d/oto-printer-link.conf"
+PRINTER_LINK_DHCP_TIMEOUT="60"         # seconds one DHCP try on the printer network is given before NetworkManager starts the next
 TARBALL=""
 TS_AUTHKEY=""
 TS_HOSTNAME="$(hostname)"
@@ -541,6 +542,37 @@ EOF
       fi
       PRINTER_NOTE="$PRINTER_NOTE; $DHCP_NOTE"
     fi
+  fi
+fi
+
+# --- The printer network keeps asking for an address (SCRUM-1208) -----------
+# On the router path a till reaches its printers through a private router on a
+# wired interface of its own, by a NetworkManager profile named "printer-link"
+# made at the counter (eth0 on one till, a USB-to-LAN adapter as eth1 on the
+# other). A till that starts before that router is ready asks for a lease,
+# gets none ("no lease"), and NetworkManager stops asking: no printer on that
+# network is reached until somebody runs "nmcli con up printer-link". So that
+# profile is set to try for ever: autoconnect on, no limit on its retries
+# (connection.autoconnect-retries 0), and each DHCP try given
+# PRINTER_LINK_DHCP_TIMEOUT seconds before the next one starts. Only those
+# three properties are written, and only on that profile, whichever interface
+# it is bound to: its addresses, its interface, Wi-Fi and every other profile
+# are left as they are, and so is a link that is up now (the change applies
+# at its next start). The box's watchdog (oto-box-watchdog.sh) is the second
+# line: it brings the profile up again when its cable has carrier and no
+# address for over a minute. --printer-direct's own link above is untouched.
+if [ "$PRINTER_DIRECT" -eq 0 ] && command -v nmcli >/dev/null && nmcli connection show printer-link >/dev/null 2>&1; then
+  PRINTER_LINK_IFACE="$(nmcli -g connection.interface-name connection show printer-link 2>/dev/null || true)"
+  if nmcli connection modify printer-link connection.autoconnect yes connection.autoconnect-retries 0 ipv4.dhcp-timeout "$PRINTER_LINK_DHCP_TIMEOUT"; then
+    if [ -n "$PRINTER_LINK_IFACE" ]; then
+      PRINTER_NOTE="$PRINTER_NOTE; printer-link on $PRINTER_LINK_IFACE keeps asking for an address (no retry limit, $PRINTER_LINK_DHCP_TIMEOUT s a try; the watchdog brings it up again after a minute with none)"
+    else
+      warn "printer-link is bound to no interface, so the watchdog cannot tell its cable: bind it with sudo nmcli connection modify printer-link connection.interface-name eth0 (or eth1)"
+      PRINTER_NOTE="$PRINTER_NOTE; printer-link keeps asking for an address, but names no interface for the watchdog (the warning above)"
+    fi
+  else
+    warn "nmcli refused to set printer-link to keep asking for an address; it was left as it was"
+    PRINTER_NOTE="$PRINTER_NOTE; printer-link NOT set to keep asking for an address (nmcli refused, its message is above)"
   fi
 fi
 

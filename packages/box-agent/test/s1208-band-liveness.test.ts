@@ -185,11 +185,11 @@ describe('the adapter with a fake network band printer', () => {
 test('who is asked: network band printers by default, never the USB link or a simulated one, the row decides', () => {
   const net = { host: '192.168.0.104', port: 9100 };
   const usb = { host: '127.0.0.1', port: 9101 };
-  assert.deepEqual(livenessFor(net, undefined, 'network'), { question: 'model', ...LIVENESS_DEFAULTS });
-  assert.equal(livenessFor(usb, undefined, 'network'), null);
+  assert.deepEqual(livenessFor(net, undefined, 'lan'), { question: 'model', ...LIVENESS_DEFAULTS });
+  assert.equal(livenessFor(usb, undefined, 'lan'), null);
   assert.equal(livenessFor({ host: 'localhost', port: 9101 }, {}, 'usb'), null);
   assert.equal(livenessFor(net, undefined, 'simulated'), null);
-  assert.equal(livenessFor(net, { liveness: false }, 'network'), null);
+  assert.equal(livenessFor(net, { liveness: false }, 'lan'), null);
   assert.deepEqual(livenessFor(usb, { liveness: true, livenessQuestion: 'status', livenessWaitMs: 900, livenessAfterMs: 0 }), {
     question: 'status',
     waitMs: 900,
@@ -218,8 +218,8 @@ function bundleWith(bandAddress: string, settings: Record<string, unknown> = {})
         kind: 'till',
         codePrefix: 'T1',
         devices: [
-          { id: BAND_PRINTER, role: 'kids_band', kind: 'band_printer', label: 'Kids band printer', transport: 'network', address: bandAddress, model: '4B-2082A', protocol: 'tspl2', settings },
-          { id: RECEIPT_PRINTER, role: 'receipt', kind: 'receipt_printer', label: 'Receipt printer', transport: 'network', address: '192.168.0.102:9100', model: 'Xprinter XP-80', protocol: 'escpos', settings: {} },
+          { id: BAND_PRINTER, role: 'kids_band', kind: 'band_printer', label: 'Kids band printer', transport: 'lan', address: bandAddress, model: '4B-2082A', protocol: 'tspl2', settings },
+          { id: RECEIPT_PRINTER, role: 'receipt', kind: 'receipt_printer', label: 'Receipt printer', transport: 'lan', address: '192.168.0.102:9100', model: 'Xprinter XP-80', protocol: 'escpos', settings: {} },
         ],
       },
     ],
