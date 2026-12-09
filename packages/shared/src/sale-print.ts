@@ -70,7 +70,7 @@ export interface SalePrintLine {
     pickupCode?: string;
     doorChoice?: { service: string; arrival?: string };
     /** SCRUM-1203 — the campaign the line was sold under (api `services/campaigns.ts`). */
-    campaign?: { name?: string; voucherRequired?: boolean };
+    campaign?: { name?: string; voucherRequired?: boolean; goldenOption?: string | null };
   } | null;
   pickupStay?: PickupStayTiming;
   stayHours: number | null;
@@ -454,12 +454,23 @@ function lineNote(line: SalePrintLine): string | undefined {
   const band = line.creditBand
     ? [`On band ${line.creditBand.shortCode}${line.creditBand.childName ? ` · ${line.creditBand.childName}` : ''}`]
     : [];
-  // SCRUM-1203 — a campaign ticket sold against a physical voucher: the
-  // collected voucher is attached to this receipt for accounting.
-  const voucher = line.kind === 'kids' && line.payload?.campaign?.voucherRequired
-    ? ['Attach the collected voucher to this receipt']
+  // SCRUM-1203 — a campaign ticket sold against a physical voucher (the Thai
+  // Kid Voucher) or a physical Golden Ticket: what was collected is attached
+  // to this receipt for accounting.
+  const campaign = line.kind === 'kids' ? line.payload?.campaign : undefined;
+  const voucher = campaign?.voucherRequired
+    ? [campaign.goldenOption
+        ? 'Golden Ticket collected: attach it to this receipt'
+        : 'Voucher collected: attach it to this receipt']
     : [];
-  const parts = [...(note ? [note] : []), ...codes, ...band, ...voucher];
+  // A Golden Ticket entry names what it redeemed: the entry and its length.
+  const golden = campaign?.goldenOption
+    ? [[campaign.name ?? 'Golden Ticket Entry', line.stayDurationLabel].filter((v) => !!v).join(' · ')]
+    : [];
+  // A child left with us on a Golden Ticket: the supervision is included.
+  const service = campaign?.goldenOption ? line.payload?.doorChoice?.service : undefined;
+  const included = service === 'nanny' ? ['Nanny included'] : service === 'drop_off' ? ['Drop-Off included'] : [];
+  const parts = [...(note ? [note] : []), ...codes, ...band, ...golden, ...included, ...voucher];
   return parts.length > 0 ? parts.join('\n  ') : undefined;
 }
 
