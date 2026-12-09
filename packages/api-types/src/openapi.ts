@@ -43439,6 +43439,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pos-messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The till's messages to families at this branch (Drop-Off checks, booking confirmations, texts from the Messages tab), newest first; or one guest's, oldest first */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    contactId?: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            messages: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                contactId: string | null;
+                                /** Format: uuid */
+                                memberId: string | null;
+                                guestName: string | null;
+                                phone: string | null;
+                                /** @enum {string} */
+                                kind: "dropoff" | "booking" | "till";
+                                body: string | null;
+                                createdAt: string;
+                                /** @enum {string} */
+                                state: "sent" | "delivered" | "not_sent" | "no_report";
+                                reason: string | null;
+                                staffName: string | null;
+                                stationName: string | null;
+                            }[];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** @description Send a text to a registered member from the till (SMS through the guest sender); stored in their Inbox thread with the provider’s answer */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        memberId: string;
+                        body: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                contactId: string | null;
+                                /** Format: uuid */
+                                memberId: string | null;
+                                guestName: string | null;
+                                phone: string | null;
+                                /** @enum {string} */
+                                kind: "dropoff" | "booking" | "till";
+                                body: string | null;
+                                createdAt: string;
+                                /** @enum {string} */
+                                state: "sent" | "delivered" | "not_sent" | "no_report";
+                                reason: string | null;
+                                staffName: string | null;
+                                stationName: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inbox/conversations/{id}/primary": {
         parameters: {
             query?: never;

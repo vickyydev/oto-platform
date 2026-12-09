@@ -1,0 +1,100 @@
+import type { Logger } from 'pino';
+import { z } from 'zod';
+import type { App } from '../app';
+import { errors } from '../lib/errors';
+import {
+  POS_MESSAGES_PAGE_DEFAULT,
+  POS_MESSAGES_PAGE_MAX,
+  POS_MESSAGE_MAX,
+  listPosMessages,
+  sendPosMessage,
+} from '../services/pos-messages';
+import { opCtx, withTx } from '../services/tx';
+
+/**
+ * SCRUM-733 — the till's Messages tab: the texts the till sent families of
+ * this branch, read back from the Inbox's storage, and a new text to a
+ * registered member through the till's guest sender.
+ */
+
+const PosMessageSchema = z.object({
+  id: z.string().uuid(),
+  contactId: z.string().uuid().nullable(),
+  memberId: z.string().uuid().nullable(),
+  guestName: z.string().nullable(),
+  phone: z.string().nullable(),
+  kind: z.enum(['dropoff', 'booking', 'till']),
+  body: z.string().nullable(),
+  createdAt: z.string(),
+  state: z.enum(['sent', 'delivered', 'not_sent', 'no_report']),
+  reason: z.string().nullable(),
+  staffName: z.string().nullable(),
+  stationName: z.string().nullable(),
+});
+
+function branchOf(branchId: string | null): string {
+  if (!branchId) throw errors.badRequest('Choose a branch on this till first');
+  return branchId;
+}
+
+export async function posMessageRoutes(app: App): Promise<void> {
+  app.get(
+    '/',
+    {
+      config: { permission: 'pos:member:read' },
+      schema: {
+        description:
+          "The till's messages to families at this branch (Drop-Off checks, booking confirmations, texts from the Messages tab), newest first; or one guest's, oldest first",
+        querystring: z.object({
+          q: z.string().max(100).optional(),
+          contactId: z.string().uuid().optional(),
+          cursor: z.string().max(40).optional(),
+          limit: z.coerce.number().int().min(1).max(POS_MESSAGES_PAGE_MAX).default(POS_MESSAGES_PAGE_DEFAULT),
+        }),
+        response: { 200: z.object({ messages: z.array(PosMessageSchema), nextCursor: z.string().nullable() }) },
+      },
+    },
+    async (req) => {
+      const auth = req.requireAuth();
+      return listPosMessages(app.db, {
+        operatorId: auth.operatorId,
+        branchId: branchOf(auth.branchId),
+        q: req.query.q,
+        contactId: req.query.contactId,
+        cursor: req.query.cursor,
+        limit: req.query.limit,
+      });
+    },
+  );
+
+  app.post(
+    '/',
+    {
+      config: { permission: 'pos:member:update', stationTrading: true },
+      schema: {
+        description:
+          'Send a text to a registered member from the till (SMS through the guest sender); stored in their Inbox thread with the provider’s answer',
+        body: z.object({
+          memberId: z.string().uuid(),
+          body: z.string().min(1).max(POS_MESSAGE_MAX),
+        }),
+        response: { 200: z.object({ message: PosMessageSchema }) },
+      },
+    },
+    async (req) => {
+      const auth = req.requireAuth();
+      const branchId = branchOf(auth.branchId);
+      const row = await withTx(app.db, opCtx(req), POS_MESSAGE_OP, (tx) =>
+        sendPosMessage(
+          tx,
+          { accountId: auth.accountId, operatorId: auth.operatorId, branchId, stationId: auth.stationId, requestId: req.id },
+          req.body,
+          { log: req.log as unknown as Logger },
+        ),
+      );
+      return { message: row };
+    },
+  );
+}
+
+const POS_MESSAGE_OP = 'pos.message.send';
