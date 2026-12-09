@@ -69,7 +69,9 @@ import { ewfSurcharge, loadStatutoryView, openDocumentFile, recordFiling, render
 import { loadDownloads } from "./outputs";
 import { loadPayrollMonthStatus } from "./month-status";
 
-export type PayrollPermission = "hr.view_salary" | "hr.manage_payroll" | "payroll.edit_profile" | "payroll.draft_profiles" | "payroll.confirm" | "payroll.lock" | "payroll.own_payslips";
+import { canPreparePayroll } from "./preparation-access";
+
+export type PayrollPermission = "hr.view_salary" | "hr.manage_payroll" | "payroll.prepare" | "payroll.edit_profile" | "payroll.draft_profiles" | "payroll.confirm" | "payroll.lock" | "payroll.own_payslips";
 
 interface PayrollRouteDependencies {
   requireAuth: RequestHandler;
@@ -86,6 +88,7 @@ export function payrollAllows(permission: PayrollPermission, subject: HrSalarySu
   if (permission === "payroll.own_payslips") return !!role;
   if (!canViewCompanyPayroll(subject)) return false;
   if (permission === "hr.view_salary") return true;
+  if (permission === "payroll.prepare") return canPreparePayroll(subject);
   if (permission === "payroll.edit_profile") return canEditPayrollProfile(subject);
   if (permission === "hr.manage_payroll") return canManagePayroll(subject);
   if (permission === "payroll.confirm") return canConfirmPayroll(subject);
@@ -168,12 +171,12 @@ export function registerPayrollRoutes(app: Express, { requireAuth, callerParkGro
 
   // ── Setup ──
   app.get("/api/payroll/setup", requireAuth, payroll("hr.view_salary"), fence, answer(200, async (req, res) =>
-    ({ ...(await loadSetup(parkGroupOf(res))), canManage: canManagePayroll(subject(req)) })));
+    ({ ...(await loadSetup(parkGroupOf(res))), canPrepare: canPreparePayroll(subject(req)), canManage: canManagePayroll(subject(req)) })));
   app.get("/api/payroll/setup/changes", requireAuth, payroll("hr.view_salary"), fence, answer(200, async (req, res) =>
     listSetupChanges(parkGroupOf(res), Number(req.query.limit) || 100)));
-  app.post("/api/payroll/setup/entities", requireAuth, payroll("hr.manage_payroll"), fence, answer(201, (req, res) =>
+  app.post("/api/payroll/setup/entities", requireAuth, payroll("payroll.prepare"), fence, answer(201, (req, res) =>
     createEntity(parkGroupOf(res), actorOf(req), body(req))));
-  app.patch("/api/payroll/setup/entities/:id", requireAuth, payroll("hr.manage_payroll"), fence, answer(200, (req, res) =>
+  app.patch("/api/payroll/setup/entities/:id", requireAuth, payroll("payroll.prepare"), fence, answer(200, (req, res) =>
     updateEntity(parkGroupOf(res), actorOf(req), req.params.id, body(req))));
   app.post("/api/payroll/setup/entities/:id/archive", requireAuth, payroll("hr.manage_payroll"), fence, answer(200, (req, res) =>
     archiveEntity(parkGroupOf(res), actorOf(req), req.params.id, body(req))));
@@ -183,7 +186,7 @@ export function registerPayrollRoutes(app: Express, { requireAuth, callerParkGro
     updateAccount(parkGroupOf(res), actorOf(req), req.params.id, body(req))));
   app.post("/api/payroll/setup/accounts/:id/archive", requireAuth, payroll("hr.manage_payroll"), fence, answer(200, (req, res) =>
     archiveAccount(parkGroupOf(res), actorOf(req), req.params.id, body(req))));
-  app.post("/api/payroll/setup/branches/:branchId/details", requireAuth, payroll("hr.manage_payroll"), fence, answer(200, (req, res) =>
+  app.post("/api/payroll/setup/branches/:branchId/details", requireAuth, payroll("payroll.prepare"), fence, answer(200, (req, res) =>
     saveBranchDetails(parkGroupOf(res), actorOf(req), req.params.branchId, body(req))));
   app.post("/api/payroll/setup/rule-sets", requireAuth, payroll("hr.manage_payroll"), fence, answer(200, (req, res) =>
     saveRuleSet(parkGroupOf(res), actorOf(req), body(req))));
@@ -260,9 +263,9 @@ export function registerPayrollRoutes(app: Express, { requireAuth, callerParkGro
 
   // ── Month-end draft and preview (R3; the lifecycle is R4's) ──
   app.get("/api/payroll/month-end/:entityId/:month", requireAuth, payroll("hr.view_salary"), fence, answer(200, async (req, res) =>
-    ({ ...(await loadMonthEnd(parkGroupOf(res), req.params.entityId, req.params.month)), canManage: canManagePayroll(subject(req)),
+    ({ ...(await loadMonthEnd(parkGroupOf(res), req.params.entityId, req.params.month)), canPrepare: canPreparePayroll(subject(req)), canManage: canManagePayroll(subject(req)),
       canConfirm: canConfirmPayroll(subject(req)), canLock: canLockPayroll(subject(req)) })));
-  app.post("/api/payroll/month-end/:entityId/:month/run", requireAuth, payroll("hr.manage_payroll"), fence, answer(200, (req, res) =>
+  app.post("/api/payroll/month-end/:entityId/:month/run", requireAuth, payroll("payroll.prepare"), fence, answer(200, (req, res) =>
     startRun(parkGroupOf(res), actorOf(req), req.params.entityId, req.params.month, body(req))));
   app.post("/api/payroll/month-end/:entityId/:month/attendance-confirm-all", requireAuth, payroll("hr.manage_payroll"), fence, answer(200, (req, res) =>
     confirmAllAttendance(parkGroupOf(res), actorOf(req), req.params.entityId, req.params.month, body(req))));

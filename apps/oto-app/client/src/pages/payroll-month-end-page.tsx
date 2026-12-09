@@ -141,7 +141,7 @@ function RunBanner({ view }: { view: MonthEndView }) {
       {view.run.reopenReason && <span className="text-xs text-muted-foreground">· reopened: {view.run.reopenReason}</span>}</div>
       : <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
         <span>This month's run has not started. Attendance decisions and one-off adjustments are saved against the run.</span>
-        {view.canManage && <Button size="sm" onClick={() => setOpen(true)} data-testid="button-start-run">Start the {monthLabel(view.month)} run</Button>}
+        {(view.canManage || view.canPrepare) && <Button size="sm" onClick={() => setOpen(true)} data-testid="button-start-run">Start the {monthLabel(view.month)} run</Button>}
       </div>}
     {view.excluded.length > 0 && <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
       <p className="flex items-center gap-2 font-semibold text-destructive"><AlertTriangle className="h-4 w-4" />{view.excluded.length} {view.excluded.length === 1 ? "person has" : "people have"} pay left out of this month</p>
@@ -178,7 +178,7 @@ function AttendanceTab({ view, noDeductionRules }: { view: MonthEndView; noDeduc
       {canEdit && waiting > 0 && <Button size="sm" className="ml-2" onClick={() => setBulk(true)} data-testid="button-confirm-all">Confirm all {waiting} remaining</Button>}</p>
     {waiting > 0 && !view.run && <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm" data-testid="attendance-start-first">
       <span className="flex-1">These days can be confirmed once the month's run is started. Start it, then press Confirm all remaining.</span>
-      {view.canManage && <Button size="sm" onClick={() => setStarting(true)} data-testid="button-start-run-attendance">Start the {monthLabel(view.month)} run</Button>}</div>}
+      {(view.canManage || view.canPrepare) && <Button size="sm" onClick={() => setStarting(true)} data-testid="button-start-run-attendance">Start the {monthLabel(view.month)} run</Button>}</div>}
     {starting && <ReasonDialog open onOpenChange={setStarting} title={`Start the ${monthLabel(view.month)} run`} confirmLabel="Start run"
       description={`Version 1, in draft, paid on day ${view.entity.defaultPayDay} (the company's default pay day). After this, the Confirm all remaining button appears here.`}
       onConfirm={async (reason) => { await payrollCall("POST", `/api/payroll/month-end/${view.entity.id}/${view.month}/run`, { reason }); await refreshPayroll(); }} />}
