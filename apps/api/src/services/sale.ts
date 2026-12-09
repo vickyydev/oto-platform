@@ -1877,7 +1877,9 @@ export async function priceCart(
      */
     const campaign = readCampaign(pkg.campaign);
     if (campaign) {
-      assertCampaignLine(campaign, pkg, line, scope.businessDate);
+      // An offline sale being filed (`sizes: 'file'`) took its money at a
+      // counter with nobody to ask: it is recorded as sold, never refused.
+      if (sizes !== 'file') assertCampaignLine(campaign, pkg, line, scope.businessDate);
       campaignLines.set(line.id, saleLineCampaignOf(campaign, line));
     }
     const lineTier = campaign?.fixedTier ?? resolvedTier.code;
