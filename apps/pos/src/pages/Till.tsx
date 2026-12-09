@@ -47,6 +47,7 @@ import { useBirthdayDisplay } from '@/components/parties/booking/useBirthdayDisp
 
 // SCRUM-1200 — the birthday booking, drawn inside the till; loaded on the first Birthday Sale press.
 const BirthdaySaleFlow = lazy(() => import('@/components/parties/booking/BirthdaySaleFlow').then((m) => ({ default: m.BirthdaySaleFlow })));
+const BirthdayInlineDisplay = lazy(() => import('@/components/parties/booking/BirthdayInlineDisplay').then((m) => ({ default: m.BirthdayInlineDisplay })));
 import { CampaignsDoor } from '@/components/till/campaigns/CampaignsDoor';
 import { gateChildPatch, saveGateChildren, type HeldWriteKey } from '@/lib/gateChildren';
 import { confirmHeldVisit } from '@/lib/visitChildren';
@@ -5319,7 +5320,15 @@ export default function Till() {
             </Suspense>
           ) : staffTill}
         </div>
-        {inlineDisplay && step === 7 && (
+        {/* SCRUM-1200 — while a birthday is booked the customer half is the booking, never the ticket sale's. */}
+        {inlineDisplay && birthday && (
+          <div className={`w-1/2 h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
+            <Suspense fallback={null}>
+              <BirthdayInlineDisplay sale={birthday} />
+            </Suspense>
+          </div>
+        )}
+        {inlineDisplay && !birthday && step === 7 && (
           <div className={`w-1/2 h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
             <ConsentCapture
               includedCreditTHB={slotIncludedCreditTHB} includedTickOffline={lane === 'box'}
@@ -5353,7 +5362,7 @@ export default function Till() {
             />
           </div>
         )}
-        {inlineDisplay && step === 8 && tier && (
+        {inlineDisplay && !birthday && step === 8 && tier && (
           <div className={`w-1/2 h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
             {reviewSaveNotice(customerT)}
             <SavedChildrenReview
@@ -5373,7 +5382,7 @@ export default function Till() {
             />
           </div>
         )}
-        {inlineDisplay && step !== 7 && step !== 8 && (
+        {inlineDisplay && !birthday && step !== 7 && step !== 8 && (
           <div className={`w-1/2 h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
             <CustomerDisplay
               stage={customerStage}
