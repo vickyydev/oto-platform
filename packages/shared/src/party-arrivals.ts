@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BandDiscardViewSchema } from './band-discard';
 import { EventPrintJobViewSchema } from './event-checkin';
 
 /**
@@ -47,7 +48,28 @@ export const PartyArrivalsViewSchema = z.object({
 });
 export type PartyArrivalsView = z.infer<typeof PartyArrivalsViewSchema>;
 
-export const PartyArrivalsAnswerSchema = z.object({ arrivals: PartyArrivalsViewSchema });
+/**
+ * SCRUM-1200 — one band of the party, as the Arrivals block lists it (newest
+ * first) with Discard beside it: an arrival's band or a named guest's.
+ */
+export const PartyArrivalBandSchema = z.object({
+  id: z.string().uuid(),
+  kind: z.enum(PARTY_ARRIVAL_KINDS),
+  shortCode: z.string().nullable(),
+  /** "Guest 7", "Adult guest 3", or the named guest the band was issued to. */
+  guestName: z.string().nullable(),
+  status: z.string(),
+  createdAt: z.string(),
+  /** Who discarded it, when and why; null when it was never discarded. */
+  discarded: BandDiscardViewSchema.nullable(),
+});
+export type PartyArrivalBand = z.infer<typeof PartyArrivalBandSchema>;
+
+export const PartyArrivalsAnswerSchema = z.object({
+  arrivals: PartyArrivalsViewSchema,
+  /** SCRUM-1200 — every band of the party's check-ins, newest first. */
+  bands: z.array(PartyArrivalBandSchema).optional(),
+});
 export type PartyArrivalsAnswer = z.infer<typeof PartyArrivalsAnswerSchema>;
 
 export const PartyArrivalAnswerSchema = z.object({

@@ -84,6 +84,8 @@ export * from './party-guest-orders';
 // SCRUM-1200 (wave 2): one band per arriving party guest, counted.
 export * from './party-arrivals';
 export * from './party-booking-confirmation';
+// SCRUM-1200: discard a band issued by mistake.
+export * from './band-discard';
 // SCRUM-1116: what a send to a family says, and to whom, before it is sent.
 export * from './party-send-preview';
 export * from './event-checkin';

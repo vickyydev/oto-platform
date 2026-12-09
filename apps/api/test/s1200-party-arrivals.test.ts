@@ -381,3 +381,42 @@ describe('refusals — nothing written', () => {
     expect(await ctx.db.select().from(eventCheckin).where(eq(eventCheckin.otoappEventId, party))).toHaveLength(0);
   });
 });
+
+// =============================================================================
+// SCRUM-1200 — discard a band issued by mistake
+// =============================================================================
+
+describe('discarding a party band issued by mistake', () => {
+  it('lists the party\'s bands newest first; a discard drops the arrived count and names who discarded it', async () => {
+    const party = newId();
+    await appParty(party);
+    await appPlan(party, { kids: 3, adults: 2 });
+    const first = await arrive(party, 'kid');
+    const second = await arrive(party, 'kid');
+    expect(second.body.arrivals).toMatchObject({ kidsArrived: 2 });
+
+    const listed = await call<PartyArrivalsAnswer>('GET', `/parties/${party}/arrivals?branchId=${central}`);
+    expect(listed.status, JSON.stringify(listed.body)).toBe(200);
+    expect(listed.body.bands?.map((b) => b.guestName)).toEqual(['Guest 2', 'Guest 1']);
+    expect(listed.body.bands?.[0]).toMatchObject({ kind: 'kid', status: 'active', discarded: null, shortCode: second.body.arrival.bandShortCode });
+
+    const [mistake] = await ctx.db.select().from(band).where(eq(band.eventCheckinId, second.body.arrival.id));
+    const res = await call<{ band: { status: string } }>('POST', `/bands/${mistake!.id}/discard`, { reason: 'ZZ TEST pressed twice' });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.band.status).toBe('revoked');
+
+    const after = await call<PartyArrivalsAnswer>('GET', `/parties/${party}/arrivals?branchId=${central}`);
+    expect(after.body.arrivals).toMatchObject({ kidsArrived: 1 });
+    expect(after.body.bands?.[0]).toMatchObject({
+      guestName: 'Guest 2',
+      status: 'revoked',
+      discarded: { reason: 'ZZ TEST pressed twice', byName: expect.any(String) },
+    });
+    expect(after.body.bands?.[1]).toMatchObject({ guestName: 'Guest 1', status: 'active' });
+    // The next band issued the usual way is counted again.
+    const next = await arrive(party, 'kid');
+    expect(next.status, JSON.stringify(next.body)).toBe(200);
+    expect(next.body.arrivals).toMatchObject({ kidsArrived: 2 });
+    void first;
+  });
+});

@@ -17,6 +17,7 @@ import {
   SaleHoldBodySchema,
   SaleResumeAnswerSchema,
   SaleResumeBodySchema,
+  BandDiscardViewSchema,
   TaxableCategorySchema,
   WalletTenderInstructionSchema,
   normaliseBandCode,
@@ -1128,7 +1129,9 @@ export async function saleRoutes(app: App): Promise<void> {
           name: z.string().nullable(), photoFileId: z.string().nullable(), timed: z.boolean(), entryAt: z.string().nullable(),
           bandId: z.string().uuid(), saleId: z.string().uuid().nullable(),
           // SCRUM-1205 — when the play ends, and until when the exit lets the guest out without paying.
-          validUntil: z.string().nullable(), exitGraceUntil: z.string().nullable() }),
+          validUntil: z.string().nullable(), exitGraceUntil: z.string().nullable(),
+          // SCRUM-1200 — the short code the Discard dialog names, and who discarded the band.
+          shortCode: z.string().nullable(), discarded: BandDiscardViewSchema.nullable() }),
       ]) },
     },
   }, async req => {

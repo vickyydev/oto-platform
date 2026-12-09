@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { band, eventAttendeeLink, eventCheckin } from '@oto/db';
 import {
   PARTY_ARRIVAL_REFUSALS,
@@ -10,13 +10,14 @@ import {
   otoEventStatusOf,
   partyArrivalGuestName,
   type PartyArrivalAnswer,
+  type PartyArrivalBand,
   type PartyArrivalBody,
   type PartyArrivalKind,
   type PartyArrivalsView,
 } from '@oto/shared';
 import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
-import { currentBandKey, mintPartyArrivalBand } from './bands';
+import { bandDiscardsOf, currentBandKey, mintPartyArrivalBand } from './bands';
 import { pushCheckin } from './event-checkins';
 import { branchClockOf, staffNameOf, type EventWriteDeps } from './event-writes';
 import type { SeamEvent } from './otoapp-events';
@@ -53,8 +54,8 @@ import { withTx, type Exec, type OpContext } from './tx';
  * refused with nothing written, so no nameless guest is ever left without
  * paper. A cancelled or completed party, or one not on today, is refused.
  *
- * Taking a band back: event check-in bands have no staff-facing revoke yet
- * (only the OTO App's own "Undo check-in" sets one aside), so none is offered.
+ * Taking a band back: Discard (`services/band-discard.ts`) stops one band
+ * issued by mistake; the arrived count drops, as it counts live bands.
  */
 
 type CheckinRow = typeof eventCheckin.$inferSelect;
@@ -105,11 +106,38 @@ export async function getPartyArrivals(
   actor: Pick<ActorContext, 'operatorId' | 'assertBranchAllowed'>,
   partyId: string,
   q: { branchId: string },
-): Promise<{ arrivals: PartyArrivalsView }> {
+): Promise<{ arrivals: PartyArrivalsView; bands: PartyArrivalBand[] }> {
   const clock = await branchClockOf(db, actor.operatorId, q.branchId);
   await actor.assertBranchAllowed?.(clock.id);
   const event = await partyOf(db, clock.id, partyId);
-  return { arrivals: await partyArrivalsViewOf(db, clock.id, event) };
+  return { arrivals: await partyArrivalsViewOf(db, clock.id, event), bands: await partyBandsOf(db, event.id) };
+}
+
+/**
+ * SCRUM-1200 — every band of the party's check-ins (not one the OTO App took
+ * back), newest first, with who discarded it: the Arrivals block's list, each
+ * live band with Discard beside it.
+ */
+export async function partyBandsOf(db: Exec, eventId: string): Promise<PartyArrivalBand[]> {
+  const rows = await db
+    .select({ band, childName: eventCheckin.childName, parentName: eventCheckin.parentName })
+    .from(band)
+    .innerJoin(eventCheckin, eq(eventCheckin.id, band.eventCheckinId))
+    .where(and(eq(eventCheckin.otoappEventId, eventId.toLowerCase()), isNull(eventCheckin.undoneAt)))
+    .orderBy(desc(band.createdAt), desc(band.id));
+  const discards = await bandDiscardsOf(
+    db,
+    rows.filter((r) => r.band.status === 'revoked').map((r) => r.band.id),
+  );
+  return rows.map(({ band: b, childName, parentName }) => ({
+    id: b.id,
+    kind: b.kind,
+    shortCode: bandShortCode(b.code),
+    guestName: (b.kind === 'kid' ? childName : parentName) ?? null,
+    status: b.status,
+    createdAt: b.createdAt.toISOString(),
+    discarded: discards.get(b.id) ?? null,
+  }));
 }
 
 const kindOf = (row: CheckinRow): PartyArrivalKind => (row.kidBandId === null && row.parentBandId !== null ? 'adult' : 'kid');

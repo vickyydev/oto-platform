@@ -69,6 +69,7 @@ import { approvalRequestRoutes } from './routes/approval-requests';
 import { partyBookingRoutes } from './routes/party-bookings';
 import { partyArrivalRoutes } from './routes/party-arrivals';
 import { partyBookingConfirmationRoutes } from './routes/party-booking-confirmation';
+import { bandDiscardRoutes } from './routes/band-discard';
 import { publicRoutes } from './routes/public';
 import { opsRoutes } from './routes/ops';
 import { opsAlertRoutingRoutes } from './routes/ops-alert-routing';
@@ -592,6 +593,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<App> {
   // SCRUM-1200 (wave 2) — one band per arriving party guest, counted.
   await app.register(partyArrivalRoutes, { prefix: '/parties' });
   await app.register(partyBookingConfirmationRoutes, { prefix: '/parties' });
+  // SCRUM-1200 — discard a band issued by mistake.
+  await app.register(bandDiscardRoutes, { prefix: '/bands' });
   // S2-15a round 1 — the End of Day (one combined count per branch-day) and
   // the paid-outs and safe drops it expects less of. Paths declared in full.
   await app.register((await import('./routes/end-of-day')).endOfDayRoutes);

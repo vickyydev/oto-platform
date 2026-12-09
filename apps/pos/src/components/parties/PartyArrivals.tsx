@@ -3,6 +3,7 @@ import { Baby, Loader2, User, Users } from 'lucide-react';
 import {
   newId,
   partyArrivalsDisplay,
+  type PartyArrivalBand,
   type PartyArrivalKind,
   type PartyArrivalsView,
 } from '@oto/shared';
@@ -14,6 +15,7 @@ import { partyWriteBlocker } from '@/api/parties';
 import { partyArrivalsApi } from '@/api/partyArrivals';
 import { toast } from '@/hooks/use-toast';
 import { useStation } from '@/station/StationContext';
+import { PartyArrivalBands } from './PartyArrivalBands';
 import type { PartyBooking } from '@/types';
 
 /**
@@ -34,24 +36,47 @@ const KIND_WORDS: Record<PartyArrivalKind, string> = { kid: 'Kids band', adult: 
 const settled = (err: unknown) => err instanceof ApiError && err.status < 500 && err.code !== 'IDEMPOTENCY_IN_FLIGHT';
 
 /** Reception's block: the F&B surface of the party page does not issue bands. */
-export function PartyArrivals({ party, surface }: { party: PartyBooking; surface: 'till' | 'fnb' }) {
+export function PartyArrivals({
+  party,
+  surface,
+  mayDiscardBands = false,
+}: {
+  party: PartyBooking;
+  surface: 'till' | 'fnb';
+  /** SCRUM-1200 — whether this account may discard a band (`pos:band:discard`). */
+  mayDiscardBands?: boolean;
+}) {
   const { station } = useStation();
   const branchId = apiBranchIdForSlug(party.branchId);
   const [arrivals, setArrivals] = useState<PartyArrivalsView | null>(null);
+  const [bands, setBands] = useState<PartyArrivalBand[]>([]);
   const [busy, setBusy] = useState<PartyArrivalKind | null>(null);
   const pending = useRef<Partial<Record<PartyArrivalKind, { arrivalId: string; actionId: string }>>>({});
 
   const load = useCallback(async () => {
     if (!branchId || surface === 'fnb') return;
     try {
-      setArrivals((await partyArrivalsApi.get(branchId, party.id)).arrivals);
+      const answer = await partyArrivalsApi.get(branchId, party.id);
+      setArrivals(answer.arrivals);
+      setBands(answer.bands ?? []);
     } catch {
       // The counts are shown when the platform answers; the buttons still work.
     }
   }, [branchId, party.id, surface]);
 
+  /** SCRUM-1200 — the party's bands alone, after a press: the counts stay the press's answer. */
+  const loadBands = useCallback(async () => {
+    if (!branchId || surface === 'fnb') return;
+    try {
+      setBands((await partyArrivalsApi.get(branchId, party.id)).bands ?? []);
+    } catch {
+      // The list is shown when the platform answers.
+    }
+  }, [branchId, party.id, surface]);
+
   useEffect(() => {
     setArrivals(null);
+    setBands([]);
     void load();
   }, [load]);
 
@@ -83,6 +108,8 @@ export function PartyArrivals({ party, surface }: { party: PartyBooking; surface
       });
       delete pending.current[kind];
       setArrivals(answer.arrivals);
+      // The new band joins the list, newest first; the counts are the answer's.
+      void loadBands();
       toast(
         answer.notes.length > 0
           ? { title: `${KIND_WORDS[kind]} issued — ${answer.arrival.guestName}`, description: answer.notes.join(' ') }
@@ -140,6 +167,7 @@ export function PartyArrivals({ party, surface }: { party: PartyBooking; surface
           <span className="text-muted-foreground"> · charged at the package's extra price when the party is settled</span>
         </p>
       )}
+      <PartyArrivalBands bands={bands} mayDiscard={mayDiscardBands} onChange={() => void load()} />
       <p className="mt-3 text-xs text-muted-foreground">
         {closed
           ? 'This party is closed, so no band can be issued.'

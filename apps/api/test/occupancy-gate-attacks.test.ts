@@ -194,18 +194,20 @@ describe('attack 1 — the count\'s truth', () => {
     expect(row.kids).toBeGreaterThanOrEqual(0);
   });
 
-  it('a kid is never counted with no adult of THEIR sale inside — another sale\'s adult does not carry them', async () => {
+  it('a kid is never carried by another sale\'s adult — only an adult of THEIR sale, or their own credited entrance', async () => {
     const day = '2031-03-05';
     const family = await sell(2, 1);
     const stranger = await sell(0, 1);
     await pass(stranger.adults[0]!, 'entry', bkk(day, '10:00'));
     expect(await count(bkk(day, '10:01'))).toEqual({ adults: 1, kids: 0, total: 1 });
-    // A kid band read at the gate (it should never operate it) counts as nobody.
-    await pass(family.kids[0]!, 'entry', bkk(day, '10:02'));
-    expect(await count(bkk(day, '10:03'))).toEqual({ adults: 1, kids: 0, total: 1 });
     // The family's adult was refused: still no kids.
     await pass(family.adults[0]!, 'denied', bkk(day, '10:04'), { reason: 'ANTI_PASSBACK' });
     expect(await count(bkk(day, '10:05'))).toEqual({ adults: 1, kids: 0, total: 1 });
+    // SCRUM-1200 (the owner's rule of 9 December): a kid band the gate CREDITED
+    // with an entrance is that child inside, from that passage — only that one
+    // child, never the rest of the family, and never through the stranger.
+    await pass(family.kids[0]!, 'entry', bkk(day, '10:06'));
+    expect(await count(bkk(day, '10:07'))).toEqual({ adults: 1, kids: 1, total: 2 });
   });
 
   it('a kid is not left counted after the last adult of the sale exits, whatever order the adults went', async () => {
