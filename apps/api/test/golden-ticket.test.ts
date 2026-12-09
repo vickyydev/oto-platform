@@ -635,6 +635,22 @@ describe('refunding the sale that sold it takes the code back', () => {
     expect(await ctx.db.select().from(refund).where(eq(refund.saleId, saleId))).toEqual([]);
     expect((await ctx.db.select().from(sale).where(eq(sale.id, saleId)))[0]).toMatchObject({ status: 'finalised', refundedSatang: 0 });
     expect(await voucherRow(v.id)).toMatchObject({ status: 'redeemed', saleId: usedOn });
+
+    // Walk 2, X4 — by its item too: the used gift line is never paid back as if unused.
+    const giftLine = (await ctx.db.select().from(saleLine).where(eq(saleLine.saleId, saleId)))[0]!;
+    const byItem = await refundOf(saleId, { mode: 'items', lineIds: [giftLine.id] });
+    expect(byItem.statusCode, byItem.body).toBe(409);
+    expect(byItem.json().error.code).toBe('SOLD_VOUCHER_USED');
+    expect(await ctx.db.select().from(refund).where(eq(refund.saleId, saleId))).toEqual([]);
+    // The sale's detail says it was used, and when, for the refund window to say so.
+    const read = (await detail(saleId)).json() as { issuedVouchers: { id: string; status: string; usedOnIssuingSale: boolean; redeemedAt: string | null }[] };
+    const sold = read.issuedVouchers.find((x) => x.id === v.id)!;
+    expect(sold).toMatchObject({ status: 'redeemed', usedOnIssuingSale: false });
+    expect(sold.redeemedAt).toBe((await voucherRow(v.id)).redeemedAt!.toISOString());
+    // A custom amount short of the whole stays possible for a manager, as before.
+    const amount = await refundOf(saleId, { mode: 'custom', amountSatang: 10_000 });
+    expect(amount.statusCode, amount.body).toBe(200);
+    expect(await voucherRow(v.id)).toMatchObject({ status: 'redeemed', saleId: usedOn });
   });
 
   it('while the code is on a sale at a till, the refund is refused and the hold stands', async () => {
