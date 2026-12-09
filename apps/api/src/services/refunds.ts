@@ -48,6 +48,7 @@ import { queueRefundPrepSlips, refundPrepSlipNotes } from './prep-slips';
 import { queueRefundReceipt, refundReceiptNotes } from './refund-receipt';
 import { withTx, type Exec, type OpContext, type Tx } from './tx';
 import { voidSoldVouchersForRefund } from './voucher-sale-issue';
+import { assertGoldenSoldNowRefundWhole } from './golden-sold-now';
 
 /**
  * S2-11 — REFUND A FINALISED SALE, online, with a manager's approval.
@@ -368,6 +369,12 @@ export async function refundSale(
     itemsSatang: picked.reduce((sum, l) => sum + l.grossSatang, 0),
     customSatang: input.amountSatang,
   });
+  // SCRUM-1203 — a Golden Ticket sold and used on this sale goes back only with the whole sale.
+  if (!partPaid && input.mode === 'items') {
+    const pickedIds = new Set(picked.map((l) => l.id));
+    const picksEveryLine = lines.every((l) => l.quantity <= 0 || earlierLines.has(l.id) || pickedIds.has(l.id));
+    await assertGoldenSoldNowRefundWhole(tx, row, picked, picksEveryLine);
+  }
   if (input.mode === 'items' && Object.keys(input.quantities ?? {}).length > 0 &&
       input.amountSatang !== undefined && input.amountSatang !== amount.amountSatang) {
     throw errors.conflict('REFUND_AMOUNT_CHANGED', 'The refundable amount changed. Refresh this receipt and review the units and amount again.');
@@ -613,6 +620,7 @@ export async function refundSale(
           reason,
           lines: full ? lines.filter((l) => l.quantity > 0 && !earlierLines.has(l.id)) : covered,
           now,
+          wholeSale: full,
         },
       );
 

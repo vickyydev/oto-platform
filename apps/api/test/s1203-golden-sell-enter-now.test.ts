@@ -3,12 +3,12 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { auditLog, band, branch, product, sale, saleLine, station, visit, voucher, voucherRedemption } from '@oto/db';
+import { auditLog, band, branch, product, refund, sale, saleLine, station, visit, voucher, voucherRedemption } from '@oto/db';
 import { syncGoldenTicket } from '@oto/db/seed';
 import { GOLDEN_TICKET_DEFINITION_CODE, newId, saleReceiptDocument, type TicketCampaign } from '@oto/shared';
-import { CENTRAL_BRANCH_CODE, RECEPTION, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
+import { BRANCH_MANAGER, CENTRAL_BRANCH_CODE, RECEPTION, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
 import { salePrintSnapshotOf } from '../src/services/sale-printing';
-import { GOLDEN_SOLD_NOW_WITHOUT_TICKET } from '../src/services/golden-sold-now';
+import { GOLDEN_SOLD_NOW_REFUND_WHOLE, GOLDEN_SOLD_NOW_WITHOUT_TICKET } from '../src/services/golden-sold-now';
 
 /**
  * SCRUM-1203 — SELL AND ENTER NOW: the Golden Ticket bought and used on one
@@ -229,6 +229,90 @@ describe('SCRUM-1203 — sell and enter now', () => {
     const regular = pkg('2 Hours Play');
     const res = await tillQuote([tillLine(regular, 1, 1, { goldenSoldNow: true })], [giftItem()]);
     expect(res.statusCode, res.body).toBe(400);
+  });
+
+  describe('a refund of a sell-and-enter-now sale', () => {
+    let manager: string;
+    const refundOf = (saleId: string, payload: Record<string, unknown>) =>
+      ctx.app.inject({
+        method: 'POST',
+        url: `/sales/${saleId}/refunds`,
+        headers: { cookie: manager, 'idempotency-key': newId() },
+        payload: { actionId: newId(), reason: 'ZZ TEST Pressed the wrong choice', ...payload },
+      });
+    const sellAndEnter = async () => {
+      const line = tillLine(pkg('Golden Ticket Child + Adult'), 1, 1, {
+        goldenSoldNow: true, socks: 1, lineTotalSatang: GIFT_SATANG,
+        addOns: [{ id: giftId, name: 'ZZ TEST Golden Gift', unitSatang: GIFT_SATANG, quantity: 1 }],
+      });
+      const saleId = newId();
+      expect((await tillCommit(saleId, [line], [])).statusCode).toBe(200);
+      const paid = await tillCash(saleId, GIFT_SATANG);
+      expect(paid.statusCode, paid.body).toBe(200);
+      const [v] = await ctx.db.select().from(voucher).where(eq(voucher.issuedSaleId, saleId));
+      expect(v).toMatchObject({ status: 'redeemed', saleId });
+      return { saleId, v: v! };
+    };
+
+    beforeAll(async () => {
+      manager = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
+      const picked = await ctx.app.inject({ method: 'PUT', url: '/me/session/station', headers: { cookie: manager }, payload: { stationId } });
+      expect(picked.statusCode, picked.body).toBe(200);
+    });
+
+    it('the whole sale: the money back once, the bands off, the code void (never unused again)', async () => {
+      const { saleId, v } = await sellAndEnter();
+      const res = await refundOf(saleId, { mode: 'whole' });
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json().refundStatus).toBe('refunded');
+      const refunds = await ctx.db.select().from(refund).where(eq(refund.saleId, saleId));
+      expect(refunds).toHaveLength(1);
+      expect(refunds[0]!.amountSatang).toBe(GIFT_SATANG);
+      expect((await ctx.db.select().from(sale).where(eq(sale.id, saleId)))[0]).toMatchObject({ status: 'refunded', refundedSatang: GIFT_SATANG });
+      const bands = await ctx.db.select().from(band).where(eq(band.saleId, saleId));
+      expect(bands).toHaveLength(2);
+      for (const b of bands) expect(b.status).toBe('revoked');
+      expect((await ctx.db.select().from(voucher).where(eq(voucher.id, v.id)))[0]).toMatchObject({ status: 'void' });
+      const looked = await ctx.app.inject({ method: 'GET', url: `/vouchers/lookup?code=${encodeURIComponent(v.code)}`, headers: { cookie: till } });
+      expect(looked.statusCode, looked.body).toBe(409);
+      const trail = await ctx.db.select().from(auditLog).where(and(eq(auditLog.entityId, v.id), eq(auditLog.action, 'voucher.void')));
+      expect(trail).toHaveLength(1);
+      expect(trail[0]!.after).toMatchObject({ status: 'void', usedOnThisSale: true });
+      expect(JSON.stringify(trail[0]!.after)).not.toContain(v.code);
+      // Pressed twice: nothing more goes back.
+      const again = await refundOf(saleId, { mode: 'whole' });
+      expect(again.statusCode, again.body).toBe(409);
+      expect(await ctx.db.select().from(refund).where(eq(refund.saleId, saleId))).toHaveLength(1);
+    });
+
+    it('only the Golden Ticket line, or only the entry line: refused in plain words, nothing written', async () => {
+      const { saleId, v } = await sellAndEnter();
+      const rows = await ctx.db.select().from(saleLine).where(eq(saleLine.saleId, saleId));
+      const giftRow = rows.find((l) => l.productId === giftId)!;
+      const entryRow = rows.find((l) => l.kind === 'kids')!;
+      for (const lineIds of [[giftRow.id], [entryRow.id]]) {
+        const res = await refundOf(saleId, { mode: 'items', lineIds });
+        expect(res.statusCode, res.body).toBe(409);
+        expect(res.json().error.code).toBe(GOLDEN_SOLD_NOW_REFUND_WHOLE);
+        expect(res.json().error.message).toContain('Refund the whole sale');
+      }
+      expect(await ctx.db.select().from(refund).where(eq(refund.saleId, saleId))).toEqual([]);
+      expect((await ctx.db.select().from(voucher).where(eq(voucher.id, v.id)))[0]).toMatchObject({ status: 'redeemed', saleId });
+      for (const b of await ctx.db.select().from(band).where(eq(band.saleId, saleId))) expect(b.status).not.toBe('revoked');
+    });
+
+    it('a Golden Ticket sold for later and used on another sale still blocks the refund of the sale that sold it', async () => {
+      const sold = newId();
+      expect((await tillCommit(sold, [], [giftItem()])).statusCode).toBe(200);
+      expect((await tillCash(sold, GIFT_SATANG)).statusCode).toBe(200);
+      const [v] = await ctx.db.select().from(voucher).where(eq(voucher.issuedSaleId, sold));
+      // Used elsewhere (golden-ticket.test.ts drives the real second sale): not on the sale that sold it.
+      await ctx.db.update(voucher).set({ status: 'redeemed', redeemedAt: new Date() }).where(eq(voucher.id, v!.id));
+      const res = await refundOf(sold, { mode: 'whole' });
+      expect(res.statusCode, res.body).toBe(409);
+      expect(res.json().error.code).toBe('SOLD_VOUCHER_USED');
+      expect(await ctx.db.select().from(refund).where(eq(refund.saleId, sold))).toEqual([]);
+    });
   });
 
   it('sell for later is unchanged: the code minted and left to use, no visit, no band', async () => {

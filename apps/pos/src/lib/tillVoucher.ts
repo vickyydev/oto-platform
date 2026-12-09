@@ -175,6 +175,22 @@ export function isMenuItemVoucher(view: VoucherView): boolean {
 }
 
 /**
+ * SCRUM-1203 — said by the ticket till's Voucher code field for a Golden
+ * Ticket's code: its entry is the Campaigns one (Golden Ticket, Redeem), so the
+ * field holds nothing and the code stays unused for that screen.
+ */
+export const VOUCHER_GOLDEN_FROM_CAMPAIGNS = 'This is a Golden Ticket: redeem it from Campaigns, Golden Ticket, Redeem';
+/** Said on Campaigns, Golden Ticket, Redeem for a code that is some other voucher. */
+export const VOUCHER_NOT_GOLDEN = 'This code is not a Golden Ticket';
+
+/** The ticket till's own no to a voucher the platform has described, or null. */
+export function ticketTillRefusesVoucher(view: VoucherView): string | null {
+  if (isMenuItemVoucher(view)) return VOUCHER_AT_THE_RESTAURANT;
+  if (view.effect.type === 'gift_ticket') return VOUCHER_GOLDEN_FROM_CAMPAIGNS;
+  return null;
+}
+
+/**
  * WHY THE VOUCHER'S CARD HAS NO FIGURE FROM THE PLATFORM, in one sentence — what
  * the card, Pay and the F&B charge button say while the platform has not priced
  * the cart the voucher is on. Null while there is nothing to say: the platform
@@ -355,8 +371,12 @@ export interface TillVoucher {
    * Look the code up and hold it for this cart. `blockedBy` is a reason the
    * till already knows the answer is no — said, and nothing is asked.
    * Resolves true when the voucher is on the cart.
+   *
+   * SCRUM-1203 — `goldenFromCampaigns`: Campaigns, Golden Ticket, Redeem holds
+   * a Golden Ticket's code for its entry. Only a Golden Ticket is held this
+   * way, and the ticket till's own no (`refuseHere`) is not asked.
    */
-  redeem: (raw: string, blockedBy?: string | null) => Promise<boolean>;
+  redeem: (raw: string, blockedBy?: string | null, opts?: { goldenFromCampaigns?: boolean }) => Promise<boolean>;
   /** Take it off a cart that has not been rung up. Resolves true when it is off. */
   release: () => Promise<boolean>;
   /**
@@ -475,11 +495,15 @@ export function useTillVoucher(options: {
    * answered; resolves false when this till says no or the cart moved on.
    */
   const lookUpAndHold = useCallback(
-    async (code: string, epoch: number): Promise<boolean> => {
+    async (code: string, epoch: number, goldenFromCampaigns = false): Promise<boolean> => {
       // What it is, first — consumes nothing (the owner's "a scan answers at once").
       const looked = await vouchersApi.lookup(code);
       if (epochRef.current !== epoch) return false;
-      const notHere = refuseHere.current?.(looked.voucher) ?? null;
+      const notHere = goldenFromCampaigns
+        ? looked.voucher.effect.type === 'gift_ticket'
+          ? null
+          : VOUCHER_NOT_GOLDEN
+        : (refuseHere.current?.(looked.voucher) ?? null);
       if (notHere) {
         setRefusal({ code: 'VOUCHER_WRONG_TILL', message: notHere, voucherCode: looked.voucher.code });
         return false;
@@ -500,7 +524,7 @@ export function useTillVoucher(options: {
   );
 
   const redeem = useCallback(
-    async (raw: string, blockedBy?: string | null): Promise<boolean> => {
+    async (raw: string, blockedBy?: string | null, opts?: { goldenFromCampaigns?: boolean }): Promise<boolean> => {
       const code = normaliseBoothCode(raw);
       if (!code || busyRef.current) return false;
       const unsupported = unsupportedVoucherMessage(raw);
@@ -520,7 +544,7 @@ export function useTillVoucher(options: {
       start();
       setRefusal(null);
       try {
-        return await lookUpAndHold(code, epoch);
+        return await lookUpAndHold(code, epoch, opts?.goldenFromCampaigns === true);
       } catch (err) {
         if (epochRef.current !== epoch) return false;
         // Put together before `busy` clears, so no second scan starts while the

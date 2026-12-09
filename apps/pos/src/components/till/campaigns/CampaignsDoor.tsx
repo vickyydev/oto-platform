@@ -6,6 +6,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { QuantityStepper } from '@/components/shared/QuantityStepper';
 import { NumberKeypad } from '@/components/till/NumberKeypad';
 import { TicketCard } from '@/components/till/TicketCard';
+import { GoldenTicketKindPicker, type GoldenTicketKind } from '@/components/till/campaigns/GoldenTicketKind';
 import type { MerchItem, TicketType } from '@/types';
 import { tierPriceTHB } from '@/lib/pricing';
 import {
@@ -45,7 +46,7 @@ interface CampaignsDoorProps {
    * Golden Ticket Entry, the option chosen: a ticket collected (redeem), or
    * the Golden Ticket itself sold on this sale (`soldNow`, sell and enter now).
    */
-  onGolden: (group: CampaignGroup, ticket: TicketType, childAgeYears: number | null, soldNow?: GoldenGift | null) => void;
+  onGolden: (group: CampaignGroup, ticket: TicketType, childAgeYears: number | null, soldNow?: GoldenGift | null, code?: string | null) => void;
   /** The supervision policy's answer for a child's age: 'none' | 'drop_off' | 'nanny'. */
   requirementForAge: (age: number) => string;
   /**
@@ -254,7 +255,8 @@ const AGES = Array.from({ length: 18 }, (_, age) => age);
 export function GoldenEntry({ group, onBack, onConfirm, requirementForAge, giftPriceTHB = null, soldNow = null }: {
   group: CampaignGroup;
   onBack: () => void;
-  onConfirm: (ticket: TicketType, childAgeYears: number | null) => void;
+  /** `code`: the Golden Ticket's code, checked, when the ticket has one (redeem only). */
+  onConfirm: (ticket: TicketType, childAgeYears: number | null, code?: string | null) => void;
   requirementForAge: (age: number) => string;
   /** The Golden Ticket gift item's price, in baht; null when the branch sells none. */
   giftPriceTHB?: number | null;
@@ -269,9 +271,13 @@ export function GoldenEntry({ group, onBack, onConfirm, requirementForAge, giftP
     childAdult && !childDropOff ? 'child_adult' : !childAdult && childDropOff ? 'child_dropoff' : null);
   const [age, setAge] = useState<number | null>(null);
   const [ticked, setTicked] = useState(false);
+  // SCRUM-1203 — redeem: which ticket this is, and its code once the platform has checked it.
+  const [kind, setKind] = useState<GoldenTicketKind | null>(null);
+  const [checkedCode, setCheckedCode] = useState<string | null>(null);
   const ticket = choice === 'child_adult' ? childAdult : choice === 'child_dropoff' ? childDropOff : null;
   const nannyNotice = choice === 'child_dropoff' && age !== null ? goldenNannyNotice(requirementForAge(age)) : null;
-  const ready = ticket !== null && (ticked || soldNow !== null) && (choice !== 'child_dropoff' || age !== null);
+  const held = soldNow !== null || (kind === 'paper' && ticked) || (kind === 'code' && checkedCode !== null);
+  const ready = ticket !== null && held && (choice !== 'child_dropoff' || age !== null);
   const option = (value: 'child_adult' | 'child_dropoff', t: TicketType | null, icon: typeof User, title: string, text: string) => {
     if (!t) return null;
     const Icon = icon;
@@ -297,6 +303,11 @@ export function GoldenEntry({ group, onBack, onConfirm, requirementForAge, giftP
         text={soldNow ? `The Golden Ticket is paid now, ${bahtLabel(soldNow.unitTHB)}, and the child goes in today. The entry itself is ฿0.` : goldenPaidLine(giftPriceTHB)}
         onBack={onBack} backLabel="Back to campaigns" />
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-5 pr-1 pb-1">
+        {soldNow === null && (
+          <GoldenTicketKindPicker kind={kind} checkedCode={checkedCode}
+            onKind={(next) => { setKind(next); setCheckedCode(null); setTicked(false); }}
+            onChecked={setCheckedCode} />
+        )}
         <div className="grid grid-cols-2 gap-4">
           {option('child_adult', childAdult, User, 'Child + Adult', 'One child with one adult, both included')}
           {option('child_dropoff', childDropOff, HandHeart, 'Child left with us', 'Drop-Off or Nanny included: the form is filled next')}
@@ -322,11 +333,11 @@ export function GoldenEntry({ group, onBack, onConfirm, requirementForAge, giftP
             <p>{nannyNotice}</p>
           </div>
         )}
-        {soldNow === null && <CollectedTick label="Golden Ticket collected" checked={ticked} onChange={setTicked} />}
+        {soldNow === null && kind === 'paper' && <CollectedTick label="Golden Ticket collected" checked={ticked} onChange={setTicked} />}
       </div>
       <div className="shrink-0 mt-6 pt-6 border-t">
         <Button size="lg" className="h-16 w-full text-xl font-bold" disabled={!ready}
-          onClick={() => { if (ticket && ready) onConfirm(ticket, choice === 'child_dropoff' ? age : null); }} data-testid="golden-confirm">
+          onClick={() => { if (ticket && ready) onConfirm(ticket, choice === 'child_dropoff' ? age : null, kind === 'code' ? checkedCode : null); }} data-testid="golden-confirm">
           {choice === 'child_dropoff' ? 'Ring up and open the Drop-Off form' : soldNow ? `Ring up the Golden Ticket ${bahtLabel(soldNow.unitTHB)}` : 'Ring up the Golden Ticket'}
         </Button>
       </div>
@@ -471,7 +482,7 @@ export function CampaignsDoor({ campaigns, onBack, onStandard, onGroupSale, onGo
       return <GoldenEntry group={open} requirementForAge={requirementForAge}
         giftPriceTHB={goldenGift?.unitTHB ?? null}
         onBack={() => setScreen(gift ? { kind: 'golden-choice', group: open } : { kind: 'list' })}
-        onConfirm={(ticket, age) => onGolden(open, ticket, age)} />;
+        onConfirm={(ticket, age, code) => (code ? onGolden(open, ticket, age, null, code) : onGolden(open, ticket, age))} />;
     }
   }
   return (

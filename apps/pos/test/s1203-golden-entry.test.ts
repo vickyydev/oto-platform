@@ -27,11 +27,11 @@ const campaign = (goldenOption: 'child_adult' | 'child_dropoff'): TicketCampaign
 // The ticket's free items as the set-up script writes them: one pair of the
 // counter's socks, every rate.
 const freeSocks = [{ id: 'campaign-golden-socks', kind: 'addon' as const, addOnId: 'a-socks', quantity: 1, tiers: [] }];
-const golden = (id: string, option: 'child_adult' | 'child_dropoff', freebies: TicketType['freebies'] = freeSocks): TicketType => ({
+const golden = (id: string, option: 'child_adult' | 'child_dropoff', freebies: TicketType['freebies'] | null = freeSocks): TicketType => ({
   id, name: `ZZ TEST Golden ${option}`, durationLabel: 'Full Day', hours: 8,
   prices: { tourist: { weekday: 0, weekend: 0 }, thai: { weekday: 0, weekend: 0 } },
   adultRules: { tourist: { kind: 'free_adults', freeAdults: 1, overflow: 'same_as_kid' } },
-  campaign: campaign(option), freebies,
+  campaign: campaign(option), freebies: freebies ?? undefined,
 } as TicketType);
 const regular: TicketType = {
   id: 't-zz-regular', name: 'ZZ TEST 2 Hours', durationLabel: '2 Hours', hours: 2,

@@ -2494,6 +2494,13 @@ export interface VoucherAimContext {
    * age as the registration recorded it, and the service the policy gave.
    */
   stays?: ReadonlyMap<string, { ageYears: number; service: string }>;
+  /**
+   * SCRUM-1203 — the Golden Ticket Entry lines (Campaigns, Golden Ticket,
+   * Redeem) the till rang up on this Golden Ticket's code. The entry is
+   * already ฿0, so the code takes nothing off: it is carried at ฿0 and used
+   * up when the sale closes, as any held voucher is.
+   */
+  goldenEntryLineIds?: ReadonlySet<string>;
 }
 
 /**
@@ -2633,6 +2640,10 @@ export function voucherPricing(
       };
     }
     case 'gift_ticket': {
+      // SCRUM-1203 — redeemed from Campaigns on its code: the ฿0 entry is the gift.
+      if (lines.some((l) => aim.goldenEntryLineIds?.has(l.id))) {
+        return { promo: { ...base, type: 'fixed', value: 0 }, line: null, notApplicable: null };
+      }
       // SCRUM-798 — one child's line of the package: the one the till marked,
       // else a drop-off stay of it, else the first.
       const qualifying = lines.filter(

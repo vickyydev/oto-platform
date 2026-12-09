@@ -145,6 +145,8 @@ describe('the Golden Ticket card, when the branch sells the gift', () => {
     press(byTestId('golden-choice-entry'));
     press(byTestId('golden-option-child_adult'));
     expect((byTestId('golden-confirm') as HTMLButtonElement).disabled).toBe(true);
+    // SCRUM-1203 — the Redeem screen asks first which ticket this is; a paper ticket keeps the tick.
+    press(byTestId('golden-kind-paper'));
     press(byTestId('voucher-collected-tick'));
     press(byTestId('golden-confirm'));
     expect(props.onGolden).toHaveBeenCalledWith(withGolden.find((g) => g.golden), goldenAdult, null);
