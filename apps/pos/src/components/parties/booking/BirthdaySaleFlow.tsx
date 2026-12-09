@@ -454,12 +454,13 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                       >
                         <div className="flex items-center justify-between gap-3">
                           <span className="font-bold">{p.name}</span>
-                          <span className="text-lg font-black tabular-nums">฿{satangText(p.priceSatang)}</span>
+                          {/* SCRUM-1200 — a Custom Party has no fixed price or guests: it is priced by the lines built for it. */}
+                          <span className="text-lg font-black tabular-nums">{p.pricingMode === 'custom' ? 'Priced per party' : `฿${satangText(p.priceSatang)}`}</span>
                         </div>
                         <div className="text-xs text-muted-foreground mt-1">
                           {[
-                            p.kidsIncluded !== null ? `${p.kidsIncluded} kids` : null,
-                            p.adultsIncluded !== null ? `${p.adultsIncluded} adults` : null,
+                            p.kidsIncluded !== null && p.pricingMode !== 'custom' ? `${p.kidsIncluded} kids` : null,
+                            p.adultsIncluded !== null && p.pricingMode !== 'custom' ? `${p.adultsIncluded} adults` : null,
                             p.hours ? `${p.hours} hours` : null,
                             p.includedSummary,
                           ]
