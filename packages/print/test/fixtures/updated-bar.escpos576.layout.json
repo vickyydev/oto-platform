@@ -1,21 +1,12 @@
 {
   "widthDots": 576,
-  "heightDots": 334,
+  "heightDots": 514,
   "overflow": [],
   "items": [
     {
       "k": "text",
-      "x": 209,
-      "baselineY": 21,
-      "w": 158,
-      "sizeDots": 18,
-      "weight": "regular",
-      "text": "UPDATED — BAR"
-    },
-    {
-      "k": "text",
       "x": 184,
-      "baselineY": 66,
+      "baselineY": 49,
       "w": 207,
       "sizeDots": 40,
       "weight": "bold",
@@ -24,131 +15,163 @@
     {
       "k": "invert",
       "x": 8,
-      "y": 29,
+      "y": 12,
       "w": 560,
       "h": 49
     },
     {
       "k": "text",
+      "x": 224,
+      "baselineY": 125,
+      "w": 129,
+      "sizeDots": 56,
+      "weight": "bold",
+      "text": "BAR"
+    },
+    {
+      "k": "invert",
       "x": 8,
-      "baselineY": 107,
+      "y": 74,
+      "w": 560,
+      "h": 64
+    },
+    {
+      "k": "text",
+      "x": 8,
+      "baselineY": 171,
       "w": 252,
       "sizeDots": 30,
       "weight": "bold",
       "text": "BIRTHDAY PARTY"
     },
     {
-      "k": "dashes",
-      "x": 8,
-      "y": 110,
-      "w": 560,
-      "t": 1
-    },
-    {
       "k": "text",
       "x": 8,
-      "baselineY": 139,
-      "w": 238,
-      "sizeDots": 30,
+      "baselineY": 217,
+      "w": 381,
+      "sizeDots": 48,
       "weight": "bold",
       "text": "Mali's 6th · สวัสดี"
     },
     {
       "k": "text",
       "x": 8,
-      "baselineY": 166,
-      "w": 140,
-      "sizeDots": 30,
+      "baselineY": 258,
+      "w": 223,
+      "sizeDots": 48,
       "weight": "bold",
       "text": "OTO Park"
     },
     {
       "k": "text",
-      "x": 491,
-      "baselineY": 136,
-      "w": 77,
-      "sizeDots": 30,
+      "x": 445,
+      "baselineY": 213,
+      "w": 123,
+      "sizeDots": 48,
       "weight": "bold",
       "text": "11:32"
     },
     {
       "k": "text",
       "x": 8,
-      "baselineY": 187,
-      "w": 303,
-      "sizeDots": 22,
+      "baselineY": 282,
+      "w": 358,
+      "sizeDots": 26,
       "weight": "regular",
       "text": "Plan changed in the OTO App"
     },
     {
       "k": "text",
       "x": 8,
-      "baselineY": 212,
-      "w": 206,
-      "sizeDots": 22,
+      "baselineY": 311,
+      "w": 244,
+      "sizeDots": 26,
       "weight": "regular",
       "text": "Room: Party room 1"
     },
     {
       "k": "text",
       "x": 8,
-      "baselineY": 238,
-      "w": 124,
-      "sizeDots": 22,
+      "baselineY": 341,
+      "w": 146,
+      "sizeDots": 26,
       "weight": "regular",
       "text": "Children: 10"
     },
     {
       "k": "text",
       "x": 8,
-      "baselineY": 266,
-      "w": 229,
-      "sizeDots": 30,
+      "baselineY": 376,
+      "w": 305,
+      "sizeDots": 40,
       "weight": "bold",
       "text": "READY BY 13:40"
     },
     {
+      "k": "rect",
+      "x": 8,
+      "y": 382,
+      "w": 560,
+      "h": 2
+    },
+    {
+      "k": "text",
+      "x": 8,
+      "baselineY": 423,
+      "w": 50,
+      "sizeDots": 44,
+      "weight": "bold",
+      "text": "1×"
+    },
+    {
+      "k": "text",
+      "x": 117,
+      "baselineY": 417,
+      "w": 212,
+      "sizeDots": 34,
+      "weight": "bold",
+      "text": "Juice pitcher"
+    },
+    {
       "k": "dashes",
       "x": 8,
-      "y": 270,
+      "y": 431,
       "w": 560,
       "t": 1
     },
     {
       "k": "text",
       "x": 8,
-      "baselineY": 291,
-      "w": 31,
-      "sizeDots": 22,
+      "baselineY": 471,
+      "w": 76,
+      "sizeDots": 44,
       "weight": "bold",
-      "text": "1× "
+      "text": "10×"
     },
     {
       "k": "text",
-      "x": 39,
-      "baselineY": 291,
-      "w": 127,
-      "sizeDots": 22,
-      "weight": "regular",
-      "text": "Juice pitcher"
+      "x": 117,
+      "baselineY": 465,
+      "w": 315,
+      "sizeDots": 34,
+      "weight": "bold",
+      "text": "Kids juice · Привет"
+    },
+    {
+      "k": "rect",
+      "x": 8,
+      "y": 477,
+      "w": 560,
+      "h": 2
     },
     {
       "k": "text",
       "x": 8,
-      "baselineY": 317,
-      "w": 43,
-      "sizeDots": 22,
+      "baselineY": 502,
+      "w": 109,
+      "sizeDots": 26,
       "weight": "bold",
-      "text": "10× "
-    },
-    {
-      "k": "text",
-      "x": 51,
-      "baselineY": 317,
-      "w": 192,
-      "sizeDots": 22,
-      "weight": "regular",
-      "text": "Kids juice · Привет"
+      "text": "11 items"
     }
   ]
 }

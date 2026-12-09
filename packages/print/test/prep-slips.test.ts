@@ -13,10 +13,16 @@ function textOf(data: PrepTicketData, kind: 'kitchen_ticket' | 'bar_ticket' = 'k
     .join('\n');
 }
 
-/** The inverted bands a printout drew: the VOID or UPDATED banner is one the width of the paper. */
+/**
+ * The inverted bands the width of the paper a printout drew: the VOID or
+ * UPDATED banner, and since SCRUM-1208 the station's own (KITCHEN, BAR) under
+ * it. A dish's note strip hugs its words and is not one of them.
+ */
 function bandsOf(data: PrepTicketData, kind: 'kitchen_ticket' | 'bar_ticket' = 'kitchen_ticket') {
   const job = renderJob({ kind, data }, { device: escpos576, templates: [] });
-  return job.layout.items.filter((i) => i.k === 'invert') as { x: number; y: number; w: number; h: number }[];
+  return (job.layout.items.filter((i) => i.k === 'invert') as { x: number; y: number; w: number; h: number }[]).filter(
+    (b) => b.w === escpos576.widthDots - 2 * 8,
+  );
 }
 
 /**
@@ -36,15 +42,17 @@ describe('a void or updated slip on the prep ticket', () => {
     orderNote: 'Birthday table',
   };
 
-  it('bands the word the width of the paper, before the order line and the dishes', () => {
+  it('bands the word the width of the paper, first, then the station, before the order line and the dishes', () => {
     const bands = bandsOf(voided);
-    expect(bands).toHaveLength(1);
-    expect(bands[0]!.w).toBe(escpos576.widthDots - 2 * 8);
+    // SCRUM-1208 — the VOID band first, the station's band under it.
+    expect(bands).toHaveLength(2);
+    expect(bands[0]!.y).toBeLessThan(bands[1]!.y);
     const text = textOf(voided);
     expect(text).toContain('VOID');
-    expect(text.indexOf('VOID')).toBeLessThan(text.indexOf('#42'));
+    expect(text.indexOf('VOID')).toBeLessThan(text.indexOf('KITCHEN'));
+    expect(text.indexOf('KITCHEN')).toBeLessThan(text.indexOf('#42'));
     expect(text.indexOf('#42')).toBeLessThan(text.indexOf('Hot dog'));
-    for (const part of ['VOID — KITCHEN', '#42', '14:52', 'Voided by Nok', 'Refund T1-R-000003', 'Mali', 'Hot dog', 'no onions', 'Birthday table']) {
+    for (const part of ['VOID', 'KITCHEN', '#42', '14:52', 'Voided by Nok', 'Refund T1-R-000003', 'Mali', 'Hot dog', 'NOTE: no onions', 'Birthday table']) {
       expect(text).toContain(part);
     }
   });
@@ -68,17 +76,19 @@ describe('a void or updated slip on the prep ticket', () => {
       lines: [{ qty: 1, name: 'Juice pitcher' }],
     };
     const text = textOf(updated, 'bar_ticket');
-    expect(bandsOf(updated, 'bar_ticket')).toHaveLength(1);
-    expect(text.indexOf('UPDATED')).toBeLessThan(text.indexOf('BIRTHDAY PARTY'));
+    expect(bandsOf(updated, 'bar_ticket')).toHaveLength(2);
+    expect(text.indexOf('UPDATED')).toBeLessThan(text.indexOf('BAR'));
+    expect(text.indexOf('BAR')).toBeLessThan(text.indexOf('BIRTHDAY PARTY'));
     expect(text).toContain("Mali's 6th");
     expect(text).not.toContain("#Mali's 6th");
     expect(text.indexOf('Plan changed in the OTO App')).toBeLessThan(text.indexOf('READY BY 13:40'));
     expect(text.indexOf('READY BY 13:40')).toBeLessThan(text.indexOf('Juice pitcher'));
   });
 
-  it('a plain ticket draws no band: nothing printed before this change moved', () => {
+  it('a plain ticket draws the station band alone and no VOID or UPDATED word', () => {
     const plain: PrepTicketData = { title: 'Kitchen', orderRef: '42', time: '14:41', lines: [{ qty: 1, name: 'Hot dog' }] };
-    expect(bandsOf(plain)).toHaveLength(0);
+    expect(bandsOf(plain)).toHaveLength(1);
+    expect(textOf(plain)).toContain('KITCHEN');
     expect(textOf(plain)).not.toMatch(/VOID|UPDATED/);
   });
 
