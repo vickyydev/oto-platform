@@ -23,6 +23,11 @@ import { calendarGridOf } from '@/components/parties/calendar/partyCalendarDays'
 import type { CampaignGroup } from '@/lib/campaigns';
 import { CampaignsDoor, GoldenChoice, GoldenEntry, GroupSale, type GoldenGift } from '@/components/till/campaigns/CampaignsDoor';
 import { FoodSafetyBanner } from '@/components/fnb/FoodSafetyBanner';
+import { CatalogStoreProvider } from '@/store/CatalogStoreContext';
+import { upsertTicketType } from '@/store/catalogStore';
+import { CustomPartyBuilder } from '@/components/parties/booking/custom/CustomPartyBuilder';
+import { CustomPartyLinesWindow } from '@/components/parties/CustomPartyLinesWindow';
+import { newCustomPartyDraft, withItem, withKidTicket, ticketShapeOf, type CustomPartyDraft } from '@/components/parties/booking/custom/customPartyDraft';
 import { readSplitFix } from './measure';
 import { GROUPED_MENU, groupedDishes, readSubRows, revealInMenu, withLongName } from './sub-rows';
 import { Ban, ChevronUp, Gift, GlassWater, ShoppingCart, StickyNote } from 'lucide-react';
@@ -75,6 +80,10 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response>
   const body = /\/stock\/sellable$/.test(url.pathname) ? { branchId: 'harness-branch', products: [] }
     // SCRUM-1203 — a Golden Ticket's code, checked: unused, a gift ticket (what the code step reads).
     : url.pathname === '/api/vouchers/lookup' ? { voucher: { code: 'ZZTESTGOLD1', effect: { type: 'gift_ticket' } } }
+    // SCRUM-1200 — a Custom Party's lines (Change lines), its programmes and the day's packages.
+    : /\/api\/parties\/[^/]+\/custom-lines$/.test(url.pathname) ? customLinesAnswer()
+    : url.pathname === '/api/parties/booking/programmes' ? { programmes: [] }
+    : url.pathname === '/api/parties/booking/packages' ? { date: '2027-01-07', rateMode: 'weekday', packages: [] }
     : undefined;
   return Promise.resolve(
     body === undefined
@@ -285,6 +294,71 @@ function BirthdayWhenFrame() {
           h(Button, { size: 'lg', className: 'h-14 px-8 gap-2' }, 'Next')))),
     h('div', { className: 'w-[360px] min-w-0 bg-sidebar flex flex-col p-6 overflow-y-auto' }));
   return chromeAnd(206, flow);
+}
+
+/**
+ * SCRUM-1200 — a Custom Party: the till's five admission tickets (platform ids),
+ * and a party of 5 kids and 2 adults on 2 Hours Play with a decoration, a
+ * reservation and a typed line, as the walk of 10 December built it.
+ */
+const CUSTOM_TICKETS = ['1 Hour Play', '2 Hours Play', 'Full Day Pass', 'Eat & Play Kids Pass', '1 Kid + 1 Adult (1 hour)'].map((name, i) => ({
+  id: `0193f9a0-0000-7000-8000-0000000012${String(i).padStart(2, '0')}`,
+  name, durationLabel: name, hours: 1 + i,
+  prices: { tourist: { weekday: 690 + 200 * i, weekend: 790 + 200 * i }, expat: { weekday: 600 + 200 * i, weekend: 700 + 200 * i }, thai: { weekday: 500 + 200 * i, weekend: 600 + 200 * i } },
+}) as unknown as TicketType);
+
+function customDraft(): CustomPartyDraft {
+  const t = CUSTOM_TICKETS[1]!;
+  let d = withKidTicket(newCustomPartyDraft('tourist'), { id: t.id, name: t.name, shape: ticketShapeOf(t), kidsCredit: false }, 'weekday');
+  d = { ...d, lines: d.lines.map((l) => (l.category === 'admission' ? { ...l, quantity: l.audience === 'kids' ? 5 : 2 } : l)) };
+  d = withItem(d, { category: 'decoration', kind: 'package_line_template', ref: 'decor-classic', name: 'ZZ TEST Decoration Classic', unitSatang: 400_000 });
+  d = withItem(d, { category: 'reservation', kind: 'package_line_template', ref: 'table-res', name: 'ZZ TEST Table Reservation', unitSatang: 300_000 });
+  d = withItem(d, { category: 'shop', kind: 'shop_product', ref: 'balloons', name: 'ZZ TEST Balloons', unitSatang: 15_000 });
+  return d;
+}
+
+function customLinesAnswer() {
+  const d = customDraft();
+  return { eventId: 'harness-party', guestRate: d.guestRate, rateMode: 'weekday', adultsIncluded: 0, settled: false, totalSatang: 0, version: 'v1',
+    creditPreview: { adultsSatang: 0, reservationsSatang: 0, eatAndPlaySatang: 0 }, lines: d.lines.map((l) => ({ ...l, totalSatang: l.unitSatang * l.quantity })) };
+}
+
+/**
+ * SCRUM-1200 — "Build the party" in `BirthdaySaleFlow`'s own frame (its main
+ * column beside the 360px booking panel, the heading with the five steps, the
+ * step area and Back / Next under it), under the till's chrome as the walk of
+ * 10 December saw it: the header, the out-of-stock line and the overdue line
+ * (258px).
+ */
+function BirthdayBuildFrame() {
+  for (const t of CUSTOM_TICKETS) upsertTicketType(t);
+  const flow = h('div', { className: 'flex h-full w-full bg-background text-foreground overflow-hidden' },
+    h('div', { className: 'flex-1 flex flex-col border-r bg-card/30 min-w-0' },
+      h('div', { className: 'flex-1 min-h-0 flex flex-col p-6' },
+        h('div', { className: 'shrink-0 mb-4 flex items-start justify-between gap-4' },
+          h('div', { className: 'min-w-0' },
+            h('h2', { className: 'text-3xl font-bold tracking-tight' }, 'Birthday Sale'),
+            h('ol', { className: 'mt-3 flex flex-wrap gap-2 text-xs' },
+              ...['1. Date and time', '2. Package', '3. Build the party', '4. Host and guests', '5. Summary'].map((s) => h('li', { key: s, className: 'rounded-full px-3 py-1 font-semibold bg-muted' }, s)))),
+          h(Button, { variant: 'ghost', className: 'gap-2 shrink-0' }, 'Cancel booking')),
+        h('div', { id: 'region', className: 'flex-1 min-h-0 -mx-2 px-2 overflow-hidden xl:overflow-y-auto' },
+          h('div', { className: 'max-w-3xl h-full min-h-0 flex flex-col xl:block xl:h-auto', 'data-testid': 'birthday-build' },
+            h(CatalogStoreProvider, null,
+              h(CustomPartyBuilder, { draft: customDraft(), onChange: noop, rateMode: 'weekday', pkg: null, branchId: 'harness-branch' })))),
+        h('div', { className: 'shrink-0 pt-4 flex items-center justify-end gap-2 flex-wrap', 'data-testid': 'birthday-buttons' },
+          h(Button, { size: 'lg', variant: 'outline', className: 'h-14 px-6 gap-2' }, 'Back'),
+          h(Button, { size: 'lg', className: 'h-14 px-8 gap-2' }, 'Next')))),
+    h('div', { className: 'w-[360px] min-w-0 bg-sidebar flex flex-col p-6 overflow-y-auto' }));
+  return chromeAnd(258, flow);
+}
+
+/** SCRUM-1200 — the party page's "Change lines" window, open on the same party. */
+function CustomLinesWindowFrame() {
+  for (const t of CUSTOM_TICKETS) upsertTicketType(t);
+  // The window's own text is read by the test; the region under it is empty.
+  return chromeAnd(206, h(CatalogStoreProvider, null,
+    h('div', { id: 'region' }),
+    h(CustomPartyLinesWindow, { open: true, onOpenChange: noop, eventId: 'harness-party', branchId: 'harness-branch', date: '2027-01-07' })));
 }
 
 // --- F&B and the Shop ---------------------------------------------------------------
@@ -575,6 +649,10 @@ function Page() {
       return h(ConfirmPrintFrame);
     case 'birthday-when':
       return h(BirthdayWhenFrame);
+    case 'birthday-build':
+      return h(BirthdayBuildFrame);
+    case 'custom-lines-window':
+      return h(CustomLinesWindowFrame);
     case 'fnb-menu': {
       const items = seedMenu();
       return h(ItemFrame, { grid: h(MenuGrid, { items, quantities: { 'm-pancakes': 1 }, onAdd: noop }) });

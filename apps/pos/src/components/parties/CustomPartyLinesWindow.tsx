@@ -137,7 +137,8 @@ export function CustomPartyLinesWindow({
             Until the bill is settled. Food and drinks change through the kitchen plan or the party&apos;s tab.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex-1 min-h-0 overflow-y-auto -mx-1 px-1">
+        {/* Below a desk's width the builder's panes scroll on their own; at a desk this area scrolls as before. */}
+        <div className="flex-1 min-h-0 -mx-1 px-1 flex flex-col overflow-hidden xl:block xl:overflow-y-auto">
           {!answer && !error && (
             <p className="text-sm text-muted-foreground flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" /> Reading the party&apos;s lines…

@@ -181,17 +181,21 @@ export function CustomPartyBuilder({
   // After booking, food and drinks are shown read-only: they change through the kitchen plan.
   const lines = d.lines;
 
+  // Below a desk's width (the counter's iPad minis held sideways) the builder fills the height it is
+  // given: the guest rate in one row, then the categories, the catalogue and the party's lines side by
+  // side, each scrolling on its own, so neither hides under the buttons below. At a desk (xl and wider)
+  // it stands as before: the catalogue, then the lines under it.
   return (
-    <div className="space-y-3" data-testid="custom-party-builder">
-      <div className="rounded-xl border p-3 space-y-2">
-        <Label>Guest rate</Label>
-        <div className="grid grid-cols-3 gap-2">
+    <div className="h-full min-h-0 flex flex-col gap-2 xl:block xl:h-auto xl:space-y-3" data-testid="custom-party-builder">
+      <div className="shrink-0 rounded-xl border px-3 py-2 flex items-center gap-3 xl:block xl:p-3 xl:space-y-2">
+        <Label className="shrink-0">Guest rate</Label>
+        <div className="flex-1 grid grid-cols-3 gap-2">
           {tiers.map((t) => (
             <Button
               key={t.id}
               type="button"
               variant={d.guestRate === t.id ? 'default' : 'outline'}
-              className="h-11"
+              className="h-10 xl:h-11"
               disabled={readOnlyRate}
               onClick={() => setRate(t.id)}
               data-testid={`custom-rate-${t.id}`}
@@ -202,13 +206,18 @@ export function CustomPartyBuilder({
         </div>
       </div>
 
-      <div className="grid grid-cols-[150px_minmax(0,1fr)] gap-3">
-        <CustomPartyCategoryList chosen={category} counts={counts} onChoose={setCategory} />
-        <div className="rounded-xl border p-3 min-h-[180px] max-h-[300px] overflow-y-auto" data-testid="custom-items">
+      <div
+        className="flex-1 min-h-0 grid grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-2 xl:grid-cols-[150px_minmax(0,1fr)] xl:grid-rows-none xl:gap-3"
+        data-testid="custom-build-panes"
+      >
+        <div className="min-h-0 overflow-y-auto xl:overflow-visible">
+          <CustomPartyCategoryList chosen={category} counts={counts} onChoose={setCategory} />
+        </div>
+        <div className="rounded-xl border p-3 min-h-0 overflow-y-auto xl:min-h-[180px] xl:max-h-[300px]" data-testid="custom-items">
           {category === 'admission' && (
             <div className="space-y-3">
               <p className="text-xs text-muted-foreground">One kids&apos; ticket for the party. Adults follow that ticket&apos;s adult price at this rate.</p>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-2 grid-cols-1 xl:grid-cols-2">
                 {tickets.map((t) => (
                   <button
                     key={t.id}
@@ -258,8 +267,8 @@ export function CustomPartyBuilder({
             </p>
           )}
           {category === 'other' && (
-            <div className="grid grid-cols-[minmax(0,1fr)_90px_110px_auto] gap-2 items-end">
-              <div className="space-y-1">
+            <div className="grid grid-cols-2 xl:grid-cols-[minmax(0,1fr)_90px_110px_auto] gap-2 items-end">
+              <div className="space-y-1 col-span-2 xl:col-span-1">
                 <Label htmlFor="custom-typed-name">Item</Label>
                 <Input id="custom-typed-name" value={typed.name} maxLength={200} onChange={(e) => setTyped({ ...typed, name: e.target.value })} className="h-10" />
               </div>
@@ -286,7 +295,7 @@ export function CustomPartyBuilder({
             </div>
           )}
           {category !== 'admission' && category !== 'other' && !(category === 'food' && !withFood) && (
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 grid-cols-1 xl:grid-cols-2">
               {itemsOf(category).map((item) => (
                 <button
                   key={`${item.kind}:${item.ref}`}
@@ -312,9 +321,9 @@ export function CustomPartyBuilder({
           )}
           {!kids && category !== 'admission' && <p className="text-xs text-amber-500 mt-2">Choose the kids&apos; ticket under Admission first.</p>}
         </div>
-      </div>
 
-      <div className="space-y-2" data-testid="custom-lines">
+        <div className="min-h-0 overflow-y-auto space-y-2 xl:col-span-2 xl:overflow-visible" data-testid="custom-lines">
+
         {lines.map((l) => (
           <CustomPartyLineRow
             key={l.id}
@@ -327,6 +336,7 @@ export function CustomPartyBuilder({
             onRemove={() => onChange(withoutLine(d, l.id))}
           />
         ))}
+        </div>
       </div>
     </div>
   );

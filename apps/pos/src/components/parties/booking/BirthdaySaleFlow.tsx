@@ -332,7 +332,8 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
           )}
           {!mayBook && <p className="shrink-0 mb-2 text-sm text-destructive">Booking a party needs the till&apos;s selling access. Ask a manager.</p>}
 
-          <div className="flex-1 min-h-0 overflow-y-auto -mx-2 px-2">
+          {/* Below a desk's width the build step's panes scroll on their own (the builder fills this area). */}
+          <div className={`flex-1 min-h-0 -mx-2 px-2 ${step === 'build' ? 'overflow-hidden xl:overflow-y-auto' : 'overflow-y-auto'}`}>
             {step === 'when' && (
               <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
                 <PartyCalendar
@@ -477,7 +478,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
             )}
 
             {step === 'build' && (
-              <div className="max-w-3xl" data-testid="birthday-build">
+              <div className="max-w-3xl h-full min-h-0 flex flex-col xl:block xl:h-auto" data-testid="birthday-build">
                 <CustomPartyBuilder
                   draft={sale.custom ?? null}
                   onChange={(next) => update((s) => ({ ...s, custom: next }))}
@@ -485,7 +486,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                   pkg={pkg}
                   branchId={branchId}
                 />
-                {touched && customDraftProblemOf(sale.custom) && <p className="text-xs text-destructive mt-2">{customDraftProblemOf(sale.custom)}</p>}
+                {touched && customDraftProblemOf(sale.custom) && <p className="shrink-0 text-xs text-destructive mt-2">{customDraftProblemOf(sale.custom)}</p>}
               </div>
             )}
 
