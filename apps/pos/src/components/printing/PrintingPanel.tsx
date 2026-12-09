@@ -107,7 +107,9 @@ export function PrintingPanel() {
         parts.push(
           `${heldByBox} job${heldByBox === 1 ? ' is' : 's are'} already at the box and cannot be cleared from the till: ${
             heldByBox === 1 ? 'it' : 'they'
-          } will print once ${p.label} is ready again.`,
+          } will print if ${p.label} is ready again within about ten minutes of being sent; after that the box stops trying and ${
+            heldByBox === 1 ? 'it shows' : 'they show'
+          } as Not printed.`,
         );
       }
       setNote({ text: parts.join(' '), bad: false });
@@ -199,8 +201,8 @@ export function PrintingPanel() {
                     <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm space-y-2">
                       <div>
                         Clear the {waiting} waiting job{waiting === 1 ? '' : 's'} on {p.label}? Only jobs not yet
-                        sent to the box are cleared; a job the box already holds will still print once the printer
-                        is ready.
+                        sent to the box are cleared; a job the box already holds cannot be cleared from the till and
+                        will still print if the printer is ready again soon.
                       </div>
                       <div className="flex gap-2 justify-end">
                         <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirmClear(null)}>

@@ -193,8 +193,10 @@ async function commandsOf(
  * **A job the box has already taken is not cleared, and cannot be.** The box
  * protocol has no command that withdraws one print job from a box's queue —
  * a job held on a printer in a fault waits on the box's disk and prints when
- * the printer answers ready again. The answer counts those as `heldByBox` so
- * the till can say so rather than pretend.
+ * the printer answers ready again, within the box's retry window (twenty
+ * tries thirty seconds apart, `MAX_ATTEMPTS` in `queue.ts`), after which the
+ * box reports it failed. The answer counts those as `heldByBox` so the till
+ * can say so rather than pretend.
  */
 export async function clearWaitingPrintJobs(
   db: Db,
