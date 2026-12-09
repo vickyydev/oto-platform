@@ -30,8 +30,11 @@ import {
 import { Ticket, User, Baby, Trash2, Tag, BadgePercent, Footprints, Minus, Plus, HandHeart, UserCheck, Pencil, AlertTriangle, ShoppingBag, PartyPopper, Gift, Wallet, type LucideIcon } from 'lucide-react';
 import { bahtText } from '@/lib/bahtText';
 import { FREE_SOCKS_NONE_IN_STOCK, freeSocksNoneInStock, isGoldenLine } from '@/lib/campaigns';
-import { socksInStock } from '@/lib/stockPrecheck';
+import { socksInStock, socksLeftForCart } from '@/lib/stockPrecheck';
 import { getAddOns } from '@/store/catalogStore';
+
+/** The Configure panel's words under an add-on the shelf has none of (`AddOnsGrid`). */
+const OUT_OF_STOCK = 'Out of stock';
 
 interface OrderSummaryProps {
   tier: CustomerTier | null;
@@ -173,6 +176,7 @@ function QtyRow({
   unitNote,
   unitWarning,
   fixed,
+  addBlocked,
   onChange,
 }: {
   icon: LucideIcon;
@@ -185,6 +189,12 @@ function QtyRow({
   unitWarning?: string;
   /** SCRUM-1203 — set by the ticket (a Golden Ticket's people): "included", no + or -. */
   fixed?: boolean;
+  /**
+   * Why one more cannot be added (the shelf holds no more): the + is off and
+   * these words stand where the "฿x each" hint was, as the Configure panel
+   * says them under a card it has shut.
+   */
+  addBlocked?: string;
   onChange: (next: number) => void;
 }) {
   if (fixed) {
@@ -204,7 +214,9 @@ function QtyRow({
       <span className="flex items-center gap-2 text-sm text-foreground min-w-0">
         <Icon className="w-4 h-4 text-muted-foreground shrink-0" />
         <span className="truncate">{label}</span>
-        {unitPrice !== undefined ? (
+        {addBlocked ? (
+          <span className="text-xs font-medium text-destructive shrink-0" data-testid={`qty-add-blocked-${label}`}>{addBlocked}</span>
+        ) : unitPrice !== undefined ? (
           <span className="text-xs text-muted-foreground tabular-nums shrink-0">
             ฿{bahtText(unitPrice)} each{unitNote ? ` · ${unitNote}` : ''}
           </span>
@@ -226,8 +238,10 @@ function QtyRow({
         <button
           type="button"
           aria-label={`Add one ${label}`}
-          onClick={() => onChange(value + 1)}
-          className="w-8 h-8 rounded-md bg-primary text-primary-foreground flex items-center justify-center transition-transform hover:bg-primary/90 active:scale-90"
+          disabled={Boolean(addBlocked)}
+          title={addBlocked}
+          onClick={() => { if (!addBlocked) onChange(value + 1); }}
+          className="w-8 h-8 rounded-md bg-primary text-primary-foreground flex items-center justify-center transition-transform hover:bg-primary/90 active:scale-90 disabled:opacity-30 disabled:pointer-events-none"
         >
           <Plus className="w-4 h-4" />
         </button>
@@ -397,6 +411,8 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
   // SCRUM-768 — the branch's Regular Socks product prices the counter (฿0 when it sells none).
   const socksPrice = counterSocksPrice();
   const socksOnShelf = socksInStock(getAddOns());
+  // The pairs the shelf still holds once this cart's are counted: none left, no + on a socks row.
+  const socksAddBlocked = socksLeftForCart(lines, getAddOns()) <= 0 ? OUT_OF_STOCK : undefined;
   // SCRUM-768 — less the socks and add-ons the ticket bundles free.
   const dropOffExtras = (line: CartLine) => lineExtrasCharge(line, socksPrice).total;
   /** SCRUM-768 — what one add-on row on the panel charges, and its "N free" hint. */
@@ -750,6 +766,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
                     value={line.socks}
                     unitPrice={socksPrice}
                     unitNote={lineFreeNotes(line).socks}
+                    addBlocked={socksAddBlocked}
                     onChange={(v) => onUpdateLine(line.id, { socks: v })}
                   />
                   {freeSocksNoneInStock(line, socksOnShelf) && (

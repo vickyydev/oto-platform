@@ -37,7 +37,11 @@ export function paymentSubmitLabel(stage: PaymentStageController, confirmationLa
  * the button; tapping the field brings the keypad, whose first key replaces
  * the figure instead of adding to it.
  */
-export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = false }: { stage: PaymentStageController; showSubmit?: boolean; fixedAmount?: boolean }) {
+export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = false, errorShownElsewhere = false }: {
+  stage: PaymentStageController; showSubmit?: boolean; fixedAmount?: boolean;
+  /** The screen draws `state.error` itself, beside its own Confirm (`StepPayment`'s foot). */
+  errorShownElsewhere?: boolean;
+}) {
   const { state } = stage;
   const kind = state.method ? findPaymentMethod(state.method)?.kind : null;
   // A person answering a gateway QR has no terminal to read: it says what they do have.
@@ -129,7 +133,7 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
       <Button className="w-full h-14" disabled={!approvalCode.trim() || !tid.trim() || stage.busy || !stage.online}
         onClick={() => { void stage.manual({ approvalCode, tid }); }}>{label('manualRecord')}</Button>
     </div>}
-    {state.error && <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" role="alert">{state.error}</div>}
+    {state.error && !errorShownElsewhere && <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" role="alert">{state.error}</div>}
     {state.cancelRefusal && <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" role="alert" data-testid="payment-cancel-refusal">{state.cancelRefusal}</div>}
     <div className="flex flex-wrap gap-3">
       {state.retryable && <Button variant="outline" disabled={stage.busy || !stage.online} onClick={() => { void stage.retry(); }}>{label('checkAgain')}</Button>}

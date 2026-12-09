@@ -81,6 +81,12 @@ interface StepPaymentProps {
    * footer is the prototype's row, static and unpainted. Defaults to on.
    */
   stickyFoot?: boolean;
+  /**
+   * Why the sale could not be saved when this step opened (the till's stock
+   * check refused the cart). Drawn with the payment's own refusal, beside
+   * Back and Confirm, where staff are looking.
+   */
+  saveRefusal?: string | null;
 }
 
 // Visual accent per method KIND (the tender list itself is configured in Admin).
@@ -118,7 +124,7 @@ const KIND_STYLE: Record<
   },
 };
 
-export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete, onBack, notice, busy, busyLabel, unpriced, pricePending, priceUnavailable, nothingToPay, paymentStage, fixedAmount, holdControls, stickyFoot = true }: StepPaymentProps) {
+export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete, onBack, notice, busy, busyLabel, unpriced, pricePending, priceUnavailable, nothingToPay, paymentStage, fixedAmount, holdControls, stickyFoot = true, saveRefusal = null }: StepPaymentProps) {
   const methods = getEnabledPaymentMethods();
   if (paymentStage) {
     selectedMethod = paymentStage.state.method;
@@ -133,6 +139,15 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
   // "No payment needed" for the moment before the platform answers.
   const balanceUnread = Boolean(paymentStage?.recovering);
   const free = Boolean(paymentStage ? total === 0 : nothingToPay) && !balanceUnread && !amountUnavailable && total === 0;
+  /**
+   * THE ANSWER TO CONFIRM, BESIDE CONFIRM. On an iPad held sideways the foot
+   * stays put while the tender scrolls under it, and a refusal drawn in the
+   * tender ("Cannot complete sale — stock too low: …") landed below the
+   * screen: staff pressed Confirm and saw nothing happen. With the foot kept
+   * (`stickyFoot`) the payment's refusal is drawn in the foot, over Back and
+   * Confirm, and the tender leaves it out.
+   */
+  const footRefusal = stickyFoot && paymentStage ? (paymentStage.state.error ?? saveRefusal) : null;
 
   return (
     <div data-testid="payment-step" className="@container flex flex-col min-w-0 w-full h-full overflow-y-auto animate-in fade-in slide-in-from-right-4 duration-300">
@@ -214,7 +229,7 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
         ? <div role="alert" className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" data-testid="voucher-price-unavailable">{voucherPriceUnavailableLine(priceUnavailable)}</div>
         : <p role="status" className="mb-4 text-sm text-muted-foreground">Waiting for the voucher price...</p>)}
       {notice}
-      {paymentStage && !amountUnavailable && <PaymentTenderPanel stage={paymentStage} showSubmit={false} {...(fixedAmount ? { fixedAmount } : {})} />}
+      {paymentStage && !amountUnavailable && <PaymentTenderPanel stage={paymentStage} showSubmit={false} {...(fixedAmount ? { fixedAmount } : {})} {...(stickyFoot ? { errorShownElsewhere: true } : {})} />}
       {holdControls}
 
       {/* SCRUM-884 — in the split view at 1440x900 the tender (Partial
@@ -230,7 +245,7 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
       <div className={`mt-auto pt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4${stickyFoot
         ? ' md:@max-xl:sticky md:@max-xl:bottom-0 md:@max-xl:z-10 md:@max-xl:pb-1 md:@max-xl:bg-background md:@max-xl:bg-linear-to-b md:@max-xl:from-card/30 md:@max-xl:to-card/30'
           + ' md:max-xl:sticky md:max-xl:bottom-0 md:max-xl:z-10 md:max-xl:pb-1 md:max-xl:bg-background md:max-xl:bg-linear-to-b md:max-xl:from-card/30 md:max-xl:to-card/30'
-        : ''}`}>
+        : ''}${footRefusal ? ' flex-wrap' : ''}`}>
         {/* While a gateway QR is pending, Back is the way out of it: the QR is
             cancelled and this step stays, back at "Select Payment Method". */}
         <Button variant="outline" size="lg" className="w-full sm:w-24 @xl:w-32 shrink-0 h-16"
@@ -250,6 +265,9 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
               ? 'Complete Sale'
               : 'Confirm Payment Received'}
         </Button>
+        {/* Drawn first, on a line of its own over Back and Confirm. */}
+        {footRefusal && <div role="alert" data-testid="payment-foot-refusal"
+          className="order-first basis-full w-full rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm">{footRefusal}</div>}
       </div>
     </div>
   );

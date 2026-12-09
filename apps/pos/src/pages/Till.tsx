@@ -231,6 +231,9 @@ import { useLanguageChoice } from '@/lib/languageChoice';
 import type { SupportedLang } from '@/i18n/types';
 import { guestLanguageChoice, guestLanguageFor, withGuestLanguage, type GuestLanguageChoice } from '@/lib/guestLanguage';
 
+/** The code on the till's own stock refusal of a cart (`preparePaymentSale`): no sale was written. */
+const TILL_STOCK_REFUSED = 'TILL_STOCK_SHORT';
+
 // Break a ticket line into its discountable component rows (kids/adults/socks/
 // each add-on) for the manual-discount picker. Mirrors computeLineBreakdown so
 // each component's ฿ base matches what the customer sees on that row.
@@ -490,6 +493,8 @@ export default function Till() {
    * any other unpaid sale here is offered the void alone, as before. The
    * order of a resumed sale cannot be changed: Pay it, or Cancel voids it.
    */
+  /** The till's stock check refused this cart as the payment step opened (shown beside Confirm). */
+  const [entryRefusal, setEntryRefusal] = useState<{ scope: string; message: string } | null>(null);
   const [resumed, setResumed] = useState<{
     saleId: string;
     occurredAt: string;
@@ -3808,11 +3813,12 @@ export default function Till() {
    * is S2-11.
    */
   const preparePaymentSale = async (epoch: number, scope: string): Promise<SaleWriteOutcome> => {
-    const refusal = (message: string): SaleWriteOutcome => ({
+    const refusal = (message: string, code?: string): SaleWriteOutcome => ({
       ok: false,
       saleId: saleWriter.committed?.id ?? '',
       message,
       retryable: false,
+      ...(code ? { code } : {}),
     });
     // A resumed sale is the platform's row already: nothing is written again,
     // and the sale in hand is the one the tender closes.
@@ -3827,7 +3833,9 @@ export default function Till() {
     const existing = recordedPayments.replay(saleWriter.committed, scope);
     if (existing) return existing;
     const stockViolations = cartStockShortfalls(lines, getAddOns());
-    if (stockViolations.length > 0) return refusal(`Cannot complete sale — stock too low: ${stockViolations.join(' · ')}`);
+    if (stockViolations.length > 0) {
+      return refusal(`Cannot complete sale — stock too low: ${stockViolations.join(' · ')}`, TILL_STOCK_REFUSED);
+    }
     if (!preflightSale()) return refusal('Finish the order before taking payment.');
     const payload = commitPayload();
     if (!payload) return refusal(unwritableReason());
@@ -3843,6 +3851,10 @@ export default function Till() {
   const recordSaleOnPlatform = async (epoch: number): Promise<void> => {
     const scope = paymentScopeRef.current.scope;
     const outcome = await preparePaymentSale(epoch, scope);
+    // The till's stock check refused the cart as the step opened: said beside Confirm at once.
+    if (!outcome.ok && outcome.code === TILL_STOCK_REFUSED && saleEpochRef.current === epoch && paymentScopeRef.current.scope === scope) {
+      setEntryRefusal({ scope, message: outcome.message });
+    }
     if ((saleEpochRef.current !== epoch || paymentScopeRef.current.scope !== scope) && outcome.ok && outcome.written) {
       noteSaleLeftBehind(outcome.sale, outcome.saleId);
     }
@@ -4105,6 +4117,10 @@ export default function Till() {
    */
   const paidOnScreen = paymentStage.state.settlements.reduce((sum, part) => sum + part.amountSatang, 0);
   const holdSaleId = saleWriter.committed?.id ?? paymentStage.state.saleId ?? null;
+  // The cart as it stands was refused before any sale was written (as the step opened, or on Confirm).
+  const saveRefusal = entryRefusal?.scope === paymentScope ? entryRefusal.message : null;
+  const saleNotSaved = holdSaleId === null && (saveRefusal !== null ||
+    (paymentStage.state.phase === 'failed' && paymentStage.state.error !== null && saleWriter.state.kind !== 'failed'));
   const holdReasons = holdButtonReasons({
     saleId: holdSaleId,
     online: paymentStage.online,
@@ -4121,6 +4137,8 @@ export default function Till() {
     paidSatang: paidOnScreen,
     outstandingSatang: paymentStage.state.outstandingSatang,
     canHold: can('pos:sale:update'),
+    // The cart was refused before any sale was written: nothing is being saved.
+    notSaved: saleNotSaved,
     // SCRUM-853 — no sale is written while the voucher price is not in.
     awaitingPrice: voucherPricePending,
   });
@@ -4944,6 +4962,7 @@ export default function Till() {
               onComplete={handleCompletePayment}
               onBack={handlePaymentBack}
               paymentStage={paymentStage}
+              saveRefusal={saveRefusal}
               holdControls={
                 <HoldSaleButtons
                   holdReason={holdReasons.hold}
