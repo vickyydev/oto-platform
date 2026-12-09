@@ -1790,3 +1790,48 @@ describe("SCRUM-1200: the till's sequence — After School, a 3,000 deposit, 230
     expect((await detail(party)).body.event.party!.bill).toMatchObject({ outstandingSatang: 0 });
   });
 });
+
+// =============================================================================
+// SCRUM-1200 — a Custom Party (CUSTOM_PARTY_CONTRACT §5.4): the bill is its lines
+// =============================================================================
+
+describe('SCRUM-1200: a Custom Party is settled from its own prices, with plain admission words', () => {
+  /** A Custom Party's snapshot as the OTO App writes it: no kids included, a ฿0 package, its own unit prices. */
+  const CUSTOM = {
+    template_id: '0193f9a0-0000-7000-8000-00000000c001',
+    name: 'Custom Party',
+    hours: 3,
+    kids_included: 0,
+    adults_included: 3,
+    socks_included: 0,
+    price_weekday_satang: 0,
+    price_weekend_satang: 0,
+    extra_child_weekday_satang: 65_000,
+    extra_child_weekend_satang: 65_000,
+    extra_adult_weekday_satang: 50_000,
+    extra_adult_weekend_satang: 50_000,
+    included_lines: [],
+  };
+
+  it('bills every kid at the party\'s kid price, the free adults at ฿0, the rest at its adult price, and takes the deposit off', async () => {
+    const party = newId();
+    await appParty(party, "ZZ TEST Child's Custom Party", SATURDAY, 0, 1_000);
+    await appPlan(party, SATURDAY, CUSTOM, { kids: 3, adults: 4, depositSatang: 100_000, setMenu: [] });
+    const res = await settle(party, { kids: 3, adults: 4, socksGiven: 0 });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.quote).toMatchObject({
+      packageSatang: 0,
+      extraChildren: 3,
+      extraChildrenSatang: 195_000,
+      extraAdults: 1,
+      extraAdultsSatang: 50_000,
+      totalSatang: 245_000,
+      depositSatang: 100_000,
+      balanceSatang: 145_000,
+    });
+    const lines = await linesOf(res.body.sale.id);
+    expect(lines.filter((l) => l.kind === 'kids').map((l) => [l.label, l.quantity, l.unitSatang])).toEqual([['Child', 3, 65_000]]);
+    expect(lines.find((l) => l.kind === 'adults_free')).toMatchObject({ label: 'Adult (free with a child)', quantity: 3, grossSatang: 0 });
+    expect(lines.find((l) => l.kind === 'adults_paid')).toMatchObject({ label: 'Adult', quantity: 1, unitSatang: 50_000 });
+  });
+});

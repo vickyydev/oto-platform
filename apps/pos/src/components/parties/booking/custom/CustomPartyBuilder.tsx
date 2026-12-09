@@ -152,6 +152,23 @@ export function CustomPartyBuilder({
   };
 
   const setRate = (rate: string) => onChange(withGuestRate(d, rate, rateMode, ticket));
+
+  // Another date with another rate (staff went back to Date and time): the price-list lines follow it,
+  // agreed and free lines stay. A Build opened on the same rate changes nothing.
+  useEffect(() => {
+    if (!draft || !ticket) return;
+    const find = (ref: string | null) =>
+      catalog.menuItems.find((m) => m.id === ref) ?? catalog.addOns.find((a) => a.id === ref) ?? catalog.merchItems.find((m) => m.id === ref) ?? null;
+    const next = withGuestRate(draft, draft.guestRate, rateMode, ticket, (l) => {
+      if (l.source.kind !== 'menu_product' && l.source.kind !== 'shop_product') return null;
+      const item = find(l.source.ref);
+      return item ? priceOf(item.price) : null;
+    });
+    const prices = (ls: typeof draft.lines) => ls.map((l) => `${l.unitSatang}:${l.catalogueUnitSatang}`).join(',');
+    if (prices(next.lines) !== prices(draft.lines) || next.freePerKid !== draft.freePerKid) onChange(next);
+    // Only a change of rate re-prices; every other change is staff's own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rateMode]);
   const chooseTicket = (t: CustomTicketOption) => onChange(withKidTicket(d, t, rateMode));
   // After booking, food and drinks are shown read-only: they change through the kitchen plan.
   const lines = d.lines;
