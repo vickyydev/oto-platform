@@ -599,10 +599,6 @@ export interface DropOffLine {
   // siblings she also covers (the fee is charged once per nanny). 0 until length
   // is chosen. See lib/dropoff.ts normalizeDropOffFees.
   serviceFeeTHB: number;
-  // SCRUM-1203 — on a Golden Ticket child left with us the service is included
-  // (serviceFeeTHB 0); this is its regular fee, named to the platform only for
-  // the record of what the ticket gave, never charged.
-  includedFeeTHB?: number;
 }
 
 export interface CartLine {

@@ -2008,8 +2008,9 @@ export async function priceCart(
             kids: line.kids,
             adults: line.adults,
             // The same extras as the line sold, with nothing free: what was
-            // given away is the ticket, its free socks and the included
-            // Drop-Off or Nanny fee the till named; a paid extra is on both sides.
+            // given away is the ticket and its free socks; a paid extra is on
+            // both sides. The included Drop-Off or Nanny is not in it: the till
+            // sends no fee for it, so the counter box prices the line as it does.
             socks: cartLine.socks,
             addOns: cartLine.addOns,
             ...(cartLine.serviceFee

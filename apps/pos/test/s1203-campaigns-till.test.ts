@@ -289,19 +289,17 @@ describe('Golden Ticket Entry', () => {
       makeDropOffLine({ ci: { ...ci, id: 'stay-gp' }, ticket: regular2h, tier: 'tourist', ...nanny }),
     ], pricing);
     expect(golden).toMatchObject({ lineTotal: 0, dropOff: { service: 'nanny', serviceFeeTHB: 0 } });
-    // Its regular Nanny fee is named for the record of what the ticket gave.
-    expect(golden!.dropOff!.includedFeeTHB).toBe(pricing.nannyHourlyRateTHB * goldenDrop.hours);
     // The paying child carries the Nanny fee for its own ticket, as with no Golden child there.
     const [alone] = normalizeDropOffFees([
       makeDropOffLine({ ci: { ...ci, id: 'stay-gp' }, ticket: regular2h, tier: 'tourist', ...nanny }),
     ], pricing);
     expect(paying!.dropOff!.serviceFeeTHB).toBe(alone!.dropOff!.serviceFeeTHB);
     expect(paying!.dropOff!.serviceFeeTHB).toBeGreaterThan(0);
-    // On the wire: ฿0 on the line, the included fee named for the platform's record.
+    // On the wire: the Nanny named, no fee, as the counter box and the platform both price it.
     const payload = buildCartPayload([golden!], [], [], identity, localQuote([golden!], [], []).satang!, { mode: 'weekday' });
     const wire = (payload as unknown as { lines: Array<{ serviceFee: { label: string; amountSatang: number } | null; doorChoice?: { service: string } }> }).lines[0]!;
     expect(wire.doorChoice?.service).toBe('nanny');
-    expect(wire.serviceFee).toEqual({ label: `Nanny (${goldenDrop.hours}h)`, amountSatang: golden!.dropOff!.includedFeeTHB! * 100 });
+    expect(wire.serviceFee).toBeNull();
     expect(localQuote([golden!], [], []).satang!.subtotal).toBe(0);
   });
 });

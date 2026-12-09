@@ -995,13 +995,7 @@ export function buildCartPayload(
           ...(source.dropOff.service === 'nanny' && source.dropOff.nannyId ? { nannyId: source.dropOff.nannyId } : {}) } } : {}),
         serviceFee: line.serviceFee
           ? { label: line.serviceFee.label, amountSatang: line.serviceFee.amount }
-          // SCRUM-1203 — a Golden Ticket child's included Drop-Off or Nanny: its
-          // regular fee is named so the platform records what the ticket gave;
-          // the platform prices it at ฿0 (`services/sale.ts` priceCart).
-          : source?.dropOff?.includedFeeTHB && source.ticketType.campaign?.goldenOption === 'child_dropoff'
-            ? { label: source.dropOff.service === 'nanny' ? `Nanny (${source.dropOff.hours}h)` : 'Drop-off service',
-                amountSatang: Math.round(source.dropOff.includedFeeTHB * 100) }
-            : null,
+          : null,
         foodProvision: line.foodProvision
           ? { mode: line.foodProvision.mode, paidSatang: line.foodProvision.paid }
           : null,
