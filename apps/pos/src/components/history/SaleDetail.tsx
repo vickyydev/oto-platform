@@ -70,6 +70,7 @@ import {
   printJobLabel,
   refundReceiptStatus,
   refundReceiptsAwaitingPrinter,
+  refundReprintFlash,
 } from '@/lib/refundReceiptPrint';
 import { useReprintGuard } from '@/components/printing/ReprintGuard';
 import { useStation } from '@/station/StationContext';
@@ -1488,8 +1489,8 @@ export function SaleDetail(props: SaleDetailProps) {
         setFlash(null);
         void printApi
           .reprintJob(rootJobId, PRINT_REFUND_RECEIPT_AGAIN)
-          .then(() => {
-            setFlash({ tone: 'ok', text: 'Refund receipt sent to the printer again' });
+          .then((answer) => {
+            setFlash(refundReprintFlash(answer.printJob));
             refresh();
           })
           .catch((err: unknown) => {

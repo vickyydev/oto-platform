@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { missedPrepJobs } from '@oto/shared';
 import { jobStateOf, type PrintJobLike } from '@/lib/printingState';
 import { platformPrintOutcome } from '@/lib/salePrinting';
+import { refundReprintFlash } from '@/lib/refundReceiptPrint';
 import type { ApiSalePrintJob } from '@/api/history';
 
 /**
@@ -89,5 +90,15 @@ describe('SCRUM-1208 — a prep ticket the box printed itself while offline, or 
       jobStateOf(job({ status: 'skipped', kind: 'kids_wristband', role: 'kids_band', errorCode: 'PRINTED_ON_BOX' })).state,
     ).toBe('sent_unconfirmed');
     expect(jobStateOf(job({ status: 'skipped', errorCode: 'CLEARED_AT_TILL' })).text).toBe('Not printed — cleared at the till');
+  });
+});
+
+describe('SCRUM-1208 — Print refund receipt again, from the copy the platform answered with', () => {
+  it('says sent only when the copy went to a printer at this till', () => {
+    expect(refundReprintFlash({ status: 'queued' })).toEqual({ tone: 'ok', text: 'Refund receipt sent to the printer again' });
+    expect(refundReprintFlash({ status: 'skipped' })).toEqual({
+      tone: 'bad',
+      text: 'Refund receipt not printed — no receipt printer at this station',
+    });
   });
 });

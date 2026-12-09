@@ -1,6 +1,6 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { auditLog, box, branch, member, printJob, product, refund, sale, saleLine, station, stationDevice } from '@oto/db';
+import { auditLog, box, boxCommand, branch, member, printJob, product, refund, sale, saleLine, station, stationDevice } from '@oto/db';
 import { formatTHB, newId, refundReceiptDocument, refundSliceLabel } from '@oto/shared';
 import { REFUND_RECEIPT_NO_PRINTER } from '../src/services/refund-receipt';
 import { buildPrintDocument } from '../src/services/sale-printing';
@@ -237,6 +237,53 @@ describe('SCRUM-1209 — the refund receipt is queued with the refund', () => {
     const detail = await ctx.app.inject({ method: 'GET', url: `/sales/${saleId}`, headers: { cookie: manager } });
     const listed = (detail.json().printJobs as Array<{ id: string; subjectType: string }>).filter((j) => j.subjectType === 'refund');
     expect(listed.map((j) => j.id).sort()).toEqual(jobs.map((j) => j.id).sort());
+  });
+
+  it('SCRUM-1208 — Print again at another till prints the copy at that till, and says so when it has no receipt printer', async () => {
+    const saleId = await cashSale();
+    const res = await refundOf(saleId, { mode: 'whole', reason: 'Guest left', actionId: newId() });
+    expect(res.statusCode, res.body).toBe(200);
+    const [original] = await receiptJobsOf(res.json().refund.id);
+    expect(original!.stationId).toBe(tillId);
+    const [counterTwo] = await ctx.db.select().from(station).where(eq(station.id, counterTwoId));
+    await ctx.db.update(box).set({ registeredAt: new Date() }).where(eq(box.id, counterTwo!.boxId!));
+    const [twoReceipt] = await ctx.db
+      .select()
+      .from(stationDevice)
+      .where(and(eq(stationDevice.stationId, counterTwoId), eq(stationDevice.role, 'receipt')));
+    expect(twoReceipt, 'the seed gives Till 2 a receipt printer').toBeTruthy();
+    const atTwo = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
+    await takeStation(ctx.app, atTwo, counterTwoId);
+    const press = () =>
+      ctx.app.inject({
+        method: 'POST',
+        url: `/print-jobs/${original!.id}/reprint`,
+        headers: { cookie: atTwo, 'idempotency-key': newId() },
+        payload: { reason: 'Print refund receipt again' },
+      });
+
+    const copy = await press();
+    expect(copy.statusCode, copy.body).toBe(200);
+    expect(copy.json().printJob).toMatchObject({
+      stationId: counterTwoId,
+      deviceId: twoReceipt!.deviceId,
+      boxId: counterTwo!.boxId,
+      status: 'queued',
+      reprintOf: original!.id,
+    });
+    const [command] = await ctx.db.select().from(boxCommand).where(eq(boxCommand.id, copy.json().commandId));
+    expect(command).toMatchObject({ boxId: counterTwo!.boxId, kind: 'test_print' });
+    expect(command!.payload).toMatchObject({ printJobId: copy.json().printJob.id, stationId: counterTwoId, deviceId: twoReceipt!.deviceId });
+
+    await ctx.db.delete(stationDevice).where(eq(stationDevice.id, twoReceipt!.id));
+    try {
+      const none = await press();
+      expect(none.statusCode, none.body).toBe(200);
+      expect(none.json().printJob).toMatchObject({ stationId: counterTwoId, status: 'skipped', errorCode: 'NO_DEVICE_FOR_ROLE' });
+      expect(none.json().commandId).toBe('');
+    } finally {
+      await ctx.db.insert(stationDevice).values(twoReceipt!);
+    }
   });
 
   it('a void returns no money and prints no refund receipt', async () => {

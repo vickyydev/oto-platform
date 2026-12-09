@@ -22,6 +22,7 @@ import {
   loadPrintJob,
   loadTemplate,
   recordSkippedPrint,
+  refundReprintTarget,
   renderTemplatePreview,
   reprintJob,
   requestTestPrint,
@@ -583,7 +584,7 @@ export async function printRoutes(app: App): Promise<void> {
       config: { dynamicPermission: true, stationTrading: true },
       schema: {
         description:
-          'Ask for the same printout again. A new job pointing at the original, with a reason.',
+          'Ask for the same printout again. A new job pointing at the original, with a reason. A copy of a refund’s receipt prints at the till this session is at (skipped, and said so, where that till has no receipt printer). A band that is no longer active is refused with 409 BAND_NOT_ACTIVE.',
         params: IdParams,
         body: z.object({ reason: z.string().min(1).max(200) }),
         response: {
@@ -595,7 +596,8 @@ export async function printRoutes(app: App): Promise<void> {
       const auth = req.requireAuth();
       const row = await loadPrintJob(app.db, auth.operatorId, req.params.id);
       await req.requirePermission('pos:print:reprint', { branchId: row.branchId });
-      const boxRow = await loadBox(app.db, auth.operatorId, row.boxId);
+      const here = await refundReprintTarget(app.db, row, auth.stationId);
+      const boxRow = here?.boxRow ?? (await loadBox(app.db, auth.operatorId, row.boxId));
       return reprintJob(
         app.db,
         opCtx(req),
@@ -604,6 +606,7 @@ export async function printRoutes(app: App): Promise<void> {
         boxRow,
         req.body.reason,
         actionIdOf(req.headers as Record<string, unknown>),
+        here ? { stationId: here.stationId, deviceId: here.deviceId } : null,
       );
     },
   );
