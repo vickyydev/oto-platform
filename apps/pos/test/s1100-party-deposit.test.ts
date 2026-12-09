@@ -149,6 +149,14 @@ describe('takePartyDepositOnPlatform — the press, as the till sends it', () =>
     expect((postMock.mock.calls[1]![1] as { tender: unknown }).tender).toEqual({ method: 'bank_transfer', kind: 'other' });
   });
 
+  it('SCRUM-1200 — a card carries the approval code and TID off its slip', async () => {
+    postMock.mockResolvedValue(answer());
+    await takePartyDepositOnPlatform({
+      party: party(), amount: 1_000, method: 'card', shownDeposit: 5_000, slip: { approvalCode: ' ZZ1200 ', tid: ' ZZTID01 ' }, stationId: TILL, ids: { id: 'pay-4', actionId: 'act-4' },
+    });
+    expect((postMock.mock.calls.at(-1)![1] as { tender: unknown }).tender).toEqual({ method: 'card', kind: 'card', approvalCode: 'ZZ1200', tid: 'ZZTID01' });
+  });
+
   it('a refusal in words is final; nothing answered may be pressed again', async () => {
     postMock.mockRejectedValueOnce(new ApiError(409, 'PARTY_DEPOSIT_TOO_MUCH', 'A deposit of ฿20,000 is more than the ฿11,900 still to pay on this party. Nothing was taken.'));
     const refused = await takePartyDepositOnPlatform({
@@ -177,9 +185,13 @@ describe('the press and the tenders', () => {
     expect(partyDepositPress(1_000, 'cash', 5_000, '')).toBe(one);
     expect(partyDepositPress(1_000, 'cash', 5_100)).not.toBe(one);
     expect(partyDepositPress(1_000, 'bank_transfer', 5_000, 'ZZ REF')).not.toBe(partyDepositPress(1_000, 'bank_transfer', 5_000));
+    // SCRUM-1200: a card's slip is part of the press.
+    expect(partyDepositPress(1_000, 'card', 5_000, '', { approvalCode: 'ZZ1', tid: 'T1' })).not.toBe(
+      partyDepositPress(1_000, 'card', 5_000, '', { approvalCode: 'ZZ2', tid: 'T1' }),
+    );
   });
 
-  it('a deposit is taken in cash or an "Other" tender (bank transfer), never by card or QR', () => {
-    expect(['cash', 'other', 'card', 'qr'].filter(isPartyDepositTender)).toEqual(['cash', 'other']);
+  it('a deposit is taken in cash, an "Other" tender (bank transfer) or a card with its slip (SCRUM-1200), never by QR', () => {
+    expect(['cash', 'other', 'card', 'qr'].filter(isPartyDepositTender)).toEqual(['cash', 'other', 'card']);
   });
 });

@@ -1,4 +1,6 @@
 import { BalanceDecision } from "@/components/leave/balance-correction";
+import { ApprovalRequestPopup } from "@/components/approval-request-popup";
+import { useCallback, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -20,6 +22,7 @@ import {
   Check,
   CalendarClock,
   Flag,
+  ShieldQuestion,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -48,6 +51,8 @@ const notificationMeta: Record<string, { icon: typeof Bell; label: string; color
   fix_report_urgent: { icon: AlertTriangle, label: "Urgent fix", color: "text-red-500 dark:text-red-400" },
   // SCRUM-823: a Birthdays & Events conversation handed to a person in the platform's inbox.
   inbox_handover: { icon: MessageSquare, label: "Inbox", color: "text-amber-500 dark:text-amber-400" },
+  // SCRUM-1200: a manager's approval asked from the POS; the row opens the approval popup.
+  approval_request: { icon: ShieldQuestion, label: "Approval", color: "text-amber-500 dark:text-amber-400" },
   task_comment: { icon: MessageSquare, label: "Comment", color: "text-blue-500 dark:text-blue-400" },
   task_assigned: { icon: UserPlus, label: "Assigned", color: "text-violet-500 dark:text-violet-400" },
   task_status_changed: { icon: RefreshCw, label: "Status", color: "text-amber-500 dark:text-amber-400" },
@@ -99,6 +104,9 @@ export function NotificationPanel({ open, onOpenChange }: { open: boolean; onOpe
   });
 
   const signInOptions = useSignInOptions();
+  // SCRUM-1200: the approval request a bell row asked to open in the popup.
+  const [approvalRequestId, setApprovalRequestId] = useState<string | null>(null);
+  const approvalHandled = useCallback(() => setApprovalRequestId(null), []);
 
   async function handleNotificationClick(notification: NotificationItem) {
     if (!notification.isRead) {
@@ -109,6 +117,13 @@ export function NotificationPanel({ open, onOpenChange }: { open: boolean; onOpe
       } catch { /* Keep the message available when marking read needs a retry. */ }
     }
     if (notification.type === "timekeeping_ping") return;
+    if (notification.referenceType === "approval_request" && notification.referenceId) {
+      onOpenChange(false);
+      // Read the waiting requests again first, so a request that just arrived is in the list.
+      await queryClient.refetchQueries({ queryKey: ["/api/approval-requests/pending"] }).catch(() => undefined);
+      setApprovalRequestId(notification.referenceId);
+      return;
+    }
     onOpenChange(false);
     const target = notificationTarget(notification, signInOptions?.launcherUrl);
     if (target) window.location.href = target;
@@ -125,6 +140,8 @@ export function NotificationPanel({ open, onOpenChange }: { open: boolean; onOpe
   const read = notificationsList?.filter((n) => n.isRead) || [];
 
   return (
+    <>
+    <ApprovalRequestPopup requestedId={approvalRequestId} onRequestedHandled={approvalHandled} />
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full sm:max-w-md p-0 flex flex-col gap-0">
         <SheetHeader className="px-5 pr-12 pt-5 pb-3 flex-shrink-0 border-b">
@@ -208,6 +225,7 @@ export function NotificationPanel({ open, onOpenChange }: { open: boolean; onOpe
         </ScrollArea>
       </SheetContent>
     </Sheet>
+    </>
   );
 }
 
@@ -225,7 +243,8 @@ function NotificationRow({
   const isUnread = !notification.isRead;
   const showFullBody = notification.type === "timekeeping_ping"
     || notification.referenceType === "leave_balance_request"
-    || notification.referenceType === "leave_balance_decision";
+    || notification.referenceType === "leave_balance_decision"
+    || notification.referenceType === "approval_request";
 
   return (
     <div
@@ -264,6 +283,11 @@ function NotificationRow({
             </span>
           )}
           {notification.referenceType === "leave_balance_request" && notification.referenceId && <BalanceDecision id={notification.referenceId} />}
+          {notification.referenceType === "approval_request" && notification.referenceId && (
+            <span className="text-[10px] text-primary/70 flex items-center gap-0.5">
+              Open request <ArrowRight className="h-2.5 w-2.5" />
+            </span>
+          )}
           {notification.referenceType === "inbox_conversation" && notification.referenceId && (
             <span className="text-[10px] text-primary/70">Open conversation</span>
           )}

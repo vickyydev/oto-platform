@@ -12,7 +12,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { PartyBooking, PartyPaymentMethod } from '@/types';
-import { isPartyDepositTender } from '@/api/parties';
+import { isPartyDepositTender, type PartySlip } from '@/api/parties';
 import { getEnabledPaymentMethods, paymentMethodIcon, paymentMethodKind, paymentMethodLabel } from '@/lib/payments';
 import { bahtText } from '@/lib/bahtText';
 
@@ -28,13 +28,22 @@ interface PartyDepositModalProps {
   deposit: number;
   /** What is still to pay as the party page shows it, in baht: the most a deposit may be. */
   stillToPay: number;
-  onConfirm: (amount: number, method: PartyPaymentMethod, shownDeposit: number, reference: string) => Promise<PartyDepositConfirmation>;
+  onConfirm: (
+    amount: number,
+    method: PartyPaymentMethod,
+    shownDeposit: number,
+    reference: string,
+    /** SCRUM-1200 — a card's approval code and TID, off the terminal's slip. */
+    slip?: PartySlip,
+  ) => Promise<PartyDepositConfirmation>;
 }
 
 /**
  * SCRUM-1100 (H1, D32 A) — "TAKE A DEPOSIT" on the POS party page: a deposit
  * paid in cash or by bank transfer before the party is settled, taken at this
- * counter. The money is counted where the cash is: cash opens the drawer, End
+ * counter. SCRUM-1200 — or by card on the counter's terminal, recorded with
+ * the approval code and TID off its slip, as the till records a card by hand.
+ * The money is counted where the cash is: cash opens the drawer, End
  * of Day counts it on the party prepayments line on the day it is taken, and
  * the BEO shows it as part of the party's one deposit ("at the POS"). Settle
  * party then records it as the deposit paid in advance.
@@ -52,7 +61,9 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
   const [amountText, setAmountText] = useState('');
   const [method, setMethod] = useState<PartyPaymentMethod | ''>('');
   const [reference, setReference] = useState('');
-  const [frozen, setFrozen] = useState<{ amount: number; method: PartyPaymentMethod; deposit: number; reference: string } | null>(null);
+  const [approvalCode, setApprovalCode] = useState('');
+  const [tid, setTid] = useState('');
+  const [frozen, setFrozen] = useState<{ amount: number; method: PartyPaymentMethod; deposit: number; reference: string; slip?: PartySlip } | null>(null);
   const [recorded, setRecorded] = useState(0);
   const [busy, setBusy] = useState(false);
 
@@ -62,6 +73,8 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
     setAmountText('');
     setMethod('');
     setReference('');
+    setApprovalCode('');
+    setTid('');
     setFrozen(null);
     setRecorded(0);
     setBusy(false);
@@ -76,13 +89,22 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
         : typed > stillToPay
           ? `At most ฿${bahtText(stillToPay)}, what is still to pay.`
           : !method
-            ? 'Choose cash or bank transfer.'
-            : null;
+            ? 'Choose how it was paid.'
+            : method && paymentMethodKind(method) === 'card' && (!approvalCode.trim() || !tid.trim())
+              ? 'Type the approval code and the TID from the card slip.'
+              : null;
   const isCash = method !== '' && paymentMethodKind(method) === 'cash';
+  const isCard = method !== '' && paymentMethodKind(method) === 'card';
 
   const toCollect = () => {
     if (problem || typed === null || !method) return;
-    setFrozen({ amount: typed, method, deposit, reference: isCash ? '' : reference.trim() });
+    setFrozen({
+      amount: typed,
+      method,
+      deposit,
+      reference: isCash || isCard ? '' : reference.trim(),
+      ...(isCard ? { slip: { approvalCode: approvalCode.trim(), tid: tid.trim() } } : {}),
+    });
     setStage('collect');
   };
 
@@ -90,7 +112,7 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
     if (!frozen || busy) return;
     setBusy(true);
     try {
-      const result = await onConfirm(frozen.amount, frozen.method, frozen.deposit, frozen.reference);
+      const result = await onConfirm(frozen.amount, frozen.method, frozen.deposit, frozen.reference, frozen.slip);
       if (result.recorded) {
         setRecorded(result.amount);
         setStage('done');
@@ -111,7 +133,7 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
             Take a deposit
           </DialogTitle>
           <DialogDescription>
-            {party.title} · by {operatorName}. Cash or bank transfer, before the party is settled. It is added to the
+            {party.title} · by {operatorName}. Cash, bank transfer or card, before the party is settled. It is added to the
             party&apos;s deposit in the BEO and counted at End of Day today.
           </DialogDescription>
         </DialogHeader>
@@ -147,7 +169,7 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
             <div className="space-y-1.5">
               <p className="text-sm font-medium text-muted-foreground">How it was paid</p>
               {methods.length === 0 ? (
-                <p className="text-sm text-muted-foreground">This park has no cash or bank transfer tender set up.</p>
+                <p className="text-sm text-muted-foreground">This park has no cash, bank transfer or card tender set up.</p>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
                   {methods.map((m) => {
@@ -168,7 +190,20 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
                 </div>
               )}
             </div>
-            {method !== '' && !isCash && (
+            {isCard && (
+              <div className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+                <p className="text-xs text-muted-foreground">Take the card on the terminal first, then type what the slip says.</p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="party-deposit-approval">Approval code</Label>
+                  <Input id="party-deposit-approval" value={approvalCode} maxLength={12} onChange={(e) => setApprovalCode(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="party-deposit-tid">Terminal ID (TID)</Label>
+                  <Input id="party-deposit-tid" value={tid} maxLength={32} onChange={(e) => setTid(e.target.value)} />
+                </div>
+              </div>
+            )}
+            {method !== '' && !isCash && !isCard && (
               <div className="space-y-1.5">
                 <Label htmlFor="party-deposit-reference">Transfer reference (optional)</Label>
                 <Input
@@ -189,7 +224,9 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
             <p className="text-muted-foreground">
               {paymentMethodKind(frozen.method) === 'cash'
                 ? 'Collect the cash from the family, then press Deposit received.'
-                : `Check the ${paymentMethodLabel(frozen.method)} has arrived, then press Deposit received.`}
+                : frozen.slip
+                  ? `Check the card slip says approved (code ${frozen.slip.approvalCode}), then press Deposit received.`
+                  : `Check the ${paymentMethodLabel(frozen.method)} has arrived, then press Deposit received.`}
             </p>
           </div>
         )}

@@ -329,13 +329,25 @@ export const PartyDepositBodySchema = z.object({
   /** Satang; refused in words unless whole baht and at least ฿1 (the platform says why). */
   amountSatang: z.number().int().min(-10_000_000_000).max(10_000_000_000),
   tender: z.object({
-    /** The payment method's token: cash, or a configured "Other" tender such as a bank transfer. */
+    /**
+     * The payment method's token: cash, a configured "Other" tender such as a
+     * bank transfer, or (SCRUM-1200) a card with its slip's approval code.
+     */
     method: z.string().min(1).max(40),
     kind: z.string().max(20).optional(),
     /** Cash only: what was handed over. */
     tenderedSatang: z.number().int().min(0).optional(),
     /** A bank transfer's reference, as staff read it. */
     reference: z.string().trim().max(120).optional(),
+    /**
+     * SCRUM-1200 — a card taken on the counter's terminal: the approval code and
+     * TID off its slip, as a party payment by card keys them in
+     * (`PartyPaymentTenderSchema`). The call counts as confirmation that the
+     * money was taken, so a card without its approval code is refused.
+     */
+    approvalCode: z.string().trim().min(1).max(12).optional(),
+    tid: z.string().trim().max(32).optional(),
+    last4: z.string().regex(/^\d{4}$/).optional(),
   }),
   /**
    * The deposit the till showed when staff typed the amount. Compared, never
@@ -359,7 +371,8 @@ export const PARTY_DEPOSIT_TAKE_REFUSALS = {
   CANCELLED: { code: 'PARTY_DEPOSIT_CANCELLED', message: 'This party is cancelled, so no deposit is taken for it. Nothing was taken.' },
   TENDER: {
     code: 'PARTY_DEPOSIT_TENDER',
-    message: 'A deposit at the POS is taken in cash or by bank transfer. A card or QR deposit is paid through the payment link. Nothing was taken.',
+    message:
+      "A deposit at the POS is taken in cash, by bank transfer, or by card with the approval code off the card slip. A QR deposit is paid through the payment link for now. Nothing was taken.",
   },
   CHANGED: { code: 'PARTY_DEPOSIT_CHANGED', message: 'The deposit changed since it was shown. Nothing was taken: check it and take the deposit again.' },
   ID_IN_USE: { code: 'PAYMENT_ID_IN_USE', message: 'That deposit id already belongs to another payment' },

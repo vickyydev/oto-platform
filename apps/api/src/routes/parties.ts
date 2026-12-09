@@ -371,14 +371,15 @@ export async function partyRoutes(app: App): Promise<void> {
       schema: {
         description:
           "SCRUM-1100 (H1) — take a party's DEPOSIT at the POS before it is settled: cash, or a configured \"Other\" " +
-          'tender such as the park\'s bank transfer, at a counter. A real tender with no sale behind it (cash opens the ' +
+          "tender such as the park's bank transfer, or (SCRUM-1200) a card with the approval code and TID off its slip, " +
+          'as a party payment by card keys them, at a counter. A real tender with no sale behind it (cash opens the ' +
           'drawer), counted by End of Day on the party prepayments line on the day it is taken, never on the cash line. ' +
           "It is added to the party's one deposit in the OTO App (a `pos_deposit` fact written back through the party " +
           'edit path, which never lowers the deposit the app holds; `edit.syncState` says whether the app has it), so ' +
           'the bill, the settle quote and the BEO read the same figure, the settlement records it as "Deposit (paid in ' +
           'advance)" and never as tab money, and a refund of the settlement keeps it with the party. Refused in words with ' +
           'nothing taken: 400 PARTY_DEPOSIT_AMOUNT (not whole baht, under ฿1), 409 PARTY_DEPOSIT_TOO_MUCH (more than is ' +
-          'still to pay), PARTY_DEPOSIT_NOTHING_OWED, PARTY_DEPOSIT_TENDER (a card or a QR: the payment link takes those), ' +
+          'still to pay), PARTY_DEPOSIT_NOTHING_OWED, PARTY_DEPOSIT_TENDER (a QR, or a card with no approval code: the payment link takes those), ' +
           'PARTY_DEPOSIT_CHANGED (the deposit moved since `expectedDepositSatang`), PARTY_DEPOSIT_SETTLED, ' +
           'PARTY_DEPOSIT_CANCELLED, EVENT_ARCHIVED. The same payment id again answers what it took, under x-oto-replay, ' +
           'and takes nothing. Needs pos:party:payment at the branch.',

@@ -15,6 +15,7 @@ import {
 } from '@oto/db';
 import {
   PARTY_DEPOSIT_TENDER,
+  PAYMENT_ATTEMPT_TAKEN_STATUSES,
   addDaysToIsoDate,
   applyEndOfDayEntries,
   expectedDrawerCash,
@@ -553,7 +554,7 @@ describe('SCRUM-1100 H1 — refused in words, nothing taken', () => {
     expect(res.body.error?.message).toContain(`฿${(owed / 100).toLocaleString('en-US')}`);
   });
 
-  it('a card or a QR (they go by the payment link)', async () => {
+  it('a QR, or a card with no approval code off its slip (they go by the payment link)', async () => {
     await refused(depositBody({ amount: 100_000, method: 'card' }), 409, 'PARTY_DEPOSIT_TENDER');
     await refused(depositBody({ amount: 100_000, method: 'promptpay' }), 409, 'PARTY_DEPOSIT_TENDER');
   });
@@ -601,6 +602,39 @@ describe('SCRUM-1100 H1 — bank transfer, and a write-back that waits', () => {
       channel: 'method:zz_bank_transfer', amountSatang: 150_000,
     });
     expect(await appDeposit(id)).toMatchObject({ satang: 150_000 });
+  });
+
+  // SCRUM-1200: a card, as the till's party payment takes one by hand — the slip's approval code is the record.
+  it('a card with its slip: settled with the approval code and TID, no drawer, counted once on party prepayments, never on a card line', async () => {
+    const id = await newParty({ title: 'ZZ TEST 1200 card', depositThb: 0 });
+    const eod = await endOfDay(T);
+    const base = depositBody({ amount: 120_000, method: 'card' });
+    const body = { ...base, tender: { ...base.tender, approvalCode: 'ZZ1200', tid: 'ZZTID01', last4: '4242' } };
+    const res = await takeDeposit(id, body);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const [row] = await depositRows(id);
+    expect(row!.payment.kind).toBe('deposit');
+    expect(row!.attempt).toMatchObject({ method: 'card', stationId: till, approvalCode: 'ZZ1200', tid: 'ZZTID01' });
+    expect(PAYMENT_ATTEMPT_TAKEN_STATUSES).toContain(row!.attempt.status);
+    const kicks = await ctx.db
+      .select()
+      .from(boxCommand)
+      .where(and(eq(boxCommand.kind, 'drawer_kick'), sql`${boxCommand.payload}->>'attemptId' = ${row!.attempt.id}`));
+    expect(kicks).toHaveLength(0);
+    const after = await endOfDay(T);
+    expect(line(after, 'party_prepay')).toBe(line(eod, 'party_prepay') + 120_000);
+    const cardLines = (rec: EndOfDayRecord) =>
+      rec.lines.filter((l) => l.channel !== 'party_prepay' && l.channel.includes('card')).reduce((sum, l) => sum + (l.expectedSatang ?? 0), 0);
+    expect(cardLines(after)).toBe(cardLines(eod));
+    expect(expectedDrawerCash(after.lines)).toBe(expectedDrawerCash(eod.lines));
+    expect(await appDeposit(id)).toMatchObject({ satang: 120_000 });
+    const [audit] = (await auditOf(body.paymentId)).filter((a) => a.action === 'party.deposit');
+    expect(audit!.after).toMatchObject({ kind: 'card', provider: 'manual', approvalCode: 'ZZ1200', tid: 'ZZTID01' });
+
+    const again = await takeDeposit(id, body);
+    expect(again.status).toBe(200);
+    expect(again.body.replayed).toBe(true);
+    expect(await depositRows(id)).toHaveLength(1);
   });
 
   it('the OTO App not answering: the deposit stays in the bill and the quote, and the retry writes it once', async () => {

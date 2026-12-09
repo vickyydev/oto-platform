@@ -103,6 +103,8 @@ export * from './screen-presence';
 export * from './party-slips';
 export * from './party-menu';
 export * from './party-menu-catalogue';
+// SCRUM-1200: a manager's approval asked from the POS, decided in the OTO App.
+export * from './approval-requests';
 // SCRUM-861: the void and updated-items slips a refund or a party's plan change sends.
 export * from './prep-slips';
 // SCRUM-907: a manager changes a party's kitchen plan on the till; the BEO is changed.

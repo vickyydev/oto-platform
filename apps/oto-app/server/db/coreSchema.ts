@@ -3779,6 +3779,8 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "fix_report_urgent",
   // SCRUM-823, migration 0046: an inbox hand-over the platform tells a person of.
   "inbox_handover",
+  // SCRUM-1200, migration 0075: a manager's approval asked from the POS.
+  "approval_request",
 ]);
 
 export const notifications = pgTable(
@@ -4215,3 +4217,46 @@ export type BeoEventWithDetails = Event & {
   entertainmentSelections?: BeoEntertainmentSelection[];
   partyDetails?: { items: any[]; notes: string } | null;
 };
+
+// ============================================
+// APPROVAL REQUESTS (SCRUM-1200, migration 0075)
+// ============================================
+
+/**
+ * A request from the POS that a manager decides in the OTO App: the first is a
+ * fourth party at the same time at one branch. The id is minted by the
+ * platform, so a retry is a replay. `request_type` is free text checked by the
+ * routes' zod enum (`APPROVAL_REQUEST_TYPES`), so a new type is a code change,
+ * never a migration. Managers are told through ordinary `notifications` rows of
+ * type `approval_request`.
+ */
+export const approvalRequests = pgTable(
+  "approval_requests",
+  {
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id").references(() => tenants.id).notNull(),
+    branchId: varchar("branch_id").references(() => branches.id).notNull(),
+    requestType: text("request_type").notNull(),
+    reason: text("reason").notNull(),
+    subjectType: text("subject_type").notNull(),
+    subjectId: text("subject_id"),
+    subjectLabel: text("subject_label").notNull(),
+    payload: jsonb("payload").notNull().default(sql`'{}'::jsonb`),
+    status: text("status").notNull().default("pending"),
+    requestedByName: text("requested_by_name").notNull(),
+    requestedByAccountId: uuid("requested_by_account_id"),
+    decidedByUserId: varchar("decided_by_user_id").references(() => users.id),
+    decisionNote: text("decision_note"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    usedByEventId: uuid("used_by_event_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("idx_approval_requests_tenant_branch_status").on(t.tenantId, t.branchId, t.status),
+    check("approval_requests_reason_check", sql`length(btrim(${t.reason})) BETWEEN 1 AND 1000`),
+    check("approval_requests_status_check", sql`${t.status} IN ('pending', 'approved', 'refused')`),
+  ]
+);
+
+export type ApprovalRequestRow = typeof approvalRequests.$inferSelect;

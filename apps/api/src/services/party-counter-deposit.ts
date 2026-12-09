@@ -52,11 +52,21 @@ import { withTx, type Exec, type OpContext } from './tx';
  *     and a refund of the settlement keeps it with the party, as any deposit
  *     (`party-deposit-balance.ts`, SCRUM-910).
  *
+ * SCRUM-1200 — A CARD, as the till's own party payment takes one by hand
+ * (`payParty`): the approval code and TID off the terminal's slip are the
+ * record of the money, so the call counts as confirmation that it was taken;
+ * the attempt is opened and settled with the slip and a `manual` payload, like
+ * `recordManualTender`. End of Day counts it once, on the party prepayments
+ * line under its card channel, never on the card line (`end-of-day.ts`
+ * `isDeposit`), as it counts a cash deposit.
+ *
  * Refused in words, with nothing taken: not whole baht or under ฿1; more than
- * is still to pay (the figure the POS party page shows); a card or a QR (the
- * payment link takes those); a deposit that moved since the till showed it; a
- * cancelled, archived or settled party. The same deposit id again answers what
- * it took, and takes nothing (an offline retry, a double press).
+ * is still to pay (the figure the POS party page shows); a QR, or a card with
+ * no approval code off its slip (no answer from a terminal or the gateway is
+ * taken as a deposit yet: the payment link takes those); a deposit that moved
+ * since the till showed it; a cancelled, archived or settled party. The same
+ * deposit id again answers what it took, and takes nothing (an offline retry,
+ * a double press).
  */
 
 export interface PartyDepositResult {
@@ -193,7 +203,9 @@ export async function takePartyDeposit(
 
     const tender = body.tender;
     const method = await tenderMethodOf(tx, actor.operatorId, tender.method, tender.kind);
-    if (method !== 'cash' && method !== 'other') throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.TENDER, { method });
+    // SCRUM-1200: a card counts once its slip's approval code is keyed in, as a party payment's does.
+    const slipCard = method === 'card' && !!tender.approvalCode;
+    if (method !== 'cash' && method !== 'other' && !slipCard) throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.TENDER, { method });
     let changeSatang: number | null = null;
     if (tender.tenderedSatang !== undefined) {
       if (method !== 'cash') throw errors.badRequest('Only cash is handed over: send what was tendered with a cash deposit only');
@@ -245,9 +257,16 @@ export async function takePartyDeposit(
         ...(tender.reference ? { reference: tender.reference } : {}),
         takenByAccountId: actor.accountId,
         ...(actionId ? { actionId } : {}),
+        // A slip keyed in is the record of the money, as `recordManualTender` keeps it.
+        ...(slipCard
+          ? { manual: { accountId: actor.accountId, at: now.toISOString(), ...(tender.reference ? { reference: tender.reference } : {}) } }
+          : {}),
       },
     });
-    await settleAttempt(tx, opened.id, { paidAt: now });
+    await settleAttempt(tx, opened.id, {
+      paidAt: now,
+      ...(slipCard ? { approvalCode: tender.approvalCode!, tid: tender.tid ?? null, last4: tender.last4 ?? null } : {}),
+    });
 
     // The one deposit after it, dated the day it was paid, in the park's calendar
     // (as a deposit paid by link is): a FACT the app records whatever it changed since.
@@ -310,6 +329,10 @@ export async function takePartyDeposit(
         ...(tender.reference ? { reference: tender.reference } : {}),
         stationId: counter.id,
         boxId: counter.boxId,
+        // The slip, named here and on the attempt: there is no terminal answer behind it.
+        ...(slipCard
+          ? { provider: 'manual', approvalCode: tender.approvalCode, tid: tender.tid ?? null, takenByAccountId: actor.accountId }
+          : {}),
       },
     });
     // Cash in the till opens the till (S2-10a O-4), once the money has committed.
