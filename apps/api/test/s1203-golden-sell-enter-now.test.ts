@@ -167,6 +167,38 @@ describe('SCRUM-1203 — sell and enter now', () => {
     expect(receipt.lines.find((l) => l.name === 'ZZ TEST Golden Gift')).toBeDefined();
   });
 
+  it('as the till rings it: the Golden Ticket an add-on of the entry line, charged once, its code used up and not printed', async () => {
+    const adult = pkg('Golden Ticket Child + Adult');
+    const line = tillLine(adult, 1, 1, {
+      goldenSoldNow: true, socks: 1, lineTotalSatang: GIFT_SATANG,
+      addOns: [{ id: giftId, name: 'ZZ TEST Golden Gift', unitSatang: GIFT_SATANG, quantity: 1 }],
+    });
+    const quoted = await tillQuote([line], []);
+    expect(quoted.statusCode, quoted.body).toBe(200);
+    expect(Number(quoted.json().totals.grossSatang)).toBe(GIFT_SATANG);
+    const saleId = newId();
+    const rung = await tillCommit(saleId, [line], []);
+    expect(rung.statusCode, rung.body).toBe(200);
+    const paid = await tillCash(saleId, GIFT_SATANG);
+    expect(paid.statusCode, paid.body).toBe(200);
+    const [row] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    expect(row).toMatchObject({ status: 'finalised', grossSatang: GIFT_SATANG });
+    const rows = await ctx.db.select().from(saleLine).where(eq(saleLine.saleId, saleId));
+    const giftRow = rows.find((l) => l.productId === giftId)!;
+    expect(Number(giftRow.grossSatang)).toBe(GIFT_SATANG);
+    expect((await ctx.db.select().from(band).where(eq(band.saleId, saleId))).map((b) => b.kind).sort()).toEqual(['adult', 'kid']);
+    const minted = await ctx.db.select().from(voucher).where(eq(voucher.issuedSaleId, saleId));
+    expect(minted).toHaveLength(1);
+    expect(minted[0]).toMatchObject({ status: 'redeemed', saleId });
+    const receipt = saleReceiptDocument(await salePrintSnapshotOf(ctx.db, row!));
+    expect(JSON.stringify(receipt)).not.toContain(minted[0]!.code);
+    // Without the Golden Ticket add-on, the same line is refused.
+    const bare = tillLine(adult, 1, 1, { goldenSoldNow: true });
+    const refused = await tillQuote([bare], []);
+    expect(refused.statusCode, refused.body).toBe(409);
+    expect(refused.json().error.code).toBe(GOLDEN_SOLD_NOW_WITHOUT_TICKET);
+  });
+
   it('Child left with us on the Nanny: the gift item\'s price only; the Nanny at ฿0', async () => {
     const drop = pkg('Golden Ticket Child + Drop-Off');
     const quoted = await tillQuote(

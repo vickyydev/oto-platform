@@ -34,7 +34,11 @@ import type { Exec, Tx } from './tx';
 export interface GoldenSoldNowLine {
   id: string;
   goldenSoldNow?: boolean;
+  /** The till rings the Golden Ticket itself up as an add-on of its entry line. */
+  addOns?: readonly { id: string; quantity: number }[];
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The refusal the till names when the gift item is missing from the cart. */
 export const GOLDEN_SOLD_NOW_WITHOUT_TICKET = 'GOLDEN_SOLD_NOW_WITHOUT_TICKET';
@@ -75,8 +79,13 @@ export async function assertGoldenSoldNow(
       throw errors.badRequest('Only a Golden Ticket Entry can be sold and entered now', { cartLineId: line.id });
     }
   }
-  const gifts = await goldenGiftProducts(db, operatorId, [...new Set(items.map((i) => i.productId))]);
-  const units = items.filter((i) => gifts.has(i.productId)).reduce((sum, i) => sum + Math.max(0, i.quantity), 0);
+  // The Golden Ticket on the cart: a shop line, or an add-on of a ticket line (as the till rings it).
+  const sold = [
+    ...items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+    ...lines.flatMap((l) => (l.addOns ?? []).map((a) => ({ productId: a.id, quantity: a.quantity }))),
+  ].filter((u) => UUID_RE.test(u.productId));
+  const gifts = await goldenGiftProducts(db, operatorId, [...new Set(sold.map((u) => u.productId))]);
+  const units = sold.filter((u) => gifts.has(u.productId)).reduce((sum, u) => sum + Math.max(0, u.quantity), 0);
   if (units < soldNow.length) {
     throw errors.conflict(
       GOLDEN_SOLD_NOW_WITHOUT_TICKET,
