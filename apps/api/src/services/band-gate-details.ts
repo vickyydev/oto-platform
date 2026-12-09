@@ -13,6 +13,7 @@ import { firstBandEntries } from './band-entry-times';
 import { packageGateAccess } from './bands';
 import { isGroupCampaignLine } from './campaigns';
 import { exitPassesOf } from './band-exit-pass';
+import { refundedLineIdsOf } from './checkin-paid-at-till';
 
 type BandRow = typeof band.$inferSelect;
 
@@ -186,6 +187,9 @@ async function childEntryFactsOf(db: Exec, rows: readonly BandRow[]) {
     ]),
   );
   const paidBranch = new Map(sales.filter(s => s.status === 'finalised').map(s => [s.id, s.branchId]));
+  // SCRUM-1206 — a kids line a refund paid back admits nobody, even on a band
+  // minted before its refund revoked it.
+  const refundedLines = await refundedLineIdsOf(db, saleIds);
   // SCRUM-1200 — a party's settlement sale admits its kids while it is open or
   // finalised: not once it is voided or fully refunded.
   const settlementSales = saleIds.length
@@ -198,7 +202,7 @@ async function childEntryFactsOf(db: Exec, rows: readonly BandRow[]) {
       .map((s) => [s.id, s.branchId]),
   );
   const partyDays = await partyBandDays(db, rows);
-  return { lines, sales, lineOf, stayByBand, paidBranch, partySaleBranch, partyDays };
+  return { lines, sales, lineOf, stayByBand, paidBranch, partySaleBranch, partyDays, refundedLines };
 }
 
 /**
@@ -219,8 +223,10 @@ function childEntryOfRow(r: BandRow, facts: ChildEntryFacts, now: Date): ChildEn
   const partyDayKind = !r.saleId && !!partyDay && partyDay.branchId === r.branchId;
   if (!paidTicketKind && !partySaleKind && !partyDayKind) return null;
   // Its stay not out or cancelled; a party guest not checked out or taken back, until the end of the party's day.
-  const paidTicketKid = paidTicketKind && !stayOver;
-  const partySaleKid = partySaleKind && !stayOver;
+  // SCRUM-1206 — a sale's kids band: its line not refunded.
+  const saleKidOpen = !stayOver && !facts.refundedLines.has(r.saleLineId!);
+  const paidTicketKid = paidTicketKind && saleKidOpen;
+  const partySaleKid = partySaleKind && saleKidOpen;
   const partyDayKid = partyDayKind && !partyDay!.left && now.getTime() <= partyDay!.end.getTime();
   return r.status === 'active' && (paidTicketKid || partySaleKid || partyDayKid) ? 'allowed' : 'ended';
 }

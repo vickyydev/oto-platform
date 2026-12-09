@@ -653,17 +653,29 @@ export async function recordBandReprint(
  * band's id and code stay, so the paper still in a guest's hand is a credential
  * the gate refuses tomorrow. A band already replaced or revoked is left as it
  * is. Called inside the refund's own transaction; returns the ids revoked, for
- * the refund's audit row. A partial refund does not call this.
+ * the refund's audit row.
+ *
+ * SCRUM-1206 — `saleLineIds`: only the bands of these lines, for a refund by
+ * item that pays back a ticket line in full (Edit order's Remove or Replace):
+ * that line's admission is gone, so its bands go, with the same event. A
+ * part refund that leaves every line standing passes none and revokes nothing.
  */
 export async function revokeSaleBands(
   tx: Tx,
   saleId: string,
-  input: { refundId: string; reason: string; stationId: string | null; accountId: string },
+  input: { refundId: string; reason: string; stationId: string | null; accountId: string; saleLineIds?: readonly string[] },
 ): Promise<string[]> {
+  if (input.saleLineIds && input.saleLineIds.length === 0) return [];
   const rows = await tx
     .select()
     .from(band)
-    .where(and(eq(band.saleId, saleId), eq(band.status, 'active')));
+    .where(
+      and(
+        eq(band.saleId, saleId),
+        eq(band.status, 'active'),
+        ...(input.saleLineIds ? [inArray(band.saleLineId, [...input.saleLineIds])] : []),
+      ),
+    );
   if (rows.length === 0) return [];
   const now = new Date();
   for (const row of rows) {
