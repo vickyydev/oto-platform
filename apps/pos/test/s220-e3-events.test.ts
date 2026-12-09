@@ -270,7 +270,7 @@ describe("the screens call the platform and keep the prototype's words", () => {
       "toast({ title: 'Checked out', description: `${name} has been checked out.` });",
       "title: 'No printer',",
       "description: 'No station configured — band not reprinted.',",
-      "title: 'Band reprinted',",
+      "title: 'Band sent to the printer again',",
     ]) {
       expect(board, words).toContain(words);
     }
