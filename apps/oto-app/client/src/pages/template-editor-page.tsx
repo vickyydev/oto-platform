@@ -33,6 +33,7 @@ import { ArrowLeft, Save, Eye, FileEdit, Loader2, FileText, AlignLeft, AlignCent
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Link } from "wouter";
 import { RichTextEditor } from "@/components/rich-text-editor";
+import { fillSampleLetterFields } from "@/lib/template-sample-letter-data";
 
 const templateFormSchema = z.object({
   name: z.string().min(1, "Template name is required"),
@@ -149,6 +150,9 @@ function renderPreviewHtml(htmlBody: string, headerConfig: HeaderConfig, branch:
     const regex = new RegExp(`\\{\\{document\\.${key}\\}\\}`, 'g');
     content = content.replace(regex, value);
   });
+
+  // SCRUM-1199: the Termination and Warning fields, so a letter template previews complete.
+  content = fillSampleLetterFields(content);
 
   const showHeader = headerConfig.showLogo || headerConfig.showAddress;
   

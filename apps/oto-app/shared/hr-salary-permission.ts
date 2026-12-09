@@ -21,6 +21,7 @@ import { hasAccountantAccess } from "./manager-hr-access";
 
 /** The authenticated user, or a legacy role where no platform context exists. */
 export type HrSalarySubject = string | null | undefined | {
+  id?: string;
   role?: string | null;
   platformRoleMapping?: unknown;
   accountantAccount?: boolean;

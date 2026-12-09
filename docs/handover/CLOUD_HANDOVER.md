@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**9 December 2026, payroll preparation (SCRUM-1198).** The designated accountant can maintain company and branch setup and start drafts. Production setup is reserved for payroll. [Release evidence and the next main merge](../progress/STATUS.md).
+
 **8 December 2026, whole-visit handover reconciled with the park conversation.** The [session report](../progress/plans/park-live-test/PARK_CHECKPOINT_2026-12-08.md) opens with payroll access, bank imports and tax exceptions, admission timing and reader setup, guest display and pickup, real-time roster updates, Radar, booth vouchers, the OTO SMS sender and birthday hosts. The paid order edit, bank review counts and sender-pool setup are recorded alongside the physical tests still outstanding. The timed receipts and Pi closeout follow.
 
 

@@ -324,6 +324,7 @@ export interface PayrollSetupView {
   ewfSettings: EwfSettingsVersion[];
   ewfRemittances: EwfRemittance[];
   revenueStreams: RevenueStream[];
+  canPrepare?: boolean;
   canManage: boolean;
 }
 
