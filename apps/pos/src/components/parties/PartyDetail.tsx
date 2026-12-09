@@ -82,6 +82,7 @@ import { PartyBalanceModal } from './PartyBalanceModal';
 import { PartyDepositModal, type PartyDepositConfirmation } from './PartyDepositModal';
 import { useTenderDisplay } from '@/lib/tenderDisplay';
 import { PartyFnbModal } from './PartyFnbModal';
+import { CustomPartyLinesWindow } from './CustomPartyLinesWindow';
 import { PartyGuestOrders } from './PartyGuestOrders';
 import { PartyTicketModal } from './PartyTicketModal';
 import { PartySettleModal } from './PartySettleModal';
@@ -112,6 +113,7 @@ import {
   CheckCircle2,
   PiggyBank,
   Printer,
+  ListPlus,
 } from 'lucide-react';
 import { paymentMethodLabel, paymentMethodIcon, paymentMethodKind } from '@/lib/payments';
 import { bahtText, satangText } from '@/lib/bahtText';
@@ -209,6 +211,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
   // SCRUM-1100 (H1) — "Take a deposit", before the party is settled.
   const [showDeposit, setShowDeposit] = useState(false);
   const [showFnb, setShowFnb] = useState(false);
+  // SCRUM-1200 — "Change lines" on a Custom Party, until its bill is settled.
+  const [showCustomLines, setShowCustomLines] = useState(false);
   const [showTickets, setShowTickets] = useState(false);
   const [showMessage, setShowMessage] = useState(false);
   const [editing, setEditingNow] = useState(false);
@@ -639,6 +643,12 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
   // As Take balance, the platform checks the party payment permission and says so.
   const mayTakeDeposit = party.status !== 'cancelled' && settlement?.state !== 'open' && settlement?.state !== 'settled';
   const depositOff = unpriced !== null || requoting || bill.outstanding <= 0;
+  // SCRUM-1200 — a Custom Party's plan: no kids included and a ฿0 package (CUSTOM_PARTY_CONTRACT §5.4);
+  // the window confirms it with the api. Its lines change until the settlement is live.
+  const customParty =
+    !!plan && plan.package.kidsIncluded === 0 && plan.package.priceWeekdaySatang === 0 && plan.package.priceWeekendSatang === 0;
+  const mayChangeCustomLines =
+    customParty && party.status !== 'cancelled' && settlement?.state !== 'open' && settlement?.state !== 'settled' && can('pos:party:book');
   // SCRUM-1139 — Take a deposit, off for a party with no price, says why (the platform refuses it
   // with nothing owed on the tab, and takes no more than the tab owes when it has charges).
   const depositNeedsPrice = mayTakeDeposit && depositOff && noQuote !== null;
@@ -1207,6 +1217,18 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                 Cancel settlement
               </Button>
             )}
+            {mayChangeCustomLines && (
+              <Button
+                variant="outline"
+                size="lg"
+                className="gap-2 h-12"
+                onClick={() => openUnlessBlocked(() => setShowCustomLines(true))}
+                data-testid="party-change-lines"
+              >
+                <ListPlus className="w-5 h-5" />
+                Change lines
+              </Button>
+            )}
             <Button
               variant="outline"
               size="lg"
@@ -1300,6 +1322,16 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
         paused={operatorLocked}
         displayHandoff={linkedDisplay.handover}
       />
+      {mayChangeCustomLines && (
+        <CustomPartyLinesWindow
+          open={showCustomLines}
+          onOpenChange={setShowCustomLines}
+          eventId={party.id}
+          branchId={apiBranchIdForSlug(party.branchId)}
+          date={party.date}
+          onChanged={() => setPlanNonce((n) => n + 1)}
+        />
+      )}
       <PartyFnbModal
         open={showFnb}
         onOpenChange={setShowFnb}

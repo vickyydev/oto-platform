@@ -1,9 +1,10 @@
 import { Cake } from 'lucide-react';
-import { PARTY_BOOKING_LABEL_WORDS, PARTY_DEPOSIT_RULE_WORDS, partyBookingLabelOf, type PartyBookingPackage } from '@oto/shared';
+import { PARTY_BOOKING_LABEL_WORDS, PARTY_DEPOSIT_RULE_WORDS, customPartyCreditNoteOf, partyBookingLabelOf, type PartyBookingPackage } from '@oto/shared';
 import { satangText } from '@/lib/bahtText';
 import { dayHeadingOf } from '../calendar/partyCalendarDays';
 import { bookingEndTimeOf, bookingSummaryOf } from './bookingDraft';
 import type { BirthdaySaleState } from './birthdaySaleStore';
+import { customDraftSummaryOf, customOfSale, customSummaryLinesOf } from './custom/customPartyDraft';
 
 const LABEL_STYLE = {
   pending_deposit: 'bg-amber-500/15 text-amber-500',
@@ -37,9 +38,14 @@ export function BirthdayOrderPanel({
   const d = sale.draft;
   const endTime = bookingEndTimeOf(d.startTime, pkg?.hours ?? null);
   const paidSatang = Math.round(sale.deposit.recordedBaht * 100);
-  const summary = bookingSummaryOf(pkg, paidSatang);
+  // SCRUM-1200 — a Custom Party: its lines, their total, and the food credit shown but not applied.
+  const custom = customOfSale(sale, pkg);
+  const customSummary = custom ? customDraftSummaryOf(custom) : null;
+  const summary = bookingSummaryOf(pkg, paidSatang, custom ? customSummaryLinesOf(custom) : null);
   const label = partyBookingLabelOf({ appEventType: 'birthday', appStatus: 'upcoming', depositSatang: paidSatang });
-  const guests = [d.kidsText.trim() ? `${d.kidsText.trim()} kids` : null, d.adultsText.trim() ? `${d.adultsText.trim()} adults` : null]
+  const kidsText = customSummary ? String(customSummary.kids) : d.kidsText.trim();
+  const adultsText = customSummary ? String(customSummary.adults) : d.adultsText.trim();
+  const guests = [kidsText ? `${kidsText} kids` : null, adultsText ? `${adultsText} adults` : null]
     .filter(Boolean)
     .join(' · ');
   return (
@@ -64,8 +70,8 @@ export function BirthdayOrderPanel({
         {sale.saved && <Row label="Booking number" value={sale.saved.bookingNumber} />}
       </div>
       <div className="mt-auto pt-4 border-t space-y-1.5">
-        {summary.lines.map((l) => (
-          <div key={l.label} className="flex items-center justify-between text-sm">
+        {summary.lines.map((l, i) => (
+          <div key={`${i}:${l.label}`} className="flex items-center justify-between gap-2 text-sm" data-testid="birthday-panel-line">
             <span className="truncate">{l.label}</span>
             <span className="tabular-nums">฿{satangText(l.amountSatang)}</span>
           </div>
@@ -82,6 +88,11 @@ export function BirthdayOrderPanel({
           <span>Balance</span>
           <span className="tabular-nums">฿{satangText(summary.balanceSatang)}</span>
         </div>
+        {customSummary && (
+          <p className="text-[11px] text-muted-foreground" data-testid="custom-credit-note">
+            {customPartyCreditNoteOf(customSummary.creditPreview, satangText)}
+          </p>
+        )}
         {label && (
           <div className="pt-1">
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${LABEL_STYLE[label]}`}>{PARTY_BOOKING_LABEL_WORDS[label]}</span>

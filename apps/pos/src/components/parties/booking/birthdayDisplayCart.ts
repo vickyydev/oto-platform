@@ -12,6 +12,7 @@ import {
 import { paymentMethodKind, paymentMethodLabel } from '@/lib/payments';
 import { bookingEndTimeOf, bookingSummaryOf, guestCountOf } from './bookingDraft';
 import type { BirthdaySaleState } from './birthdaySaleStore';
+import { customDraftSummaryOf, customOfSale, customSummaryLinesOf } from './custom/customPartyDraft';
 
 /**
  * SCRUM-1200 — THE BIRTHDAY BOOKING AS THE CUSTOMER DISPLAY SHOWS IT
@@ -26,6 +27,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** The display's step for the till's step: the Booked step shows the deposit while staff take it. */
 export function birthdayDisplayStepOf(s: Pick<BirthdaySaleState, 'step' | 'depositOpen'>): BirthdayDisplayStep {
   if (s.step === 'booked') return s.depositOpen ? 'deposit' : 'booked';
+  // SCRUM-1200 — a Custom Party's Build step shows the family the package step (no new display kind).
+  if (s.step === 'build') return 'package';
   return s.step;
 }
 
@@ -66,7 +69,11 @@ export function birthdayDisplayCartOf(
   const startTime = TIME.test(d.startTime) ? d.startTime : null;
   const endTime = startTime ? bookingEndTimeOf(startTime, pkg?.hours ?? null) : null;
   const paidSatang = Math.round(s.deposit.recordedBaht * 100);
-  const summary = step === 'summary' || step === 'deposit' || step === 'booked' ? bookingSummaryOf(pkg, paidSatang) : null;
+  // SCRUM-1200 — a Custom Party: its lines are the summary, its total the package's price, its admission the counts.
+  const custom = customOfSale(s, pkg);
+  const customSummary = custom ? customDraftSummaryOf(custom) : null;
+  const summary =
+    step === 'summary' || step === 'deposit' || step === 'booked' ? bookingSummaryOf(pkg, paidSatang, custom ? customSummaryLinesOf(custom) : null) : null;
   const deposit = s.deposit;
   const typed = Number(deposit.amountText);
   const amountBaht = deposit.frozen?.amount ?? (deposit.stage === 'done' ? deposit.lastBaht : Number.isInteger(typed) && typed > 0 ? typed : 0);
@@ -83,9 +90,9 @@ export function birthdayDisplayCartOf(
     startTime,
     endTime: endTime && TIME.test(endTime) ? endTime : null,
     rateMode,
-    package: pkg ? { name: clip(pkg.name, 200) || 'Package', priceSatang: pkg.priceSatang } : null,
-    kids: count(d.kidsText),
-    adults: count(d.adultsText),
+    package: pkg ? { name: clip(pkg.name, 200) || 'Package', priceSatang: customSummary ? customSummary.totalSatang : pkg.priceSatang } : null,
+    kids: customSummary ? customSummary.kids : count(d.kidsText),
+    adults: customSummary ? customSummary.adults : count(d.adultsText),
     form: {
       hostName: clip(d.hostName, 200),
       phone: clip(d.phone, 40),

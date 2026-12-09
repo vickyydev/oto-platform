@@ -4,6 +4,7 @@ import type { PartyPaymentMethod } from '@/types';
 import { signedInAccount } from '@/lib/displayAccount';
 import { onStaffSignOut } from '@/lib/displaySession';
 import { newBookingDraft, type BookingDraft } from './bookingDraft';
+import type { CustomPartyDraft } from './custom/customPartyDraft';
 
 /**
  * SCRUM-1200 — THE BIRTHDAY BOOKING BEING MADE AT THIS TILL, kept outside the
@@ -15,7 +16,8 @@ import { newBookingDraft, type BookingDraft } from './bookingDraft';
  * the browser's storage: a reload starts afresh, as a ticket sale's form does.
  */
 
-export type BirthdaySaleStep = 'when' | 'package' | 'host' | 'summary' | 'booked';
+/** SCRUM-1200 — `build` ("Build the party") is a Custom Party's step only, between Package and Host and guests. */
+export type BirthdaySaleStep = 'when' | 'package' | 'build' | 'host' | 'summary' | 'booked';
 
 /** The approval a fourth party at the same time needs, in the words `ApprovalRequestDialog` takes. */
 export interface PartySlotApprovalAsk {
@@ -82,6 +84,8 @@ export interface BirthdaySaleState {
   deposit: BirthdayDepositState;
   /** Per field, the value last taken from the customer display (`applyDisplayEntries`). */
   fromDisplay: Partial<Record<BirthdayFormField, string>>;
+  /** SCRUM-1200 — a Custom Party's guest rate and lines, once Build is opened; null for a fixed package. */
+  custom?: CustomPartyDraft | null;
 }
 
 export const newDepositState = (): BirthdayDepositState => ({
@@ -114,6 +118,7 @@ export function newBirthdaySale(accountId: string | null, date: string): Birthda
     depositOpen: false,
     deposit: newDepositState(),
     fromDisplay: {},
+    custom: null,
   };
 }
 
@@ -130,7 +135,8 @@ export function birthdaySaleHasEntries(s: BirthdaySaleState): boolean {
       d.adultsText.trim() !== '' ||
       d.note.trim() !== '' ||
       d.phone.trim() !== '' ||
-      d.guestOrdersPaidBy !== null)
+      d.guestOrdersPaidBy !== null ||
+      (s.custom?.lines.length ?? 0) > 0)
   );
 }
 

@@ -62,6 +62,8 @@ import {
   type PartySlotApprovalAsk,
 } from './birthdaySaleStore';
 import { chosenPackageOf, rateModeOfSale } from './useBirthdayDisplay';
+import { CustomPartyBuilder } from './custom/CustomPartyBuilder';
+import { customBuildOf, customDraftProblemOf, customDraftSummaryOf, customOfSale, customSummaryLinesOf, withPriceListFigure } from './custom/customPartyDraft';
 
 const STEPS: { key: Exclude<BirthdaySaleStep, 'booked'>; label: string }[] = [
   { key: 'when', label: 'Date and time' },
@@ -69,6 +71,9 @@ const STEPS: { key: Exclude<BirthdaySaleStep, 'booked'>; label: string }[] = [
   { key: 'host', label: 'Host and guests' },
   { key: 'summary', label: 'Summary' },
 ];
+
+/** SCRUM-1200 — a Custom Party's steps: "Build the party" between Package and Host and guests. */
+const CUSTOM_STEPS: typeof STEPS = [STEPS[0]!, STEPS[1]!, { key: 'build', label: 'Build the party' }, STEPS[2]!, STEPS[3]!];
 
 const LABEL_STYLE = {
   pending_deposit: 'bg-amber-500/15 text-amber-500',
@@ -167,12 +172,21 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
   const slotFull = needsManagerApproval(overlapping.length);
   const problems = bookingDraftProblems(draft, today);
   const problemOf = (field: BookingField) => (touched ? problems.find((p) => p.field === field)?.message : undefined);
-  const summary = bookingSummaryOf(pkg, Math.round(sale.deposit.recordedBaht * 100));
+  // SCRUM-1200 — the Custom Party: its own step, its lines as the summary, its counts from the admission lines.
+  const isCustom = pkg?.pricingMode === 'custom';
+  const custom = customOfSale(sale, pkg);
+  const customSummary = custom ? customDraftSummaryOf(custom) : null;
+  const steps = isCustom ? CUSTOM_STEPS : STEPS;
+  const summary = bookingSummaryOf(pkg, Math.round(sale.deposit.recordedBaht * 100), custom ? customSummaryLinesOf(custom) : null);
   const { approvalAsk, approvedRequestId, approvalRefusal } = sale;
 
   const stepProblems = (s: BirthdaySaleStep) => {
     if (s === 'when') return whenProblems(draft, today);
     if (s === 'package') return problems.filter((p) => p.field === 'package');
+    if (s === 'build') {
+      const problem = customDraftProblemOf(sale.custom);
+      return problem ? [{ field: 'package' as const, message: problem }] : [];
+    }
     if (s === 'host') return problems.filter((p) => ['kids', 'adults', 'phone', 'guestOrdersPaidBy'].includes(p.field));
     return problems;
   };
@@ -213,7 +227,13 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
     setSaving(true);
     setSaveError(null);
     try {
-      const answer = await partyBookingApi.book(bookingBodyOf(draft, branchId, approvalRequestId));
+      if (isCustom && customDraftProblemOf(sale.custom)) {
+        setSaveError(customDraftProblemOf(sale.custom));
+        return;
+      }
+      const answer = await partyBookingApi.book(
+        bookingBodyOf(draft, branchId, approvalRequestId, isCustom && sale.custom ? customBuildOf(sale.custom) : null),
+      );
       update((s) => ({
         ...s,
         saved: { eventId: answer.eventId, bookingNumber: answer.bookingNumber },
@@ -226,6 +246,13 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
       if (err instanceof ApiError && err.code === PARTY_BOOKING_REFUSALS.slotNeedsApproval.code) {
         const parsed = PartySlotOverlapSchema.safeParse(err.details);
         askManagerApproval(parsed.success ? parsed.data : null);
+      } else if (err instanceof ApiError && err.code === 'CUSTOM_PARTY_PRICE_CHANGED') {
+        // The price list moved on: its figure goes on the line, and Save again books at it.
+        const d = (err.details ?? {}) as { lineId?: string; unitSatang?: number };
+        if (d.lineId && typeof d.unitSatang === 'number') {
+          update((s) => (s.custom ? { ...s, custom: withPriceListFigure(s.custom, d.lineId!, d.unitSatang!) } : s));
+        }
+        setSaveError(`${err.message} The new price is now on the line.`);
       } else if (err instanceof NetworkError) {
         setSaveError(PARTY_BOOKING_REFUSALS.unavailable.message);
       } else {
@@ -258,7 +285,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
     else close();
   };
 
-  const stepIndex = STEPS.findIndex((s) => s.key === step);
+  const stepIndex = steps.findIndex((s) => s.key === step);
   const paidSatang = Math.round(sale.deposit.recordedBaht * 100);
   const bookedLabel = partyBookingLabelOf({ appEventType: 'birthday', appStatus: 'upcoming', depositSatang: paidSatang }) ?? 'pending_deposit';
   // How the deposit window at this till takes a deposit, read from its own methods.
@@ -277,7 +304,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
               </h2>
               {step !== 'booked' ? (
                 <ol className="mt-3 flex flex-wrap gap-2 text-xs" data-testid="birthday-steps">
-                  {STEPS.map((s, i) => (
+                  {steps.map((s, i) => (
                     <li
                       key={s.key}
                       className={`rounded-full px-3 py-1 font-semibold ${
@@ -448,6 +475,19 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
               </div>
             )}
 
+            {step === 'build' && (
+              <div className="max-w-3xl" data-testid="birthday-build">
+                <CustomPartyBuilder
+                  draft={sale.custom ?? null}
+                  onChange={(next) => update((s) => ({ ...s, custom: next }))}
+                  rateMode={rateMode ?? 'weekday'}
+                  pkg={pkg}
+                  branchId={branchId}
+                />
+                {touched && customDraftProblemOf(sale.custom) && <p className="text-xs text-destructive mt-2">{customDraftProblemOf(sale.custom)}</p>}
+              </div>
+            )}
+
             {step === 'host' && (
               <div className="space-y-4 max-w-3xl">
                 <p className="text-sm text-muted-foreground">The family can fill in the host&apos;s details on the customer screen. What they enter shows here.</p>
@@ -460,6 +500,16 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                     <Label htmlFor="booking-child">Birthday child</Label>
                     <Input id="booking-child" value={draft.childName} maxLength={200} onChange={(e) => set('childName', e.target.value)} className="h-12" />
                   </div>
+                  {customSummary ? (
+                    <div className="col-span-2 rounded-xl border p-3 flex items-center justify-between gap-3 text-sm" data-testid="booking-custom-guests">
+                      <span>
+                        {customSummary.kids} kids · {customSummary.adults} adults
+                        <span className="text-muted-foreground"> (from the party&apos;s admission)</span>
+                      </span>
+                      <Button type="button" variant="outline" size="sm" onClick={() => goTo('build')}>Change</Button>
+                    </div>
+                  ) : (
+                  <>
                   <div className="space-y-1.5">
                     {/* SCRUM-1200 — counts are counted, with the ticket step's steppers, never typed as words. */}
                     <Label htmlFor="booking-kids">Kids</Label>
@@ -475,6 +525,8 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                     </div>
                     {problemOf('adults') && <p className="text-xs text-destructive">{problemOf('adults')}</p>}
                   </div>
+                  </>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="booking-phone">Host phone (required)</Label>
@@ -527,7 +579,9 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                   {draft.childName.trim() && <SummaryRow label="Birthday child" value={draft.childName.trim()} />}
                   {draft.hostName.trim() && <SummaryRow label="Host" value={draft.hostName.trim()} />}
                   <SummaryRow label="Phone" value={draft.phone.trim()} />
-                  {(draft.kidsText.trim() || draft.adultsText.trim()) && (
+                  {customSummary ? (
+                    <SummaryRow label="Guests" value={`${customSummary.kids} kids · ${customSummary.adults} adults`} />
+                  ) : (draft.kidsText.trim() || draft.adultsText.trim()) && (
                     <SummaryRow label="Guests" value={`${draft.kidsText.trim() || '0'} kids · ${draft.adultsText.trim() || '0'} adults`} />
                   )}
                   <SummaryRow
@@ -536,8 +590,8 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                   />
                 </div>
                 <div className="rounded-xl border p-4 space-y-1.5">
-                  {summary.lines.map((l) => (
-                    <div key={l.label} className="flex items-center justify-between">
+                  {summary.lines.map((l, i) => (
+                    <div key={`${i}:${l.label}`} className="flex items-center justify-between gap-3">
                       <span>{l.label}</span>
                       <span className="tabular-nums">฿{satangText(l.amountSatang)}</span>
                     </div>
@@ -621,12 +675,18 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
             {step === 'package' && (
               <>
                 <Button size="lg" variant="outline" className="h-14 px-6 gap-2" onClick={() => goTo('when')}><ArrowLeft className="w-4 h-4" /> Back</Button>
-                <Button size="lg" className="h-14 px-8 gap-2" disabled={!packages} onClick={() => next('host')} data-testid="birthday-next">Next <ArrowRight className="w-4 h-4" /></Button>
+                <Button size="lg" className="h-14 px-8 gap-2" disabled={!packages} onClick={() => next(isCustom ? 'build' : 'host')} data-testid="birthday-next">Next <ArrowRight className="w-4 h-4" /></Button>
+              </>
+            )}
+            {step === 'build' && (
+              <>
+                <Button size="lg" variant="outline" className="h-14 px-6 gap-2" onClick={() => goTo('package')}><ArrowLeft className="w-4 h-4" /> Back</Button>
+                <Button size="lg" className="h-14 px-8 gap-2" onClick={() => next('host')} data-testid="birthday-next">Next <ArrowRight className="w-4 h-4" /></Button>
               </>
             )}
             {step === 'host' && (
               <>
-                <Button size="lg" variant="outline" className="h-14 px-6 gap-2" onClick={() => goTo('package')}><ArrowLeft className="w-4 h-4" /> Back</Button>
+                <Button size="lg" variant="outline" className="h-14 px-6 gap-2" onClick={() => goTo(isCustom ? 'build' : 'package')}><ArrowLeft className="w-4 h-4" /> Back</Button>
                 <Button size="lg" className="h-14 px-8 gap-2" onClick={() => next('summary')} data-testid="birthday-next">Next <ArrowRight className="w-4 h-4" /></Button>
               </>
             )}
