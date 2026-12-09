@@ -14,7 +14,7 @@ import { loadSellableStock } from '@/api/stock';
 import { getMenuCategories, getTicketTypes } from '@/mockApi';
 import { upsertMenuCategory, deleteMenuCategory } from '@/store/catalogStore';
 import { HISTORY_SEARCH_PLACEHOLDER } from '@/lib/historyLookup';
-import type { TaxBreakdownBaht } from '@/lib/cartWire';
+import { platformId, type TaxBreakdownBaht } from '@/lib/cartWire';
 import type { EodStrandedRow } from '@oto/shared';
 import type { CartLine, Member, MenuItem, MerchItem, MerchOrderLine, Sale, Wristband } from '@/types';
 import { FoodSafetyBanner } from '@/components/fnb/FoodSafetyBanner';
@@ -109,6 +109,56 @@ const paidIssue = {
   grants: [{ walletId: 'wallet-1', creditSatang: 35_000, personIndex: 0, role: 'adult', gateAccess: true, qrCode: 'QR-959' }],
   issuedVouchers: [],
 } as unknown as SaleIssue;
+
+/**
+ * SCRUM-1208's printing rows on Payment Successful, as the till draws them
+ * for a sale the platform holds: two child bands and an adult band sent to
+ * their printer, the receipt printed, and "Print again" under each (the
+ * account may reprint). With `credit=1` the sale also granted F&B credit, so
+ * the credit column stands beside the bracelets. A synthetic sale.
+ */
+const PRINT_SALE_ID = '01990000-0000-7000-8000-000000001208';
+const withCredit = params.get('credit') === '1';
+
+function printSale(): Sale {
+  const ticket = getTicketTypes()[0]!;
+  const line: CartLine = { id: 'line-1', ticketType: ticket, tier: 'tourist', kids: 2, adults: 1, socks: 0, addOns: [], lineTotal: 1500 };
+  return { ...paidSale(), id: PRINT_SALE_ID, lines: [line], total: 1500, bracelets: { adults: 1, children: 2 } } as unknown as Sale;
+}
+
+function printIssue(): SaleIssue {
+  const band = (id: string, kind: 'kid' | 'adult', shortCode: string, childName: string | null) =>
+    ({ id, kind, status: 'active', shortCode, saleLineId: 'sl-1', childId: null, childName, printedJobId: null, createdAt: '2026-11-12T09:00:00.000Z' });
+  const job = (id: string, kind: string, subjectType: string, subjectId: string, status: string) => ({
+    id, kind, role: null, status, stationId: null, deviceId: null, deviceLabel: null, subjectType, subjectId,
+    reprintOf: null, reprintReason: null, errorCode: null, errorMessage: null, queuedAt: '2026-11-12T09:00:00.000Z',
+  });
+  return {
+    number: { kind: 'receipt', number: 'Z12081-000001' },
+    bands: [band('k1', 'kid', 'T1-7KMQ4X', 'ZZ TEST Mia'), band('k2', 'kid', 'T1-9RTW2C', 'ZZ TEST Leo'), band('a1', 'adult', 'T1-4HJD8P', null)],
+    lines: [{ id: 'sl-1', cartLineId: platformId('line-1') }],
+    printJobs: [
+      job('j-k1', 'kids_wristband', 'band', 'k1', 'queued'),
+      job('j-k2', 'kids_wristband', 'band', 'k2', 'queued'),
+      job('j-a1', 'adult_wristband', 'band', 'a1', 'queued'),
+      job('j-r', 'receipt', 'sale', PRINT_SALE_ID, 'printed'),
+    ],
+    grants: withCredit ? paidIssue.grants : [],
+    issuedVouchers: [],
+  } as unknown as SaleIssue;
+}
+
+/** Payment Successful with its printing rows, in the till's step-6 frame. */
+function ConfirmPrintFrame() {
+  const staffTill = h('div', { className: 'flex h-full w-full bg-background text-foreground overflow-hidden' },
+    h('div', { className: 'flex-1 flex flex-col border-r bg-card/30 min-w-0' },
+      h('div', { id: 'region', className: 'flex-1 overflow-hidden relative p-6' },
+        h('div', { className: 'flex h-full min-h-0 flex-col' },
+          h('div', { className: 'min-h-0 flex-1' }, h(StepConfirmation, {
+            sale: printSale(), onNewSale: noop, issue: printIssue(), printing: { stationId: null, mayReprint: true },
+          }))))));
+  return chromeAnd(206, staffTill);
+}
 
 function tillScreen(): ReactNode {
   switch (screen) {
@@ -435,6 +485,8 @@ function Page() {
   switch (screen) {
     case 'confirm':
       return h(ConfirmFrame);
+    case 'confirm-print':
+      return h(ConfirmPrintFrame);
     case 'fnb-menu': {
       const items = seedMenu();
       return h(ItemFrame, { grid: h(MenuGrid, { items, quantities: { 'm-pancakes': 1 }, onAdd: noop }) });

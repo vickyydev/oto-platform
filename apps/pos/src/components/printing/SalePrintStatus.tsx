@@ -175,7 +175,8 @@ export function SalePrintStatus({ saleId, stationId, mayReprint, kidBandIds, adu
               <Button
                 size="sm"
                 variant="outline"
-                className="w-full gap-2"
+                // SCRUM-1208 — a finger's height on the counter's iPad minis (under 1280 wide).
+                className="w-full gap-2 max-xl:h-10"
                 disabled={busy !== null}
                 onClick={() => void printAgain(group.kind)}
                 data-testid={`sale-print-again-${group.kind}`}

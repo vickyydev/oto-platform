@@ -39,6 +39,11 @@ import type { SplitFixReading } from './support/splitfix-harness/measure';
  * none the file is skipped and says so. Re-record the full-width layout only
  * for a deliberate change to it, on Windows, from the commit before the
  * change: SPLITFIX_RECORD=1.
+ *
+ * SCRUM-1208 re-recorded `confirm@1024x768` alone, a deliberate change: under
+ * 1280 wide and wider than tall (an iPad mini held sideways) Payment
+ * Successful stands in two columns so its Printing rows show
+ * (`s1208-ipad-mini-measured.test.ts`); every other entry read the same.
  */
 const RECORD = process.env.SPLITFIX_RECORD === '1';
 const SHOTS = process.env.SPLITFIX_SHOTS;
