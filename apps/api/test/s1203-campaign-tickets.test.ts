@@ -306,6 +306,12 @@ describe('SCRUM-1203 — the sale rules a campaign adds', () => {
     });
     expect(nanny.statusCode, nanny.body).toBe(200);
     expect(Number(nanny.json().totals.grossSatang)).toBe(0);
+    // As the till sends it: the Nanny named, no fee on the line.
+    const nannyAsSent = await quote({
+      lines: [{ id: newId(), packageId: golden, kids: 1, adults: 0, voucherCollected: true, doorChoice: { service: 'nanny' } }],
+    });
+    expect(nannyAsSent.statusCode, nannyAsSent.body).toBe(200);
+    expect(Number(nannyAsSent.json().totals.grossSatang)).toBe(0);
     // Nobody is admitted on it without the Drop-Off form: a child alone with no
     // registration is refused, as on any ticket (SCRUM-478).
     const alone = await commit({ id: newId(), lines: [{ id: newId(), packageId: golden, kids: 1, adults: 0, voucherCollected: true }] });
