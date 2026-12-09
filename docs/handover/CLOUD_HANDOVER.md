@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**9 December 2026, SCRUM-1202.** The production App serves `78b3a2469` and staging serves `e0b525632`. Both carry the calendar host tags and multi-host editor from their prior live release. [Verification](../progress/STATUS.md).
+
 **9 December 2026, SCRUM-1201.** The production App runs the combined warning-letter and payroll release `f570b430f`. Main contains both fixes after merges #18 and #19. [Main repair and verification](../progress/STATUS.md).
 
 **9 December 2026, payroll preparation (SCRUM-1198).** The designated accountant can maintain company and branch setup and start drafts. Production setup is reserved for payroll. [Release evidence and the next main merge](../progress/STATUS.md).

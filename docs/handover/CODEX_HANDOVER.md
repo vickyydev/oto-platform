@@ -1,3 +1,5 @@
+**9 December 2026, SCRUM-1202.** Event host tags and multi-host one-off and workshop assignments are live in staging and production. The combined main landing includes the SCRUM-1201 API contract and Inbox regression fixes. [Release details and images](../progress/STATUS.md).
+
 **9 December 2026, SCRUM-1201.** Both production App fixes are in main. Payroll preparation landed as #18 and warning letters as #19. The main repair covers the gate timer and the API, POS and BEO regression checks. See [STATUS](../progress/STATUS.md) and SCRUM-1201 for verification. Production App remains on `f570b430f`.
 
 **9 December 2026, payroll preparation (SCRUM-1198).** The designated accountant can enter employer and branch payroll details, save allocations and start a draft. Production setup remains with payroll. The hosted rehearsal and deployed revisions are recorded in [STATUS](../progress/STATUS.md). [PR 18](https://github.com/vickyydev/oto-platform/pull/18) carries the change for the next main-based release.
