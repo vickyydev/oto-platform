@@ -102,7 +102,7 @@ import {
   type ScannedBooking,
   type RedeemOutcome,
 } from '@/api/bookings';
-import { apiBranchIdForSlug } from '@/api/catalogBridge';
+import { apiBranchIdForSlug, reloadTicketTypesFromApi } from '@/api/catalogBridge';
 import {
   bandLineOf,
   checkInOnPlatform,
@@ -2166,6 +2166,12 @@ export default function Till() {
    * the Drop-Off form for that child as the Golden Ticket voucher's does.
    */
   const campaignLineId = () => Math.random().toString(36).substring(7);
+  // The Campaigns list re-reads the tickets as it opens: a campaign switched off in the Console leaves it at once.
+  const [, setCampaignsRead] = useState(0);
+  const openCampaignsDoor = () => {
+    setDoor('campaigns');
+    void reloadTicketTypesFromApi(branch.id).then((read) => { if (read) setCampaignsRead((n) => n + 1); });
+  };
   const handleCampaignStandard = (group: CampaignGroup) => {
     setCampaign(group);
     setLines([]);
@@ -4752,7 +4758,7 @@ export default function Till() {
           {step === 1 && door === 'start' && (
             <ReceptionDoors
               onParkAdmission={() => { setCampaign(null); setDoor('admission'); }}
-              onCampaigns={() => setDoor('campaigns')}
+              onCampaigns={openCampaignsDoor}
               campaignCount={campaignsToday.length}
               kioskDesk={
                 <KioskDeskPanel
