@@ -197,6 +197,19 @@ describe('the Edit form on a Custom Party (SCRUM-1200, D3.3)', () => {
     expect(partyEditOf(partyOf(), onSave.mock.calls[0]![0]).fields).toEqual({});
   });
 
+  it('Edit opened before the plan said Custom Party: what was typed in the fields it then hides is never sent', () => {
+    const { host, onSave } = custom(false);
+    type(host as never, 'Base price (฿)', '1');
+    type(host as never, 'Package name', 'ZZ TEST typed');
+    (buttonIn(host.result.current, 'Add line item')!.props.onClick as () => void)();
+    type(host as never, 'Party title', 'ZZ TEST Mila (room 2)');
+    // The plan's read lands: the form is a Custom Party's, with no base price, package name or line items to edit.
+    host.rerender({ party: partyOf(), onSave, onCancel: vi.fn(), kitchenPlan: null, mayEditKitchen: false, kitchenChoices: null, mayEditMoney: true, customParty: true });
+    expect(buttonIn(host.result.current, 'Add line item')).toBeNull();
+    save(host as never);
+    expect(partyEditOf(partyOf(), onSave.mock.calls[0]![0]).fields).toEqual({ title: 'ZZ TEST Mila (room 2)' });
+  });
+
   it('a fixed package booked at the till shows its name read-only from the plan; its base price stays as it was', () => {
     const onSave = vi.fn<(patch: PartyEditPatch, changes: unknown[]) => void>();
     const props = { party: { ...partyOf(), packageName: undefined }, onSave, onCancel: vi.fn(), kitchenPlan: null, mayEditKitchen: false, kitchenChoices: null, mayEditMoney: false, planPackageName: 'ZZ TEST After School 10 kids' };

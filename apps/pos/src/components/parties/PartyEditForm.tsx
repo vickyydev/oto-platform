@@ -273,9 +273,21 @@ export function PartyEditForm({
       lastEditedAt: _lea,
       ...patch
     } = draft;
+    // SCRUM-1200 — on a Custom Party the fields its form does not show (the plan's read can land after
+    // Edit opened) stay as the party has them: its lines change in Change lines only.
+    const shown: typeof patch = customParty
+      ? {
+          ...patch,
+          packageName: party.packageName,
+          basePrice: party.basePrice,
+          lineItems: party.lineItems.map((li) => ({ ...li })),
+          expectedKids: party.expectedKids,
+          expectedAdults: party.expectedAdults,
+        }
+      : patch;
     // SCRUM-1100 (H2): without the permission the three stay as the party has them.
     onSave(
-      mayEditMoney ? patch : { ...patch, basePrice: party.basePrice, deposit: party.deposit, depositDate: party.depositDate },
+      mayEditMoney ? shown : { ...shown, basePrice: party.basePrice, deposit: party.deposit, depositDate: party.depositDate },
       kitchenChanges,
     );
   };
