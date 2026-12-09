@@ -486,8 +486,9 @@ export async function readBandHolder(db: Exec, operatorId: string, branchId: str
     .where(eq(saleLine.id, row.saleLineId)) : [];
   const timed = Boolean(line?.hours && line.hours > 0);
   const entry = timed ? (await firstBandEntries(db, [row.id])).get(row.id) : null;
+  // SCRUM-1204 — the band and its sale, so the till can open Add Drop-Off on them.
   return { found: true as const, kind: row.kind, status: row.status, name, photoFileId, timed,
-    entryAt: entry?.toISOString() ?? null };
+    entryAt: entry?.toISOString() ?? null, bandId: row.id, saleId: row.saleId };
 }
 
 /** Mark a band's paper replaced by a new print job: the band, its id and its code stay. */

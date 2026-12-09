@@ -4,6 +4,10 @@ import { isExtraHourLine } from '@oto/shared';
 import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
 import { queueExtensionBandReprints, type SalePrintJobView } from './sale-printing';
+import {
+  additionStaysForExtension, applySupervisionAddition, assertSupervisionAdditionCollectable, assertSupervisionAdditionRefund,
+  cancelSupervisionAddition,
+} from './sale-supervision-addition-lifecycle';
 import type { Tx } from './tx';
 
 // SCRUM-774: a null account is the platform itself (the midnight void of a held sale).
@@ -28,17 +32,21 @@ async function moveExtraHourClocks(
   actor: Actor,
   now: Date,
 ) {
-  const lines = await tx.select({ kind: saleLine.kind, cartLineId: saleLine.cartLineId,
+  const lines = await tx.select({ id: saleLine.id, kind: saleLine.kind, cartLineId: saleLine.cartLineId,
     ticketPackageId: saleLine.ticketPackageId, stayHours: saleLine.stayHours })
     .from(saleLine).where(eq(saleLine.saleId, extension.sourceSaleId));
+  const paidLines = lines.filter((line) => line.kind === 'kids' && line.cartLineId !== null
+    && isExtraHourLine({ ticket: line.ticketPackageId !== null, stayHours: line.stayHours }));
   // A stay's id is its drop-off cart line's (`loadChoice` in checkin.ts reads it the same way).
-  const paidFor = [...new Set(lines.filter((line) => line.kind === 'kids' && line.cartLineId !== null
-    && isExtraHourLine({ ticket: line.ticketPackageId !== null, stayHours: line.stayHours }))
-    .map((line) => line.cartLineId!))];
+  const paidFor = [...new Set(paidLines.map((line) => line.cartLineId!))];
   if (paidFor.length === 0) return;
-  const stays = await tx.select().from(checkin).where(and(eq(checkin.operatorId, extension.operatorId),
+  const fresh = await tx.select().from(checkin).where(and(eq(checkin.operatorId, extension.operatorId),
     eq(checkin.saleId, extension.sourceSaleId), inArray(checkin.id, paidFor),
     inArray(checkin.status, ['registered', 'in_park']))).for('update');
+  // SCRUM-1204 — a Drop-Off added inside is on its own charge sale and wears
+  // the admission's band: found through that band's line.
+  const added = await additionStaysForExtension(tx, extension.sourceSaleId, paidLines.map((line) => line.id));
+  const stays = [...fresh, ...added.filter((stay) => !fresh.some((row) => row.id === stay.id))];
   for (const stay of stays) {
     if (stay.bookedMinutes === null) continue;
     const bookedMinutes = stay.bookedMinutes + direction * extension.minutesAdded;
@@ -61,6 +69,8 @@ export async function assertNoPendingExtensions(tx: Tx, sourceSaleId: string) {
 
 /** No partial-minute rule exists: keep this explicit until the park chooses one. */
 export async function assertExtensionRefund(tx: Tx, chargeSaleId: string, amountSatang: number, remainingSatang: number) {
+  // SCRUM-1204 — a Drop-Off added inside is refunded whole, as extra time is.
+  await assertSupervisionAdditionRefund(tx, chargeSaleId, amountSatang, remainingSatang);
   const [extension] = await tx.select({ id: saleExtension.id }).from(saleExtension).where(eq(saleExtension.chargeSaleId, chargeSaleId)).limit(1);
   if (extension && amountSatang !== remainingSatang) {
     throw errors.conflict('EXTENSION_FULL_REFUND_ONLY', 'Refund the whole time extension. Partial time-extension refunds are not available yet.');
@@ -82,6 +92,8 @@ export async function applySaleExtension(
   actor: { accountId: string | null; requestId?: string | null },
   now: Date,
 ): Promise<{ jobs: SalePrintJobView[]; notes: string[] } | null> {
+  // SCRUM-1204 — a Drop-Off added inside: its stay is tied to the child's band.
+  if (await applySupervisionAddition(tx, charge, actor, now)) return null;
   const extension = await assertSaleExtensionCollectable(tx, charge.id);
   if (!extension || extension.status !== 'pending') return null;
   const source = { id: extension.sourceSaleId };
@@ -97,6 +109,8 @@ export async function applySaleExtension(
 
 /** Voids/refunds preserve the extension and its band rows as financial history. */
 export async function cancelSaleExtension(tx: Tx, charge: typeof sale.$inferSelect, actor: Actor, now: Date) {
+  // SCRUM-1204 — a void or a whole refund of a Drop-Off added inside ends that stay.
+  await cancelSupervisionAddition(tx, charge, actor, now);
   const [extension] = await tx.select().from(saleExtension).where(eq(saleExtension.chargeSaleId, charge.id)).for('update').limit(1);
   if (!extension || extension.status === 'voided') return;
   await tx.update(saleExtension).set({ status: 'voided', voidedAt: now }).where(eq(saleExtension.id, extension.id));
@@ -111,6 +125,7 @@ export async function cancelSaleExtension(tx: Tx, charge: typeof sale.$inferSele
 /** Called before a fresh collection and again at finalisation. Recorded money
  * remains on the original charge and can finish after explicit reselection. */
 export async function assertSaleExtensionCollectable(tx: Tx, chargeSaleId: string) {
+  await assertSupervisionAdditionCollectable(tx, chargeSaleId);
   const [found] = await tx.select().from(saleExtension).where(eq(saleExtension.chargeSaleId, chargeSaleId)).limit(1);
   if (!found || found.status !== 'pending') return found;
   const [source] = await tx.select().from(sale).where(eq(sale.id, found.sourceSaleId)).for('update').limit(1);
@@ -142,7 +157,9 @@ export async function extensionHoldsClose(tx: Tx, chargeSaleId: string): Promise
     await assertSaleExtensionCollectable(tx, chargeSaleId);
     return false;
   } catch (err) {
-    if (err instanceof AppError && (err.code === 'EXTENSION_BAND_UNAVAILABLE' || err.code === 'EXTENSION_SOURCE_CHANGED')) return true;
+    if (err instanceof AppError && (err.code === 'EXTENSION_BAND_UNAVAILABLE' || err.code === 'EXTENSION_SOURCE_CHANGED'
+      || err.code === 'SUPERVISION_ADDITION_BAND_INACTIVE' || err.code === 'SUPERVISION_ADDITION_SOURCE_UNAVAILABLE'
+      || err.code === 'SUPERVISION_ADDITION_STAY_TAKEN' || err.code === 'SUPERVISION_ADDITION_ALREADY_SUPERVISED')) return true;
     throw err;
   }
 }

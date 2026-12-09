@@ -1347,7 +1347,10 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
   // beyond what was left for the child) was not served, so no paper lists it:
   // not the prep ticket, not the receipt (it is ฿0, the totals stand).
   const lines = (await linesOf(db, saleRow.id)).filter((l) => !isPrepaidSetAside(l));
-  const kids = lines.filter(line => line.kind === 'kids' && line.ticketPackageId).map(line => line.cartLineId);
+  // SCRUM-1204 — a Drop-Off added inside: the fee line on its own charge names the stay, with no kids line beside it.
+  const addedStayLines = lines.filter(line => line.kind === 'service_fee'
+    && !lines.some(other => other.kind === 'kids' && other.cartLineId === line.cartLineId));
+  const kids = [...lines.filter(line => line.kind === 'kids' && line.ticketPackageId), ...addedStayLines].map(line => line.cartLineId);
   const dropOffs = kids.length ? await db.select({ id: checkin.id, checkedInAt: checkin.checkedInAt,
     bookedMinutes: checkin.bookedMinutes, scheduledFor: checkin.scheduledFor })
     .from(checkin).where(and(inArray(checkin.id, kids), eq(checkin.service, 'drop_off'),
@@ -1509,7 +1512,7 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
         grossSatang: l.grossSatang,
         // SCRUM-804 — a party's admission lines print as a ticket line's do.
         ticket: l.ticketPackageId !== null || isPartyTicketLine(l.payload),
-        ...(l.kind === 'kids' && timing.has(l.cartLineId) ? { pickupStay: timing.get(l.cartLineId) } : {}),
+        ...((l.kind === 'kids' || addedStayLines.includes(l)) && timing.has(l.cartLineId) ? { pickupStay: timing.get(l.cartLineId) } : {}),
         payload: (l.payload ?? null) as SalePrintSnapshot['lines'][number]['payload'],
         stayHours: l.stayHours,
         stayDurationLabel: l.stayDurationLabel,

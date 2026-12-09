@@ -5,6 +5,7 @@ import type { GateEventPayload } from '@oto/shared';
 import { audit } from './audit';
 import { firstBandEntries } from './band-entry-times';
 import { refundedLineIdsOf } from './checkin-paid-at-till';
+import { startAdditionStayOnEntry } from './sale-supervision-addition-lifecycle';
 import type { Tx } from './tx';
 
 /** Set a paid child's stay start from the first trusted Entrance passage at the issuing park. */
@@ -29,7 +30,9 @@ export async function startStayOnEntry(
       eq(saleLine.kind, 'kids'),
       sql`${saleLine.payload}->'doorChoice'->>'arrival' in ('now','later')`))
     .for('update', { of: childStay });
-  if (!stay || (await refundedLineIdsOf(tx, [stay.saleId])).has(stay.lineId)) return;
+  // SCRUM-1204 — a Drop-Off added inside before the band went in starts here too.
+  if (!stay) return startAdditionStayOnEntry(tx, site, passage.bandId, passage.eventId ?? null);
+  if ((await refundedLineIdsOf(tx, [stay.saleId])).has(stay.lineId)) return;
   // Read after locking the stay so concurrent and out-of-order uploads converge.
   const at = (await firstBandEntries(tx, [passage.bandId])).get(passage.bandId);
   if (!at || (stay.status === 'in_park' && stay.checkedInAt?.getTime() === at.getTime())) return;

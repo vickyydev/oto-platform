@@ -5691,6 +5691,10 @@ export interface paths {
                             photoFileId: string | null;
                             timed: boolean;
                             entryAt: string | null;
+                            /** Format: uuid */
+                            bandId: string;
+                            /** Format: uuid */
+                            saleId: string | null;
                         };
                     };
                 };
@@ -5992,6 +5996,76 @@ export interface paths {
                         /** Format: uuid */
                         stationId: string;
                         bandIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/{id}/supervision-additions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The child wristbands of a paid ticket sale that can take a Drop-Off or Nanny now, and the ones already added */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** @description Open a separate charge for a Drop-Off or Nanny on a child already inside, tied to the wristband the child wears; replays by actionId */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        actionId: string;
+                        /** Format: uuid */
+                        stationId: string;
+                        /** Format: uuid */
+                        bandId: string;
+                        /** Format: uuid */
+                        registrationId: string;
+                        /** Format: uuid */
+                        checkinId: string;
                     };
                 };
             };
@@ -14734,7 +14808,7 @@ export interface paths {
                                         /** @enum {boolean} */
                                         supported: true;
                                         /** @enum {string} */
-                                        subject: "event_pass" | "party_balance" | "extra_hour";
+                                        subject: "event_pass" | "party_balance" | "extra_hour" | "drop_off";
                                         /** @enum {string} */
                                         method: "qr" | "card";
                                         lines?: {

@@ -41,6 +41,7 @@ import {
   saleDiscount,
   saleExtension,
   saleExtensionBand,
+  saleSupervisionAddition,
   saleLine,
   saleTierClaim,
   stockAttention,
@@ -113,6 +114,8 @@ const FACT_ENTITY_TYPES = [
   'sale',
   'sale_line',
   'sale_extension',
+  // SCRUM-1204 — a Drop-Off added to a child already inside, a fact of the day like Add time.
+  'sale_supervision_addition',
   'payment_attempt',
   /**
    * S2-10a. A gateway notification is a fact of a day of play, and its audit
@@ -328,6 +331,8 @@ async function resetDemoDataIn(tx: Tx): Promise<DemoResetCounts> {
    */
   counts.supervision_waiver = (await tx.delete(supervisionWaiver).returning({ id: supervisionWaiver.id })).length;
   counts.release = (await tx.delete(release).returning({ id: release.id })).length;
+  // SCRUM-1204 — names a stay, its registration, a band and two sales: gone before any of them.
+  counts.sale_supervision_addition = (await tx.delete(saleSupervisionAddition).returning({ id: saleSupervisionAddition.id })).length;
   counts.checkin = (await tx.delete(checkin).returning({ id: checkin.id })).length;
   counts.guardian = (await tx.delete(guardian).returning({ id: guardian.id })).length;
   counts.registration = (await tx.delete(registration).returning({ id: registration.id })).length;

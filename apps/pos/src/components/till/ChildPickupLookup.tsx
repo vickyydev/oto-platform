@@ -51,9 +51,11 @@ export function ChildPickupLookup({ saleId, branchId, timezone = getBranchTimezo
       try {
         const result = await getSale(saleId);
         if (!active) return;
+        // SCRUM-1204 — a Drop-Off added to a child already inside is its own charge: one fee line naming the stay.
+        const added = result.lines.some(line => line.kind === 'service_fee' && line.pickupStay?.service === 'drop_off');
         if (result.sale.branchId !== branchId ||
-          !childOnlyAdmission(result.lines.filter(line => line.ticketPackageId)) ||
-          !result.lines.some(line => line.kind === 'kids' && line.pickupStay?.service === 'drop_off')) {
+          (!added && !childOnlyAdmission(result.lines.filter(line => line.ticketPackageId))) ||
+          !result.lines.some(line => (line.kind === 'kids' || line.kind === 'service_fee') && line.pickupStay?.service === 'drop_off')) {
           setDetail(null);
           setMessage('No child-only drop-off admission was found for this receipt at this branch.');
           return;
@@ -80,7 +82,7 @@ export function ChildPickupLookup({ saleId, branchId, timezone = getBranchTimezo
       </DialogHeader>
       {detail && <>
         {(detail.sale.status === 'refunded' || detail.refundStatus === 'refunded') && <p role="status">This admission was refunded.</p>}
-        <ul className="space-y-3">{detail.lines.filter(line => line.kind === 'kids' && line.quantity > 0 && line.pickupStay?.service === 'drop_off').map(line => {
+        <ul className="space-y-3">{detail.lines.filter(line => (line.kind === 'kids' || line.kind === 'service_fee') && line.quantity > 0 && line.pickupStay?.service === 'drop_off').map(line => {
           const bands = (detail.bands ?? []).filter(band => band.kind === 'kid' && band.saleLineId === line.id && band.status === 'active');
           const stay = line.pickupStay;
           const status = stay && { in_park: 'In park', registered: 'Booked', out: 'Checked out', cancelled: 'Cancelled' }[stay.status];
