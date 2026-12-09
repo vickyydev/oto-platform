@@ -1030,6 +1030,13 @@
       "when": 1796287348187,
       "tag": "0146_trading_day_counter_stop",
       "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1796809562478,
+      "tag": "0152_band_exit_pass",
+      "breakpoints": true
     }
   ]
 }
