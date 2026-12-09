@@ -84,6 +84,7 @@ import { PartyTicketModal } from './PartyTicketModal';
 import { PartySettleModal } from './PartySettleModal';
 import { PartyEditForm, type PartyEditPatch } from './PartyEditForm';
 import { PartySlipsCard } from './PartySlipsCard';
+import { BookingConfirmationCard } from './booking/BookingConfirmationCard';
 import { PARTY_ACTIONS_ROW } from './partyLayout';
 import { MessagingPanel, type MessagingContext } from '@/components/shared/MessagingPanel';
 import {
@@ -1050,6 +1051,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                 <span className="font-semibold">{PARTY_DEPOSIT_RULE_WORDS[party.whenDepositUsedUp]}</span>
               </p>
             )}
+            {party.bookingLabel && <BookingConfirmationCard eventId={party.id} branchId={apiBranchIdForSlug(party.branchId)} />}
             {((party.lastEditedBy && party.lastEditedAt) || party.editSync) && (
               <div className="inline-flex items-center gap-1.5 mt-2 text-xs text-muted-foreground">
                 {party.lastEditedBy && party.lastEditedAt && (

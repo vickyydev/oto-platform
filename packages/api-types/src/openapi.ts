@@ -32199,6 +32199,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/parties/{id}/booking-confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SCRUM-1200 — the party's booking confirmation as the till would send it on WhatsApp: the booking's phone, the exact words (English, then Thai: the park, the day and start time, the package, the booking number, the total, what is paid and the balance, and that a booking with nothing paid is not yet confirmed), a fingerprint Send must carry, whether the POS can send it (an open WhatsApp thread of that number inside the 24-hour window on one of the park's connected numbers) with the reason in words when it cannot, and the last confirmation sent. Writes nothing. Needs pos:party:book at the branch. */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            eventId: string;
+                            phone: string | null;
+                            text: string;
+                            fingerprint: string;
+                            canSend: boolean;
+                            cannotSend: {
+                                /** @enum {string} */
+                                code: "NO_PHONE" | "NO_WHATSAPP_LINE" | "NO_CONVERSATION" | "OUTSIDE_WINDOW";
+                                message: string;
+                            } | null;
+                            lastSent: {
+                                at: string;
+                                phoneEnding: string | null;
+                                byName: string | null;
+                                accepted: boolean;
+                                refusal: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** @description SCRUM-1200 — send the party's booking confirmation the till showed, as a staff message in the family's WhatsApp thread through the Inbox's send path. Refused with nothing written: 422 PARTY_CONFIRMATION_NO_PHONE, 409 PARTY_CONFIRMATION_CHANGED (the preview no longer stands), 409 PARTY_CONFIRMATION_NO_WHATSAPP_LINE, PARTY_CONFIRMATION_NO_CONVERSATION or PARTY_CONFIRMATION_OUTSIDE_WINDOW (the POS cannot reach the number; copy the words instead). The answer records when, by whom, the number's last four and whether the channel took it. Needs pos:party:book at the branch. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        branchId: string;
+                        fingerprint: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            eventId: string;
+                            messageId: string;
+                            record: {
+                                at: string;
+                                phoneEnding: string | null;
+                                byName: string | null;
+                                accepted: boolean;
+                                refusal: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/branches/{branchId}/end-of-day/{date}/payment-access": {
         parameters: {
             query?: never;
