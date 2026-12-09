@@ -7,7 +7,7 @@ import {
   type SupervisionAdditionBody,
 } from '@/api/history';
 import { ApiError } from '@/api/client';
-import { finaliseSale, type ApiSale } from '@/api/sales';
+import { finaliseSale, salesApi, type ApiSale } from '@/api/sales';
 import { useOperator } from '@/auth/OperatorContext';
 import { usePaymentStage } from '@/lib/usePaymentStage';
 import { getEnabledPaymentMethods, paymentMethodIcon } from '@/lib/payments';
@@ -34,7 +34,23 @@ import { PaymentTenderPanel } from '@/components/till/PaymentTenderPanel';
  * any prepaid food on the form, never a second ticket), and the till's normal
  * payment step takes it with every tender it has. Once paid, the child's stay
  * runs on the wristband they already wear.
+ *
+ * NEVER STRANDED. The add's action id and, once rung up, its charge live in
+ * the till (`progress`), not in this window: the till unmounts its screens
+ * under the lock, and the window that comes back after the password replays
+ * the same action and resumes the same charge's payment. A tap outside or
+ * Escape never closes it; Close on a rung-up charge says the Drop-Off is not
+ * added and cancels (voids) the unpaid charge, so the child can be added again.
  */
+export interface AdditionChargeProgress {
+  actionId?: string;
+  sale?: ApiSale;
+  addition?: SupervisionAddition;
+}
+
+/** The void's reason, as the voids report reads it. */
+export const ADDITION_CHARGE_CANCELLED = 'Drop-Off not added: the fee was not taken';
+
 export function SupervisionAdditionPayment({
   handoff,
   registrationId,
@@ -43,6 +59,8 @@ export function SupervisionAdditionPayment({
   stationId,
   onClose,
   displayHandoff,
+  progress,
+  onProgress,
 }: {
   handoff: SupervisionAdditionHandoff;
   registrationId: string;
@@ -52,12 +70,19 @@ export function SupervisionAdditionPayment({
   onClose: () => void;
   /** The station's customer display: a QR or card tender shows there, as Add time's does. */
   displayHandoff?: StationDisplayHandoff | undefined;
+  /** What the till kept of this add through a lock: its action id and the charge rung up. */
+  progress?: AdditionChargeProgress | undefined;
+  onProgress?: (patch: AdditionChargeProgress) => void;
 }) {
   const { offlineUnlock, locked: operatorLocked } = useOperator();
   const bodyRef = useRef<SupervisionAdditionBody | null>(null);
-  const chargeRef = useRef<ApiSale | null>(null);
-  const [charge, setCharge] = useState<ApiSale | null>(null);
-  const [addition, setAddition] = useState<SupervisionAddition | null>(null);
+  const actionIdRef = useRef<string | null>(progress?.actionId ?? null);
+  const chargeRef = useRef<ApiSale | null>(progress?.sale ?? null);
+  const [charge, setCharge] = useState<ApiSale | null>(progress?.sale ?? null);
+  const [addition, setAddition] = useState<SupervisionAddition | null>(progress?.addition ?? null);
+  const [closing, setClosing] = useState(false);
+  const [voiding, setVoiding] = useState(false);
+  const [voidRefused, setVoidRefused] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [prepareError, setPrepareError] = useState<string | null>(null);
   const current = useRef(true);
@@ -70,9 +95,15 @@ export function SupervisionAdditionPayment({
   const outcome = (sale: ApiSale): SaleWriteOutcome => ({ ok: true, written: true, sale, saleId: sale.id, replay: true });
   const prepare = async (): Promise<SaleWriteOutcome> => {
     if (chargeRef.current) return outcome(chargeRef.current);
-    bodyRef.current ??= { actionId: newActionId(), stationId, bandId: handoff.bandId, registrationId, checkinId };
+    if (!actionIdRef.current) {
+      actionIdRef.current = newActionId();
+      onProgress?.({ actionId: actionIdRef.current });
+    }
+    bodyRef.current ??= { actionId: actionIdRef.current, stationId, bandId: handoff.bandId, registrationId, checkinId };
     const result = await createSupervisionAddition(handoff.sourceSaleId, bodyRef.current);
     chargeRef.current = result.sale;
+    // Kept by the till even when this window went under the lock meanwhile.
+    onProgress?.({ sale: result.sale, addition: result.addition });
     if (current.current) {
       setCharge(result.sale);
       setAddition(result.addition);
@@ -88,7 +119,10 @@ export function SupervisionAdditionPayment({
     } catch (err) {
       if (!current.current) return;
       setPrepareError(err instanceof Error ? err.message : 'The Drop-Off charge could not be confirmed.');
-      if (err instanceof ApiError && err.status < 500 && err.code !== 'IDEMPOTENCY_IN_FLIGHT') bodyRef.current = null;
+      if (err instanceof ApiError && err.status < 500 && err.code !== 'IDEMPOTENCY_IN_FLIGHT') {
+        bodyRef.current = null;
+        actionIdRef.current = null;
+      }
     } finally {
       if (current.current) setPreparing(false);
     }
@@ -131,10 +165,35 @@ export function SupervisionAdditionPayment({
   });
   useTenderPresentation(displayHandoff, 'drop_off', stage.state.method, stage.display, Boolean(charge),
     charge ? [{ label: service, qty: 1, lineTotal: totalSatang / 100 }] : undefined);
-  const busy = preparing || stage.busy || stage.locked;
+  const busy = preparing || voiding || stage.busy || stage.locked;
+  // Close on a rung-up charge cancels it (nothing is taken while Close is
+  // allowed: `canBack` is false once a tender has money or is unresolved).
+  const close = () => {
+    if (busy || !stage.canBack) return;
+    if (chargeRef.current) setClosing(true);
+    else onClose();
+  };
+  const cancelCharge = async () => {
+    const chargeId = chargeRef.current?.id;
+    if (!chargeId || busy || !stage.canBack) return;
+    setVoiding(true);
+    setPrepareError(null);
+    try {
+      await salesApi.voidSale(chargeId, ADDITION_CHARGE_CANCELLED);
+      toast({ title: `${service} not added for ${childName}`, description: 'The fee was not taken and its charge is cancelled.' });
+      onClose();
+    } catch (err) {
+      if (!current.current) return;
+      setPrepareError(err instanceof Error ? err.message : 'The charge could not be cancelled.');
+      setVoidRefused(true);
+    } finally {
+      if (current.current) setVoiding(false);
+    }
+  };
   return (
-    <Dialog open onOpenChange={(open) => { if (!open && !busy && stage.canBack) onClose(); }}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto" data-testid="supervision-addition-payment">
+    <Dialog open onOpenChange={(open) => { if (!open) close(); }}>
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto" data-testid="supervision-addition-payment"
+        onInteractOutside={(event) => event.preventDefault()} onEscapeKeyDown={(event) => event.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Baby className="w-5 h-5 text-primary" />
@@ -192,9 +251,27 @@ export function SupervisionAdditionPayment({
             <PaymentTenderPanel stage={stage} />
           </>
         )}
-        <Button variant="outline" disabled={busy || !stage.canBack} onClick={onClose}>
-          {charge ? 'Close' : 'Cancel'}
-        </Button>
+        {closing && charge ? (
+          <div role="alert" className="rounded-lg border border-destructive p-3 space-y-2" data-testid="supervision-addition-close-confirm">
+            <p className="text-sm font-medium text-destructive">
+              {service} NOT added for {childName}: the fee is not taken, and this charge is cancelled.
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" disabled={voiding} onClick={() => setClosing(false)}>Keep paying</Button>
+              {voidRefused && (
+                // The platform refused the cancel: the unpaid charge waits in History, where a manager voids it.
+                <Button variant="outline" disabled={voiding} onClick={onClose}>Leave it unpaid</Button>
+              )}
+              <Button variant="destructive" disabled={busy || !stage.canBack} onClick={() => void cancelCharge()}>
+                {voiding ? 'Cancelling…' : 'Cancel the charge'}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button variant="outline" disabled={busy || !stage.canBack} onClick={close}>
+            {charge ? 'Close' : 'Cancel'}
+          </Button>
+        )}
       </DialogContent>
     </Dialog>
   );

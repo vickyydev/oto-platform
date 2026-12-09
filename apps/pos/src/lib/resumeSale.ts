@@ -92,6 +92,17 @@ export const TICKET_KINDS: ReadonlySet<string> = new Set([
   'promo_item',
 ]);
 
+/**
+ * SCRUM-1204 — the charge of a Drop-Off added to a child already inside: its
+ * service fee and any prepaid food, and no ticket line (the platform's own
+ * reading of such a charge). It is paid in the Add Drop-Off window, never
+ * rebuilt as a ticket order: a cart with no child would sell nothing.
+ */
+const ADDITION_CHARGE_KINDS: ReadonlySet<string> = new Set(['service_fee', 'food_provision']);
+export function isSupervisionAdditionCharge(kinds: readonly string[]): boolean {
+  return kinds.includes('service_fee') && kinds.every((kind) => ADDITION_CHARGE_KINDS.has(kind));
+}
+
 const PROMO_ITEM_PREFIX = 'promo-item:';
 
 /**
@@ -418,6 +429,7 @@ export function payNamesBalance(input: { resumed: boolean; step: number; paidOnS
  */
 export function rebuildResumedSale(detail: ApiSaleDetail, catalogue: ResumeCatalogue): ResumedCart | null {
   if (isPartySettlementDetail(detail)) return null;
+  if (isSupervisionAdditionCharge((detail.lines ?? []).map((row) => row.kind))) return null;
   const tier = detail.sale.customerTier;
   const groups = new Map<string, ApiSaleLine[]>();
   for (const row of detail.lines ?? []) {

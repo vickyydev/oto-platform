@@ -204,7 +204,7 @@ import { VerifyTierModal } from '@/components/shared/VerifyTierModal';
 import { CustomerDisplay, CustomerStage } from '@/components/till/CustomerDisplay';
 import { SupervisionGate, slotAge, type SupervisedSlot } from '@/components/till/SupervisionGate';
 import { WristbandLookup } from '@/components/till/WristbandLookup';
-import { SupervisionAdditionPayment } from '@/components/till/SupervisionAdditionPayment';
+import { SupervisionAdditionPayment, type AdditionChargeProgress } from '@/components/till/SupervisionAdditionPayment';
 import { additionFormHeading, takeSupervisionAdditionHandoff, type SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
 import { handoffBand, type BandRead } from '@/lib/bandHandoff';
 import { ChildPickupLookup } from '@/components/till/ChildPickupLookup';
@@ -925,6 +925,8 @@ export default function Till() {
   const additionRef = useRef<SupervisionAdditionHandoff | null>(null);
   const [additionCharge, setAdditionCharge] = useState<{
     handoff: SupervisionAdditionHandoff; registrationId: string; checkinId: string; childName: string;
+    /** Its action id and the charge rung up: kept here so a lock never strands the charge. */
+    progress?: AdditionChargeProgress;
   } | null>(null);
   const [additionGatePending, setAdditionGatePending] = useState<string | null>(null);
   const startSupervisionAddition = async (handoff: SupervisionAdditionHandoff) => {
@@ -5407,7 +5409,9 @@ export default function Till() {
       {additionCharge && station?.stationId && <SupervisionAdditionPayment key={additionCharge.checkinId}
         handoff={additionCharge.handoff} registrationId={additionCharge.registrationId} checkinId={additionCharge.checkinId}
         childName={additionCharge.childName} stationId={station.stationId} onClose={() => setAdditionCharge(null)}
-        displayHandoff={linkedDisplay.handover} />}
+        displayHandoff={linkedDisplay.handover} progress={additionCharge.progress}
+        onProgress={(patch) => setAdditionCharge((prev) => prev && prev.checkinId === additionCharge.checkinId
+          ? { ...prev, progress: { ...prev.progress, ...patch } } : prev)} />}
       {/* SCRUM-1020 — reception's "Edit details" in the middle of a check-in
           (the owner's answer of 19 November): add a child, or correct a
           child's or the guardian's details, without clearing anything already
