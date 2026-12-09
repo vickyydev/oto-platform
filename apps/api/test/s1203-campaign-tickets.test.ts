@@ -185,7 +185,7 @@ describe('SCRUM-1203 — the sale rules a campaign adds', () => {
     expect(refused.json().error.message).toContain('no longer available');
   });
 
-  it('sells a group by number of children: no phone, no adult, no registration, no bands, counted as guests', async () => {
+  it('sells a group by number of children: no phone, no registration, one band per child, counted as guests', async () => {
     const group = await mkPackage(
       'ZZ TEST International Admission',
       campaignOf({ name: 'ZZ TEST International Admission', mode: 'group' }),
@@ -199,7 +199,8 @@ describe('SCRUM-1203 — the sale rules a campaign adds', () => {
     expect(lines.every((l) => l.ticketPackageId === group)).toBe(true);
     expect(lines[0]!.kidCount).toBe(12);
     expect((lines[0]!.payload as { campaign?: { mode: string } }).campaign?.mode).toBe('group');
-    expect(planBands(lines)).toEqual([]);
+    // SCRUM-1203 — nobody passes the gates without a band: one per child.
+    expect(planBands(lines).map((b) => b.kind)).toEqual(Array(12).fill('kid'));
 
     const closed = await finalise(saleId);
     expect(closed.statusCode, closed.body).toBe(200);
@@ -215,8 +216,10 @@ describe('SCRUM-1203 — the sale rules a campaign adds', () => {
     expect(analyticsSaleRevenueV1(facts!)).toMatchObject({ bucket: 'tickets', amountSatang: 12 * 20000 });
     expect(summariseAnalyticsDayV1([facts!])).toMatchObject({ ticketsSatang: 12 * 20000, merchSatang: 0, guestsKids: 12 });
 
+    // SCRUM-1203 — its adults are accompanying adults, included at ฿0.
     const withAdult = await quote({ tier: 'tourist', lines: [{ id: newId(), packageId: group, kids: 3, adults: 1 }] });
-    expect(withAdult.statusCode, withAdult.body).toBe(400);
+    expect(withAdult.statusCode, withAdult.body).toBe(200);
+    expect(Number(withAdult.json().totals.grossSatang)).toBe(3 * 20000);
   });
 
   it('refuses a voucher ticket until the voucher is collected, and prices it at its fixed rate', async () => {
@@ -445,7 +448,7 @@ describe('SCRUM-1203 — the set-up script\'s campaigns, sold as the till sells 
     expect(names).not.toContain('International Admission Ticket');
   });
 
-  it('a group sale: children only, no phone, rate tourist, paid in cash, no bands, counted as guests', async () => {
+  it('a group sale: children by number, no phone, rate tourist, paid in cash, one band per child, counted as guests', async () => {
     const school = pkg('School Admission Ticket');
     const saleId = newId();
     const rung = await tillCommit(saleId, 'tourist', [tillLine(school, 'tourist', 15, 0, 15 * 25000)]);
@@ -456,7 +459,8 @@ describe('SCRUM-1203 — the set-up script\'s campaigns, sold as the till sells 
     expect(row!.status).toBe('finalised');
     expect(row!.grossSatang).toBe(15 * 25000);
     expect(row!.customerPhone).toBeNull();
-    expect(await bandsOf(saleId)).toHaveLength(0);
+    // SCRUM-1203 — one kids band per child, so the group passes the gates.
+    expect((await bandsOf(saleId)).map((b) => b.kind)).toEqual(Array(15).fill('kid'));
     const facts = (await saleFactsOf(ctx.db, branchId, row!.businessDate)).find((f) => f.saleId === saleId);
     expect(facts).toMatchObject({ kids: 15, adults: 0 });
   });
