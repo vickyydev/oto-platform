@@ -1,0 +1,150 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Baby, Loader2, User, Users } from 'lucide-react';
+import {
+  newId,
+  partyArrivalsDisplay,
+  type PartyArrivalKind,
+  type PartyArrivalsView,
+} from '@oto/shared';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { ApiError } from '@/api/client';
+import { apiBranchIdForSlug } from '@/api/catalogBridge';
+import { partyWriteBlocker } from '@/api/parties';
+import { partyArrivalsApi } from '@/api/partyArrivals';
+import { toast } from '@/hooks/use-toast';
+import { useStation } from '@/station/StationContext';
+import type { PartyBooking } from '@/types';
+
+/**
+ * SCRUM-1200 (wave 2, arrivals) — PARTY DAY: ONE WRISTBAND PER ARRIVING GUEST.
+ *
+ * "Kids 7 / 10" and "Adults 3 / 4" (arrived against booked), and two buttons:
+ * one press issues ONE band for ONE guest, with no name asked, prints it on
+ * this till's band printer and raises the count. Guests beyond the package
+ * are shown ("+2 extra kids") and charged when the party is settled.
+ *
+ * Each press keeps its ids until it has a definite answer, so a press whose
+ * answer was lost is sent again as the same band, never a second one.
+ */
+
+const KIND_WORDS: Record<PartyArrivalKind, string> = { kid: 'Kids band', adult: 'Adult band' };
+
+/** Whether a failed press is settled (a refusal in words) or may have reached the platform. */
+const settled = (err: unknown) => err instanceof ApiError && err.status < 500 && err.code !== 'IDEMPOTENCY_IN_FLIGHT';
+
+/** Reception's block: the F&B surface of the party page does not issue bands. */
+export function PartyArrivals({ party, surface }: { party: PartyBooking; surface: 'till' | 'fnb' }) {
+  const { station } = useStation();
+  const branchId = apiBranchIdForSlug(party.branchId);
+  const [arrivals, setArrivals] = useState<PartyArrivalsView | null>(null);
+  const [busy, setBusy] = useState<PartyArrivalKind | null>(null);
+  const pending = useRef<Partial<Record<PartyArrivalKind, { arrivalId: string; actionId: string }>>>({});
+
+  const load = useCallback(async () => {
+    if (!branchId || surface === 'fnb') return;
+    try {
+      setArrivals((await partyArrivalsApi.get(branchId, party.id)).arrivals);
+    } catch {
+      // The counts are shown when the platform answers; the buttons still work.
+    }
+  }, [branchId, party.id, surface]);
+
+  useEffect(() => {
+    setArrivals(null);
+    void load();
+  }, [load]);
+
+  if (!branchId || surface === 'fnb') return null;
+
+  const closed = party.status === 'cancelled' || party.status === 'completed';
+  const shown = arrivals ? partyArrivalsDisplay(arrivals) : null;
+
+  const issue = async (kind: PartyArrivalKind) => {
+    const blocked = partyWriteBlocker({ branchSlug: party.branchId, stationId: station?.stationId, needsStation: true });
+    if (blocked) {
+      toast(
+        blocked.title === 'Not a till'
+          ? { title: blocked.title, description: 'This device is not set up as a till with a band printer, so it cannot print a band.' }
+          : blocked,
+      );
+      return;
+    }
+    const ids = pending.current[kind] ?? { arrivalId: newId(), actionId: newId() };
+    pending.current[kind] = ids;
+    setBusy(kind);
+    try {
+      const answer = await partyArrivalsApi.issue(party.id, {
+        branchId,
+        stationId: station!.stationId,
+        kind,
+        arrivalId: ids.arrivalId,
+        actionId: ids.actionId,
+      });
+      delete pending.current[kind];
+      setArrivals(answer.arrivals);
+      toast(
+        answer.notes.length > 0
+          ? { title: `${KIND_WORDS[kind]} issued — ${answer.arrival.guestName}`, description: answer.notes.join(' ') }
+          : {
+              title: `${KIND_WORDS[kind]} printed — ${answer.arrival.guestName}`,
+              ...(answer.arrival.bandShortCode ? { description: `Band ${answer.arrival.bandShortCode}` } : {}),
+            },
+      );
+    } catch (err) {
+      if (settled(err)) delete pending.current[kind];
+      toast({
+        title: 'Band not issued',
+        description: err instanceof Error ? err.message : 'The platform did not answer. Press again to try the same band.',
+        variant: 'destructive',
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Card className="p-5 bg-card/50 mb-4" data-testid="party-arrivals">
+      <div className="flex items-center gap-2 mb-4 font-bold">
+        <Users className="w-5 h-5 text-primary" />
+        Arrivals
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {(['kid', 'adult'] as const).map((kind) => (
+          <div key={kind} className={`rounded-lg border p-3 ${kind === 'kid' ? 'bg-sky-500/10' : 'bg-emerald-500/10'}`}>
+            <div className="text-2xl font-black tabular-nums" data-testid={`party-arrivals-${kind}`}>
+              {shown ? (kind === 'kid' ? shown.kids : shown.adults) : kind === 'kid' ? 'Kids —' : 'Adults —'}
+            </div>
+            <Button
+              size="lg"
+              className="mt-3 w-full gap-2 h-12"
+              disabled={closed || busy !== null}
+              onClick={() => void issue(kind)}
+              data-testid={`party-arrivals-issue-${kind}`}
+            >
+              {busy === kind ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : kind === 'kid' ? (
+                <Baby className="w-5 h-5" />
+              ) : (
+                <User className="w-5 h-5" />
+              )}
+              {kind === 'kid' ? 'Issue Kids Band' : 'Issue Adult Band'}
+            </Button>
+          </div>
+        ))}
+      </div>
+      {shown?.extra && (
+        <p className="mt-3 rounded-lg bg-amber-500/10 px-3 py-2 text-sm" data-testid="party-arrivals-extra">
+          <span className="font-semibold">{shown.extra}</span>
+          <span className="text-muted-foreground"> · charged at the package's extra price when the party is settled</span>
+        </p>
+      )}
+      <p className="mt-3 text-xs text-muted-foreground">
+        {closed
+          ? 'This party is closed, so no band can be issued.'
+          : 'One press prints one band for one guest. The band works at the gate for the whole party day.'}
+      </p>
+    </Card>
+  );
+}

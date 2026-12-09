@@ -110,6 +110,7 @@ import {
 } from 'lucide-react';
 import { paymentMethodLabel, paymentMethodIcon, paymentMethodKind } from '@/lib/payments';
 import { bahtText, satangText } from '@/lib/bahtText';
+import { PartyArrivals } from './PartyArrivals';
 
 interface PartyDetailProps {
   party: PartyBooking;
@@ -1192,6 +1193,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
 
       {/* Body */}
       <ScrollArea className="flex-1 -mx-1 px-1">
+        <PartyArrivals party={party} surface={surface} />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pb-2">
           <div className="space-y-4">
             {leftColumn.map((node, i) => (
