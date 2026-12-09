@@ -244,3 +244,39 @@ describe('n 9 — a party settled before its day', () => {
     }
   });
 });
+
+describe('n 11 — an extra guest on the tab does not use up an included place', () => {
+  it("replacing an included guest's discarded band is free, the extra already on the tab is charged once", async () => {
+    const party = newId();
+    await appParty(party);
+    await appPlan(party, { kids: 2, adults: 1 });
+    const kid1 = newId();
+    expect((await arrive(party, 'kid', kid1)).status).toBe(200);
+    expect((await arrive(party, 'kid')).status).toBe(200);
+    expect((await arrive(party, 'adult')).status).toBe(200);
+    const { settled } = await settle(party);
+    expect(settled.status, JSON.stringify(settled.body)).toBe(200);
+    await finalise(settled.body.sale.id, settled.body.sale.grossSatang);
+    const unit = await unitOf(party);
+
+    // A third kid after the settlement: an extra, on the tab.
+    const third = await arrive(party, 'kid');
+    expect(third.status, JSON.stringify(third.body)).toBe(200);
+    expect(await linkOfArrival(third.body.arrival.id)).toMatchObject({ billing: 'party_tab', priceSnapshotSatang: unit.kid });
+
+    // Kid 1's band breaks: discarded (it was free, nothing comes off), and a new one issued.
+    const [kid1Band] = await ctx.db.select().from(band).where(eq(band.eventCheckinId, kid1));
+    const discarded = await call<BandDiscardAnswer>('POST', `/bands/${kid1Band!.id}/discard`, { reason: 'ZZ TEST band tore' });
+    expect(discarded.status, JSON.stringify(discarded.body)).toBe(200);
+    expect(discarded.body.tabCharge).toBeUndefined();
+    const replacement = await arrive(party, 'kid');
+    expect(replacement.status, JSON.stringify(replacement.body)).toBe(200);
+    expect(await linkOfArrival(replacement.body.arrival.id)).toMatchObject({ billing: 'free', priceSnapshotSatang: 0 });
+
+    const shown = await call<EventDetailAnswer>('GET', `/parties/${party}?branchId=${central}`);
+    expect(shown.body.event.party!.bill).toMatchObject({ chargesSatang: unit.kid, outstandingSatang: unit.kid });
+    // A further kid is beyond the package again: on the tab.
+    const fourth = await arrive(party, 'kid');
+    expect(await linkOfArrival(fourth.body.arrival.id)).toMatchObject({ billing: 'party_tab', priceSnapshotSatang: unit.kid });
+  });
+});
