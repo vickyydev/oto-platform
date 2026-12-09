@@ -88,7 +88,7 @@ afterAll(async () => {
 
 describe('a ticket line refunded by item', () => {
   it('revokes that line\'s bands with the refund\'s event, and leaves the other line\'s bands admitting', async () => {
-    const { saleId, ofA, ofB, kidsA, kidsB } = await twoLineSale(false);
+    const { saleId, ofA, kidsA, kidsB } = await twoLineSale(false);
     const refunded = await refundItems(saleId, ofA.map((l) => l.id));
     expect(refunded.statusCode, refunded.body).toBe(200);
     expect(refunded.json().refundStatus).toBe('partially_refunded');
