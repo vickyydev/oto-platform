@@ -611,17 +611,17 @@ export async function changeCustomPartyLines(
 ): Promise<CustomPartyLinesAnswer> {
   const branchId = await branchIn(deps.db, actor.operatorId, body.branchId);
   const directory = deps.directory;
-  if (!directory?.readCustomPartyLines || !directory.changeCustomPartyLines) {
-    throw unavailable("the party's lines were not changed");
-  }
   const setByName = await staffNameOf(deps.db, actor.accountId);
-  const addOns = await q.addOns();
   // Under the party's lock, the one Take balance and Settle party take: the "not settled" check, the
   // read, the write and its audit row cannot interleave with a settlement pricing these lines.
   return withTx(deps.db, op, CUSTOM_LINES_ACTION, async (tx) => {
     await lockParty(tx, eventId);
     const { settled } = await settledOf(tx, branchId, eventId);
     if (settled) throw errors.conflict(CUSTOM_PARTY_REFUSALS.settled.code, CUSTOM_PARTY_REFUSALS.settled.message);
+    if (!directory?.readCustomPartyLines || !directory.changeCustomPartyLines) {
+      throw unavailable("the party's lines were not changed");
+    }
+    const addOns = await q.addOns();
     const read = await directory.readCustomPartyLines!(eventId);
     if (!read.ok) throw customRefusalOf(read, "the party's lines were not changed");
     // A window that read the lines before another change (another till, the BEO) is not written over them.
