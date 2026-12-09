@@ -1196,3 +1196,60 @@ export const createSaleExtension = (saleId: string, body: SaleExtensionBody) =>
 export const reselectExtensionBands = (saleId: string, extensionId: string, body: { actionId: string; stationId: string; bandIds: string[] }) =>
   api.post<{ replay: boolean }>(`/sales/${encodeURIComponent(saleId)}/extensions/${encodeURIComponent(extensionId)}/bands`, body,
     { idempotencyKey: `extension-reselect:${extensionId}:${body.actionId}`, headers: { 'x-oto-action-id': body.actionId } });
+
+// SCRUM-1204 — Drop-Off or Nanny added to a child already inside: a separate
+// charge linked to the admission, as Add time is. The form is the fresh
+// flow's registration, written first; the child keeps the same wristband.
+export interface SupervisionAdditionBand {
+  id: string;
+  shortCode: string;
+  status: string;
+  childId: string | null;
+  childName: string | null;
+  ticketLabel: string | null;
+  stayHours: number | null;
+  enteredAt: string | null;
+  endsAt: string | null;
+  eligible: boolean;
+  refusal: { code: string; message: string } | null;
+}
+export interface SupervisionAddition {
+  id: string;
+  chargeSaleId: string;
+  bandId: string;
+  checkinId: string;
+  registrationId: string;
+  service: 'drop_off' | 'nanny';
+  hours: number;
+  feeSatang: number;
+  foodSatang: number;
+  amountSatang: number;
+  status: 'pending' | 'applied' | 'voided';
+  createdAt: string;
+  createdByName: string | null;
+  appliedAt: string | null;
+  voidedAt: string | null;
+  childName: string | null;
+  stayStatus: string | null;
+  paymentMethods: string[];
+}
+export interface SupervisionAdditionsRead {
+  open: boolean;
+  refusal: { code: string; message: string } | null;
+  bands: SupervisionAdditionBand[];
+  additions: SupervisionAddition[];
+}
+export interface SupervisionAdditionBody {
+  actionId: string;
+  stationId: string;
+  bandId: string;
+  registrationId: string;
+  checkinId: string;
+}
+export const readSupervisionAdditions = (saleId: string) =>
+  api.get<SupervisionAdditionsRead>(`/sales/${encodeURIComponent(saleId)}/supervision-additions`);
+export const createSupervisionAddition = (saleId: string, body: SupervisionAdditionBody) =>
+  api.post<{ addition: SupervisionAddition; sale: import('./sales').ApiSale; replay?: boolean }>(
+    `/sales/${encodeURIComponent(saleId)}/supervision-additions`, body,
+    { idempotencyKey: `supervision-addition:${saleId}:${body.actionId}`, headers: { 'x-oto-action-id': body.actionId } },
+  );

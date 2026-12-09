@@ -15,7 +15,7 @@ import { useCustomerDisplayPref } from '@/lib/customerDisplayPref';
 import { childReviewPatch, useChildReviewSave, useTicketDisplay } from '@/lib/displaySession';
 import { useDisplayPhoto } from '@/lib/displayPhoto';
 import { ChildReviewPromptSchema, childReviewAge, ConsentActionSchema, ConsentPromptSchema, consentSlotsComplete, consentActionAllowed,
-  childPickupReference, nameIsPhoneNumber, newId, type ChildReviewPrompt, type ConsentFormStep, type ConsentPrompt } from '@oto/shared';
+  childPickupReference, nameIsPhoneNumber, newId, SUPERVISION_ADDITION_REFUSALS, type ChildReviewPrompt, type ConsentFormStep, type ConsentPrompt } from '@oto/shared';
 import { familyReviewChange, familyReviewChangeLine } from '@/lib/familyReviewChange';
 import { careShownFor, displayCareLine, profileCareNote, profileMedicalNote } from '@/lib/displayCareNotes';
 import { asksOrderWithIncluded, extraCreditOfSlot, includedCreditTHB, includedTicksDropped, includedTicksDroppedNotice, ordersWithIncluded } from '@/lib/dropOffFoodCredit';
@@ -182,6 +182,8 @@ import { VerifyTierModal } from '@/components/shared/VerifyTierModal';
 import { CustomerDisplay, CustomerStage } from '@/components/till/CustomerDisplay';
 import { SupervisionGate, slotAge, type SupervisedSlot } from '@/components/till/SupervisionGate';
 import { WristbandLookup } from '@/components/till/WristbandLookup';
+import { SupervisionAdditionPayment } from '@/components/till/SupervisionAdditionPayment';
+import { takeSupervisionAdditionHandoff, type SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
 import { handoffBand, type BandRead } from '@/lib/bandHandoff';
 import { ChildPickupLookup } from '@/components/till/ChildPickupLookup';
 import { ConsentCapture, ConsentTicksStatus } from '@/components/till/ConsentCapture';
@@ -871,6 +873,70 @@ export default function Till() {
     const registrationId = takeDropOffHandoff();
     if (!registrationId) return;
     void loadDropOffRegistration(registrationId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /**
+   * SCRUM-1204 — ADD DROP-OFF TO A CHILD ALREADY INSIDE. History or a scanned
+   * wristband hands the child's band here; the till opens the fresh flow's
+   * own Drop-Off form for that one child (customer display, consent, photo,
+   * age rules), then takes the fee on a separate charge
+   * (`SupervisionAdditionPayment`). The one-child cart is never sold.
+   */
+  const additionRef = useRef<SupervisionAdditionHandoff | null>(null);
+  const [additionCharge, setAdditionCharge] = useState<{
+    handoff: SupervisionAdditionHandoff; registrationId: string; checkinId: string; childName: string;
+  } | null>(null);
+  const [additionGatePending, setAdditionGatePending] = useState<string | null>(null);
+  const startSupervisionAddition = async (handoff: SupervisionAdditionHandoff) => {
+    if (tillOffline()) {
+      toast({ title: 'Add Drop-Off', description: SUPERVISION_ADDITION_REFUSALS.offline, variant: 'destructive' });
+      return;
+    }
+    if (handoff.branchId !== branch.apiId) {
+      toast({ title: 'Switch to the park where this ticket was sold', variant: 'destructive' });
+      return;
+    }
+    resetSale();
+    let guardian: Member | null = null;
+    if (handoff.memberId) {
+      try {
+        guardian = apiMemberToMember((await membersApi.get(handoff.memberId)).member);
+      } catch {
+        guardian = null;
+      }
+    }
+    additionRef.current = handoff;
+    const tickets = getTicketTypes();
+    const ticket = tickets.find((t) => handoff.stayHours !== null && t.hours === handoff.stayHours) ?? tickets[0];
+    if (!ticket) {
+      additionRef.current = null;
+      toast({ title: 'Add Drop-Off', description: 'No ticket is set up at this park.', variant: 'destructive' });
+      return;
+    }
+    const line: CartLine = { id: Math.random().toString(36).substring(7), ticketType: ticket, tier: handoff.tier,
+      kids: 1, adults: 0, socks: 0, addOns: [], lineTotal: 0 };
+    setMember(guardian);
+    setTier(handoff.tier);
+    const phone = handoff.customerPhone ?? guardian?.phone ?? '';
+    if (phone) setCustomerPhone(phone);
+    setLines([line]);
+    setActiveLineId(null);
+    setSupervisionResolved(false);
+    setAdditionGatePending(line.id);
+  };
+  // The form opens on the render that holds the family and the child's place.
+  useEffect(() => {
+    if (!additionGatePending || !additionRef.current) return;
+    const line = lines.find((l) => l.id === additionGatePending);
+    if (!line || !tier) return;
+    setAdditionGatePending(null);
+    openSupervisionGate({ lines, lineId: line.id });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [additionGatePending, lines, tier]);
+  useEffect(() => {
+    const handoff = takeSupervisionAdditionHandoff();
+    if (handoff) void startSupervisionAddition(handoff);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -2278,7 +2344,7 @@ export default function Till() {
   // remembering which cart line (and ticket) it came from for the conversion.
   // SCRUM-798 — a Golden Ticket's drop-off opens it for the gift's child alone
   // (`only`), on the cart just rung up, with the age staff already asked.
-  const openSupervisionGate = (only?: { lines: CartLine[]; lineId: string; age: number }) => {
+  const openSupervisionGate = (only?: { lines: CartLine[]; lineId: string; age?: number }) => {
     // SCRUM-857 — never while a run of the gate is still writing (the family's
     // Done, or a Continue retried online under SCRUM-887) and staff went Back:
     // opening it again would clear the ids and the online hold that run writes
@@ -2299,7 +2365,7 @@ export default function Till() {
       // itself, and why, is `lib/editDetails` emptyGatePlace: SCRUM-1020's
       // "Edit details" adds the same place to an open form).
       for (let i = 0; i < l.kids; i++) {
-        slots.push(emptyGatePlace(l, { age: only ? String(only.age) : '' }));
+        slots.push(emptyGatePlace(l, { age: only?.age !== undefined ? String(only.age) : '' }));
         // SCRUM-1059 — extra credit staff added for this child opens their form as already chosen.
         const place = slots[slots.length - 1]!;
         places.set(place.id, { lineId: l.id, ordinal: i });
@@ -2465,6 +2531,12 @@ export default function Till() {
 
   const handleSupervisionBack = () => {
     if (reviewSave.save.status !== 'idle') return;
+    // SCRUM-1204 — leaving the form of a child already inside leaves nothing to sell.
+    if (additionRef.current) {
+      additionRef.current = null;
+      resetSale();
+      return;
+    }
     // Return to the ticket grid to edit the cart; the draft stays in memory and
     // is rebuilt fresh next time the gate opens (supervisionResolved is false).
     setStep(3);
@@ -2784,6 +2856,14 @@ export default function Till() {
         plainBySource.set(slot.sourceLineId, (plainBySource.get(slot.sourceLineId) ?? 0) + 1);
       }
     }
+    // SCRUM-1204 — a child already inside whose age needs no Drop-Off or
+    // Nanny: said, and nothing is written or charged.
+    if (additionRef.current && !supervised.some(({ service }) => service !== 'none')) {
+      toast({ title: 'No Drop-Off needed', description: SUPERVISION_ADDITION_REFUSALS.noService });
+      additionRef.current = null;
+      resetSale();
+      return { ok: true };
+    }
 
     /**
      * THE PARK, IN THE PLATFORM'S ID (round-1 fix, finding R1). `branch.id`
@@ -3063,6 +3143,21 @@ export default function Till() {
     // abandoned, or another began): what was written stays, audited, and this
     // till's new sale is not touched.
     if (!ownSale()) return { ok: false, message: SALE_MOVED_ON };
+
+    // SCRUM-1204 — a child already inside: the form is written, so the cart
+    // (one child, no ticket to sell) goes, and the Drop-Off fee is taken on its
+    // own charge linked to the admission. Nothing here sells a second ticket.
+    if (additionRef.current) {
+      const handoff = additionRef.current;
+      const stay = created[0];
+      if (!registrationId || !stay || created.length !== 1) {
+        return { ok: false, message: 'The Drop-Off form did not register the child. Press Continue again.' };
+      }
+      additionRef.current = null;
+      setAdditionCharge({ handoff, registrationId, checkinId: stay.id, childName: stay.childName });
+      resetSale();
+      return { ok: true };
+    }
 
     // A source line fully converts when no plain kid remains on it. Its socks /
     // add-ons must not be silently dropped, so carry them onto the FIRST drop-off
@@ -5048,12 +5143,18 @@ export default function Till() {
         </DialogContent>
       </Dialog>
 
+      {/* SCRUM-1204 — the Drop-Off fee for a child already inside, after the form. */}
+      {additionCharge && station?.stationId && <SupervisionAdditionPayment key={additionCharge.checkinId}
+        handoff={additionCharge.handoff} registrationId={additionCharge.registrationId} checkinId={additionCharge.checkinId}
+        childName={additionCharge.childName} stationId={station.stationId} onClose={() => setAdditionCharge(null)} />}
       {/* SCRUM-1020 — reception's "Edit details" in the middle of a check-in
           (the owner's answer of 19 November): add a child, or correct a
           child's or the guardian's details, without clearing anything already
           chosen. The family's ticks are shown, never changed, here. */}
       {wearer && wearer.scope === draftScope && pickupBranch && station?.stationId && !locked && step === 1 && (
         <WristbandLookup key={wearer.scan.code || wearer.scan.key} branchId={pickupBranch} scan={wearer.scan}
+          offline={(typeof navigator !== 'undefined' && navigator.onLine === false) || offlineUnlock !== null}
+          onAddDropOff={(handoff) => { setWearer(null); void startSupervisionAddition(handoff); }}
           onClose={() => setWearer(null)} onOpen={target => {
             handoffBand({ target, scan: wearer.scan, stationId: station.stationId, branchId: branch.id });
             setWearer(null);

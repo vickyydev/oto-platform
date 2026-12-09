@@ -1124,7 +1124,8 @@ export async function saleRoutes(app: App): Promise<void> {
       response: { 200: z.discriminatedUnion('found', [
         z.object({ found: z.literal(false), ambiguous: z.boolean() }),
         z.object({ found: z.literal(true), kind: z.enum(['kid', 'adult']), status: z.string(),
-          name: z.string().nullable(), photoFileId: z.string().nullable(), timed: z.boolean(), entryAt: z.string().nullable() }),
+          name: z.string().nullable(), photoFileId: z.string().nullable(), timed: z.boolean(), entryAt: z.string().nullable(),
+          bandId: z.string().uuid(), saleId: z.string().uuid().nullable() }),
       ]) },
     },
   }, async req => {

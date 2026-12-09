@@ -4,13 +4,21 @@ import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { BandDestination, BandRead } from '@/lib/bandHandoff';
+import { AddDropOffChooser } from '@/components/history/SupervisionAdditions';
+import type { SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
+import { SUPERVISION_ADDITION_REFUSALS } from '@oto/shared';
 import { DropOffPhoto } from './DropOffPhoto';
 
-export function WristbandLookup({ scan, branchId, onClose, onOpen }: {
+export function WristbandLookup({ scan, branchId, onClose, onOpen, offline = false, onAddDropOff }: {
   scan: BandRead; branchId: string; onClose: () => void; onOpen: (target: BandDestination) => void;
+  /** SCRUM-1204 — Add Drop-Off is online only; the till says when it is not. */
+  offline?: boolean;
+  /** SCRUM-1204 — the till opens the Drop-Off form for the chosen child. */
+  onAddDropOff?: (handoff: SupervisionAdditionHandoff) => void;
 }) {
   const [holder, setHolder] = useState<ApiResponse<'/sales/band-holder', 'get'> | null>(null);
   const [error, setError] = useState(false);
+  const [addingDropOff, setAddingDropOff] = useState(false);
   useEffect(() => {
     let current = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -43,7 +51,15 @@ export function WristbandLookup({ scan, branchId, onClose, onOpen }: {
           {holder.status === 'active' && <><Button onClick={() => onOpen('/order-station')}>F&amp;B</Button>
             <Button onClick={() => onOpen('/merch-station')}>Shop</Button></>}
           <Button variant="outline" onClick={() => onOpen('/history')}>History</Button>
+          {/* SCRUM-1204 — the parent is leaving: this child stays on Drop-Off, same wristband. */}
+          {holder.kind === 'kid' && holder.status === 'active' && holder.saleId && onAddDropOff &&
+            <Button variant="outline" disabled={offline} title={offline ? SUPERVISION_ADDITION_REFUSALS.offline : undefined}
+              onClick={() => setAddingDropOff(true)} data-testid="wristband-add-dropoff">Add Drop-Off</Button>}
         </div>
+        {offline && holder.kind === 'kid' && holder.status === 'active' && holder.saleId &&
+          <p role="status" className="text-sm text-muted-foreground">{SUPERVISION_ADDITION_REFUSALS.offline}</p>}
+        {addingDropOff && holder.saleId && <AddDropOffChooser saleId={holder.saleId} preselectBandId={holder.bandId}
+          offline={offline} onClose={() => setAddingDropOff(false)} {...(onAddDropOff ? { onHandoff: onAddDropOff } : {})} />}
       </>}
     </DialogContent>
   </Dialog>;

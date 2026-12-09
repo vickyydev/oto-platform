@@ -1,8 +1,9 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auditLog, band, bandEvent, branch, checkin, sale, saleLine, saleSupervisionAddition, station, ticketPackage } from '@oto/db';
-import { newId } from '@oto/shared';
+import { childPickupReference, newId, saleReceiptDocument } from '@oto/shared';
 import { startStayOnEntry } from '../src/services/gate-checkin';
+import { salePrintSnapshotOf } from '../src/services/sale-printing';
 import { countAt } from '../src/services/occupancy';
 import { checkinCacheItem } from '../src/services/sync-checkin';
 import { ADMIN, RECEPTION, createTestContext, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
@@ -132,6 +133,16 @@ describe('adding Drop-Off to a child already inside', () => {
     expect(addition).toMatchObject({ status: 'applied', sourceSaleId: source.id, bandId: source.kid.id });
     const events = await ctx.db.select().from(auditLog).where(and(eq(auditLog.entityType, 'checkin'), eq(auditLog.entityId, f.checkinId)));
     expect(events.some((row) => (row.after as { event?: string } | null)?.event === 'supervision_added_inside')).toBe(true);
+
+    // The charge's receipt carries the pickup code, and the sale it names shows this child.
+    const [chargeRow] = await ctx.db.select().from(sale).where(eq(sale.id, chargeId));
+    const receipt = saleReceiptDocument(await salePrintSnapshotOf(ctx.db, chargeRow!));
+    expect(receipt.childPickupReference).toBe(childPickupReference(chargeId));
+    expect(receipt.childPickupTimes).toHaveLength(1);
+    const scanned = await ctx.app.inject({ method: 'GET', url: `/sales/${chargeId}`, headers: { cookie } });
+    expect(scanned.statusCode, scanned.body).toBe(200);
+    expect((scanned.json().lines as Array<{ kind: string; pickupStay?: { service: string; status: string } }>)
+      .find((line) => line.kind === 'service_fee')?.pickupStay).toMatchObject({ service: 'drop_off', status: 'in_park' });
 
     // On the board's copy like any drop-off child.
     const copy = await checkinCacheItem(ctx.db, operatorId, branchId);

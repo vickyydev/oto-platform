@@ -12016,6 +12016,15 @@
                         "entryAt": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "bandId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "saleId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -12025,7 +12034,9 @@
                         "name",
                         "photoFileId",
                         "timed",
-                        "entryAt"
+                        "entryAt",
+                        "bandId",
+                        "saleId"
                       ],
                       "additionalProperties": false
                     }
@@ -12471,6 +12482,87 @@
             },
             "in": "path",
             "name": "extensionId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/sales/{id}/supervision-additions": {
+      "get": {
+        "description": "The child wristbands of a paid ticket sale that can take a Drop-Off or Nanny now, and the ones already added",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      },
+      "post": {
+        "description": "Open a separate charge for a Drop-Off or Nanny on a child already inside, tied to the wristband the child wears; replays by actionId",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "actionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "stationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "bandId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "registrationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "checkinId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "actionId",
+                  "stationId",
+                  "bandId",
+                  "registrationId",
+                  "checkinId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
             "required": true
           }
         ],

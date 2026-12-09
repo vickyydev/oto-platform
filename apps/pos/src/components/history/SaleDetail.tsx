@@ -1,6 +1,7 @@
 import { FoodPickupHandoff } from '@/components/fnb/FoodPickupHandoff';
 import { MissedPrepNotice } from '@/components/fnb/MissedPrepNotice';
 import { useSaleExtensions } from '@/components/history/SaleExtensions';
+import { useSupervisionAdditions } from '@/components/history/SupervisionAdditions';
 import type { BandScanSlot } from '@/lib/tabScan';
 import type { StationDisplayHandoff } from '@/lib/displaySession';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -1357,6 +1358,13 @@ export function SaleDetail(props: SaleDetailProps) {
     displayHandoff: props.displayHandoff,
     onPaid: props.onExtensionPaid,
   });
+  // SCRUM-1204 — the parent leaves: a child of this admission stays on Drop-Off.
+  const supervisionAdditions = useSupervisionAdditions({
+    saleId: sale.id,
+    enabled: txn.kind === 'ticket' && Boolean(detail) && !detail?.timeExtension && kidBands.length > 0,
+    offline,
+    fmt,
+  });
 
   const contents = error ? (
     <div className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
@@ -1633,6 +1641,8 @@ export function SaleDetail(props: SaleDetailProps) {
 
           {extensions.card}
           {extensions.dialogs}
+          {supervisionAdditions.card}
+          {supervisionAdditions.dialogs}
 
           {/* Flash confirmation for a reprint or a noted request */}
           {flash && (
@@ -1701,6 +1711,7 @@ export function SaleDetail(props: SaleDetailProps) {
                   {reprintBusy ? 'Sending…' : 'Reprint'}
                 </Button>
                 {extensions.button}
+                {supervisionAdditions.button}
               </div>
               {paidWithoutReceipt && (
                 <Button disabled={offline || issuingReceipt || !mayIssueReceipt} onClick={issuePaidReceipt}>
