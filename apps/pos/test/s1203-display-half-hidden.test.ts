@@ -115,7 +115,7 @@ describe('every staff surface', () => {
       expect(calls.length).toBeGreaterThan(0);
       for (const line of calls) {
         // A Show/Hide button's onClick, or the waiting step's own Show button.
-        expect(line).toMatch(/onClick=\{\(\) => setShowCustomerDisplay\(\(?v\)? => !v\)\}|\? \(\) => setShowCustomerDisplay\(true\) : undefined\}/);
+        expect(line).toMatch(/onClick=\{\(\) => setShowCustomerDisplay\(\(?v\)? => !v\)\}|\? \(\) => setShowCustomerDisplay\(true\) : undefined\}|onClick=\{\(\) => setShowCustomerDisplay\(true\)\}><Monitor className="w-4 h-4" \/>Show customer display<\/Button>/);
       }
       expect(page).toContain("{showCustomerDisplay ? 'Hide' : 'Show'} customer display");
     }
@@ -132,6 +132,17 @@ describe('a till with no separate display that can take the step', () => {
     expect(till).toContain(`onShowCustomerScreen={${offer}`);
     expect(till).toMatch(/<StepAwaitCustomer[\s\S]*?onShowCustomerScreen=\{!showCustomerDisplay && \(!linkedDisplay\.connected\.length \|\| !linkedDisplay\.supported \|\| !!linkedDisplay\.error\)/);
     expect(till.split(offer)).toHaveLength(3);
+  });
+
+  it('offers the customer screen on the family form and the saved children review, saying why', () => {
+    const till = src('pages/Till.tsx');
+    expect(till).toContain('const customerScreenOffer = !showCustomerDisplay && (!linkedDisplay.connected.length || !linkedDisplay.supported || !!linkedDisplay.error)');
+    expect(till).toMatch(/const customerScreenOffer = [\s\S]{0,400}The customer needs their screen for this step\.[\s\S]{0,200}Show customer display/);
+    // Step 7 (the family form) and step 8 (the saved children review) each draw it.
+    const step8 = till.slice(till.indexOf('{step === 8 && tier && ('), till.indexOf('{step === 7 && tier && ('));
+    expect(step8).toContain('{customerScreenOffer && <div className="mx-6 mt-3">{customerScreenOffer}</div>}');
+    const step7 = till.slice(till.indexOf('{step === 7 && tier && ('), till.indexOf('{step === 7 && tier && (') + 1500);
+    expect(step7).toContain('{customerScreenOffer && <div className="mb-3">{customerScreenOffer}</div>}');
   });
 
   it('says why on the customer details step, and stays quiet when the display takes it', () => {

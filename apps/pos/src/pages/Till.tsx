@@ -4705,6 +4705,14 @@ export default function Till() {
   // SCRUM-1088 — staff may ask the paired customer display to take the child's photo in the private dialogs.
   const displayPhoto = useDisplayPhoto(station?.stationId ?? null, linkedDisplay, { active: !locked });
   const inlineDisplay = showCustomerDisplay && (!linkedDisplay.connected.length || !linkedDisplay.supported || !!linkedDisplay.error);
+  // SCRUM-1203 — where the till waits on the customer's screen and no separate
+  // display can take the step, staff are offered the customer half right there.
+  const customerScreenOffer = !showCustomerDisplay && (!linkedDisplay.connected.length || !linkedDisplay.supported || !!linkedDisplay.error)
+    ? <div className="flex flex-wrap items-center justify-between gap-2" role="status" data-testid="customer-screen-offer">
+      <span className="text-sm text-muted-foreground">The customer needs their screen for this step.</span>
+      <Button variant="outline" className="min-h-11 gap-2" onClick={() => setShowCustomerDisplay(true)}><Monitor className="w-4 h-4" />Show customer display</Button>
+    </div>
+    : null;
   // SCRUM-764 — the agreement ticks are the family's while the form is on
   // their screen; when the paired display cannot take it (the counter box lane,
   // a price still being worked out), staff go through them with the family here.
@@ -4920,7 +4928,8 @@ export default function Till() {
             )}
           </>)}
           {step === 8 && tier && (
-            <>{reviewStaffOnly && <div className="mx-6 mt-3 flex flex-wrap items-center justify-between gap-2" role="status">
+            <>{customerScreenOffer && <div className="mx-6 mt-3">{customerScreenOffer}</div>}
+            {reviewStaffOnly && <div className="mx-6 mt-3 flex flex-wrap items-center justify-between gap-2" role="status">
               <span>Staff is helping with the child details.</span>
               <Button variant="outline" disabled={locked || !linkedDisplay.connected.length || !reviewReadyForDisplay || reviewSave.save.status !== 'idle'}
                 onClick={() => { setReviewStaffOnly(false); setReviewRevision(revision => revision + 1); }}>
@@ -4946,6 +4955,7 @@ export default function Till() {
           {step === 7 && tier && (
             <div className="flex h-full min-h-0 flex-col">
               {voucher.held && <p role="status" className="mb-2 text-sm text-amber-700">A voucher is held on this sale. Keep this tab open until payment.</p>}
+              {customerScreenOffer && <div className="mb-3">{customerScreenOffer}</div>}
               {linkedDisplay.connected.length > 0 && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-muted-foreground" data-testid="consent-staff-status">{consentFinishing
                   ? 'The family pressed Done: the children are being registered, then the sale moves on by itself.'
