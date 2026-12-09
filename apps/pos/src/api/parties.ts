@@ -41,6 +41,7 @@ import {
   type PartySettleBody,
   type PartySettlePreviewBody,
   type PartySettleQuote,
+  type PartySlipsView,
   type PartyTenderBody,
   type PartyWriteAnswer,
   type PaymentAttemptView,
@@ -748,6 +749,11 @@ export interface PartyPlanRead {
    * publishes them. Absent from a platform or a view before it.
    */
   programme?: PartyProgrammeRow[];
+  /**
+   * SCRUM-1200 — the party's kitchen and bar slips from the same answer, so the page's slips block
+   * needs no second read of the party. Absent from a platform that predates it.
+   */
+  slips?: PartySlipsView | null;
 }
 
 /**
@@ -767,6 +773,7 @@ export async function readPartyPlanOnPlatform(party: Pick<PartyBooking, 'id' | '
       status: answer.planStatus,
       ...(answer.kitchenPlan !== undefined ? { kitchenPlan: answer.kitchenPlan } : {}),
       ...(Array.isArray(answer.programme) ? { programme: answer.programme } : {}),
+      ...('slips' in answer ? { slips: (answer as { slips?: PartySlipsView | null }).slips ?? null } : {}),
     };
   } catch {
     return null;

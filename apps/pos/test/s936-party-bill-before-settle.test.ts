@@ -466,11 +466,31 @@ describe('SCRUM-936 — the counter’s party page before Settle party', () => {
     return text;
   }
 
-  it('while the platform prices it, the bill shows a dash and takes nothing', async () => {
+  /**
+   * SCRUM-1200 (walk 2, W10) — the bill while its price is on its way: "Reading the bill…" in words, its
+   * figures not yet shown, and the main button saying the same, off — never Fully paid, never a bare dash.
+   */
+  function expectReading(tree: unknown, packageLabel: string) {
+    const text = flat(tree);
+    expect(text).toContain(`${packageLabel} …`);
+    expect(text).toContain('Total …');
+    expect(text).toContain('Outstanding …');
+    expect(text).toContain('Reading the bill…');
+    expect(text).toContain('Deposit paid −฿1000');
+    expect(text.includes('Fully paid')).toBe(false);
+    expect(text.includes('Total ฿0')).toBe(false);
+    expect(text.includes('Outstanding ฿0')).toBe(false);
+    const take = buttonIn(tree, 'Reading the bill…');
+    expect(take === null).toBe(false);
+    expect(take!.props.disabled).toBe(true);
+    return text;
+  }
+
+  it('while the platform prices it, the bill says it is reading it and takes nothing', async () => {
     postMock.mockImplementation((() => new Promise(() => undefined)) as unknown as typeof api.post);
     const page = partyPage(partyOf(null));
     await settle();
-    const text = expectDashes(page.result.current, 'Birthday package, Central Floresta');
+    const text = expectReading(page.result.current, 'Birthday package, Central Floresta');
     expect(text.includes('could not be read')).toBe(false);
   });
 
@@ -478,7 +498,7 @@ describe('SCRUM-936 — the counter’s party page before Settle party', () => {
     getMock.mockImplementation((() => new Promise(() => undefined)) as unknown as typeof api.get);
     const page = partyPage(partyOf(null));
     await settle();
-    expectDashes(page.result.current, 'Base package');
+    expectReading(page.result.current, 'Base package');
   });
 
   it('when the platform will not price it, the dash stays and its sentence says why', async () => {
@@ -793,7 +813,7 @@ describe('SCRUM-967 — the bill and Take balance follow a manager’s kitchen e
 
     // The plan is read again and priced again: while that price is on its way, nothing is taken.
     expect(release === null).toBe(false);
-    const waiting = buttonIn(page.result.current, 'Take balance —');
+    const waiting = buttonIn(page.result.current, 'Reading the bill…');
     expect(waiting === null).toBe(false);
     expect(waiting!.props.disabled).toBe(true);
     expect(buttonIn(page.result.current, 'Take balance ฿15900')).toBeNull();
@@ -851,7 +871,7 @@ describe('SCRUM-967 — the bill and Take balance follow a manager’s kitchen e
     // The plan read is on its way: the page knows its figure is behind the BEO, so nothing names it.
     expect(heldReads.length > 0).toBe(true);
     expect(buttonIn(page.result.current, 'Take balance ฿15900') === null).toBe(true);
-    const waiting = buttonIn(page.result.current, 'Take balance —');
+    const waiting = buttonIn(page.result.current, 'Reading the bill…');
     expect(waiting === null).toBe(false);
     expect(waiting!.props.disabled).toBe(true);
     expect(flat(page.result.current).includes('Outstanding ฿15900')).toBe(false);

@@ -248,6 +248,51 @@ describe('W10. the page of a party booked at the till shows its bill from the fi
   }, 15_000);
 });
 
+describe('W10 (walk 2). the first open reads the party once and says it is reading the bill', () => {
+  const DETAIL = `/parties/${PARTY}?branchId=${HKT_CENTRAL}`;
+  const SLIPS = { slipsTime: '11:00', station: null, latest: { kitchen: null, bar: null }, runs: [] };
+
+  it('while the price is on its way the page says "Reading the bill…", never a bare dash', async () => {
+    postMock.mockImplementation((() => new Promise(() => undefined)) as unknown as typeof api.post);
+    const shown = page(partyOf('upcoming'));
+    await settle();
+    const tree = shown.result.current;
+    expect(buttonTexts(tree)).toContain('Reading the bill…');
+    expect(buttonTexts(tree)).not.toContain('Take balance —');
+    expect(flat(tree)).toContain('Reading the bill…');
+    const outstanding = [...walk(tree)].find((el) => el.props['data-testid'] === 'party-bill-reading');
+    expect(outstanding).toBeDefined();
+  });
+
+  it("the slips block takes its slips from the page's own read: no second read of the party", async () => {
+    getMock.mockImplementation((async (path: string) => {
+      if (path.startsWith(`/parties/${PARTY}/arrivals`)) throw new ApiError(404, 'NOT_FOUND', 'none');
+      if (path.startsWith(`/parties/${PARTY}`)) return { branchId: HKT_CENTRAL, date: T, event: viewOf('upcoming'), plan: PLAN, planStatus: 'ready', slips: SLIPS };
+      return { member: null };
+    }) as unknown as typeof api.get);
+    const shown = page(partyOf('upcoming'));
+    // While the page's read is on its way, the block waits for it rather than reading too.
+    expect([...walk(shown.result.current)].find((el) => el.type === PartySlipsCard)!.props.fromPageRead).toBe(true);
+    await settle();
+    const block = [...walk(shown.result.current)].find((el) => el.type === PartySlipsCard)!;
+    expect(block.props).toMatchObject({ fromPageRead: true, pageSlips: SLIPS });
+    expect(getMock.mock.calls.filter((c) => c[0] === DETAIL)).toHaveLength(1);
+  });
+
+  it('the block given the page read reads nothing itself; on its own it reads the party as before', async () => {
+    getMock.mockClear();
+    const given = renderHook((p: Parameters<typeof PartySlipsCard>[0]) => PartySlipsCard(p), {
+      party: partyOf('upcoming'), fromPageRead: true, pageSlips: SLIPS as never,
+    });
+    await settle();
+    expect(getMock.mock.calls.filter((c) => c[0] === DETAIL)).toHaveLength(0);
+    expect((given.result.current as unknown as { props: { slips: unknown } }).props.slips).toEqual(SLIPS);
+    renderHook((p: Parameters<typeof PartySlipsCard>[0]) => PartySlipsCard(p), { party: partyOf('upcoming') });
+    await settle();
+    expect(getMock.mock.calls.filter((c) => c[0] === DETAIL)).toHaveLength(1);
+  });
+});
+
 describe('W11. a cancelled party offers neither Take balance nor Settle party', () => {
   it('says the party is cancelled in their place, and keeps its deposit as paid', async () => {
     const shown = page(partyOf('cancelled'));
