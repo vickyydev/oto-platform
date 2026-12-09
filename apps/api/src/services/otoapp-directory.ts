@@ -332,6 +332,8 @@ export interface DirectoryPartyBookingBody {
   guestOrdersPaidBy: 'guests_pay' | 'host_pays';
   createdByName: string;
   approvalRequestId?: string;
+  /** SCRUM-1200 — a Custom Party's priced build (CUSTOM_PARTY_CONTRACT §7.2). */
+  custom?: DirectoryCustomPartyBuild;
 }
 
 /** What the app answers a booking with (CONTRACT §3.1). */
@@ -371,6 +373,18 @@ export interface DirectoryBirthdayPackage {
   extraAdultWeekdaySatang: number | null;
   extraAdultWeekendSatang: number | null;
   sortOrder: number;
+  /** SCRUM-1200 (Custom Party, CUSTOM_PARTY_CONTRACT §7.1): `custom` for the package built per party. Absent reads as fixed. */
+  pricingMode?: 'fixed' | 'custom';
+  /** The package's add-on lines (decoration, reservations), satang. Absent reads as none. */
+  addOns?: DirectoryBirthdayPackageAddOn[];
+}
+
+export interface DirectoryBirthdayPackageAddOn {
+  templateLineId: string;
+  label: string;
+  category: string | null;
+  unitSatang: number;
+  priceIsFrom: boolean;
 }
 
 export interface DirectoryBirthdayPackagesAnswer {
@@ -441,6 +455,105 @@ export interface OtoAppDirectory {
    * carries the party's own id, so a retry is a replay in the app.
    */
   createPartyBooking?(body: DirectoryPartyBookingBody): Promise<DirectoryOutcome<DirectoryPartyBookingAnswer>>;
+  // --- SCRUM-1200 (TILL): the Custom Party (CUSTOM_PARTY_CONTRACT §7.6) ---
+  /** The programmes a Custom Party can add: `GET /api/directory/entertainment-options`. */
+  listEntertainmentOptions?(): Promise<DirectoryOutcome<DirectoryEntertainmentOptionsAnswer>>;
+  /** A booked Custom Party's lines: `GET /api/directory/party-bookings/:id/custom-lines`. */
+  readCustomPartyLines?(eventId: string): Promise<DirectoryOutcome<DirectoryCustomPartyLinesAnswer>>;
+  /** Change them until the bill is settled: `PUT /api/directory/party-bookings/:id/custom-lines`. */
+  changeCustomPartyLines?(
+    eventId: string,
+    body: DirectoryCustomPartyLinesChangeBody,
+  ): Promise<DirectoryOutcome<DirectoryCustomPartyLinesAnswer>>;
+}
+
+// --- SCRUM-1200 (TILL): the Custom Party, in the app's words (CUSTOM_PARTY_CONTRACT §7.2 to §7.5) ---
+
+type CustomPriceBasis = 'catalogue' | 'agreed' | 'free';
+
+export interface DirectoryCustomPartyBuild {
+  guestRate: string;
+  rateMode: 'weekday' | 'weekend';
+  kids: {
+    lineId: string;
+    ticketPackageId: string;
+    name: string;
+    quantity: number;
+    unitSatang: number;
+    priceBasis: CustomPriceBasis;
+    catalogueUnitSatang: number | null;
+    priceSetByName: string | null;
+  };
+  adults: {
+    lineId: string;
+    name: string;
+    quantity: number;
+    unitSatang: number;
+    priceBasis: CustomPriceBasis;
+    catalogueUnitSatang: number | null;
+    freePerKid: number;
+    included: number;
+    priceSetByName: string | null;
+  };
+  socksFree: number;
+  items: {
+    lineId: string;
+    category: string;
+    sourceKind: string;
+    sourceRef: string | null;
+    label: string;
+    quantity: number;
+    unitSatang: number;
+    priceBasis: CustomPriceBasis;
+    catalogueUnitSatang: number | null;
+    note: string | null;
+    priceSetByName: string | null;
+  }[];
+  programmes: {
+    lineId: string;
+    templateId: string;
+    name: string;
+    unitSatang: number;
+    priceBasis: CustomPriceBasis;
+    catalogueUnitSatang: number | null;
+    note: string | null;
+    priceSetByName: string | null;
+  }[];
+  food?: {
+    lineId: string;
+    list: 'food' | 'bar';
+    name: string;
+    productCode: string;
+    quantity: number;
+    unitSatang: number;
+    note: string | null;
+  }[];
+}
+
+export interface DirectoryEntertainmentOption {
+  templateId: string;
+  name: string;
+  category: string | null;
+  unitSatang: number;
+  unit: string | null;
+  priceIsFrom: boolean;
+  durationMinutes: number | null;
+  maxKids: number | null;
+  extraChildSatang: number | null;
+}
+
+export interface DirectoryEntertainmentOptionsAnswer {
+  options: DirectoryEntertainmentOption[];
+}
+
+export interface DirectoryCustomPartyLinesAnswer {
+  custom: DirectoryCustomPartyBuild;
+}
+
+export interface DirectoryCustomPartyLinesChangeBody {
+  changeId: string;
+  custom: Omit<DirectoryCustomPartyBuild, 'food'>;
+  by: { name: string };
 }
 
 /** Said when this deployment has no directory: the write waits, it is not lost. */
@@ -657,6 +770,8 @@ export function buildOtoAppDirectory(
     readable: (answer: unknown) => answer is T,
     missing: string,
     notConfigured: string,
+    /** SCRUM-1200 — the Custom Party's change of lines is a PUT; every other write a POST. */
+    method: 'POST' | 'PUT' = 'POST',
   ): Promise<DirectoryOutcome<T>> {
     if (!configured) {
       return { ok: false, status: null, code: DIRECTORY_NOT_CONFIGURED, message: notConfigured, retryable: true };
@@ -664,7 +779,7 @@ export function buildOtoAppDirectory(
     let res: Response;
     try {
       res = await fetchImpl(`${origin}${path}`, {
-        method: 'POST',
+        method,
         headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(env.OTOAPP_DIRECTORY_TIMEOUT_MS),
@@ -903,6 +1018,36 @@ export function buildOtoAppDirectory(
         },
         'The OTO App answered without the party',
         'This deployment has no OTO App directory configured, so the party was not booked',
+      );
+    },
+    // --- SCRUM-1200 (TILL): the Custom Party ---
+    listEntertainmentOptions() {
+      return get(
+        '/api/directory/entertainment-options',
+        (answer): answer is DirectoryEntertainmentOptionsAnswer =>
+          Array.isArray((answer as Partial<DirectoryEntertainmentOptionsAnswer> | null)?.options),
+        'The OTO App answered without the programmes',
+        'This deployment has no OTO App directory configured, so the programmes cannot be read',
+      );
+    },
+    readCustomPartyLines(eventId) {
+      return get(
+        `/api/directory/party-bookings/${encodeURIComponent(eventId)}/custom-lines`,
+        (answer): answer is DirectoryCustomPartyLinesAnswer =>
+          !!(answer as Partial<DirectoryCustomPartyLinesAnswer> | null)?.custom?.kids,
+        "The OTO App answered without the party's lines",
+        "This deployment has no OTO App directory configured, so the party's lines cannot be read",
+      );
+    },
+    changeCustomPartyLines(eventId, body) {
+      return post(
+        `/api/directory/party-bookings/${encodeURIComponent(eventId)}/custom-lines`,
+        body,
+        (answer): answer is DirectoryCustomPartyLinesAnswer =>
+          !!(answer as Partial<DirectoryCustomPartyLinesAnswer> | null)?.custom?.kids,
+        "The OTO App answered without the party's lines",
+        "This deployment has no OTO App directory configured, so the party's lines were not changed",
+        'PUT',
       );
     },
   };
