@@ -868,7 +868,7 @@ export default function Till() {
     }
     if (saleEpochRef.current !== epoch) return;
     const resolvedTier = found ? resolveAutoTier(found) : getDefaultTier().id;
-    const defaultTicket = getTicketTypes()[0];
+    const defaultTicket = regularTickets(getTicketTypes())[0] ?? getTicketTypes()[0];
     setMember(found);
     if (phone) setCustomerPhone(phone);
     if (found?.nickname) setCustomerNickname(found.nickname);

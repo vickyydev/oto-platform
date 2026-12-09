@@ -17,6 +17,7 @@ import { AddOnsGrid } from './AddOnsGrid';
 import { QuantityStepper } from '@/components/shared/QuantityStepper';
 import { ArrowLeft, Baby, UserCheck, AlertTriangle, Users, Footprints } from 'lucide-react';
 import { bahtText } from '@/lib/bahtText';
+import { lineTierFor, regularTickets } from '@/lib/campaigns';
 
 // Semantic patch the till applies to a drop-off line (it recomputes the fee +
 // lineTotal). Keeps pricing logic in one place (handleUpdateDropOffLine).
@@ -84,7 +85,8 @@ export function DropOffLineConfig({
   // Staff screen: English whatever the customer display beside it is set to (SCRUM-698).
   const t = tFor('en');
   const roster = useNannyRoster(branch.id, providedRoster);
-  const tickets = useMemo(() => getTicketTypes(), []);
+  // SCRUM-1203 — a campaign child's line keeps its own ticket; any other chooses among the regular ones.
+  const tickets = useMemo(() => (line.ticketType.campaign ? [line.ticketType] : regularTickets(getTicketTypes())), [line.ticketType]);
   const pricing = useMemo(() => resolveDropOffPricing(getDropOffPricing()), []);
   const allAddOns = useMemo(() => getAddOns(), []);
   // SCRUM-768 — the branch's Regular Socks product, as the order panel's counter reads it.
@@ -178,7 +180,7 @@ export function DropOffLineConfig({
               <TicketCard
                 key={t.id}
                 ticket={t}
-                tier={tier}
+                tier={lineTierFor(t, tier)}
                 selected={lengthChosen && line.ticketType.id === t.id}
                 onClick={() => onUpdate(line.id, { ticketType: t })}
               />
