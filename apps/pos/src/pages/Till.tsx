@@ -1066,14 +1066,14 @@ export default function Till() {
 
   const resetSale = () => {
     saleEpochRef.current += 1;
-    // SCRUM-1204 — an "Add to this order" cart that is cancelled links nothing.
-    addedSaleLink.clear();
-    // SCRUM-1204 — a Drop-Off form for a child already inside never outlives its sale.
-    additionRef.current = null;
     saleWriter.reset();
     setResumed(null);
     if (station?.stationId) forgetSaleOnScreen(station.stationId);
     gateOnline.reset();
+    // SCRUM-1204 — an "Add to this order" cart that is cancelled links nothing.
+    addedSaleLink.clear();
+    // SCRUM-1204 — a Drop-Off form for a child already inside never outlives its sale.
+    additionRef.current = null;
     saleKeyRef.current = crypto.randomUUID();
     // SCRUM-1077 — the next guest chooses their own; the new name alone would already tell them apart.
     setGuestLanguage(null);
