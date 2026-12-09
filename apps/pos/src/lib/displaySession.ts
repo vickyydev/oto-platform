@@ -632,12 +632,32 @@ interface DisplayPublisher {
 
 let signOutPublisher: DisplayPublisher | null = null;
 
+/**
+ * SCRUM-1200 — what else ends with the staff session on this browser (the
+ * birthday booking being made at the till: `birthdaySaleStore`). Each runs
+ * once per sign-out, before the session's lease is handed back.
+ */
+const signOutListeners = new Set<() => void>();
+export function onStaffSignOut(listener: () => void): () => void {
+  signOutListeners.add(listener);
+  return () => {
+    signOutListeners.delete(listener);
+  };
+}
+
 /** Capture only this browser's own publisher before the staff session ends. */
 export function takeTicketDisplayLeaseForSignOut(): Promise<string | undefined> {
   const channel = signOutPublisher;
   signOutPublisher = null;
   // The shift ends: the next sign-in on this browser is a new holder.
   forgetDisplayHolders();
+  for (const listener of [...signOutListeners]) {
+    try {
+      listener();
+    } catch {
+      // A listener's fault never keeps the session from ending.
+    }
+  }
   if (!channel) return Promise.resolve(undefined);
   channel.signingOut = true;
   if (!channel.claiming) return Promise.resolve(channel.leaseId ?? undefined);

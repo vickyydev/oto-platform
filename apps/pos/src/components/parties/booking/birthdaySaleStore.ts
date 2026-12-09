@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { newId, type PartyBookingPackagesAnswer, type PartyDepositRule } from '@oto/shared';
 import type { PartyPaymentMethod } from '@/types';
 import { signedInAccount } from '@/lib/displayAccount';
+import { onStaffSignOut } from '@/lib/displaySession';
 import { newBookingDraft, type BookingDraft } from './bookingDraft';
 
 /**
@@ -9,8 +10,8 @@ import { newBookingDraft, type BookingDraft } from './bookingDraft';
  * screens that draw it. The till unmounts everything it shows while it is
  * locked (`Till.tsx`), so the booking lives here: a lock and an unlock, or a
  * look at another tab, come back to the same step with everything entered.
- * It ends only by Done, by "Discard this booking?" answered yes, or when
- * another account signs in at this till (`forAccount`). Nothing is written to
+ * It ends only by Done, by "Discard this booking?" answered yes, by signing
+ * out, or when another account signs in at this till (`forAccount`). Nothing is written to
  * the browser's storage: a reload starts afresh, as a ticket sale's form does.
  */
 
@@ -190,6 +191,9 @@ export const birthdaySale = {
     };
   },
 };
+
+// Signing out ends the booking being made: the next person at this till starts afresh.
+onStaffSignOut(() => birthdaySale.close());
 
 /** The booking being made at this till, or null. */
 export function useBirthdaySale(): BirthdaySaleState | null {

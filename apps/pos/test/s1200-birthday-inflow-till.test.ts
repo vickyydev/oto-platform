@@ -93,6 +93,14 @@ describe('the booking kept outside the screen', () => {
     birthdaySale.forAccount('0193f9a0-0000-7000-8000-0000000000bb');
     expect(birthdaySale.get()).toBeNull();
   });
+
+  it('ends when the staff session on this browser signs out', async () => {
+    const { takeTicketDisplayLeaseForSignOut } = await import('@/lib/displaySession');
+    birthdaySale.open('2099-12-15', ACCOUNT);
+    birthdaySale.update((s) => ({ ...s, draft: { ...s.draft, phone: '0812345678' } }));
+    await takeTicketDisplayLeaseForSignOut();
+    expect(birthdaySale.get()).toBeNull();
+  });
 });
 
 describe('the last entry wins between the display and the till', () => {
