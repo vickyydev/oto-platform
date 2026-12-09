@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, ne, or, sql } from 'drizzle-orm';
 import { band, eventAttendeeLink, eventCheckin, partySettlement, sale } from '@oto/db';
 import {
   PARTY_ARRIVAL_REFUSALS,
@@ -147,10 +147,35 @@ export async function partyBandsOf(db: Exec, eventId: string): Promise<PartyArri
 }
 
 /**
+ * SCRUM-1200 — the party's live bands of one kind that hold a place the
+ * settlement included: every live band of the party's check-ins except a
+ * guest already on the tab as an extra (`billing = 'party_tab'`), who paid for
+ * their own place and so uses up none of the package's.
+ */
+async function includedArrivalsOf(tx: Exec, eventId: string, kind: PartyArrivalKind): Promise<number> {
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(band)
+    .innerJoin(eventCheckin, eq(eventCheckin.id, band.eventCheckinId))
+    .leftJoin(eventAttendeeLink, eq(eventAttendeeLink.id, eventCheckin.linkId))
+    .where(
+      and(
+        eq(eventCheckin.otoappEventId, eventId.toLowerCase()),
+        isNull(eventCheckin.undoneAt),
+        eq(band.status, 'active'),
+        eq(band.kind, kind),
+        or(isNull(eventAttendeeLink.id), ne(eventAttendeeLink.billing, 'party_tab')),
+      ),
+    );
+  return Number(row?.n ?? 0);
+}
+
+/**
  * SCRUM-1200 — A GUEST BANDED AFTER THE PARTY IS SETTLED. The settlement
  * charged the counts it was settled with and nothing reaches it after, so a
- * guest beyond them — the party's bands of that kind so far (the arrivals' and
- * the settlement sale's own) already as many as it settled — goes on the
+ * guest beyond them — the party's bands of that kind so far that hold an
+ * included place (the arrivals' not already charged on the tab, and the
+ * settlement sale's own) already as many as it settled — goes on the
  * party's tab at the package's extra price as the settlement priced it (its
  * rate mode, its package): the price and where it is billed, or null while
  * the party is not settled or the guest is within its counts. A package with
@@ -161,7 +186,6 @@ async function extraOnSettledParty(
   branchId: string,
   eventId: string,
   kind: PartyArrivalKind,
-  counts: { kids: number; adults: number },
 ): Promise<{ priceSatang: number; settlementId: string } | null> {
   const rows = await tx
     .select({ s: partySettlement, saleStatus: sale.status })
@@ -180,7 +204,7 @@ async function extraOnSettledParty(
     .select({ n: sql<number>`count(*)::int` })
     .from(band)
     .where(and(eq(band.saleId, live.s.saleId), eq(band.kind, kind), eq(band.status, 'active')));
-  const banded = (kind === 'kid' ? counts.kids : counts.adults) + Number(sold?.n ?? 0);
+  const banded = (await includedArrivalsOf(tx, eventId, kind)) + Number(sold?.n ?? 0);
   if (banded < (kind === 'kid' ? live.s.kids : live.s.adults)) return null;
   const pkg = (live.s.plan as { package?: Partial<PartyPlanPackage> } | null)?.package;
   const weekend = live.s.rateMode === 'weekend';
@@ -288,7 +312,7 @@ export async function issuePartyArrival(
     }
     const counts = await partyArrivalCountsOf(tx, event.id);
     // SCRUM-1200 — after the party is settled, a guest beyond the counts it settled is on the tab.
-    const extra = await extraOnSettledParty(tx, clock.id, event.id, kind, counts);
+    const extra = await extraOnSettledParty(tx, clock.id, event.id, kind);
     const guestName = partyArrivalGuestName(kind, (kind === 'kid' ? counts.kids : counts.adults) + 1);
     const host = event.parentName ?? event.bookingName ?? null;
     const attendee: DirectoryAttendeeBody = {
