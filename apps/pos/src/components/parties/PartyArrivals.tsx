@@ -94,9 +94,10 @@ export function PartyArrivals({
       setArrivals(answer.arrivals);
       setBands(answer.bands ?? []);
       return true;
-    } catch {
-      // The counts are shown when the platform answers; the buttons still work.
-      return false;
+    } catch (err) {
+      // The counts are shown when the platform answers; the buttons still work. A refusal
+      // (a 4xx) is an answer: only a read nothing answered, or a 5xx, is asked again.
+      return settled(err);
     }
   }, [branchId, party.id, surface]);
 
