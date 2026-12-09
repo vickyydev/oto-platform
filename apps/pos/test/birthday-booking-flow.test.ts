@@ -166,7 +166,8 @@ describe('where the flow opens', () => {
   });
 
   it('SCRUM-1200: Kids and Adults are counted with the ticket steppers, never typed; the note says what belongs there', () => {
-    const flow = read('../src/components/parties/booking/BirthdayBookingFlow.tsx');
+    // SCRUM-1200 (in the till) — the booking inside the till keeps the steppers and the note's hint.
+    const flow = read('../src/components/parties/booking/BirthdaySaleFlow.tsx');
     expect(flow).toContain("import { QuantityStepper } from '@/components/shared/QuantityStepper'");
     expect(flow).toContain('<QuantityStepper value={countShown(draft.kidsText)}');
     expect(flow).toContain('<QuantityStepper value={countShown(draft.adultsText)}');

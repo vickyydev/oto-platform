@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeft, ArrowRight, Cake, Check, Loader2, Minus, PartyPopper, PiggyBank, Plus, ShieldAlert, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Cake, Check, Loader2, PartyPopper, PiggyBank, ShieldAlert, X } from 'lucide-react';
 import {
   PARTY_BOOKING_LABEL_WORDS,
   PARTY_BOOKING_REFUSALS,
@@ -31,6 +31,9 @@ import { eventsToday, useEventCalendar } from '@/api/events';
 import { useBranch } from '@/branch/BranchContext';
 import { useOperator } from '@/auth/OperatorContext';
 import { satangText } from '@/lib/bahtText';
+import { QuantityStepper } from '@/components/shared/QuantityStepper';
+import { getEnabledPaymentMethods } from '@/lib/payments';
+import { partyDepositMethodWords } from '@/api/parties';
 import { PartyCalendar } from '../calendar/PartyCalendar';
 import { calendarGridOf, dayHeadingOf, guestsLineOf, itemsByDate } from '../calendar/partyCalendarDays';
 import { partyBookingApi } from './bookingApi';
@@ -42,7 +45,8 @@ import {
   bookingDraftProblems,
   bookingEndTimeOf,
   bookingSummaryOf,
-  guestCountOf,
+  BOOKING_NOTE_HINT,
+  countShown,
   needsManagerApproval,
   overlappingPartiesOf,
   whenProblems,
@@ -257,6 +261,8 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
   const stepIndex = STEPS.findIndex((s) => s.key === step);
   const paidSatang = Math.round(sale.deposit.recordedBaht * 100);
   const bookedLabel = partyBookingLabelOf({ appEventType: 'birthday', appStatus: 'upcoming', depositSatang: paidSatang }) ?? 'pending_deposit';
+  // How the deposit window at this till takes a deposit, read from its own methods.
+  const depositWords = sale.saved ? partyDepositMethodWords(getEnabledPaymentMethods()) : '';
 
   return (
     <div className="flex h-full w-full bg-background text-foreground overflow-hidden" data-testid="birthday-sale-flow">
@@ -455,13 +461,18 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                     <Input id="booking-child" value={draft.childName} maxLength={200} onChange={(e) => set('childName', e.target.value)} className="h-12" />
                   </div>
                   <div className="space-y-1.5">
+                    {/* SCRUM-1200 — counts are counted, with the ticket step's steppers, never typed as words. */}
                     <Label htmlFor="booking-kids">Kids</Label>
-                    <NumberStepper id="booking-kids" value={draft.kidsText} onChange={(v) => set('kidsText', v)} />
+                    <div id="booking-kids">
+                      <QuantityStepper value={countShown(draft.kidsText)} onChange={(n) => set('kidsText', n > 0 ? String(n) : '')} max={500} ariaLabel="kid" />
+                    </div>
                     {problemOf('kids') && <p className="text-xs text-destructive">{problemOf('kids')}</p>}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="booking-adults">Adults</Label>
-                    <NumberStepper id="booking-adults" value={draft.adultsText} onChange={(v) => set('adultsText', v)} />
+                    <div id="booking-adults">
+                      <QuantityStepper value={countShown(draft.adultsText)} onChange={(n) => set('adultsText', n > 0 ? String(n) : '')} max={500} ariaLabel="adult" />
+                    </div>
                     {problemOf('adults') && <p className="text-xs text-destructive">{problemOf('adults')}</p>}
                   </div>
                 </div>
@@ -497,7 +508,14 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="booking-note">Note (optional)</Label>
-                  <Textarea id="booking-note" rows={2} maxLength={2000} value={draft.note} onChange={(e) => set('note', e.target.value)} />
+                  <Textarea
+                    id="booking-note"
+                    rows={2}
+                    maxLength={2000}
+                    placeholder={BOOKING_NOTE_HINT}
+                    value={draft.note}
+                    onChange={(e) => set('note', e.target.value)}
+                  />
                 </div>
               </div>
             )}
@@ -572,7 +590,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                   <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${LABEL_STYLE[bookedLabel]}`} data-testid="booking-label">
                     {PARTY_BOOKING_LABEL_WORDS[bookedLabel]}
                   </span>
-                  {bookedLabel === 'pending_deposit' && <> until a deposit is paid.</>}
+                  {bookedLabel === 'pending_deposit' && <> until a deposit is paid.{depositWords ? ` This till takes a deposit by ${depositWords}.` : ''}</>}
                 </p>
                 <BookingConfirmationCard eventId={sale.saved.eventId} branchId={branchId} />
                 <div className="w-full mt-4">
@@ -679,35 +697,6 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
-  );
-}
-
-/** A count as a number stepper: − and + beside the number, which can also be typed. Empty is "not said yet". */
-function NumberStepper({ id, value, onChange }: { id: string; value: string; onChange: (next: string) => void }) {
-  const n = guestCountOf(value);
-  const known = typeof n === 'number' ? n : 0;
-  return (
-    // The till's own stepper look (`QuantityStepper`): − outlined, + in the primary colour, the number typed or stepped.
-    <div className="flex items-center gap-1.5">
-      <button
-        type="button"
-        aria-label="One fewer"
-        disabled={known <= 0}
-        onClick={() => onChange(String(Math.max(0, known - 1)))}
-        className="w-12 h-12 shrink-0 rounded-lg border bg-background flex items-center justify-center transition-transform hover:bg-muted active:scale-90 disabled:opacity-30 disabled:pointer-events-none"
-      >
-        <Minus className="w-5 h-5" />
-      </button>
-      <Input id={id} inputMode="numeric" value={value} placeholder="0" onChange={(e) => onChange(e.target.value)} className="h-12 text-center text-2xl font-bold tabular-nums" />
-      <button
-        type="button"
-        aria-label="One more"
-        onClick={() => onChange(String(known + 1))}
-        className="w-12 h-12 shrink-0 rounded-lg bg-primary text-primary-foreground flex items-center justify-center transition-transform hover:bg-primary/90 active:scale-90"
-      >
-        <Plus className="w-5 h-5" />
-      </button>
     </div>
   );
 }
