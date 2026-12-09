@@ -11,6 +11,7 @@ import { errors } from '../lib/errors';
 import { audit } from './audit';
 import { firstBandEntries } from './band-entry-times';
 import { supervisionConfigOf } from './checkin';
+import { refundedLineIdsOf } from './checkin-paid-at-till';
 import { resolvePricingScope, resolveSalesChannel, saleViewOf, type ActorContext } from './sale';
 import type { Exec, Tx } from './tx';
 import { ACTIVE_STAYS, extraMinutesOf } from './sale-supervision-addition-lifecycle';
@@ -68,6 +69,8 @@ function admissionOpen(source: typeof sale.$inferSelect, lines: readonly (typeof
 /** Why one kid band of the admission cannot take a Drop-Off now, or null. */
 function bandRefusal(input: {
   row: BandRow;
+  /** The child's own ticket line was refunded by item: the band no longer has a paid ticket. */
+  refunded: boolean;
   supervised: boolean;
   pending: boolean;
   line: typeof saleLine.$inferSelect | undefined;
@@ -75,7 +78,7 @@ function bandRefusal(input: {
   extraMinutes: number;
   now: Date;
 }): { code: string; message: string } | null {
-  if (input.row.status !== 'active') return { code: 'SUPERVISION_ADDITION_BAND_INACTIVE', message: SUPERVISION_ADDITION_REFUSALS.bandInactive };
+  if (input.row.status !== 'active' || input.refunded) return { code: 'SUPERVISION_ADDITION_BAND_INACTIVE', message: SUPERVISION_ADDITION_REFUSALS.bandInactive };
   if (input.supervised) return { code: 'SUPERVISION_ADDITION_ALREADY_SUPERVISED', message: SUPERVISION_ADDITION_REFUSALS.alreadySupervised };
   if (input.pending) return { code: 'SUPERVISION_ADDITION_PENDING', message: 'This child already has an unfinished Drop-Off payment. Resume or void it first.' };
   if (!input.line || input.line.kind !== 'kids') return { code: 'SUPERVISION_ADDITION_BAND_NOT_ON_SALE', message: SUPERVISION_ADDITION_REFUSALS.bandNotOnSale };
@@ -96,6 +99,7 @@ async function kidBandsOf(db: Exec, sourceSaleId: string, lock = false) {
   const children = childIds.length ? await db.select({ id: child.id, name: child.name }).from(child).where(inArray(child.id, childIds)) : [];
   return {
     rows,
+    refundedLines: await refundedLineIdsOf(db, [sourceSaleId]),
     entries: await firstBandEntries(db, ids),
     extra: await extraMinutesOf(db, ids),
     supervisedBy: new Map(stays.map((row) => [row.bandId!, row])),
@@ -123,7 +127,8 @@ export async function readSupervisionAdditions(db: Exec, actor: ActorContext, so
     const line = row.saleLineId ? lineOf.get(row.saleLineId) : undefined;
     const entryAt = facts.entries.get(row.id) ?? null;
     const extraMinutes = facts.extra.get(row.id) ?? 0;
-    const refusal = bandRefusal({ row, supervised: facts.supervisedBy.has(row.id), pending: facts.pendingBy.has(row.id),
+    const refusal = bandRefusal({ row, refunded: !!row.saleLineId && facts.refundedLines.has(row.saleLineId),
+      supervised: facts.supervisedBy.has(row.id), pending: facts.pendingBy.has(row.id),
       line, entryAt, extraMinutes, now });
     const clock = line ? additionStayClock({ entryAt, stayHours: line.stayHours, extraMinutes, now }) : null;
     return {
@@ -182,7 +187,8 @@ export async function createSupervisionAddition(tx: Tx, actor: ActorContext, sou
   const line = target.saleLineId ? lines.find((row) => row.id === target.saleLineId) : undefined;
   const entryAt = facts.entries.get(target.id) ?? null;
   const extraMinutes = facts.extra.get(target.id) ?? 0;
-  const refusal = bandRefusal({ row: target, supervised: facts.supervisedBy.has(target.id), pending: facts.pendingBy.has(target.id),
+  const refusal = bandRefusal({ row: target, refunded: !!target.saleLineId && facts.refundedLines.has(target.saleLineId),
+    supervised: facts.supervisedBy.has(target.id), pending: facts.pendingBy.has(target.id),
     line, entryAt, extraMinutes, now });
   if (refusal) throw errors.conflict(refusal.code, refusal.message, { bandId: target.id });
 

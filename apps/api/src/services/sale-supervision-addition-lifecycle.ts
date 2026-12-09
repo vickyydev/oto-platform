@@ -102,7 +102,7 @@ export async function cancelSupervisionAddition(tx: Tx, charge: typeof sale.$inf
     before: { status: addition.status }, after: { status: 'voided', chargeSaleId: charge.id, sourceSaleId: addition.sourceSaleId, reason: charge.status } });
   const [stay] = await tx.select().from(checkin).where(eq(checkin.id, addition.checkinId)).for('update').limit(1);
   if (!stay || (stay.status !== 'registered' && stay.status !== 'in_park')) return;
-  const ended = endedStayPatch(stay, now);
+  const ended = endedStayPatch(stay, charge.status === 'voided' ? 'voided' : 'refunded', actor, now);
   await tx.update(checkin).set(ended).where(eq(checkin.id, stay.id));
   await audit.record(tx, { actorAccountId: actor.accountId, operatorId: stay.operatorId, branchId: stay.branchId,
     requestId: actor.requestId ?? null, action: 'checkin.update', entityType: 'checkin', entityId: stay.id,
@@ -111,12 +111,12 @@ export async function cancelSupervisionAddition(tx: Tx, charge: typeof sale.$inf
       event: 'supervision_addition_refunded', chargeSaleId: charge.id, reason: ended.cancelReason } });
 }
 
-function endedStayPatch(stay: CheckinRow, now: Date) {
+function endedStayPatch(stay: CheckinRow, how: 'voided' | 'refunded', actor: Actor, now: Date) {
   return {
     status: 'cancelled' as const,
     cancelledAt: now,
-    cancelledByAccountId: null,
-    cancelReason: 'The Drop-Off charge was refunded.',
+    cancelledByAccountId: actor.accountId,
+    cancelReason: `The Drop-Off charge was ${how}.`,
     // Out of the live count from now; a stay that never started has nothing to close.
     checkedOutAt: stay.checkedInAt ? now : null,
     bandId: null,
