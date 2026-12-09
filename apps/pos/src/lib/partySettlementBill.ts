@@ -293,7 +293,7 @@ export function usePlannedSettleQuote(
     void previewSettlementOnPlatform({ party, form: partySettleFormDefaults(plan, party), stationId }).then((outcome) => {
       if (!live) return;
       setAnswer({ key, outcome });
-      if (!outcome.ok && (outcome.status === undefined || outcome.status >= 500)) {
+      if (!outcome.ok && (outcome.unanswered || (outcome.status !== undefined && outcome.status >= 500))) {
         again = setTimeout(() => setRetry((n) => n + 1), PARTY_PRICE_RETRY_MS);
       }
     });

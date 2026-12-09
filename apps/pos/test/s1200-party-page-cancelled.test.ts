@@ -268,3 +268,31 @@ describe('W11. a cancelled party offers neither Take balance nor Settle party', 
     expect(buttons).not.toContain('Party cancelled');
   });
 });
+
+describe("L2. the deposit window offers the package's own balance, never the tab's orders", () => {
+  it("caps the deposit at what is left on the package and says the tab's orders are paid with Take balance", async () => {
+    const withTab = (): EventView => {
+      const v = viewOf('upcoming');
+      v.party!.charges = [
+        {
+          id: 'charge-juice', kind: 'fnb', items: [{ name: 'ZZ TEST juice', qty: 1, lineTotalSatang: 23_000 }], totalSatang: 23_000,
+          chargedBy: 'ZZ TEST reception', chargedById: 'acc-zz', chargedAt: '2026-12-09T16:30:00.000Z',
+        },
+      ] as never;
+      return v;
+    };
+    const shown = page(toOtoEvent(withTab(), 'hkt-central') as unknown as PartyBooking);
+    await settle();
+    const modal = [...walk(shown.result.current)].find((el) => (el.type as { name?: string }).name === 'PartyDepositModal')!;
+    expect(modal.props.stillToPay).toBe(10_800);
+    expect(modal.props.tabOwed).toBe(230);
+  });
+
+  it('with nothing on the tab, the deposit may be the whole of what is left, and no note is asked for', async () => {
+    const shown = page(partyOf('upcoming'));
+    await settle();
+    const modal = [...walk(shown.result.current)].find((el) => (el.type as { name?: string }).name === 'PartyDepositModal')!;
+    expect(modal.props.stillToPay).toBe(10_800);
+    expect(modal.props.tabOwed).toBe(0);
+  });
+});

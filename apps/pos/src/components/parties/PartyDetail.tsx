@@ -643,7 +643,11 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
   const mayTakeDeposit = party.status !== 'cancelled' && settlement?.state !== 'open' && settlement?.state !== 'settled';
   // SCRUM-1200 — a cancelled party offers neither Take balance nor Settle party; its deposits stay listed as paid.
   const partyCancelled = party.status === 'cancelled';
-  const depositOff = unpriced !== null || requoting || bill.outstanding <= 0;
+  // SCRUM-1200 — what a deposit may be: the package's own balance, as the platform caps it (a party
+  // it settles on its tab, walk-ups on it, takes the whole bill). Guests' orders on the tab are Take balance's.
+  const depositRoom = planned && !(planned.walkUps > 0) ? bill.settlementOwed : bill.outstanding;
+  const depositTabOwed = Math.max(0, Math.round((bill.outstanding - depositRoom) * 100) / 100);
+  const depositOff = unpriced !== null || requoting || depositRoom <= 0;
   // SCRUM-1139 — Take a deposit, off for a party with no price, says why (the platform refuses it
   // with nothing owed on the tab, and takes no more than the tab owes when it has charges).
   const depositNeedsPrice = mayTakeDeposit && depositOff && noQuote !== null;
@@ -1312,7 +1316,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
         party={party}
         operatorName={operator?.name ?? ''}
         deposit={party.deposit}
-        stillToPay={bill.outstanding}
+        stillToPay={depositRoom}
+        tabOwed={depositTabOwed}
         onConfirm={handleTakeDeposit}
         stationId={station?.stationId ?? null}
         paused={operatorLocked}

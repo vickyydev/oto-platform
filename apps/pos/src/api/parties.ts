@@ -842,7 +842,8 @@ export interface PartySettleForm {
  */
 export type PartySettlePreviewOutcome =
   | { ok: true; quote: PartySettleQuote }
-  | { ok: false; message: string; code?: string; status?: number };
+  /** SCRUM-1200 — `unanswered`: nothing answered (no connection), so the same ask may go again. */
+  | { ok: false; message: string; code?: string; status?: number; unanswered?: true };
 
 /** The settlement's figures as the platform prices them — never the till's own arithmetic. */
 export async function previewSettlementOnPlatform(args: {
@@ -864,6 +865,7 @@ export async function previewSettlementOnPlatform(args: {
       ok: false,
       message: err instanceof Error ? err.message : String(err),
       ...(err instanceof ApiError ? { code: err.code, status: err.status } : {}),
+      ...(err instanceof NetworkError ? { unanswered: true as const } : {}),
     };
   }
 }
