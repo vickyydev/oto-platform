@@ -83,6 +83,17 @@ export function groupCampaigns(tickets: readonly TicketType[], today: string): C
   });
 }
 
+/**
+ * Where a campaign picked from the list goes: Golden Ticket Entry and a group
+ * campaign open their own screen; a standard one the rate step, or straight
+ * to its tickets when they carry a fixed rate.
+ */
+export function campaignRoute(group: CampaignGroup): 'golden' | 'group' | 'rate' | 'tickets' {
+  if (group.golden) return 'golden';
+  if (group.mode === 'group') return 'group';
+  return group.fixedTier ? 'tickets' : 'rate';
+}
+
 /** The rate a ticket's line is priced at: its campaign's fixed rate, else the order's. */
 export function lineTierFor(ticket: TicketType, orderTier: CustomerTier): CustomerTier {
   return ticketCampaign(ticket)?.fixedTier ?? orderTier;

@@ -10,6 +10,7 @@ import type { TicketType } from '@/types';
 import { tierPriceTHB } from '@/lib/pricing';
 import {
   GROUP_SALE_TIER,
+  campaignRoute,
   canAddCampaignTicket,
   goldenDropOffRefusal,
   goldenOptions,
@@ -67,7 +68,7 @@ const ScreenHeader = ({ title, text, onBack, backLabel }: { title: string; text:
 /** The campaigns on sale today, one card each. */
 function CampaignList({ campaigns, onBack, onPick }: { campaigns: CampaignGroup[]; onBack: () => void; onPick: (group: CampaignGroup) => void }) {
   return (
-    <div className="flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300" data-testid="campaign-list">
+    <div className="@container/step flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300" data-testid="campaign-list">
       <ScreenHeader title="Campaigns" text="Campaign tickets are sold without a phone number." onBack={onBack} backLabel="Back to start" />
       <ScrollArea className="flex-1 min-h-0 -mx-2 px-2">
         {campaigns.length === 0 ? (
@@ -264,17 +265,19 @@ export function GoldenEntry({ group, onBack, onConfirm, requirementForAge }: {
  */
 export function CampaignsDoor({ campaigns, onBack, onStandard, onGroupSale, onGolden, requirementForAge }: CampaignsDoorProps) {
   const [open, setOpen] = useState<CampaignGroup | null>(null);
-  if (open?.mode === 'group' && !open.golden) {
+  const route = open ? campaignRoute(open) : null;
+  if (open && route === 'group') {
     return <GroupSale group={open} onBack={() => setOpen(null)}
       onConfirm={(ticket, kids, collected) => onGroupSale(open, ticket, kids, collected)} />;
   }
-  if (open?.golden) {
+  if (open && route === 'golden') {
     return <GoldenEntry group={open} onBack={() => setOpen(null)} requirementForAge={requirementForAge}
       onConfirm={(ticket, age) => onGolden(open, ticket, age)} />;
   }
   return (
     <CampaignList campaigns={campaigns} onBack={onBack} onPick={(group) => {
-      if (group.mode === 'group' || group.golden) setOpen(group);
+      const next = campaignRoute(group);
+      if (next === 'group' || next === 'golden') setOpen(group);
       else onStandard(group);
     }} />
   );
