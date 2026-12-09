@@ -73,10 +73,13 @@ export async function posMessageRoutes(app: App): Promise<void> {
       config: { permission: 'pos:member:update' },
       schema: {
         description:
-          'Send a text to a registered member from the till (SMS through the guest sender); stored in their Inbox thread with the provider’s answer',
+          'Send a text to a registered member from the till (SMS through the guest sender), only to the number the check-and-send window showed; stored in their Inbox thread with the provider’s answer',
         body: z.object({
           memberId: z.string().uuid(),
           body: z.string().min(1).max(POS_MESSAGE_MAX),
+          // The number the check-and-send window showed: a member whose number
+          // is no longer this one is refused 409 RECIPIENT_CHANGED, unsent.
+          expectedPhone: z.string().min(1).max(40).optional(),
         }),
         response: { 200: z.object({ message: PosMessageSchema }) },
       },

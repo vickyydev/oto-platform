@@ -43774,7 +43774,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** @description Send a text to a registered member from the till (SMS through the guest sender); stored in their Inbox thread with the provider’s answer */
+        /** @description Send a text to a registered member from the till (SMS through the guest sender), only to the number the check-and-send window showed; stored in their Inbox thread with the provider’s answer */
         post: {
             parameters: {
                 query?: never;
@@ -43788,6 +43788,7 @@ export interface paths {
                         /** Format: uuid */
                         memberId: string;
                         body: string;
+                        expectedPhone?: string;
                     };
                 };
             };

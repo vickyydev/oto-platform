@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { auditLog, branch, member, message, station } from '@oto/db';
+import { auditLog, branch, contact, member, message, station } from '@oto/db';
 import { newId } from '@oto/shared';
 import { configureGuestSms } from '../src/services/sms';
 import { notSentReason, stateOf } from '../src/services/pos-messages';
@@ -51,8 +51,8 @@ afterAll(async () => {
   await teardownAll();
 });
 
-const send = (body: string, cookie = reception, id = memberId) =>
-  ctx.app.inject({ method: 'POST', url: '/pos-messages', headers: { cookie, 'idempotency-key': newId() }, payload: { memberId: id, body } });
+const send = (body: string, cookie = reception, id = memberId, expectedPhone = PHONE) =>
+  ctx.app.inject({ method: 'POST', url: '/pos-messages', headers: { cookie, 'idempotency-key': newId() }, payload: { memberId: id, body, expectedPhone } });
 const list = (query = '', cookie = reception) =>
   ctx.app.inject({ method: 'GET', url: `/pos-messages${query}`, headers: { cookie } });
 
@@ -148,7 +148,7 @@ describe('SCRUM-733 — one press is one text', () => {
     try {
       const key = newId();
       const press = () =>
-        ctx.app.inject({ method: 'POST', url: '/pos-messages', headers: { cookie: reception, 'idempotency-key': key }, payload: { memberId, body: 'ZZ TEST once' } });
+        ctx.app.inject({ method: 'POST', url: '/pos-messages', headers: { cookie: reception, 'idempotency-key': key }, payload: { memberId, body: 'ZZ TEST once', expectedPhone: PHONE } });
       const first = await press();
       const second = await press();
       expect(first.statusCode, first.body).toBe(200);
@@ -173,6 +173,85 @@ describe('SCRUM-733 — a member whose channel has no notice account', () => {
       expect(res.json().message).toMatchObject({ state: 'not_sent', body: 'ZZ TEST insta' });
     } finally {
       await ctx.db.update(member).set({ preferredChannel: null }).where(eq(member.id, memberId));
+    }
+  });
+});
+
+describe('SCRUM-733 — a text goes only to the number the check-and-send window showed', () => {
+  const P1_LOCAL = '0800000731';
+  const P1 = '+66800000731';
+  const P2_LOCAL = '0800000732';
+  const P2 = '+66800000732';
+
+  it('a number that moved: refused before the provider, the old row read-only, and the contact follows its number', async () => {
+    const sentTo: string[] = [];
+    configureGuestSms({
+      ...guestTwilio,
+      fetch: async (_url, init) => {
+        sentTo.push(new URLSearchParams(String((init as RequestInit).body)).get('To') ?? '');
+        return new Response('{"sid":"SMzztest733c"}', { status: 201 });
+      },
+    });
+    try {
+      const a = await ctx.app.inject({ method: 'POST', url: '/members', headers: { cookie: reception, 'idempotency-key': newId() }, payload: { phone: P1_LOCAL, nickname: 'ZZ TEST Alpha' } });
+      expect(a.statusCode, a.body).toBe(200);
+      const aId = a.json().member.id as string;
+      const first = await send('ZZ TEST to alpha', reception, aId, P1);
+      expect(first.statusCode, first.body).toBe(200);
+      expect(first.json().message.memberId).toBe(aId);
+
+      // The member's number is corrected at the till.
+      const moved = await ctx.app.inject({ method: 'PATCH', url: `/members/${aId}`, headers: { cookie: reception, 'idempotency-key': newId() }, payload: { phone: P2_LOCAL } });
+      expect(moved.statusCode, moved.body).toBe(200);
+
+      // A window still showing the old number: refused, nothing sent, nothing stored.
+      sentTo.length = 0;
+      const stale = await send('ZZ TEST stale window', reception, aId, P1_LOCAL);
+      expect(stale.statusCode, stale.body).toBe(409);
+      expect(stale.json().error.code).toBe('RECIPIENT_CHANGED');
+      expect(stale.json().error.message).toMatch(/number .*changed/i);
+      expect(sentTo).toEqual([]);
+      expect(await ctx.db.select().from(message).where(eq(message.body, 'ZZ TEST stale window'))).toHaveLength(0);
+
+      // The row of the old number no longer opens a composer to that member.
+      const before = await list(`?q=${P1_LOCAL}`);
+      expect(before.json().messages[0]).toMatchObject({ phone: P1, memberId: null });
+
+      // Another family registers with the freed number and is texted once.
+      const b = await ctx.app.inject({ method: 'POST', url: '/members', headers: { cookie: reception, 'idempotency-key': newId() }, payload: { phone: P1_LOCAL, nickname: 'ZZ TEST Bravo' } });
+      expect(b.statusCode, b.body).toBe(200);
+      const bId = b.json().member.id as string;
+      const toB = await send('ZZ TEST to bravo', reception, bId, P1);
+      expect(toB.statusCode, toB.body).toBe(200);
+      expect(sentTo).toEqual([P1]);
+
+      // The contact of that number now names the family who holds it.
+      const [held] = await ctx.db.select().from(contact).where(eq(contact.id, toB.json().message.contactId));
+      expect(held!.memberId).toBe(bId);
+      const after = await list(`?q=${P1_LOCAL}`);
+      expect(after.json().messages[0]).toMatchObject({ guestName: 'ZZ TEST Bravo', phone: P1, memberId: bId });
+
+      // The member at the new number shown: the text goes to that number.
+      sentTo.length = 0;
+      const toA = await send('ZZ TEST to alpha again', reception, aId, P2);
+      expect(toA.statusCode, toA.body).toBe(200);
+      expect(sentTo).toEqual([P2]);
+      expect(toA.json().message).toMatchObject({ phone: P2, memberId: aId });
+    } finally {
+      configureGuestSms({});
+    }
+  });
+
+  it('a send that names no number is refused in plain words, never sent', async () => {
+    let calls = 0;
+    configureGuestSms({ ...guestTwilio, fetch: async () => ((calls += 1), new Response('{"sid":"SMzztest733d"}', { status: 201 })) });
+    try {
+      const res = await ctx.app.inject({ method: 'POST', url: '/pos-messages', headers: { cookie: reception, 'idempotency-key': newId() }, payload: { memberId, body: 'ZZ TEST no number' } });
+      expect(res.statusCode, res.body).toBe(409);
+      expect(res.json().error.code).toBe('RECIPIENT_CHANGED');
+      expect(calls).toBe(0);
+    } finally {
+      configureGuestSms({});
     }
   });
 });

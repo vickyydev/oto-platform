@@ -14,6 +14,7 @@ import {
   guestsOf,
   lastTillRefusal,
   posMessagesApi,
+  recipientChanged,
   sendFailure,
   stateLabel,
   type PosGuest,
@@ -122,12 +123,15 @@ function CheckAndSend({
   open,
   onOpenChange,
   onSent,
+  onRecipientChanged,
 }: {
   recipient: Recipient;
   text: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSent: (m: PosMessage) => void;
+  /** The member's number changed: the window shows their present details instead. */
+  onRecipientChanged: (r: Recipient | null) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -146,11 +150,28 @@ function CheckAndSend({
     setBusy(true);
     setError('');
     try {
-      const { message } = await posMessagesApi.send(recipient.memberId, text, key.current);
+      const { message } = await posMessagesApi.send(recipient.memberId, text, recipient.phone, key.current);
       setResult(message);
       onSent(message);
     } catch (failure) {
-      setError(sendFailure(failure));
+      if (recipientChanged(failure)) {
+        // Nothing was sent. Show who the member is now; pressing Send again is a new send.
+        key.current = idemKey();
+        try {
+          const { member } = await membersApi.get(recipient.memberId);
+          if (member.phone) {
+            onRecipientChanged({ memberId: member.id, name: member.nickname || member.name || 'Guest', phone: member.phone });
+            setError('Not sent: this member’s number has changed. Check who the text goes to, then press Send.');
+          } else {
+            onRecipientChanged(null);
+            setError('Not sent: this member no longer has a number a text can go to.');
+          }
+        } catch {
+          setError(sendFailure(failure));
+        }
+      } else {
+        setError(sendFailure(failure));
+      }
     } finally {
       setBusy(false);
     }
@@ -479,7 +500,17 @@ export function PosMessagesView() {
                   <p className="text-[11px] text-muted-foreground">
                     By text message (SMS) only. {draft.length}/{POS_MESSAGE_MAX}
                   </p>
-                  <CheckAndSend recipient={recipient} text={draft.trim()} open={checking} onOpenChange={setChecking} onSent={onSent} />
+                  <CheckAndSend
+                    recipient={recipient}
+                    text={draft.trim()}
+                    open={checking}
+                    onOpenChange={setChecking}
+                    onSent={onSent}
+                    onRecipientChanged={(r) => {
+                      setRecipient(r);
+                      if (!r) setChecking(false);
+                    }}
+                  />
                 </div>
               ) : (
                 <p className="shrink-0 border-t p-3 text-xs text-muted-foreground">
