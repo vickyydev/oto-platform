@@ -38,6 +38,8 @@ const KIND_WORDS: Record<PartyArrivalKind, string> = { kid: 'Kids band', adult: 
 
 /** The station role a party band prints on when its job does not name one. */
 const BAND_ROLE: Record<PartyArrivalKind, string> = { kid: 'kids_band', adult: 'adult_band' };
+/** SCRUM-1200 — how long the Arrivals block waits before reading the counts again after nothing answered. */
+const ARRIVALS_RETRY_MS = 5_000;
 
 /**
  * SCRUM-1208 — the band the last press issued and the job that printed it, so
@@ -83,13 +85,15 @@ export function PartyArrivals({
   const { guard, dialog } = useReprintGuard(station?.stationId ?? null);
 
   const load = useCallback(async () => {
-    if (!branchId || surface === 'fnb') return;
+    if (!branchId || surface === 'fnb') return true;
     try {
       const answer = await partyArrivalsApi.get(branchId, party.id);
       setArrivals(answer.arrivals);
       setBands(answer.bands ?? []);
+      return true;
     } catch {
       // The counts are shown when the platform answers; the buttons still work.
+      return false;
     }
   }, [branchId, party.id, surface]);
 
@@ -107,7 +111,17 @@ export function PartyArrivals({
     setArrivals(null);
     setBands([]);
     setLastBand(null);
-    void load();
+    // SCRUM-1200 — a first read nothing answered is asked again until it answers, never left at "Kids —".
+    let live = true;
+    let again: ReturnType<typeof setTimeout> | null = null;
+    const read = async () => {
+      if (!(await load()) && live) again = setTimeout(() => void read(), ARRIVALS_RETRY_MS);
+    };
+    void read();
+    return () => {
+      live = false;
+      if (again) clearTimeout(again);
+    };
   }, [load]);
 
   if (!branchId || surface === 'fnb') return null;

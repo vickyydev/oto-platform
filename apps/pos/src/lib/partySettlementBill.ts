@@ -159,6 +159,8 @@ export type PlannedQuote =
   | { state: 'no_quote'; reason: string; from: 'plan' | 'preview' };
 
 export const NO_PLANNED_QUOTE: PlannedQuote = { state: 'none' };
+/** SCRUM-1200 — how long the party page waits before asking again for a price nothing answered. */
+export const PARTY_PRICE_RETRY_MS = 5_000;
 const READING: PlannedQuote = { state: 'reading' };
 
 /** What the bill says when the platform's price of the party could not be read. */
@@ -281,18 +283,27 @@ export function usePlannedSettleQuote(
         partySettleFormDefaults(plan, party), plan, planRead?.kitchenPlan ?? null,
         party.deposit, party.availableDeposit ?? null])
       : null;
+  // SCRUM-1200 — a price that could not be read because nothing answered (no connection, the
+  // platform restarting) is asked again by itself, so the bill never waits on another press.
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     if (!key || !plan || !party) return;
     let live = true;
+    let again: ReturnType<typeof setTimeout> | null = null;
     void previewSettlementOnPlatform({ party, form: partySettleFormDefaults(plan, party), stationId }).then((outcome) => {
-      if (live) setAnswer({ key, outcome });
+      if (!live) return;
+      setAnswer({ key, outcome });
+      if (!outcome.ok && (outcome.status === undefined || outcome.status >= 500)) {
+        again = setTimeout(() => setRetry((n) => n + 1), PARTY_PRICE_RETRY_MS);
+      }
     });
     return () => {
       live = false;
+      if (again) clearTimeout(again);
     };
     // The key holds everything the quote is asked on.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, retry]);
   if (!settling) return NO_PLANNED_QUOTE;
   if (planRead === undefined) return READING;
   if (planRead === null) return { state: 'refused', message: `${PARTY_BILL_UNREAD}. Open the party again to read it.` };
