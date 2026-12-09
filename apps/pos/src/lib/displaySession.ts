@@ -5,6 +5,7 @@ import {
   ChildReviewPromptSchema, ChildReviewDocumentPromptSchema, ChildReviewAnswerSchema,
   ConsentPromptSchema, ConsentDocumentPromptSchema, ConsentAnswerSchema,
   DisplayPhotoDocumentPromptSchema, type DisplayPhotoAnswer,
+  BirthdayFormDocumentPromptSchema, type BirthdayFormAnswer,
   type DisplayCart, type DisplayTotals, type DisplayPayment, type DisplayLineBreakdown,
   type ChildReviewPrompt, type ChildReviewAnswer,
   type ConsentPrompt, type ConsentAnswer,
@@ -38,7 +39,7 @@ interface ContactDisplayAnswer {
    */
   language?: string;
 }
-export type DisplayAnswer = ContactDisplayAnswer | ChildReviewAnswer | ConsentAnswer | DisplayPhotoAnswer;
+export type DisplayAnswer = ContactDisplayAnswer | ChildReviewAnswer | ConsentAnswer | DisplayPhotoAnswer | BirthdayFormAnswer;
 export interface TicketDisplayState {
   stage: StationSessionStage;
   step: number;
@@ -424,6 +425,12 @@ export function readDisplayAnswer(document: StationSessionDocument, requestId: s
     const answer = prompt.success ? prompt.data.answer : undefined;
     return document.stage === 'input' && answer && answer.payload.requestId === requestId
       && answer.payload.photoId === prompt.data?.photoId ? answer : null;
+  }
+  // SCRUM-1200 — the host's details the family filled in on the display, for the birthday booking on screen.
+  if (document.prompt.kind === 'birthday_form') {
+    const prompt = BirthdayFormDocumentPromptSchema.safeParse(document.prompt);
+    const answer = prompt.success ? prompt.data.answer : undefined;
+    return document.stage === 'input' && answer && answer.payload.requestId === requestId ? answer : null;
   }
   if (document.prompt.kind === 'child_review') {
     const prompt = ChildReviewDocumentPromptSchema.safeParse(document.prompt);

@@ -41,7 +41,8 @@ describe('the three doors stay on the first screen of a new sale', () => {
   it('the Birthday Sale door opens the same booking flow from the start screen and from the phone step', () => {
     expect(source('components/till/campaigns/ReceptionDoors.tsx')).toContain('<BirthdaySaleDoor');
     expect(source('components/till/StepIdentify.tsx')).toContain('<BirthdaySaleDoor />');
-    expect(source('components/parties/booking/BirthdaySaleDoor.tsx')).toContain('<BirthdaySaleHost onClose={() => setOpen(false)} />');
+    // SCRUM-1200 — the door opens the booking inside the till, the same one from either screen.
+    expect(source('components/parties/booking/BirthdaySaleDoor.tsx')).toContain('birthdaySale.open(eventsToday())');
   });
 });
 

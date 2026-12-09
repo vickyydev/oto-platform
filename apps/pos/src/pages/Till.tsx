@@ -2,7 +2,7 @@ import { isNannyOnShift, useLiveNannyRoster } from '@/lib/nannyRoster';
 import { clearTicketGateDraft, readTicketGateDraft, writeTicketGateDraft } from '@/lib/ticketGateDraft';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { formatStoredPhone } from '@/lib/phoneUtils';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { CustomerTier, CartLine, CheckIn, ContactChannel, Discount, ManualDiscount, Sale, SaleQuotedPricing, TicketType, Member, TierVerification, DropOffServiceType, SelectedAddOn } from '@/types';
 import type { DiscountComponentOption } from '@/components/shared/ManualDiscountModal';
@@ -42,6 +42,11 @@ import {
   type CampaignGroup,
 } from '@/lib/campaigns';
 import { ReceptionDoors, type ReceptionDoor } from '@/components/till/campaigns/ReceptionDoors';
+import { birthdaySale, useBirthdaySale } from '@/components/parties/booking/birthdaySaleStore';
+import { useBirthdayDisplay } from '@/components/parties/booking/useBirthdayDisplay';
+
+// SCRUM-1200 — the birthday booking, drawn inside the till; loaded on the first Birthday Sale press.
+const BirthdaySaleFlow = lazy(() => import('@/components/parties/booking/BirthdaySaleFlow').then((m) => ({ default: m.BirthdaySaleFlow })));
 import { CampaignsDoor } from '@/components/till/campaigns/CampaignsDoor';
 import { gateChildPatch, saveGateChildren, type HeldWriteKey } from '@/lib/gateChildren';
 import { confirmHeldVisit } from '@/lib/visitChildren';
@@ -4736,6 +4741,22 @@ export default function Till() {
   useLockedFamilyFormWatch({ locked, stationId: station?.stationId ?? null, ended: !!sessionEnded, available: displayOnline,
     formOpen: consentMirror && !consentCandidate.completed && !consentFinishing });
 
+  // SCRUM-1200 — THE BIRTHDAY BOOKING INSIDE THE TILL: kept outside the
+  // screen (`birthdaySaleStore`), so a lock and an unlock come back to it; its
+  // customer display hand-over is held here, above the lock, as the draft is.
+  // A booking another account started is never shown to the next one.
+  const birthday = useBirthdaySale();
+  useEffect(() => {
+    if (operator?.id) birthdaySale.forAccount(operator.id);
+  }, [operator?.id]);
+  useBirthdayDisplay(linkedDisplay.handover, birthday);
+  const birthdayOpen = birthday !== null;
+  useEffect(() => {
+    // A booking being made is an open sale: the app does not reload under it.
+    setSaleOpen('birthday-booking', birthdayOpen);
+    return () => setSaleOpen('birthday-booking', false);
+  }, [birthdayOpen]);
+
   // Retain the same visitor through a staff lock, but unmount every child
   // surface and portal so no member details or staff controls remain visible.
   if (locked) return null;
@@ -5242,7 +5263,11 @@ export default function Till() {
 
       <div className="flex-1 flex min-h-0">
         <div className={`${inlineDisplay ? 'w-1/2 border-r border-foreground/10' : 'w-full'} h-full min-w-0`}>
-          {staffTill}
+          {birthday ? (
+            <Suspense fallback={null}>
+              <BirthdaySaleFlow sale={birthday} />
+            </Suspense>
+          ) : staffTill}
         </div>
         {inlineDisplay && step === 7 && (
           <div className={`w-1/2 h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>

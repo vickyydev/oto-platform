@@ -145,11 +145,13 @@ describe('where the flow opens', () => {
     expect(read('../src/components/parties/booking/BirthdaySaleDoor.tsx')).toContain('Birthday Sale');
     const events = read('../src/pages/Events.tsx');
     expect(events).toContain('New booking');
-    expect(events).toContain('<BirthdayBookingFlow');
+    // SCRUM-1200 (in the till) — New booking opens the booking inside the till, on the day chosen.
+    expect(events).toContain('birthdaySale.open(');
+    expect(read('../src/pages/Till.tsx')).toContain('<BirthdaySaleFlow sale={birthday} />');
   });
 
   it('asks the one required question with its two answers and asks a manager for a fourth party', () => {
-    const flow = read('../src/components/parties/booking/BirthdayBookingFlow.tsx');
+    const flow = read('../src/components/parties/booking/BirthdaySaleFlow.tsx');
     expect(flow).toContain('PARTY_DEPOSIT_RULE_QUESTION');
     expect(flow).toContain('askManagerApproval');
     expect(flow).toContain('Take deposit now');
