@@ -96,6 +96,7 @@ import { LEDGER_ONLY_NOTICE } from './ledgerNotice';
 import { RefundModal, type RefundResult } from './RefundModal';
 import { ReprintModal } from './ReprintModal';
 import { SaleVoucherCodes } from './SaleVoucherCodes';
+import { printAgainRefusal } from '@/lib/printAgainRefusal';
 import { SaleBandDiscards } from './SaleBandDiscards';
 import {
   AlertTriangle,
@@ -1270,9 +1271,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
         refused.push(
           err instanceof NetworkError
             ? 'No connection to the platform, so nothing was sent to the printer.'
-            : err instanceof Error
-              ? err.message
-              : 'The reprint could not be sent.',
+            : printAgainRefusal(err, 'The reprint could not be sent.'),
         );
       }
     }
@@ -1494,7 +1493,7 @@ export function SaleDetail(props: SaleDetailProps) {
             refresh();
           })
           .catch((err: unknown) => {
-            setFlash({ tone: 'bad', text: err instanceof Error ? err.message : 'The refund receipt could not be printed again.' });
+            setFlash({ tone: 'bad', text: printAgainRefusal(err, 'The refund receipt could not be printed again.') });
           })
           .finally(() => {
             refundReprintHeld.current = false;

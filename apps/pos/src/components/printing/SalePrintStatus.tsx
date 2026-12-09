@@ -14,6 +14,7 @@ import {
   type SalePrintGroupKind,
   type SubjectJobLike,
 } from '@/lib/salePrintStatus';
+import { printAgainRefusal } from '@/lib/printAgainRefusal';
 import { useReprintGuard } from './ReprintGuard';
 
 /**
@@ -129,9 +130,7 @@ export function SalePrintStatus({ saleId, stationId, mayReprint, kidBandIds, adu
             text:
               err instanceof NetworkError
                 ? 'No connection to the platform, so nothing was sent to the printer. Press again to try.'
-                : err instanceof Error
-                  ? err.message
-                  : 'It could not be sent again.',
+                : printAgainRefusal(err, 'It could not be sent again.'),
             bad: true,
           });
         })

@@ -14,6 +14,7 @@ import { printApi, type ApiPanelJob, type ApiPanelPrinter } from '@/api/platform
 import { printJobLabel } from '@/lib/refundReceiptPrint';
 import { jobStateOf, printerFaultOf, type JobState } from '@/lib/printingState';
 import { OPEN_PRINTING_EVENT } from '@/lib/openPrinting';
+import { printAgainRefusal } from '@/lib/printAgainRefusal';
 import { useReprintGuard } from './ReprintGuard';
 
 /**
@@ -130,7 +131,7 @@ export function PrintingPanel() {
         .reprintJob(job.id, 'Printed again from the Printing panel')
         .then(() => setNote({ text: `${printJobLabel(job)} sent to ${p.label} again.`, bad: false }))
         .catch((err: unknown) =>
-          setNote({ text: err instanceof Error ? err.message : 'It could not be sent again.', bad: true }),
+          setNote({ text: printAgainRefusal(err, 'It could not be sent again.'), bad: true }),
         )
         .finally(() => {
           setBusy(false);
