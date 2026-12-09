@@ -148,7 +148,7 @@ export function PartyOrderBanner({ state }: { state: PartyOrderState }) {
           </div>
           {state.chargesToParty && (
             <div className="text-xs text-muted-foreground">
-              Nothing is paid here: the order goes on the party bill. No kitchen ticket prints for party bill orders.
+              Nothing is paid here: the order goes on the party bill. The kitchen and bar tickets print as for any food order.
             </div>
           )}
         </div>

@@ -116,6 +116,8 @@ export * from './party-menu-catalogue';
 export * from './approval-requests';
 // SCRUM-861: the void and updated-items slips a refund or a party's plan change sends.
 export * from './prep-slips';
+// SCRUM-1200: a party guest's order on the party bill gets the kitchen and bar tickets a food sale gets.
+export * from './party-order-tickets';
 // SCRUM-907: a manager changes a party's kitchen plan on the till; the BEO is changed.
 export * from './party-kitchen-edit';
 

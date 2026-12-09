@@ -91,7 +91,7 @@ import { FnbCart } from '@/components/fnb/FnbCart';
 import { FnbPayment, fnbPaymentResult, walletBalanceAfter } from '@/components/fnb/FnbPayment';
 import { walletKeyOf } from '@/api/wallet';
 import { BAND_FOOD_REFUSALS } from '@oto/shared';
-import { effectiveTaxCategory } from '@/lib/menu';
+import { effectivePrepStation, effectiveTaxCategory } from '@/lib/menu';
 import { bandHolderOf, withPrepaidServed } from '@/lib/bandFood';
 import { FnbConfirmation } from '@/components/fnb/FnbConfirmation';
 import { RecoveredFoodOrder } from '@/components/fnb/RecoveredFoodOrder';
@@ -1071,11 +1071,20 @@ export default function OrderStation() {
       branchId: partyBranchId,
       eventId: hit.party.eventId,
       bandId: hit.band.id,
+      // Where each item is made and its note go with it: the kitchen and the
+      // bar print this order as they print a food sale.
       items: displayLines.map((l) => {
         const mods = describeModifiers(l.menuItem, l.selectedModifiers);
-        return { name: mods.length > 0 ? `${l.menuItem.name} (${mods.join(', ')})` : l.menuItem.name, qty: l.qty, lineTotal: l.lineTotal };
+        return {
+          name: mods.length > 0 ? `${l.menuItem.name} (${mods.join(', ')})` : l.menuItem.name,
+          qty: l.qty,
+          lineTotal: l.lineTotal,
+          prepStation: effectivePrepStation(l.menuItem),
+          ...(l.note?.trim() ? { note: l.note.trim() } : {}),
+        };
       }),
       total,
+      ...(orderNote.trim() ? { orderNote: orderNote.trim() } : {}),
       stationId: station?.stationId ?? null,
       ids: partyOrder.chargeIds(),
     });
@@ -1084,7 +1093,7 @@ export default function OrderStation() {
       partyOrder.forgetChargeIds();
       toast({
         title: `Added to the party bill${hit.party.bookingNumber ? ` · ${hit.party.bookingNumber}` : ''}`,
-        description: 'Nothing was paid here. No kitchen ticket prints for party bill orders.',
+        description: 'Nothing was paid here. The kitchen and bar tickets are sent as for any food order.',
       });
       resetOrder();
       return;

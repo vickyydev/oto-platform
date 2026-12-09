@@ -8890,6 +8890,9 @@ export interface paths {
                                         name: string;
                                         qty: number;
                                         lineTotalSatang: number;
+                                        /** @enum {string} */
+                                        prepStation?: "kitchen" | "bar" | "none";
+                                        note?: string;
                                     }[];
                                     totalSatang: number;
                                     chargedBy: string | null;
@@ -8963,6 +8966,9 @@ export interface paths {
                                         name: string;
                                         qty: number;
                                         lineTotalSatang: number;
+                                        /** @enum {string} */
+                                        prepStation?: "kitchen" | "bar" | "none";
+                                        note?: string;
                                     }[];
                                     totalSatang: number;
                                     chargedBy: string | null;
@@ -27735,6 +27741,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -27838,6 +27847,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -28058,6 +28070,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -28161,6 +28176,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -28383,6 +28401,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -28486,6 +28507,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -28708,6 +28732,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -28811,6 +28838,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -29296,6 +29326,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -29399,6 +29432,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -29879,6 +29915,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -29982,6 +30021,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -30118,6 +30160,9 @@ export interface paths {
                                     name: string;
                                     qty: number;
                                     lineTotalSatang: number;
+                                    /** @enum {string} */
+                                    prepStation?: "kitchen" | "bar" | "none";
+                                    note?: string;
                                 }[];
                                 totalSatang: number;
                                 chargedBy: string | null;
@@ -30363,6 +30408,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -30466,6 +30514,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -31113,7 +31164,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Charge extra tickets or F&B to a party's tab (`addPartyExtraCharge`): a ledger entry of the till's items and its total, clamped at ฿0. Not a sale — no receipt, no kitchen ticket, no stock movement, no bands — so the money reaches the books only when the party's balance is paid. The same charge id again answers what it made, under x-oto-replay. */
+        /** @description Charge extra tickets or F&B to a party's tab (`addPartyExtraCharge`): a ledger entry of the till's items and its total, clamped at ฿0. Not a sale — no receipt, no kitchen ticket, no stock movement, no bands — so the money reaches the books only when the party's balance is paid. The same charge id again answers what it made, under x-oto-replay. A guest's order charged with their party band at the food station is the one exception: its items that name the kitchen or the bar print there once, headed as a party guest order. */
         post: {
             parameters: {
                 query?: never;
@@ -31136,6 +31187,9 @@ export interface paths {
                             name: string;
                             qty: number;
                             lineTotalSatang: number;
+                            /** @enum {string} */
+                            prepStation?: "kitchen" | "bar" | "none";
+                            note?: string;
                         }[];
                         totalSatang: number;
                         /** Format: uuid */
@@ -31143,6 +31197,7 @@ export interface paths {
                         actionId?: string;
                         /** Format: uuid */
                         bandId?: string;
+                        orderNote?: string;
                     };
                 };
             };
@@ -31206,6 +31261,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -31309,6 +31367,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -31445,6 +31506,9 @@ export interface paths {
                                     name: string;
                                     qty: number;
                                     lineTotalSatang: number;
+                                    /** @enum {string} */
+                                    prepStation?: "kitchen" | "bar" | "none";
+                                    note?: string;
                                 }[];
                                 totalSatang: number;
                                 chargedBy: string | null;
@@ -31613,6 +31677,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -31716,6 +31783,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -31852,6 +31922,9 @@ export interface paths {
                                     name: string;
                                     qty: number;
                                     lineTotalSatang: number;
+                                    /** @enum {string} */
+                                    prepStation?: "kitchen" | "bar" | "none";
+                                    note?: string;
                                 }[];
                                 totalSatang: number;
                                 chargedBy: string | null;
@@ -32018,6 +32091,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -32121,6 +32197,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -32257,6 +32336,9 @@ export interface paths {
                                     name: string;
                                     qty: number;
                                     lineTotalSatang: number;
+                                    /** @enum {string} */
+                                    prepStation?: "kitchen" | "bar" | "none";
+                                    note?: string;
                                 }[];
                                 totalSatang: number;
                                 chargedBy: string | null;
