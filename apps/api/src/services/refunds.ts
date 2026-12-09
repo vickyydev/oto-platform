@@ -783,7 +783,8 @@ export async function refundSale(
     refundId,
     operatorId: row.operatorId,
     branchId: row.branchId,
-    stationId: actor.stationId,
+    // The till that pressed Refund; a session at no till prints where the refund is numbered.
+    stationId: actor.stationId ?? series.id,
     actorAccountId: actor.accountId,
     ...(actor.requestId ? { requestId: actor.requestId } : {}),
     now,
