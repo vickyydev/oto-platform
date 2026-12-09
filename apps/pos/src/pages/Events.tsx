@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSearch } from 'wouter';
 import { StationHeader } from '@/components/shared/StationHeader';
 import { EventType, PartyBooking } from '@/types';
-import { addDaysToIsoDate } from '@oto/shared';
+import { PARTY_BOOKING_LABEL_WORDS, addDaysToIsoDate } from '@oto/shared';
 import { eventsToday, useEventsForDate } from '@/api/events';
 import { useBranch } from '@/branch/BranchContext';
 import { PARTY_STATUS_LABELS } from '@/lib/party';
@@ -13,7 +13,9 @@ import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { PartyDetail } from '@/components/parties/PartyDetail';
 import { EventAttendeeList } from '@/components/parties/EventAttendeeList';
+import { BirthdayBookingFlow, type BirthdayBookingResult } from '@/components/parties/booking/BirthdayBookingFlow';
 import {
+  Plus,
   PartyPopper,
   ChevronRight,
   ChevronLeft,
@@ -43,6 +45,12 @@ const STATUS_STYLE: Record<PartyBooking['status'], string> = {
   in_progress: 'bg-emerald-500/15 text-emerald-400',
   completed: 'bg-muted text-muted-foreground',
   cancelled: 'bg-destructive/15 text-destructive',
+};
+
+/** SCRUM-1200 — the derived booking label: amber while no deposit is paid. */
+export const BOOKING_LABEL_STYLE: Record<NonNullable<PartyBooking['bookingLabel']>, string> = {
+  pending_deposit: 'bg-amber-500/15 text-amber-500',
+  confirmed: 'bg-emerald-500/15 text-emerald-500',
 };
 
 // S2-20 E1 — the branch's trading day, not the UTC date (plan §4): between
@@ -98,9 +106,25 @@ export default function Events() {
   const surface: 'till' | 'fnb' = search.includes('surface=fnb') ? 'fnb' : 'till';
   const { branch } = useBranch();
 
-  const [date, setDate] = useState(todayISO());
+  // SCRUM-1200 — a booking made on the till's first screen opens here on its own date.
+  const [date, setDate] = useState(() => {
+    const asked = new URLSearchParams(search).get('date');
+    return asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : todayISO();
+  });
   // SCRUM-889 — the till's "Party settlement open" card opens the party it settles.
   const [selectedId, setSelectedId] = useState<string | null>(() => new URLSearchParams(search).get('party'));
+  // SCRUM-1200 — "Take deposit now" after a booking: the party's deposit window opens with its page.
+  const [depositFor, setDepositFor] = useState<string | null>(() => {
+    const params = new URLSearchParams(search);
+    return params.get('deposit') === '1' ? params.get('party') : null;
+  });
+  const [booking, setBooking] = useState(false);
+  const bookingDone = (result: BirthdayBookingResult) => {
+    setDate(result.eventDate);
+    setSelectedId(result.eventId);
+    setDepositFor(result.takeDeposit ? result.eventId : null);
+    setVersion((v) => v + 1);
+  };
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [version, setVersion] = useState(0);
 
@@ -126,6 +150,8 @@ export default function Events() {
                 surface={surface}
                 onBack={() => setSelectedId(null)}
                 onChanged={() => setVersion((v) => v + 1)}
+                startWithDeposit={depositFor === selected.id}
+                onDepositStarted={() => setDepositFor(null)}
               />
             ) : (
               <EventAttendeeList
@@ -166,9 +192,16 @@ export default function Events() {
                     </Button>
                   )}
                 </div>
-                <span className="text-sm text-muted-foreground">
-                  {allEvents.length} {allEvents.length === 1 ? 'event' : 'events'}
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm text-muted-foreground">
+                    {allEvents.length} {allEvents.length === 1 ? 'event' : 'events'}
+                  </span>
+                  {/* SCRUM-1200 — book a birthday party from the Events tab. */}
+                  <Button className="h-10 gap-2" onClick={() => setBooking(true)} data-testid="events-new-booking">
+                    <Plus className="w-4 h-4" />
+                    New booking
+                  </Button>
+                </div>
               </div>
 
               {/* Type filter */}
@@ -235,6 +268,19 @@ export default function Events() {
                                 >
                                   {PARTY_STATUS_LABELS[ev.status]}
                                 </span>
+                                {isParty && (ev as unknown as PartyBooking).bookingLabel && (
+                                  <span
+                                    className={`text-[10px] font-bold uppercase tracking-wide rounded-full px-2 py-0.5 ${BOOKING_LABEL_STYLE[(ev as unknown as PartyBooking).bookingLabel!]}`}
+                                    data-testid="party-booking-label"
+                                  >
+                                    {PARTY_BOOKING_LABEL_WORDS[(ev as unknown as PartyBooking).bookingLabel!]}
+                                  </span>
+                                )}
+                                {isParty && (ev as unknown as PartyBooking).bookingNumber && (
+                                  <span className="text-[10px] font-semibold text-muted-foreground tabular-nums">
+                                    {(ev as unknown as PartyBooking).bookingNumber}
+                                  </span>
+                                )}
                               </div>
                               <div className="text-xs text-muted-foreground flex items-center gap-3 flex-wrap mt-0.5">
                                 {isParty && ev.childName && (
@@ -289,6 +335,7 @@ export default function Events() {
           )}
         </div>
       </div>
+      {booking && <BirthdayBookingFlow open={booking} onOpenChange={setBooking} onFinished={bookingDone} />}
     </div>
   );
 }
