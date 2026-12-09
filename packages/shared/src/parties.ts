@@ -402,6 +402,8 @@ export const PartyWriteAnswerSchema = z.object({
    * SCRUM-1002 — a payment that paid an additional bill off: what its receipt's
    * printing noted ("Receipt not printed — …"), or why no receipt was issued.
    * The receipt itself is on the bill (`party.additionalBills[].receipt`).
+   * SCRUM-1200 — a deposit taken at a till: why no deposit slip was printed
+   * (the till has no receipt printer); absent when the slip is on its way.
    */
   receiptNotes: z.array(z.string()).optional(),
   edit: z
@@ -416,6 +418,26 @@ export const PartyWriteAnswerSchema = z.object({
     .optional(),
 });
 export type PartyWriteAnswer = z.infer<typeof PartyWriteAnswerSchema>;
+
+/** SCRUM-1200 — `POST /parties/:id/deposits/:paymentId/slip`: "Print again" for a deposit's slip, at this till. */
+export const PartyDepositSlipReprintBodySchema = z.object({
+  branchId: z.string().uuid(),
+  /** The till pressing it: the copy prints on its receipt printer. */
+  stationId: z.string().uuid(),
+  actionId: z.string().min(1).max(200).optional(),
+});
+export type PartyDepositSlipReprintBody = z.infer<typeof PartyDepositSlipReprintBodySchema>;
+
+export const PartyDepositSlipReprintAnswerSchema = z.object({
+  /** The same press again: the job it made, and nothing printed twice. */
+  replayed: z.boolean(),
+  /** Queued to the till's receipt printer. */
+  printed: z.boolean(),
+  printJobId: z.string().nullable(),
+  /** Why nothing printed, in the till's words; null when the slip is on its way. */
+  note: z.string().nullable(),
+});
+export type PartyDepositSlipReprintAnswer = z.infer<typeof PartyDepositSlipReprintAnswerSchema>;
 
 /** `GET /parties/:id` — the branch is the permission's target, as on every events read. */
 export const PartyQuerySchema = z.object({

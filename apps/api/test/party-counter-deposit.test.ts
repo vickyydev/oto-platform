@@ -11,6 +11,7 @@ import {
   partySettlement,
   paymentAttempt,
   paymentMethod,
+  printJob,
   station,
 } from '@oto/db';
 import {
@@ -20,6 +21,10 @@ import {
   applyEndOfDayEntries,
   expectedDrawerCash,
   businessDate,
+  formatTHB,
+  PARTY_DEPOSIT_SLIP_NOT_TAX_INVOICE,
+  type PartyDepositSlipDocument,
+  type PartyDepositSlipReprintAnswer,
   newId,
   parseDayStart,
   type EndOfDayRecord,
@@ -36,6 +41,8 @@ import type {
 } from '../src/services/otoapp-directory';
 import { partyFactsOf } from '../src/services/analytics-parties';
 import { partyDepositOf } from '../src/services/party-deposit';
+import { DEPOSIT_SLIP_NO_PRINTER } from '../src/services/party-deposit-slip';
+import { buildPrintDocument } from '../src/services/sale-printing';
 import {
   ADMIN,
   CENTRAL_BRANCH_CODE,
@@ -291,8 +298,11 @@ async function depositRows(eventId: string) {
     .where(eq(partyPayment.otoappEventId, eventId));
 }
 
+/** The deposit's own audit rows: its slip's (SCRUM-1200) are asserted on their own below. */
 async function auditOf(entityId: string) {
-  return ctx.db.select().from(auditLog).where(eq(auditLog.entityId, entityId));
+  return (await ctx.db.select().from(auditLog).where(eq(auditLog.entityId, entityId))).filter(
+    (row) => !row.action.startsWith('party.deposit_slip'),
+  );
 }
 
 beforeAll(async () => {
@@ -777,5 +787,154 @@ describe('SCRUM-1100 review — Edit party never lowers the deposit below what w
     const ok = await patchParty(id, { depositSatang: 200_000 });
     expect(ok.status, JSON.stringify(ok.body)).toBe(200);
     expect(await appDeposit(id)).toMatchObject({ satang: 200_000 });
+  });
+});
+
+// =============================================================================
+
+describe('SCRUM-1200 — a deposit prints its slip on the counter receipt printer, once', () => {
+  let id: string;
+  let date: string;
+  const paymentId = newId();
+  let firstJobId: string;
+
+  const slipJobs = (depositId: string) =>
+    ctx.db
+      .select()
+      .from(printJob)
+      .where(and(eq(printJob.subjectType, 'booking'), eq(printJob.subjectId, depositId)));
+  const slipOf = async (jobId: string) => {
+    const [job] = await ctx.db.select().from(printJob).where(eq(printJob.id, jobId));
+    const doc = await buildPrintDocument(ctx.db, { boxId: job!.boxId, operatorId }, jobId);
+    expect(doc.job.kind).toBe('receipt');
+    return doc.job.data as unknown as PartyDepositSlipDocument['data'];
+  };
+  const row = (data: PartyDepositSlipDocument['data'], label: string) => data.tenders.find((t) => t.label === label)?.amount;
+  const printAgain = (depositId: string, body: { stationId?: string; actionId?: string } = {}) =>
+    call<PartyDepositSlipReprintAnswer & { error?: { code: string } }>('POST', reception, `/parties/${id}/deposits/${depositId}/slip`, {
+      branchId: central,
+      stationId: body.stationId ?? till,
+      ...(body.actionId ? { actionId: body.actionId } : {}),
+    });
+
+  beforeAll(async () => {
+    id = await newParty({ title: 'ZZ TEST Slip party', depositThb: 1_000 });
+    date = addDaysToIsoDate(T, 10);
+  });
+
+  it('a cash deposit at Till 1 queues one slip to its receipt printer, saying what was taken and what is left', async () => {
+    const res = await takeDeposit(id, depositBody({ paymentId, amount: 300_000, tendered: 500_000, expected: 100_000 }));
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.receiptNotes).toBeUndefined();
+
+    const jobs = await slipJobs(paymentId);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ kind: 'receipt', role: 'receipt', status: 'queued', stationId: till, reprintOf: null });
+    firstJobId = jobs[0]!.id;
+    // The box's one print command, carrying no sale: it fetches the slip by the job's id.
+    const commands = await ctx.db
+      .select()
+      .from(boxCommand)
+      .where(and(eq(boxCommand.kind, 'test_print'), sql`${boxCommand.payload}->>'printJobId' = ${firstJobId}`));
+    expect(commands).toHaveLength(1);
+    expect(commands[0]!.payload).toMatchObject({ kind: 'receipt', role: 'receipt', document: 'platform' });
+    expect((commands[0]!.payload as Record<string, unknown>).saleId).toBeUndefined();
+
+    // The party's figures as the party page prices them, after the deposit.
+    const after = await preview(id);
+    expect(after.status, JSON.stringify(after.body)).toBe(200);
+    const total = after.body.quote.totalSatang;
+    expect(after.body.quote.depositSatang).toBe(400_000);
+
+    const data = await slipOf(firstJobId);
+    expect(data.title).toBe('Party deposit');
+    expect(data.taxInvoiceLines?.[0]).toContain(' · ');
+    expect(data.taxInvoiceLines?.join(' ')).not.toContain('TAX INVOICE');
+    expect(data.receiptNumber).toBe('ZZ TEST Slip party');
+    expect(data.dateTime).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+    expect(data.staffName).toBeTruthy();
+    expect(data.lines).toEqual([{ qty: 1, name: 'Deposit taken now', price: formatTHB(300_000), note: 'ZZ TEST Slip party' }]);
+    expect(data.total).toBe(formatTHB(300_000));
+    expect(row(data, 'Party date')).toBe(`${date} 13:00`);
+    expect(row(data, 'Cash')).toBe(formatTHB(300_000));
+    expect(row(data, 'Cash tendered')).toBe(formatTHB(500_000));
+    expect(row(data, 'Change')).toBe(formatTHB(200_000));
+    expect(row(data, 'Party total')).toBe(formatTHB(total));
+    expect(row(data, 'Paid so far')).toBe(formatTHB(400_000));
+    expect(row(data, 'Balance')).toBe(formatTHB(total - 400_000));
+    expect(data.orderNote).toBe(PARTY_DEPOSIT_SLIP_NOT_TAX_INVOICE);
+
+    // Kept on its own audit row, beside the deposit's.
+    const slips = (await ctx.db.select().from(auditLog).where(eq(auditLog.entityId, paymentId))).filter((a) => a.action === 'party.deposit_slip');
+    expect(slips).toHaveLength(1);
+    expect(slips[0]!.after).toMatchObject({ eventId: id, status: 'printed', printJobId: firstJobId, stationId: till });
+  });
+
+  it('the same deposit again (a retry) prints nothing more', async () => {
+    const again = await takeDeposit(id, depositBody({ paymentId, amount: 300_000, tendered: 500_000, expected: 100_000 }));
+    expect(again.status, JSON.stringify(again.body)).toBe(200);
+    expect(again.body.replayed).toBe(true);
+    expect(await slipJobs(paymentId)).toHaveLength(1);
+    const slips = (await ctx.db.select().from(auditLog).where(eq(auditLog.entityId, paymentId))).filter((a) => a.action === 'party.deposit_slip');
+    expect(slips).toHaveLength(1);
+  });
+
+  it('"Print again" queues a copy of the same slip at this till; the same press again prints nothing more', async () => {
+    const actionId = newId();
+    const res = await printAgain(paymentId, { actionId });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body).toMatchObject({ replayed: false, printed: true, note: null });
+    const jobs = await slipJobs(paymentId);
+    expect(jobs).toHaveLength(2);
+    const copy = jobs.find((j) => j.id === res.body.printJobId)!;
+    expect(copy).toMatchObject({ kind: 'receipt', status: 'queued', reprintOf: firstJobId, reprintReason: 'Print again from the party page' });
+    const first = await slipOf(firstJobId);
+    const again = await slipOf(copy.id);
+    expect(again.title).toBe('Party deposit (copy)');
+    expect({ ...again, title: first.title }).toEqual(first);
+
+    const replay = await printAgain(paymentId, { actionId });
+    expect(replay.status).toBe(200);
+    expect(replay.headers['x-oto-replay']).toBe('true');
+    expect(replay.body).toMatchObject({ replayed: true, printed: true, printJobId: copy.id });
+    expect(await slipJobs(paymentId)).toHaveLength(2);
+    const reprints = (await ctx.db.select().from(auditLog).where(eq(auditLog.entityId, paymentId))).filter(
+      (a) => a.action === 'party.deposit_slip_reprint',
+    );
+    expect(reprints).toHaveLength(1);
+  });
+
+  it('a till with no receipt printer records the deposit and says no slip was printed; Print again at Till 1 prints it', async () => {
+    const [t1] = await ctx.db.select().from(station).where(eq(station.id, till));
+    const bare = newId();
+    await ctx.db.insert(station).values({
+      id: bare,
+      operatorId,
+      branchId: central,
+      boxId: t1!.boxId,
+      name: 'ZZ TEST till without printers',
+      kind: 'till',
+      codePrefix: 'ZS',
+    });
+    const depositId = newId();
+    const res = await takeDeposit(id, depositBody({ paymentId: depositId, amount: 100_000, stationId: bare, expected: 400_000 }));
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.deposit).toMatchObject({ id: depositId, amountSatang: 100_000 });
+    expect(res.body.receiptNotes).toEqual([DEPOSIT_SLIP_NO_PRINTER]);
+    const jobs = await slipJobs(depositId);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ status: 'skipped', errorCode: 'NO_DEVICE_FOR_ROLE' });
+
+    const there = await printAgain(depositId, { stationId: bare });
+    expect(there.body).toMatchObject({ printed: false, note: DEPOSIT_SLIP_NO_PRINTER });
+    const here = await printAgain(depositId);
+    expect(here.status, JSON.stringify(here.body)).toBe(200);
+    expect(here.body).toMatchObject({ printed: true, note: null });
+    expect((await slipOf(here.body.printJobId!)).tenders.find((t) => t.label === 'Paid so far')?.amount).toBe(formatTHB(500_000));
+  });
+
+  it('Print again for a deposit that is not this party\'s is 404', async () => {
+    const res = await printAgain(newId());
+    expect(res.status).toBe(404);
   });
 });

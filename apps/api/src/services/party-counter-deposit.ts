@@ -7,7 +7,6 @@ import {
   businessDate,
   deriveId,
   isoDateInTz,
-  partySettleFormDefaults,
   partySettlementLive,
   type PartyDepositBody,
   type PartyStoredEditFields,
@@ -16,8 +15,7 @@ import {
 import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
 import { branchClockOf, getParty, liveBill, partyOf, pushPartyEdit, stationAt, waitingOn, type PartyDeps } from './parties';
-import { readPartyPlan } from './party-plan';
-import { quotePartySettlement } from './party-settlement';
+import { partyMoneyOf, printPartyDepositSlip, type DepositSlipOutcome } from './party-deposit-slip';
 import { lockParty } from './party-tab';
 import { openAttempt, settleAttempt, tenderMethodOf } from './payments/attempt';
 import { resolveDrawerKick, type DrawerKick } from './payments/drawer';
@@ -84,10 +82,8 @@ const refuse = (status: 400 | 409, r: { code: string; message: string }, details
 
 /**
  * What is still to pay on the party before a deposit, as the POS party page
- * shows it (`partyBillShown`): the package as Settle party would price it on
- * the form's own counts — the billing answer's quote — plus what the tab holds,
- * less the deposit and the tab's payments; else, with no plan the POS can
- * price (or a party the POS settles on its tab), the tab's own bill.
+ * shows it (`partyBillShown`): `partyMoneyOf`, which the deposit's slip reads
+ * its figures from too.
  */
 async function stillToPayOf(
   tx: Exec,
@@ -95,25 +91,7 @@ async function stillToPayOf(
   branchId: string,
   live: Awaited<ReturnType<typeof liveBill>>,
 ): Promise<number> {
-  const { party, bill } = live;
-  const read = await readPartyPlan(tx, { branchId, eventId: party.id });
-  if (read.plan) {
-    try {
-      const quote = await quotePartySettlement(
-        tx,
-        { ...actor, branchId },
-        { branchId, event: party, plan: read.plan, body: { branchId, ...partySettleFormDefaults(read.plan, party) } },
-      );
-      const settlesOnTab = quote.walkUps > 0 || bill.paidSatang > bill.chargesSatang;
-      if (!settlesOnTab) {
-        return Math.max(0, quote.totalSatang + bill.chargesSatang - quote.depositSatang - bill.paidSatang);
-      }
-    } catch (err) {
-      // The POS cannot price the plan (its own refusal): the tab's bill is what it shows.
-      if (!(err instanceof AppError && err.statusCode === 409)) throw err;
-    }
-  }
-  return bill.outstandingSatang;
+  return (await partyMoneyOf(tx, actor, branchId, live)).stillToPaySatang;
 }
 
 /** `POST /parties/:id/deposits` — see the header. */
@@ -180,7 +158,11 @@ export async function takePartyDeposit(
   const amount = body.amountSatang;
   const editId = deriveId(body.paymentId, 'party-deposit:write-back');
 
-  const done: { raced: PaymentRow | null; drawerKick: DrawerKick | null } = { raced: null, drawerKick: null };
+  const done: { raced: PaymentRow | null; drawerKick: DrawerKick | null; slip: DepositSlipOutcome | null } = {
+    raced: null,
+    drawerKick: null,
+    slip: null,
+  };
   await withTx(db, ctx, 'party.deposit', async (tx) => {
     await lockParty(tx, event.id);
     const [again] = await tx.select().from(partyPayment).where(eq(partyPayment.id, body.paymentId)).limit(1);
@@ -339,6 +321,14 @@ export async function takePartyDeposit(
     if (method === 'cash') {
       done.drawerKick = await resolveDrawerKick(tx, { stationRow: counter, saleId: null, attemptId: opened.id, actionId });
     }
+    // SCRUM-1200 — the deposit's slip, once, on this counter's receipt printer; never undoes the money.
+    done.slip = await printPartyDepositSlip(tx, {
+      depositId: body.paymentId,
+      actorAccountId: actor.accountId,
+      actionId,
+      requestId: actor.requestId ?? null,
+      now,
+    });
     return undefined;
   });
   if (done.raced) return replay(done.raced);
@@ -346,5 +336,7 @@ export async function takePartyDeposit(
   // After the commit, as every party write-back: the deposit stands here whatever
   // the OTO App answers; one it has not taken waits on the Failures page.
   await pushPartyEdit(deps, editId, { requestId: actor.requestId ?? null });
-  return { answer: await answerOf({ id: body.paymentId, branchId: clock.id }, false), drawerKick: done.drawerKick };
+  const answer = await answerOf({ id: body.paymentId, branchId: clock.id }, false);
+  const slipNote = done.slip?.note;
+  return { answer: slipNote ? { ...answer, receiptNotes: [slipNote] } : answer, drawerKick: done.drawerKick };
 }

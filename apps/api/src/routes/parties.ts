@@ -5,6 +5,8 @@ import {
   PartyBandQuerySchema,
   PartyChargeBodySchema,
   PartyDepositBodySchema,
+  PartyDepositSlipReprintAnswerSchema,
+  PartyDepositSlipReprintBodySchema,
   PartyGuestOrderAnswerSchema,
   PartyGuestOrderBodySchema,
   PartyDetailWithSlipsAnswerSchema,
@@ -31,6 +33,7 @@ import type { App } from '../app';
 import { hasPermission } from '../services/permissions';
 import { chargeParty, getParty, payParty, startPartyTender, updateParty } from '../services/parties';
 import { takePartyDeposit } from '../services/party-counter-deposit';
+import { reprintPartyDepositSlip } from '../services/party-deposit-slip';
 import { linkGuestOrder, resolvePartyBand } from '../services/party-guest-orders';
 import { editPartyKitchenPlan, partyDetailWithPlan, partyKitchenChoices } from '../services/party-kitchen-edit';
 import { previewPartySettlement, settleParty } from '../services/party-settlement';
@@ -52,6 +55,7 @@ import { opCtx } from '../services/tx';
  *   POST  /parties/:id/charges    extra tickets or F&B on the tab — a ledger entry, not a sale
  *   POST  /parties/:id/payments   money against the balance — a real tender, not a sale of goods
  *   POST  /parties/:id/deposits   a deposit taken at the counter, part of the one deposit (SCRUM-1100)
+ *   POST  /parties/:id/deposits/:paymentId/slip  its deposit slip again, at this till (SCRUM-1200)
  *   POST  /parties/:id/slips/print  its kitchen and bar slips, now (SCRUM-805)
  *   GET   /parties/:id/kitchen-plan/choices  the set menu's choice groups (SCRUM-907)
  *   PUT   /parties/:id/kitchen-plan  a manager's change of the kitchen plan, written to the BEO (SCRUM-907)
@@ -454,6 +458,36 @@ export async function partyRoutes(app: App): Promise<void> {
       });
       // Cash in the till opens the till, once the money is committed.
       if (drawerKick) await queueDrawerKick(app.db, opCtx(req), actor, drawerKick);
+      if (answer.replayed) reply.header('x-oto-replay', 'true');
+      return answer;
+    },
+  );
+
+  app.post(
+    '/:id/deposits/:paymentId/slip',
+    {
+      // Paper about money already taken: the permission that takes it, at the branch.
+      config: { permission: 'pos:party:payment', target: { branchId: 'body.branchId' } },
+      schema: {
+        description:
+          "SCRUM-1200 — \"Print again\" on the party page's line of a deposit taken at the POS: a copy of its deposit " +
+          'slip, as it was composed when the deposit was recorded (the branch heading, "Party deposit", the booking ' +
+          "number, the party's date and time, what was taken and how, the party's total, paid so far and balance after " +
+          'it, the member of staff and the time, and that it is not a tax invoice), on the receipt printer of the till ' +
+          'named. A deposit recorded before slips gets its first slip here. A till with no receipt printer prints ' +
+          'nothing and `note` says so. The same action id again answers the job it made, under x-oto-replay, and prints ' +
+          "nothing. 404 for a deposit that is not this party's at this branch. Needs pos:party:payment at the branch.",
+        params: z.object({ id: z.string().uuid(), paymentId: z.string().uuid() }),
+        body: PartyDepositSlipReprintBodySchema,
+        response: { 200: PartyDepositSlipReprintAnswerSchema },
+      },
+    },
+    async (req, reply) => {
+      const actor = actorOf(req, 'pos:party:payment');
+      const answer = await reprintPartyDepositSlip(app.db, opCtx(req), actor, req.params.id, req.params.paymentId, {
+        ...req.body,
+        actionId: actionIdOf(req, req.body.actionId) ?? newId(),
+      });
       if (answer.replayed) reply.header('x-oto-replay', 'true');
       return answer;
     },
