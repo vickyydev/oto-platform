@@ -2057,6 +2057,7 @@ describe('the seam between this and the till', () => {
       '/sales/{id}/benefit',
       // SCRUM-774 — the branch's Held sales list.
       '/sales/held',
+      '/sales/band-holder',
       // S2-11 — History's band and phone search, a refund, and a reprint.
       '/sales/lookup',
       '/sales/{id}/refunds',
@@ -2115,6 +2116,7 @@ describe('the seam between this and the till', () => {
       'GET /sales/:id pos:sale:read no-target',
       'GET /sales/:id/extensions pos:sale:read no-target',
       'GET /sales/:id/food-pickup pos:sale:read no-target',
+      'GET /sales/band-holder pos:checkin:read query.branchId',
       // SCRUM-774 — the Held sales list names its branch; hold and resume check
       // the branch on the sale row, as finalise and void do.
       'GET /sales/held pos:sale:read query.branchId',

@@ -150,17 +150,13 @@ describe('gate seam', () => {
         const all = t.join('\n');
         expect(all).toContain('ใบกำกับภาษีอย่างย่อ');
         expect(all).toContain('ABBREVIATED TAX INVOICE');
-        for (const b of bands) expect(all).toContain(bandShortCode(b.code)!);
-        for (const b of bands) expect(all).not.toContain(b.code);
-        // The credit section's QR is the wallet's ONE key — never a band's
-        // signed code — and the receipt names the adult band it is paired with.
-        const qrs = rendered.layout.items.filter((i) => i.k === 'qr');
-        expect(qrs).toHaveLength(1);
-        const qr = qrs[0];
-        if (qr?.k !== 'qr') throw new Error('the receipt carries no credit QR');
-        expect(decodeQrMatrix(qr.matrix)).toBe(grants[0]!.qrCode);
-        const adult = bands.find((b) => b.kind === 'adult')!;
-        expect(all).toContain(`Band ${bandShortCode(adult.code)}`);
+        for (const b of bands) {
+          expect(all).not.toContain(bandShortCode(b.code)!);
+          expect(all).not.toContain(b.code);
+        }
+        expect(all).toContain('Wristband credit');
+        expect(all).not.toContain(grants[0]!.qrCode);
+        expect(rendered.layout.items.filter((item) => item.k === 'qr')).toHaveLength(0);
       } else {
         const qr = rendered.layout.items.find((i) => i.k === 'qr');
         expect(qr, `${j.kind} has no QR`).toBeDefined();

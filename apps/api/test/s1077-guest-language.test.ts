@@ -79,7 +79,7 @@ describe('the guest’s language travels from the sale to the gate (SCRUM-1077)'
       expect(r.guestLanguage).toBe('ru');
       // Beside the details the gate already had, never in place of one.
       expect(r.ticketLabel).toBe('2 Hours Play');
-      expect(r.validUntil).toBeTruthy();
+      expect(r).toMatchObject({ validUntil: null, playMinutes: 120 });
     }
   });
 

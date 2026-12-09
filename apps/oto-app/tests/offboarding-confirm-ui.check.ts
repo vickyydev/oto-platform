@@ -1,10 +1,10 @@
-// seed: its own — one park group of ZZ TEST rows, made here. Not a Playwright
+// seed: its own â€” one park group of ZZ TEST rows, made here. Not a Playwright
 // file: it boots the app's real routes, needs a database with the otoapp schema
 // migrated, and renders the profile's real Offboard dialog, its Cancel
 // offboarding action, the last-day change confirmation and the app's toaster
 // under jsdom against them, inside the app's real auth provider.
 //
-// SCRUM-1091 — nothing changes until the offboarding is confirmed. Every write
+// SCRUM-1091 â€” nothing changes until the offboarding is confirmed. Every write
 // the screen sends is logged and the database is read between steps:
 //
 //   1. The dialog filled in and Enter pressed in Annual Leave (the form's
@@ -30,7 +30,7 @@
 //      X do nothing (no "Nothing has been saved" prompt), Back is disabled;
 //      once it answers, the letter made is the one chosen at the press (a
 //      termination letter, or none for "No letter now").
-//   9. The Offboarding section's Status reads "Leaving · Termination on
+//   9. The Offboarding section's Status reads "Leaving Â· Termination on
 //      <day>" while the person works out their notice, "Resigned" once left;
 //      an offboarding older than 30 days shows no Cancel offboarding.
 //
@@ -55,7 +55,7 @@ if (!DATABASE_URL) {
   process.exit(2);
 }
 
-// ─── jsdom, before React loads ───────────────────────────────────────────────
+// â”€â”€â”€ jsdom, before React loads â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/employees", pretendToBeVisual: true });
 /* eslint-disable @typescript-eslint/no-explicit-any -- the jsdom globals and the compiled bundle's exports are read untyped */
@@ -83,7 +83,7 @@ console.log = (...args: unknown[]) => {
   if (!/^\[auth-diag/.test(String(args[0]))) realLog(...args);
 };
 
-// ─── The screens, compiled as Vite would give them their build-time env ─────
+// â”€â”€â”€ The screens, compiled as Vite would give them their build-time env â”€â”€â”€â”€â”€
 
 const built = buildSync({
   absWorkingDir: APP_DIR,
@@ -127,7 +127,7 @@ const {
   OffboardingModal, CancelOffboardingAction, LastWorkingDayChangeDialog, OffboardingStatusBadge,
 } = compiled.exports;
 
-// ─── Rows ────────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Rows â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const pool = new pg.Pool({ connectionString: DATABASE_URL, options: "-c search_path=otoapp", max: 4 });
 const q = async <T extends pg.QueryResultRow = Record<string, unknown>>(text: string, params: unknown[] = []) =>
@@ -193,7 +193,7 @@ const state = async (employeeId: string) => ({
   activity: Number((await q<{ n: string }>("select count(*) as n from activity_log where employee_id = $1", [employeeId]))[0]!.n),
 });
 
-// ─── The server ──────────────────────────────────────────────────────────────
+// â”€â”€â”€ The server â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const children: ChildProcess[] = [];
 async function serve(): Promise<string> {
@@ -433,7 +433,7 @@ try {
     await press(button("button-offboarding-letter-next")!);
     await waitFor("step 3", () => byTestId("offboarding-summary"));
     const line = (id: string) => (byTestId(`summary-${id}`)?.textContent ?? "").replace(/\s+/g, " ");
-    assert.match(line("employee"), new RegExp(`${NAME} · ${BRANCH_NAME}`));
+    assert.match(line("employee"), new RegExp(`${NAME} Â· ${BRANCH_NAME}`));
     assert.match(line("type"), /Resignation/);
     assert.match(line("reason"), /Personal reasons\. Details: ZZ TEST looking at the form/);
     assert.match(line("last-working-day"), new RegExp(`${ddmmyyyy(LAST_DAY)} \\(in 5 days\\)`));
@@ -441,7 +441,7 @@ try {
     assert.match(line("login"), new RegExp(`Kept and working until ${ddmmyyyy(LAST_DAY)}\\. From ${ddmmyyyy(plus(6))}, the login opens My pay only and the face no longer clocks in\\.`));
     assert.match(line("shifts"), /Flagged on Attention now, and removed the night after .* \(single shifts they are invited to stay\)\./);
     assert.match(line("property"), new RegExp(`1 item to return by ${ddmmyyyy(LAST_DAY)}`));
-    assert.match(line("leave"), /Public holidays 0 · Annual 2 · Other 0/);
+    assert.match(line("leave"), /Public holidays 0 Â· Annual 2 Â· Other 0/);
     assert.match(line("letter"), /A resignation letter with a signing link \(basic letter\)\./);
     assert.deepEqual(writes, [], "nothing was sent");
     assert.deepEqual(await state(leaver.id), before, "the profile is as it was: active");
@@ -493,7 +493,11 @@ try {
     const leaving = await api("GET", `/api/employees/${leaver.id}`);
     await mount(React.createElement(CancelOffboardingAction, { employee: leaving }));
     await press(await waitFor("Cancel offboarding", () => button("button-cancel-offboarding")));
-    const lines = await waitFor("the dialog's lines", () => byTestId("list-cancel-offboarding"));
+    const lines = await waitFor("the resignation letter and property in the cancellation summary", () => {
+      const list = byTestId("list-cancel-offboarding");
+      const summary = list?.textContent ?? "";
+      return summary.includes("unsigned resignation letter") && summary.includes("Company property") && list;
+    });
     const said = (lines.textContent ?? "").replace(/\s+/g, " ");
     assert.ok(page().includes("Cancel this offboarding?"));
     assert.ok(said.includes("Status back to Active; the last working day, reason and notice date are cleared."), said);
@@ -649,10 +653,10 @@ try {
   });
 
   console.log("9. the Offboarding section's Status, and an old offboarding:");
-  await check("working out the notice: Leaving · Termination on the last day; once left: Resigned", async () => {
+  await check("working out the notice: Leaving Â· Termination on the last day; once left: Resigned", async () => {
     const leavingNow = await api("GET", `/api/employees/${held!.id}`);
     await mount(React.createElement(OffboardingStatusBadge, { employee: leavingNow, isResigning: false }));
-    assert.equal(byTestId("text-offboarding-status")!.textContent, `Leaving · Termination on ${ddmmyyyy(plus(7))}`);
+    assert.equal(byTestId("text-offboarding-status")!.textContent, `Leaving Â· Termination on ${ddmmyyyy(plus(7))}`);
     await mount(React.createElement(OffboardingStatusBadge, {
       employee: { ...leavingNow, status: "resigned", employmentState: "LEFT" }, isResigning: true,
     }));
