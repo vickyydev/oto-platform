@@ -23,8 +23,9 @@ import { errors } from '../lib/errors';
  *     accompanying adult, with the gate access of the branch's regular ticket
  *     of the same length (`packageGateAccess`); the children still count as
  *     guests and the money is still admission;
- *   - a Golden Ticket option: one child with one adult, or one child on drop-off
- *     (never Nanny), the drop-off included at ฿0.
+ *   - a Golden Ticket option: one child with one adult, or one child left with
+ *     us, the supervision included at ฿0: Drop-Off, or the Nanny Service the
+ *     child's age needs or the family chooses.
  */
 
 /** The refusal codes the till names. */
@@ -67,6 +68,8 @@ export interface CampaignLineInput {
   kids: number;
   adults: number;
   voucherCollected?: boolean;
+  /** A Golden Ticket Entry on a Golden Ticket bought on this same sale (`golden-sold-now.ts`). */
+  goldenSoldNow?: boolean;
   doorChoice?: { service: 'drop_off' | 'nanny' | 'none' } | null;
 }
 
@@ -90,7 +93,11 @@ export function assertCampaignLine(
       { packageId: pkg.id, cartLineId: line.id, validFrom: campaign.validFrom, validUntil: campaign.validUntil },
     );
   }
-  if (stage === 'commit' && campaign.voucherRequired && line.voucherCollected !== true) {
+  if (line.goldenSoldNow === true && !campaign.goldenOption) {
+    throw errors.badRequest('Only a Golden Ticket Entry can be sold and entered now', { packageId: pkg.id, cartLineId: line.id });
+  }
+  // A Golden Ticket sold and entered on at once is on this sale: nothing to collect.
+  if (stage === 'commit' && campaign.voucherRequired && line.voucherCollected !== true && line.goldenSoldNow !== true) {
     throw errors.conflict(
       VOUCHER_NOT_COLLECTED,
       `"${pkg.name}" needs the guest's physical voucher. Collect it first. Nothing was saved.`,
@@ -125,12 +132,8 @@ export function assertCampaignLine(
         cartLineId: line.id,
       });
     }
-    if (line.doorChoice?.service === 'nanny') {
-      throw errors.badRequest(`"${pkg.name}" includes drop-off only, not the Nanny service`, {
-        packageId: pkg.id,
-        cartLineId: line.id,
-      });
-    }
+    // A child left with us may have Drop-Off or the Nanny Service: both are
+    // included at ฿0 (`priceCart`); the park's own nanny rules still apply.
   }
 }
 
@@ -148,6 +151,8 @@ export interface SaleLineCampaign {
    */
   forgoneSatang?: number;
   forgoneBasisPackageId?: string;
+  /** SCRUM-1203 — the entry is on a Golden Ticket bought on this same sale. */
+  goldenSoldNow?: true;
 }
 
 export function saleLineCampaignOf(campaign: TicketCampaign, line: CampaignLineInput): SaleLineCampaign {
@@ -158,5 +163,6 @@ export function saleLineCampaignOf(campaign: TicketCampaign, line: CampaignLineI
     voucherCollected: line.voucherCollected === true,
     fixedTier: campaign.fixedTier,
     goldenOption: campaign.goldenOption,
+    ...(line.goldenSoldNow === true && campaign.goldenOption ? { goldenSoldNow: true as const } : {}),
   };
 }

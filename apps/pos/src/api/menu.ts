@@ -30,7 +30,7 @@ export type ApiProduct = Pick<MenuRead['products'][number],
   'prepStationOverride' | 'taxCategoryOverride' | 'translations' | 'sku' | 'stockItemId' | 'sortOrder' | 'active' |
   'archivedAt' | 'linkedModifierGroupIds'> & Partial<Pick<MenuRead['products'][number],
   'branchId' | 'effectiveWeekendSatang' | 'effectivePrepStation' | 'effectiveTaxCategory' | 'variants' | 'stockLinks' |
-  'stockShareItemId'>>;
+  'stockShareItemId' | 'campaignOnly' | 'soldVoucherCode'>>;
 
 export type ApiProductStockLink = MenuRead['products'][number]['stockLinks'][number];
 
@@ -217,6 +217,9 @@ export function apiProductToMerchItem(p: ApiProduct): MerchItem {
     ...(p.taxCategoryOverride ? { taxCategoryOverride: p.taxCategoryOverride } : {}),
     ...stockKeyOf(p),
     ...(p.variants && p.variants.length > 0 ? { variants: p.variants.map(apiVariantToVariant) } : {}),
+    // SCRUM-1203 — sold from the Campaigns door, not listed in the Shop; and the voucher its sale mints.
+    ...(p.campaignOnly ? { campaignOnly: true } : {}),
+    ...(p.soldVoucherCode ? { soldVoucherCode: p.soldVoucherCode } : {}),
   };
 }
 

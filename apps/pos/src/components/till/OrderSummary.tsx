@@ -29,6 +29,7 @@ import {
 } from '@/lib/extraCredit';
 import { Ticket, User, Baby, Trash2, Tag, BadgePercent, Footprints, Minus, Plus, HandHeart, UserCheck, Pencil, AlertTriangle, ShoppingBag, PartyPopper, Gift, Wallet, type LucideIcon } from 'lucide-react';
 import { bahtText } from '@/lib/bahtText';
+import { isGoldenLine } from '@/lib/campaigns';
 
 interface OrderSummaryProps {
   tier: CustomerTier | null;
@@ -169,6 +170,7 @@ function QtyRow({
   unitPrice,
   unitNote,
   unitWarning,
+  fixed,
   onChange,
 }: {
   icon: LucideIcon;
@@ -179,8 +181,22 @@ function QtyRow({
   unitNote?: string;
   /** Shown in place of the "฿x each" hint when there is no price to quote. */
   unitWarning?: string;
+  /** SCRUM-1203 — set by the ticket (a Golden Ticket's people): "included", no + or -. */
+  fixed?: boolean;
   onChange: (next: number) => void;
 }) {
+  if (fixed) {
+    return (
+      <div className="flex items-center justify-between gap-2" data-testid={`qty-fixed-${label}`}>
+        <span className="flex items-center gap-2 text-sm text-foreground min-w-0">
+          <Icon className="w-4 h-4 text-muted-foreground shrink-0" />
+          <span className="truncate">{label}</span>
+          <span className="text-xs text-muted-foreground shrink-0">included</span>
+        </span>
+        <span className="w-7 text-center font-bold tabular-nums shrink-0">{value}</span>
+      </div>
+    );
+  }
   return (
     <div className="flex items-center justify-between gap-2">
       <span className="flex items-center gap-2 text-sm text-foreground min-w-0">
@@ -700,13 +716,19 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
                     unitPrice={tierPriceTHB(line.ticketType, line.tier) ?? undefined}
                     unitNote={lineFreeNotes(line).kids}
                     unitWarning="no price set"
+                    fixed={isGoldenLine(line)}
                     onChange={(v) => onUpdateLine(line.id, { kids: v })}
                   />
                   {renderComponentDiscounts(line.id, 'kids')}
+                  {/* SCRUM-1203 — a Golden Ticket is one child with one adult, or one child: its people are fixed. */}
+                  {isGoldenLine(line) ? (
+                    line.adults > 0 && <QtyRow icon={User} label="Adults" value={line.adults} fixed onChange={() => {}} />
+                  ) : (
                   <AdultQtyRow
                     line={line}
                     onChange={(v) => onUpdateLine(line.id, { adults: v })}
                   />
+                  )}
                   {renderComponentDiscounts(line.id, 'adults')}
                   <QtyRow
                     icon={Footprints}

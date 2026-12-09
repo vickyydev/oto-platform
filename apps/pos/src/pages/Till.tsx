@@ -4,7 +4,7 @@ import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { formatStoredPhone } from '@/lib/phoneUtils';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
-import { CustomerTier, CartLine, CheckIn, ContactChannel, Discount, ManualDiscount, Sale, SaleQuotedPricing, TicketType, Member, TierVerification, DropOffServiceType, SelectedAddOn } from '@/types';
+import { CustomerTier, CartLine, CheckIn, ContactChannel, Discount, ManualDiscount, MerchItem, Sale, SaleQuotedPricing, TicketType, Member, TierVerification, DropOffServiceType, SelectedAddOn } from '@/types';
 import type { DiscountComponentOption } from '@/components/shared/ManualDiscountModal';
 import { useStation } from '@/station/StationContext';
 import { announceSalePrinting, dispatchPlatformPrinting, dispatchPrintJobs, promptSetupStation, ticketPrintJobs } from '@/lib/printRouting';
@@ -27,19 +27,20 @@ import { branchTradingDate, resolveRateToday, serverTradingDate } from '@/lib/pr
 import { makeDropOffLine, normalizeDropOffFees, resolveDropOffPricing } from '@/lib/dropoff';
 import { resolveGroupRequirements, resolveRequirement, resolveSupervisionOutcome, sortedConfirmations } from '@/lib/supervision';
 import {
-  GOLDEN_NO_NANNY,
   GROUP_SALE_TIER,
   buildCampaignLine,
   buildGoldenLine,
   buildGroupLine,
-  goldenDropOffRefusal,
+  goldenGiftItem,
   groupCampaigns,
   isGoldenLine,
   lineTierFor,
   regularTickets,
+  setCampaignShopSale,
   unaccompaniedKids,
   type CampaignGroup,
 } from '@/lib/campaigns';
+import { merchLineTotal } from '@/lib/cartWire';
 import { birthdaySale, useBirthdaySale } from '@/components/parties/booking/birthdaySaleStore';
 import { useBirthdayDisplay } from '@/components/parties/booking/useBirthdayDisplay';
 
@@ -78,7 +79,7 @@ import { rungUpSaleOf, setSaleAtStake, setSaleOpen, setSaleRungUp } from '@/pwa/
 import { getAddOns } from '@/store/catalogStore';
 import { refreshSellableStock } from '@/api/stock';
 import { cartStockShortfalls } from '@/lib/stockPrecheck';
-import { getDiscountReasons, recordSale, getTicketTypes, getDropOffPricing, getDefaultTier, getSupervisionPolicy, getDiscountByCode, incrementPromoUsage, ensureSaleGrantWallet, issueWalkInBands, type CheckInPaymentInput, type NewEventAttendeeInput } from '@/mockApi';
+import { getActiveMerchItems, getDiscountReasons, recordSale, getTicketTypes, getDropOffPricing, getDefaultTier, getSupervisionPolicy, getDiscountByCode, incrementPromoUsage, ensureSaleGrantWallet, issueWalkInBands, type CheckInPaymentInput, type NewEventAttendeeInput } from '@/mockApi';
 import { useBranch } from '@/branch/BranchContext';
 import { apiCheckinToCheckIn, checkinApi, foodProvisionToWire, photoReuseRefused, photoUrlOf, TILL_NOT_LINKED, waitingStaysOf } from '@/api/checkin';
 import { validatePromoCode, resolveFreeItem } from '@/lib/promoVoucher';
@@ -2196,19 +2197,19 @@ export default function Till() {
     setSupervisionResolved(false);
     setStep(5);
   };
-  const handleCampaignGolden = (group: CampaignGroup, ticket: TicketType, childAgeYears: number | null) => {
+  const handleCampaignGolden = (
+    group: CampaignGroup,
+    ticket: TicketType,
+    childAgeYears: number | null,
+    /** Sell and enter now: the Golden Ticket itself, rung up on this sale at its price. */
+    soldNow: { item: MerchItem; unitTHB: number } | null = null,
+  ) => {
     if (!ticket.campaign) return;
     const option = ticket.campaign.goldenOption;
-    if (option === 'child_dropoff') {
-      const refusal = childAgeYears === null ? null
-        : goldenDropOffRefusal(resolveRequirement(childAgeYears, getSupervisionPolicy()));
-      if (refusal) {
-        toast({ title: 'Golden Ticket', description: refusal, variant: 'destructive' });
-        return;
-      }
-    }
+    // A child whose age needs a Nanny goes on: the Drop-Off form gives the
+    // child the Nanny Service, included in the ticket.
     const orderTier = tier ?? getDefaultTier().id;
-    const line = buildGoldenLine(ticket, orderTier, campaignLineId());
+    const line = buildGoldenLine(ticket, orderTier, campaignLineId(), soldNow);
     const next = [line];
     setCampaign(group);
     setTier(orderTier);
@@ -2219,6 +2220,19 @@ export default function Till() {
     if (option === 'child_dropoff') {
       openSupervisionGate({ lines: next, lineId: line.id, age: childAgeYears ?? 0 });
     }
+  };
+
+  /**
+   * SCRUM-1203 — SELL A GOLDEN TICKET from the Campaigns door: the Shop's own
+   * sale of the gift item. The item and how many are handed to the Shop, which
+   * puts them on a guest sale (no phone, no visit, no wristbands) and takes it
+   * to its payment exactly as from its grid: the same price, the same voucher
+   * minted and printed, the same revenue line.
+   */
+  const handleGoldenGiftSale = (item: MerchItem, quantity: number) => {
+    setCampaignShopSale({ branchId: apiBranchIdForSlug(branch.id) ?? undefined, item, quantity });
+    setDoor('admission');
+    navigate('/merch-station');
   };
 
   /**
@@ -2990,13 +3004,8 @@ export default function Till() {
       return { ok: true };
     }
 
-    // SCRUM-1203 — Golden Ticket Entry's drop-off never includes a Nanny: a
-    // child whose age needs one is refused before anything is written.
-    const goldenLineIds = new Set(lines.filter((l) => !l.dropOff && isGoldenLine(l)).map((l) => l.id));
-    if (supervised.some(({ slot, service }) => service === 'nanny' && goldenLineIds.has(slot.sourceLineId))) {
-      toast({ title: 'Golden Ticket', description: GOLDEN_NO_NANNY, variant: 'destructive' });
-      return { ok: false, message: GOLDEN_NO_NANNY };
-    }
+    // SCRUM-1203 — a Golden Ticket Entry child on the Nanny Service goes on
+    // as any child does, the Nanny included at ฿0 (`lib/dropoff`).
 
     /**
      * THE PARK, IN THE PLATFORM'S ID (round-1 fix, finding R1). `branch.id`
@@ -3308,6 +3317,8 @@ export default function Till() {
     const giftSourceIds = new Set(lines.filter((l) => l.voucherGift && !l.dropOff).map((l) => l.id));
     // SCRUM-1203 — a campaign line's collected voucher stays with its child once dropped off.
     const collectedSourceIds = new Set(lines.filter((l) => l.voucherCollected && !l.dropOff).map((l) => l.id));
+    // SCRUM-1203 — a Golden Ticket sold and entered on at once stays so once dropped off (its add-on carries above).
+    const soldNowSourceIds = new Set(lines.filter((l) => l.goldenSoldNow && !l.dropOff).map((l) => l.id));
     const dropLines: CartLine[] = supervised.map(({ slot, service }, i) => {
       let line = stayLine({
         ci: created[i],
@@ -3330,6 +3341,7 @@ export default function Till() {
       // SCRUM-798 — the Golden Ticket's child stays the gift's line once dropped off.
       if (giftSourceIds.has(slot.sourceLineId)) line = { ...line, voucherGift: true };
       if (collectedSourceIds.has(slot.sourceLineId)) line = { ...line, voucherCollected: true };
+      if (soldNowSourceIds.has(slot.sourceLineId)) line = { ...line, goldenSoldNow: true };
       return line;
     });
 
@@ -4777,6 +4789,11 @@ export default function Till() {
 
   // SCRUM-1203 — the campaigns on sale today, on the branch's own calendar.
   const campaignsToday = groupCampaigns(getTicketTypes(), serverTradingDate() ?? branchTradingDate());
+  // SCRUM-1203 — the Golden Ticket gift sale: the shop item whose sale mints
+  // the Golden Ticket voucher, at the Shop's own price today.
+  const giftItem = goldenGiftItem(getActiveMerchItems());
+  const goldenGift = giftItem ? { item: giftItem, unitTHB: merchLineTotal(giftItem, 1) } : null;
+  const campaignCardCount = campaignsToday.length + (goldenGift && !campaignsToday.some((group) => group.golden) ? 1 : 0);
 
   const staffTill = (
     <div className="flex h-full w-full bg-background text-foreground overflow-hidden">
@@ -4792,6 +4809,8 @@ export default function Till() {
               onGroupSale={handleCampaignGroupSale}
               onGolden={handleCampaignGolden}
               requirementForAge={(age) => resolveRequirement(age, getSupervisionPolicy())}
+              goldenGift={goldenGift}
+              onGoldenGiftSale={handleGoldenGiftSale}
             />
           )}
           {step === 1 && door === 'admission' && (
@@ -4817,7 +4836,7 @@ export default function Till() {
               }
               // Offered while no number is in, as the start screen's door was.
               onCampaigns={!customerPhone && !member ? () => { setCampaign(null); openCampaignsDoor(); } : undefined}
-              campaignCount={campaignsToday.length}
+              campaignCount={campaignCardCount}
             />
           )}
           {step === 2 && (

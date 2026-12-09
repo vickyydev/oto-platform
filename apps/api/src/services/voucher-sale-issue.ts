@@ -13,6 +13,7 @@ import {
 import { BOOTH_CODE_MINT_ATTEMPTS, isBoothCodePrefix, mintBoothCode, newId } from '@oto/shared';
 import { errors } from '../lib/errors';
 import { audit } from './audit';
+import { useGoldenTicketsSoldNow } from './golden-sold-now';
 import type { Exec, Tx } from './tx';
 
 /**
@@ -61,6 +62,11 @@ export interface IssuedSaleVoucher {
   status: string;
   issuedAt: string;
   expiresAt: string | null;
+  /**
+   * SCRUM-1203 — used up by the very sale that sold it (sell and enter now):
+   * there is nothing left to give, so no code prints for it.
+   */
+  usedOnIssuingSale: boolean;
 }
 
 /** A till's prefix for the codes it prints — its own receipt prefix, else `TV`. */
@@ -171,6 +177,8 @@ export async function issueSaleVouchers(
       });
     }
   }
+  // SCRUM-1203 — a Golden Ticket sold and entered on at once is used up here.
+  await useGoldenTicketsSoldNow(tx, saleRow, actor, now);
   return issuedVouchersOfSale(tx, saleRow.id);
 }
 
@@ -198,6 +206,7 @@ export async function issuedVouchersOfSale(db: Exec, saleId: string): Promise<Is
     status: v.status,
     issuedAt: v.issuedAt.toISOString(),
     expiresAt: v.expiresAt?.toISOString() ?? null,
+    usedOnIssuingSale: v.status === 'redeemed' && v.saleId === saleId,
   }));
 }
 

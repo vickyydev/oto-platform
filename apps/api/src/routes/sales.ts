@@ -152,6 +152,13 @@ const CartLine = z.object({
    */
   voucherCollected: z.boolean().optional(),
   /**
+   * SCRUM-1203 — sell and enter now: this Golden Ticket Entry is on a Golden
+   * Ticket bought on this same sale. The cart carries the Golden Ticket item
+   * for it (GOLDEN_SOLD_NOW_WITHOUT_TICKET otherwise), and the code that item
+   * mints is used up by this sale when it closes.
+   */
+  goldenSoldNow: z.boolean().optional(),
+  /**
    * SCRUM-1048 — extra food credit for one child on a ticket line, as a line
    * of its own: this line carries the prepaid credit and nobody, and names
    * the ticket line of this cart and which of its children (0 is the first).

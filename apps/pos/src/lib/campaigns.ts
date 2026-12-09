@@ -1,6 +1,6 @@
-import type { TicketCampaign } from '@oto/shared';
-import type { CartLine, CustomerTier, TicketType } from '@/types';
-import { computeLineTotal } from '@/lib/pricing';
+import { GOLDEN_TICKET_DEFINITION_CODE, type TicketCampaign } from '@oto/shared';
+import type { CartLine, CustomerTier, MerchItem, TicketType } from '@/types';
+import { computeLineTotal, ticketFreebiesOnLine } from '@/lib/pricing';
 
 export { readTicketCampaign } from '@/lib/campaignShape';
 
@@ -181,12 +181,61 @@ export function buildCampaignLine(
 /**
  * GOLDEN TICKET ENTRY'S LINE: "Child + Adult" is one child with one adult;
  * "Child + Drop-Off" is one child and no adult, which is what sends it through
- * the Drop-Off form. The free socks are the package's own freebie; the
- * platform prices it all at zero from the campaign.
+ * the Drop-Off form. The free child socks are the ticket's own free items
+ * (Admin's "Free items in the rate"): the line carries the pairs they make
+ * free, so they are on the sale, the receipt and the stock at ฿0. A ticket
+ * with no free socks set carries none, as before.
  */
-export function buildGoldenLine(ticket: TicketType, orderTier: CustomerTier, id: string): CartLine {
+export function buildGoldenLine(
+  ticket: TicketType,
+  orderTier: CustomerTier,
+  id: string,
+  /**
+   * SELL AND ENTER NOW: the Golden Ticket gift item and its price today, in
+   * baht. The ticket itself is rung up as an add-on of this line at its own
+   * price, and the line says so (`goldenSoldNow`): no ticket to collect, and
+   * the platform uses up the code it mints on this same sale.
+   */
+  soldNow: { item: MerchItem; unitTHB: number } | null = null,
+): CartLine {
   const option = ticketCampaign(ticket)?.goldenOption ?? 'child_adult';
-  return buildCampaignLine(ticket, orderTier, { kids: 1, adults: option === 'child_adult' ? 1 : 0 }, id, true);
+  const built = buildCampaignLine(ticket, orderTier, { kids: 1, adults: option === 'child_adult' ? 1 : 0 }, id, soldNow === null);
+  const line: CartLine = soldNow === null ? built : {
+    ...built,
+    goldenSoldNow: true,
+    addOns: [{
+      id: soldNow.item.id,
+      name: soldNow.item.name,
+      price: soldNow.unitTHB,
+      quantity: 1,
+      ...(soldNow.item.taxCategoryOverride ? { taxCategoryOverride: soldNow.item.taxCategoryOverride } : {}),
+    }],
+  };
+  const freeSocks = ticketFreebiesOnLine(ticket, line.tier, { kids: 1, socks: GOLDEN_SOCKS_ASKED, addOns: [] }, 0).freeSocks;
+  const withSocks = freeSocks > 0 ? { ...line, socks: freeSocks } : line;
+  return { ...withSocks, lineTotal: computeLineTotal(withSocks) };
+}
+
+/** As many pairs as the ticket could make free; the free items cap it. */
+const GOLDEN_SOCKS_ASKED = 50;
+
+/**
+ * THE SUPERVISION ON A GOLDEN TICKET. A child left with us ("Child + Drop-Off")
+ * has the supervision included: Drop-Off, or the Nanny Service when the child's
+ * age needs one (the supervision policy's answer) or the family chooses it in
+ * the Drop-Off form. Both are ฿0 on the ticket; the screen says which first.
+ */
+export const GOLDEN_NANNY_INCLUDED = 'A child this age is looked after by a Nanny: included.';
+
+export function goldenNannyNotice(requirement: 'none' | 'drop_off' | 'nanny' | string): string | null {
+  return requirement === 'nanny' ? GOLDEN_NANNY_INCLUDED : null;
+}
+
+/** What the Golden Ticket is and why nothing is paid, with the gift item's price when the branch has one. */
+export function goldenPaidLine(giftPriceTHB: number | null): string {
+  return giftPriceTHB !== null
+    ? `Golden Ticket (฿${giftPriceTHB.toLocaleString('en-US')}): already paid when it was bought. Nothing to pay now.`
+    : 'Golden Ticket: already paid when it was bought. Nothing to pay now.';
 }
 
 /** The Golden Ticket's two options as the campaign lists them. */
@@ -194,14 +243,6 @@ export function goldenOptions(group: CampaignGroup): { childAdult: TicketType | 
   const find = (option: 'child_adult' | 'child_dropoff') =>
     group.tickets.find((ticket) => ticketCampaign(ticket)?.goldenOption === option) ?? null;
   return { childAdult: find('child_adult'), childDropOff: find('child_dropoff') };
-}
-
-export const GOLDEN_NO_NANNY =
-  'The Golden Ticket does not include Nanny. A child this age needs a Nanny, so sell Child + Adult: the parent stays with the child.';
-
-/** Child + Drop-Off is refused when the child's age needs a Nanny (the policy's answer for that age). */
-export function goldenDropOffRefusal(requirement: 'none' | 'drop_off' | 'nanny' | string): string | null {
-  return requirement === 'nanny' ? GOLDEN_NO_NANNY : null;
 }
 
 /**
@@ -213,6 +254,49 @@ export function unaccompaniedKids(lines: readonly CartLine[]): boolean {
   const counted = lines.filter((line) => !line.dropOff && !isGroupLine(line));
   return counted.reduce((sum, line) => sum + line.adults, 0) === 0 && counted.reduce((sum, line) => sum + line.kids, 0) > 0;
 }
+
+/**
+ * THE GOLDEN TICKET GIFT SALE: the shop item whose sale mints the Golden
+ * Ticket voucher (`promo.voucher_sale_item` to the `golden-ticket` type, which
+ * the menu read names as `soldVoucherCode`). Found by that link, never by the
+ * item's name; the first live one in catalogue order. Null when the branch
+ * sells none, and the Golden Ticket campaign then offers the entry only.
+ */
+export function goldenGiftItem(items: readonly MerchItem[]): MerchItem | null {
+  return items.find((item) => item.active && item.soldVoucherCode === GOLDEN_TICKET_DEFINITION_CODE) ?? null;
+}
+
+/** What the Shop's grid lists: everything except the items sold from Campaigns. */
+export function shopListedItems<T extends Pick<MerchItem, 'campaignOnly'>>(items: readonly T[]): T[] {
+  return items.filter((item) => !item.campaignOnly);
+}
+
+/** The most Golden Tickets one gift sale takes: as many as a shop line, one by one. */
+export const GOLDEN_GIFT_MAX = 50;
+
+/**
+ * THE HAND-OVER FROM THE CAMPAIGNS DOOR TO THE SHOP: the gift item and how
+ * many, taken once by the Shop on mount, which puts them on a guest sale and
+ * sells them exactly as it sells them from its own grid. Module memory only,
+ * as History's "Add to this order" hand-over (`lib/correctedOrder.ts`).
+ */
+export interface CampaignShopSale {
+  branchId?: string;
+  item: MerchItem;
+  quantity: number;
+}
+
+let pendingShopSale: CampaignShopSale | null = null;
+
+export const setCampaignShopSale = (sale: CampaignShopSale): void => {
+  pendingShopSale = { ...sale, quantity: Math.max(1, Math.min(GOLDEN_GIFT_MAX, Math.floor(sale.quantity))) };
+};
+
+export const takeCampaignShopSale = (): CampaignShopSale | null => {
+  const current = pendingShopSale;
+  pendingShopSale = null;
+  return current;
+};
 
 /** Which tickets the ticket step offers: Park Admission the regular ones; a campaign its own, then regular ones once a line is on. */
 export function ticketsForStep(

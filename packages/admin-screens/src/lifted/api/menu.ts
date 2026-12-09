@@ -63,7 +63,7 @@ export type ApiProduct = Pick<MenuRead['products'][number],
   'prepStationOverride' | 'taxCategoryOverride' | 'translations' | 'sku' | 'stockItemId' | 'sortOrder' | 'active' |
   'archivedAt' | 'linkedModifierGroupIds'> & Partial<Pick<MenuRead['products'][number],
   'branchId' | 'effectiveWeekendSatang' | 'effectivePrepStation' | 'effectiveTaxCategory' | 'variants' | 'stockLinks' |
-  'stockShareItemId' | 'beoOnly'>>;
+  'stockShareItemId' | 'beoOnly' | 'campaignOnly'>>;
 
 
 /** S2-14b — one size's stock item at the branch (`ProductStockLink` in `@oto/shared`). */
@@ -595,6 +595,8 @@ function apiProductToMerchItem(p: ApiProduct): MerchItem {
     ...(p.taxCategoryOverride ? { taxCategoryOverride: p.taxCategoryOverride } : {}),
     ...stockKeyOf(p),
     ...(p.variants && p.variants.length > 0 ? { variants: p.variants.map(apiVariantToVariant) } : {}),
+    // SCRUM-1203 — "Sold from Campaigns": kept off the Shop tab, sold from the till's Campaigns door.
+    ...(p.campaignOnly ? { campaignOnly: true } : {}),
   };
 }
 
@@ -653,6 +655,8 @@ function merchItemToApiBody(
     ...stockLinksBody(item.id, item.inventoryItemId),
     sortOrder: held?.sortOrder ?? 0,
     active: item.active,
+    // SCRUM-1203 — sent only when the form holds it, so a form without it changes nothing.
+    ...(item.campaignOnly !== undefined ? { campaignOnly: item.campaignOnly } : {}),
   };
 }
 

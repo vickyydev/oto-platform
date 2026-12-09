@@ -11,14 +11,14 @@ import { StepIdentify } from '@/components/till/StepIdentify';
 import { CampaignsDoor, GoldenEntry, GroupSale } from '@/components/till/campaigns/CampaignsDoor';
 import { StepAddTicket } from '@/components/till/StepAddTicket';
 import {
-  GOLDEN_NO_NANNY,
+  GOLDEN_NANNY_INCLUDED,
   buildCampaignLine,
   buildGoldenLine,
   buildGroupLine,
   campaignOnSale,
   campaignRoute,
   canAddCampaignTicket,
-  goldenDropOffRefusal,
+  goldenNannyNotice,
   groupCampaigns,
   isGroupLine,
   lineTierFor,
@@ -182,7 +182,9 @@ describe('the doors', () => {
     expect(till).toMatch(/\{step === 1 && door === 'admission' && \(\s*<StepIdentify/);
     // The button on Park Admission, offered while no number is in (as the start screen's door was).
     expect(till).toContain("onCampaigns={!customerPhone && !member ? () => { setCampaign(null); openCampaignsDoor(); } : undefined}");
-    expect(till).toContain('campaignCount={campaignsToday.length}');
+    // The number counts the Golden Ticket gift's own card when no Golden Ticket Entry is on sale.
+    expect(till).toContain('campaignCount={campaignCardCount}');
+    expect(till).toContain('const campaignCardCount = campaignsToday.length + (goldenGift && !campaignsToday.some((group) => group.golden) ? 1 : 0);');
     // At rest the display asks for the language then the phone, as before the doors; Campaigns keeps its welcome.
     expect(till).toMatch(/else if \(step === 1 && door === 'campaigns'\) customerStage = 'welcome';\s*else if \(step === 1\) customerStage = 'identify';/);
     // Every new sale starts on Park Admission; a campaign sale goes to payment with no details step.
@@ -255,26 +257,32 @@ describe('Golden Ticket Entry', () => {
     expect(unaccompaniedKids([drop])).toBe(true);
   });
 
-  it('a child whose age needs a Nanny is refused, in plain words', () => {
-    expect(goldenDropOffRefusal('nanny')).toBe(GOLDEN_NO_NANNY);
-    expect(GOLDEN_NO_NANNY).toContain('does not include Nanny');
-    expect(goldenDropOffRefusal('drop_off')).toBeNull();
-    expect(goldenDropOffRefusal('none')).toBeNull();
+  it('a child whose age needs a Nanny is told the Nanny is included, in plain words', () => {
+    expect(goldenNannyNotice('nanny')).toBe(GOLDEN_NANNY_INCLUDED);
+    expect(GOLDEN_NANNY_INCLUDED).toBe('A child this age is looked after by a Nanny: included.');
+    expect(goldenNannyNotice('drop_off')).toBeNull();
+    expect(goldenNannyNotice('none')).toBeNull();
   });
 
-  it('the screen offers both options, the free socks and the collected tick', () => {
+  it('the screen says the ticket is already paid, lists its benefits and the collected tick, and never says No Nanny', () => {
     const golden = groupCampaigns(catalogue, TODAY).find((g) => g.golden)!;
-    const html = markup(createElement(GoldenEntry, { group: golden, onBack: noop, onConfirm: noop, requirementForAge: () => 'none' }));
+    const html = markup(createElement(GoldenEntry, { group: golden, onBack: noop, onConfirm: noop, requirementForAge: () => 'none', giftPriceTHB: 1500 }));
+    expect(html).toContain('Golden Ticket (฿1,500): already paid when it was bought. Nothing to pay now.');
     expect(html).toContain('Child + Adult');
-    expect(html).toContain('Child + Drop-Off');
-    expect(html).toContain('Free child socks included');
-    expect(html).toContain('No Nanny service.');
+    expect(html).toContain('Child left with us');
+    expect(html).toContain('Drop-Off or Nanny included: the form is filled next');
+    expect(html).toContain('Full Day');
+    expect(html).toContain('Free child socks');
+    expect(html).toContain('More children need their own tickets');
     expect(html).toContain('Golden Ticket collected');
+    expect(html).not.toContain('No Nanny');
+    expect(html).not.toMatch(/both free|, free</);
   });
 
-  it('the till refuses a Golden drop-off that resolves to Nanny before anything is written', () => {
+  it('the till no longer refuses a Golden drop-off that resolves to Nanny', () => {
     const till = readFileSync(path.join(import.meta.dirname, '..', 'src', 'pages', 'Till.tsx'), 'utf8');
-    expect(till).toMatch(/service === 'nanny' && goldenLineIds\.has\(slot\.sourceLineId\)\)\) \{\s*toast\(\{ title: 'Golden Ticket', description: GOLDEN_NO_NANNY/);
+    expect(till).not.toContain('GOLDEN_NO_NANNY');
+    expect(till).not.toContain('goldenDropOffRefusal');
   });
 
   it('Child + Drop-Off once dropped off is ฿0, the drop-off included, as the platform prices it', () => {
@@ -290,6 +298,31 @@ describe('Golden Ticket Entry', () => {
     // Any other drop-off child pays the fee as before.
     expect(regular!.dropOff!.serviceFeeTHB).toBe(pricing.oneTimeFeeTHB);
     expect(regular!.lineTotal).toBe(500 + pricing.oneTimeFeeTHB);
+  });
+
+  it('a Golden child on the Nanny Service is ฿0 too; a paying child under the same Nanny pays as if alone', () => {
+    const pricing = resolveDropOffPricing(getDropOffPricing(), 'weekday');
+    expect(pricing.nannyHourlyRateTHB).toBeGreaterThan(0);
+    const ci = { id: 'stay-gn', registrationId: 'reg-gn', childName: 'ZZ TEST Child', childAge: 2, mayOrderFood: false,
+      serviceType: 'nanny', status: 'registered' } as unknown as CheckIn;
+    const nanny = { service: 'nanny' as const, lengthChosen: true, nannyId: 'nanny-zz', nannyName: 'ZZ TEST Nanny', pricing };
+    const [golden, paying] = normalizeDropOffFees([
+      makeDropOffLine({ ci, ticket: goldenDrop, tier: 'tourist', ...nanny }),
+      makeDropOffLine({ ci: { ...ci, id: 'stay-gp' }, ticket: regular2h, tier: 'tourist', ...nanny }),
+    ], pricing);
+    expect(golden).toMatchObject({ lineTotal: 0, dropOff: { service: 'nanny', serviceFeeTHB: 0 } });
+    // The paying child carries the Nanny fee for its own ticket, as with no Golden child there.
+    const [alone] = normalizeDropOffFees([
+      makeDropOffLine({ ci: { ...ci, id: 'stay-gp' }, ticket: regular2h, tier: 'tourist', ...nanny }),
+    ], pricing);
+    expect(paying!.dropOff!.serviceFeeTHB).toBe(alone!.dropOff!.serviceFeeTHB);
+    expect(paying!.dropOff!.serviceFeeTHB).toBeGreaterThan(0);
+    // On the wire: the Nanny named, no fee, as the counter box and the platform both price it.
+    const payload = buildCartPayload([golden!], [], [], identity, localQuote([golden!], [], []).satang!, { mode: 'weekday' });
+    const wire = (payload as unknown as { lines: Array<{ serviceFee: { label: string; amountSatang: number } | null; doorChoice?: { service: string } }> }).lines[0]!;
+    expect(wire.doorChoice?.service).toBe('nanny');
+    expect(wire.serviceFee).toBeNull();
+    expect(localQuote([golden!], [], []).satang!.subtotal).toBe(0);
   });
 });
 

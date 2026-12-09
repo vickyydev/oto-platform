@@ -6,6 +6,8 @@ import {
   product,
   productCategory,
   productModifierGroup,
+  voucherDefinition,
+  voucherSaleItem,
   type Db,
 } from '@oto/db';
 import type { PrepStation, TaxableCategory } from '@oto/shared';
@@ -420,6 +422,26 @@ export async function readMenu(db: Db, opts: MenuReadOptions): Promise<MenuSnaps
 }
 
 /**
+ * SCRUM-1203 — THE VOUCHER TYPE EACH ITEM'S SALE MINTS (`promo.voucher_sale_item`,
+ * read by `issueSaleVouchers` when the sale closes), by the type's code: the
+ * Golden Ticket's item answers `golden-ticket`. The till's Campaigns door finds
+ * the gift sale by this link, never by the item's name.
+ */
+export async function soldVoucherCodes(
+  db: Exec,
+  operatorId: string,
+  productIds: readonly string[],
+): Promise<Map<string, string>> {
+  if (productIds.length === 0) return new Map();
+  const rows = await db
+    .select({ productId: voucherSaleItem.productId, code: voucherDefinition.code })
+    .from(voucherSaleItem)
+    .innerJoin(voucherDefinition, eq(voucherDefinition.id, voucherSaleItem.voucherDefinitionId))
+    .where(and(eq(voucherSaleItem.operatorId, operatorId), inArray(voucherSaleItem.productId, [...productIds])));
+  return new Map(rows.map((r) => [r.productId, r.code]));
+}
+
+/**
  * The shape the admin catalogue screens read, in one round trip.
  *
  * Flat rather than nested, mirroring the tables: `modifierGroups` carries the
@@ -494,6 +516,8 @@ export function presentMenu(snapshot: MenuSnapshot) {
       active: i.active,
       /** SCRUM-828 — made by the BEO and sold only inside a party ("BEO only" in the Console). */
       beoOnly: i.beoOnly,
+      /** SCRUM-1203 — sold from the till's Campaigns door, not listed on the Shop tab ("Sold from Campaigns"). */
+      campaignOnly: i.campaignOnly,
       translations: i.translations,
       archivedAt: i.archivedAt,
       /** The shared library groups this item asks, in order (`lib/menu.ts:120-136`). */

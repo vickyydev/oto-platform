@@ -1,0 +1,12 @@
+-- SCRUM-1203 (the Golden Ticket gift sale sold from the till's Campaigns door) -
+-- expand-only: one new column with a constant default. Nothing existing is
+-- rewritten or dropped, and a release that does not know it never reads it.
+--
+--   pos.product.campaign_only   boolean, not null, default false
+--       true on a shop product sold from the Campaigns door at reception and
+--       not listed on the Shop tab. The till's menu read still carries it, so
+--       the door sells it as the Shop's own sale; only the Shop's grid leaves
+--       it out. Every existing product reads false, so every Shop lists exactly
+--       what it listed before. PostgreSQL adds a column with a constant default
+--       without rewriting the table.
+ALTER TABLE "pos"."product" ADD COLUMN "campaign_only" boolean DEFAULT false NOT NULL;

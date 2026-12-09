@@ -42,7 +42,56 @@ const snapshot = (lines: SalePrintSnapshot['lines']): SalePrintSnapshot => ({
 describe('SCRUM-1203 — the voucher line on the receipt', () => {
   it('asks staff to attach the collected voucher under a voucher ticket', () => {
     const doc = saleReceiptDocument(snapshot([ticketLine({ campaign: { name: 'Thai Kid Voucher', voucherRequired: true } })]));
-    expect(doc.lines[0]!.note).toBe('Attach the collected voucher to this receipt');
+    expect(doc.lines[0]!.note).toBe('Voucher collected: attach it to this receipt');
+  });
+
+  it('a Golden Ticket Entry: ฿0, named with its Full Day, the free socks shown, the collected ticket attached', () => {
+    const golden: SalePrintSnapshot['lines'][number] = {
+      id: 'l-golden', kind: 'kids', label: 'Golden Ticket Child + Adult', quantity: 1, grossSatang: 0,
+      ticket: true, stayHours: 8, stayDurationLabel: 'Full Day',
+      payload: { campaign: { name: 'Golden Ticket Entry', voucherRequired: true, goldenOption: 'child_adult' } },
+    };
+    const adult: SalePrintSnapshot['lines'][number] = {
+      id: 'l-adult', kind: 'adults', label: 'Golden Ticket Child + Adult', quantity: 1, grossSatang: 0,
+      ticket: true, stayHours: 8, stayDurationLabel: 'Full Day', payload: null,
+    };
+    const socks: SalePrintSnapshot['lines'][number] = {
+      id: 'l-socks', kind: 'socks', label: 'Regular Socks', quantity: 1, grossSatang: 0, payload: null,
+      ticket: false, stayHours: null, stayDurationLabel: null,
+    };
+    const doc = saleReceiptDocument({ ...snapshot([golden, adult, socks]), subtotalSatang: 0, grossSatang: 0 });
+    const text = JSON.stringify(doc);
+    expect(text).toContain('Golden Ticket Child + Adult');
+    expect(text).toContain('Full Day');
+    expect(doc.lines[0]!.note).toBe(['Golden Ticket Entry · Full Day', 'Golden Ticket collected: attach it to this receipt'].join('\n  '));
+    expect(doc.lines.some((l) => /Socks/.test(JSON.stringify(l)))).toBe(true);
+  });
+
+  it('a Golden Ticket child left with us: the Drop-Off or the Nanny printed as included', () => {
+    const child = (service: string): SalePrintSnapshot['lines'][number] => ({
+      id: `l-${service}`, kind: 'kids', label: 'Golden Ticket Child + Drop-Off', quantity: 1, grossSatang: 0,
+      ticket: true, stayHours: 8, stayDurationLabel: 'Full Day',
+      payload: { doorChoice: { service }, campaign: { name: 'Golden Ticket Entry', voucherRequired: true, goldenOption: 'child_dropoff' } },
+    });
+    const doc = saleReceiptDocument({ ...snapshot([child('nanny'), child('drop_off')]), subtotalSatang: 0, grossSatang: 0 });
+    expect(doc.lines[0]!.note).toBe(['Golden Ticket Entry · Full Day', 'Nanny included', 'Golden Ticket collected: attach it to this receipt'].join('\n  '));
+    expect(doc.lines[1]!.note).toBe(['Golden Ticket Entry · Full Day', 'Drop-Off included', 'Golden Ticket collected: attach it to this receipt'].join('\n  '));
+  });
+
+  it('sell and enter now: the Golden Ticket at its price, the entry says it was bought and used on this sale, the Nanny included', () => {
+    const child: SalePrintSnapshot['lines'][number] = {
+      id: 'l-now', kind: 'kids', label: 'Golden Ticket Child + Drop-Off', quantity: 1, grossSatang: 0,
+      ticket: true, stayHours: 8, stayDurationLabel: 'Full Day',
+      payload: { doorChoice: { service: 'nanny' }, campaign: { name: 'Golden Ticket Entry', voucherRequired: true, goldenOption: 'child_dropoff', goldenSoldNow: true } },
+    };
+    const gift: SalePrintSnapshot['lines'][number] = {
+      id: 'l-gift', kind: 'addon', label: 'ZZ TEST Golden Gift', quantity: 1, grossSatang: 150_000, payload: null,
+      ticket: false, stayHours: null, stayDurationLabel: null,
+    };
+    const doc = saleReceiptDocument({ ...snapshot([child, gift]), subtotalSatang: 150_000, grossSatang: 150_000 });
+    expect(doc.lines[0]!.note).toBe(['Golden Ticket Entry · Full Day', 'Nanny included', 'Golden Ticket bought and used on this sale'].join('\n  '));
+    expect(doc.lines[1]!.note).toBeUndefined();
+    expect(JSON.stringify(doc)).toContain('ZZ TEST Golden Gift');
   });
 
   it('prints nothing more under any other ticket', () => {

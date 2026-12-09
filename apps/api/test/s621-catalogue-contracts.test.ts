@@ -154,6 +154,9 @@ describe('SCRUM-621 catalogue response contracts', () => {
         stockShareItemId: null,
         // SCRUM-828 — made by the BEO and sold only inside a party; this add-on is not.
         beoOnly: false,
+        // SCRUM-1203 — sold from the Campaigns door, and the voucher its sale mints; this add-on is neither.
+        campaignOnly: false,
+        soldVoucherCode: null,
       });
     };
     await assertMenu();

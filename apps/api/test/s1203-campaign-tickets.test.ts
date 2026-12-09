@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { and, asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { band, branch, sale, saleLine, station, ticketPackage } from '@oto/db';
+import { band, branch, product, sale, saleLine, station, ticketPackage } from '@oto/db';
 import { analyticsSaleRevenueV1, businessDate, newId, parseDayStart, summariseAnalyticsDayV1, type TicketCampaign } from '@oto/shared';
 import { ADMIN, CENTRAL_BRANCH_CODE, RECEPTION, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
 import { planBands } from '../src/services/bands';
@@ -292,7 +292,7 @@ describe('SCRUM-1203 — the sale rules a campaign adds', () => {
     expect(twoKids.statusCode, twoKids.body).toBe(400);
   });
 
-  it('Golden Ticket "Child + Drop-Off": one child, the drop-off at zero, never Nanny', async () => {
+  it('Golden Ticket "Child + Drop-Off": one child, the Drop-Off or the Nanny included at zero', async () => {
     const golden = await mkPackage(
       'ZZ TEST Golden Child + Drop-Off',
       campaignOf({ name: 'ZZ TEST Golden Ticket Entry', voucherRequired: true, goldenOption: 'child_dropoff' }),
@@ -307,9 +307,23 @@ describe('SCRUM-1203 — the sale rules a campaign adds', () => {
     expect(dropOff.statusCode, dropOff.body).toBe(200);
     expect(Number(dropOff.json().totals.grossSatang)).toBe(0);
     const nanny = await quote({
+      lines: [{
+        id: newId(), packageId: golden, kids: 1, adults: 0, voucherCollected: true,
+        doorChoice: { service: 'nanny' }, serviceFee: { label: 'Nanny (8h)', amountSatang: 120000 },
+      }],
+    });
+    expect(nanny.statusCode, nanny.body).toBe(200);
+    expect(Number(nanny.json().totals.grossSatang)).toBe(0);
+    // As the till sends it: the Nanny named, no fee on the line.
+    const nannyAsSent = await quote({
       lines: [{ id: newId(), packageId: golden, kids: 1, adults: 0, voucherCollected: true, doorChoice: { service: 'nanny' } }],
     });
-    expect(nanny.statusCode, nanny.body).toBe(400);
+    expect(nannyAsSent.statusCode, nannyAsSent.body).toBe(200);
+    expect(Number(nannyAsSent.json().totals.grossSatang)).toBe(0);
+    // Nobody is admitted on it without the Drop-Off form: a child alone with no
+    // registration is refused, as on any ticket (SCRUM-478).
+    const alone = await commit({ id: newId(), lines: [{ id: newId(), packageId: golden, kids: 1, adults: 0, voucherCollected: true }] });
+    expect(alone.statusCode, alone.body).toBe(409);
     const withAdult = await quote({ lines: [{ id: newId(), packageId: golden, kids: 1, adults: 1, voucherCollected: true }] });
     expect(withAdult.statusCode, withAdult.body).toBe(400);
   });
@@ -543,6 +557,47 @@ describe('SCRUM-1203 — the set-up script\'s campaigns, sold as the till sells 
     ]);
     expect(withFee.statusCode, withFee.body).toBe(409);
     expect(withFee.json().error.code).toBe('SALE_LINE_PRICE_MISMATCH');
+  });
+
+  it('Golden Ticket Entry, Child + Adult with its free socks: ฿0, the socks on the sale at ฿0, one kid and one adult band', async () => {
+    const adult = pkg('Golden Ticket Child + Adult');
+    // The counter's socks as the till names them: the branch's socks product,
+    // the one the set-up script made free on the ticket.
+    const [socks] = await ctx.db.select().from(product).where(eq(product.code, 'AO-SOCKS')).limit(1);
+    expect(socks).toBeDefined();
+    const cartSocks = { socks: { addOnId: socks!.id, unitSatang: 5000, label: 'Regular Socks' } };
+    // The line as the till builds it: the free pair the ticket's free items give (`buildGoldenLine`).
+    const line = tillLine(adult, 'tourist', 1, 1, 0, { voucherCollected: true, socks: 1 });
+    const quoted = await ctx.app.inject({ method: 'POST', url: '/sales/quote', headers: { cookie: till }, payload: { ...tillCart('tourist', [line]), ...cartSocks } });
+    expect(quoted.statusCode, quoted.body).toBe(200);
+    expect(Number(quoted.json().totals.grossSatang)).toBe(0);
+    const saleId = newId();
+    const rung = await ctx.app.inject({
+      method: 'POST',
+      url: '/sales',
+      headers: { cookie: till, 'idempotency-key': `sale:${saleId}`, 'x-oto-action-id': `pay-${saleId}` },
+      payload: { id: saleId, actionId: `pay-${saleId}`, occurredAt: new Date().toISOString(), finalise: false, cart: { ...tillCart('tourist', [line]), ...cartSocks } },
+    });
+    expect(rung.statusCode, rung.body).toBe(200);
+    const closed = await ctx.app.inject({
+      method: 'POST',
+      url: `/sales/${saleId}/finalise`,
+      headers: { cookie: till },
+      payload: { actionId: `confirm-${saleId}` },
+    });
+    expect(closed.statusCode, closed.body).toBe(200);
+    const [row] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    expect(row!.grossSatang).toBe(0);
+    const rows = await linesOf(saleId);
+    const socksRow = rows.find((l) => l.kind === 'socks');
+    expect(socksRow, JSON.stringify(rows.map((l) => l.kind))).toBeDefined();
+    expect(Number(socksRow!.quantity)).toBe(1);
+    expect(Number(socksRow!.grossSatang)).toBe(0);
+    const kidsRow = rows.find((l) => l.kind === 'kids')!;
+    expect(kidsRow.payload).toMatchObject({ campaign: { goldenOption: 'child_adult' } });
+    expect(planBands(rows).map((b) => b.kind).sort()).toEqual(['adult', 'kid']);
+    // Minted at the ฿0 close as at a paid one: one kid band and one adult band.
+    expect((await bandsOf(saleId)).map((b) => b.kind).sort()).toEqual(['adult', 'kid']);
   });
 
   it('an ordinary ticket sale is unchanged: paid in cash, its bands minted', async () => {

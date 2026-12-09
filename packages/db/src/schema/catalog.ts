@@ -347,6 +347,14 @@ export const product = pos.table(
      * as "BEO only" and can turn the flag off.
      */
     beoOnly: boolean('beo_only').notNull().default(false),
+    /**
+     * SCRUM-1203 — a shop product sold from the till's Campaigns door and not
+     * listed on the Shop tab (the Golden Ticket gift sale). The till's menu
+     * read still carries it, so the door finds it and its sale is the Shop's
+     * own sale; only the Shop's grid leaves it out. The Console shows it as
+     * "Sold from Campaigns" and can turn the flag off.
+     */
+    campaignOnly: boolean('campaign_only').notNull().default(false),
     ...timestamps,
     ...archivedAt,
   },

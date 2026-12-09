@@ -8277,6 +8277,9 @@
                         "voucherCollected": {
                           "type": "boolean"
                         },
+                        "goldenSoldNow": {
+                          "type": "boolean"
+                        },
                         "creditFor": {
                           "type": "object",
                           "properties": {
@@ -9005,6 +9008,9 @@
                         "voucherCollected": {
                           "type": "boolean"
                         },
+                        "goldenSoldNow": {
+                          "type": "boolean"
+                        },
                         "creditFor": {
                           "type": "object",
                           "properties": {
@@ -9720,6 +9726,9 @@
                               "type": "boolean"
                             },
                             "voucherCollected": {
+                              "type": "boolean"
+                            },
+                            "goldenSoldNow": {
                               "type": "boolean"
                             },
                             "creditFor": {
@@ -11128,6 +11137,9 @@
                           "type": "boolean"
                         },
                         "voucherCollected": {
+                          "type": "boolean"
+                        },
+                        "goldenSoldNow": {
                           "type": "boolean"
                         },
                         "creditFor": {
@@ -16014,6 +16026,13 @@
                           "beoOnly": {
                             "type": "boolean"
                           },
+                          "campaignOnly": {
+                            "type": "boolean"
+                          },
+                          "soldVoucherCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "translations": {
                             "type": "object",
                             "additionalProperties": {
@@ -16091,6 +16110,8 @@
                           "sortOrder",
                           "active",
                           "beoOnly",
+                          "campaignOnly",
+                          "soldVoucherCode",
                           "translations",
                           "archivedAt",
                           "linkedModifierGroupIds",
@@ -16555,6 +16576,9 @@
                   },
                   "beoOnly": {
                     "type": "boolean"
+                  },
+                  "campaignOnly": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -16785,6 +16809,9 @@
                     "nullable": true
                   },
                   "beoOnly": {
+                    "type": "boolean"
+                  },
+                  "campaignOnly": {
                     "type": "boolean"
                   }
                 },

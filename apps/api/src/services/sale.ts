@@ -99,6 +99,7 @@ import {
 import { errors } from '../lib/errors';
 import { audit } from './audit';
 import { assertCampaignLine, readCampaign, saleLineCampaignOf, type SaleLineCampaign } from './campaigns';
+import { assertGoldenSoldNow } from './golden-sold-now';
 import { paidOnlineRefusal, paidOnlineStaysOf } from './booking-supervision';
 import { bindFoodNumber } from './food-pickup';
 import { refusePaidAtTillStays, refuseTenderOnStaysPaidAtTill } from './checkin-paid-at-till';
@@ -279,6 +280,12 @@ export interface CartLineInput {
    * line (`services/campaigns.ts`). Read only for a campaign ticket that needs one.
    */
   voucherCollected?: boolean;
+  /**
+   * SCRUM-1203 — a Golden Ticket Entry on a Golden Ticket bought on this same
+   * sale (sell and enter now): the cart carries the gift item for it, and the
+   * code that item mints is used up when the sale closes (`golden-sold-now.ts`).
+   */
+  goldenSoldNow?: boolean;
   /**
    * SCRUM-1048 — extra food credit for one child on a ticket line of this
    * cart: this line carries the credit (`foodProvision`, prepaid credit) and
@@ -1884,6 +1891,8 @@ export async function priceCart(
       // counter with nobody to ask: it is recorded as sold, never refused.
       if (sizes !== 'file') assertCampaignLine(campaign, pkg, line, scope.businessDate, voucherScope.mode);
       campaignLines.set(line.id, saleLineCampaignOf(campaign, line));
+    } else if (line.goldenSoldNow === true && sizes !== 'file') {
+      throw errors.badRequest('Only a Golden Ticket Entry can be sold and entered now', { cartLineId: line.id });
     }
     const lineTier = campaign?.fixedTier ?? resolvedTier.code;
     // A tier the package does not price would resolve to 0 in the engine (the
@@ -1959,7 +1968,8 @@ export async function priceCart(
         ? {
             serviceFee: {
               label: line.serviceFee.label,
-              // SCRUM-1203 — a Golden Ticket's drop-off is included at ฿0.
+              // SCRUM-1203 — a Golden Ticket's drop-off is included at ฿0: the
+              // Drop-Off or the Nanny Service, whichever the form picked.
               amount: campaign?.goldenOption === 'child_dropoff' ? 0 : line.serviceFee.amountSatang,
             },
           }
@@ -1982,9 +1992,9 @@ export async function priceCart(
     // Priced here, from the catalogue, at this rate mode. Never from the body.
     cartLine.lineTotal = priceCartLine(cartLine, ctx);
     /**
-     * SCRUM-1203 — what a Golden Ticket entry gave away: the same people on the
-     * branch's regular ticket of the same length, at this rate, with the
-     * drop-off fee the till showed. Recorded on the line, never charged.
+     * SCRUM-1203 — what a Golden Ticket entry gave away: the same line on the
+     * branch's regular ticket of the same length, at this rate, with the fee
+     * the till showed, less what was charged. Recorded on the line, never charged.
      */
     const sold = campaign?.goldenOption ? campaignLines.get(line.id) : undefined;
     if (sold && campaign?.goldenOption) {
@@ -2012,11 +2022,16 @@ export async function priceCart(
             tier: lineTier,
             kids: line.kids,
             adults: line.adults,
-            socks: 0,
-            addOns: [],
-            ...(campaign.goldenOption === 'child_dropoff' && line.serviceFee
-              ? { serviceFee: { label: line.serviceFee.label, amount: line.serviceFee.amountSatang } }
+            // The same extras as the line sold, with nothing free: what was
+            // given away is the ticket and its free socks; a paid extra is on
+            // both sides. The included Drop-Off or Nanny is not in it: the till
+            // sends no fee for it, so the counter box prices the line as it does.
+            socks: cartLine.socks,
+            addOns: cartLine.addOns,
+            ...(cartLine.serviceFee
+              ? { serviceFee: { label: line.serviceFee!.label, amount: line.serviceFee!.amountSatang } }
               : {}),
+            ...(cartLine.foodProvision ? { foodProvision: cartLine.foodProvision } : {}),
             lineTotal: 0,
           },
           ctx,
@@ -2477,6 +2492,11 @@ export async function priceCart(
     : built;
   // SCRUM-804 — a party's lines say what each is for, in the receipt's words.
   const partied = party ? passed.map((line) => partyLineOf(line, party)) : passed;
+  // SCRUM-1203 — sell and enter now: each such entry is paid by a Golden Ticket on this cart.
+  if (sizes !== 'file') {
+    const goldenLineIds = new Set([...campaignLines].filter(([, c]) => !!c.goldenOption).map(([id]) => id));
+    await assertGoldenSoldNow(db, actor.operatorId, input.lines ?? [], goldenLineIds, input.items ?? []);
+  }
   // SCRUM-1203 — a campaign line's units say which campaign sold them: a group
   // sale's bands take the gate access of its regular ticket of the same length
   // (`packageGateAccess`), and a voucher's print the reminder to attach it

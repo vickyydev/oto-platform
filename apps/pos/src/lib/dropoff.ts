@@ -177,9 +177,12 @@ export function dropOffServiceFee(
  * nothing extra for it but still counts the child toward the printed bracelets.
  */
 /**
- * SCRUM-1203 — Golden Ticket Entry's "Child + Drop-Off" includes the drop-off at
- * ฿0: the platform prices that line's service fee at zero (`services/sale.ts`
- * priceCart) and refuses a till figure that disagrees, so the till does the same.
+ * SCRUM-1203 — Golden Ticket Entry's "Child + Drop-Off" includes the Drop-Off
+ * service at ฿0: the platform prices that line's service fee at zero
+ * (`services/sale.ts` priceCart) and refuses a till figure that disagrees, so
+ * the till does the same. The supervision is included whichever the form
+ * picks: Drop-Off, or the Nanny Service the child's age needs or the family
+ * chooses.
  */
 function dropOffIncluded(ticket: TicketType): boolean {
   return ticket.campaign?.goldenOption === 'child_dropoff';
@@ -270,7 +273,9 @@ export function normalizeDropOffFees(
   const feeLines: DropOffFeeLine[] = [];
   for (const l of lines) {
     const d = l.dropOff;
-    if (!d) continue;
+    // SCRUM-1203 — a Golden Ticket child's supervision is included: it never
+    // takes a share of a nanny fee the paying children carry.
+    if (!d || dropOffIncluded(l.ticketType)) continue;
     feeLines.push({
       id: l.id,
       service: d.service,

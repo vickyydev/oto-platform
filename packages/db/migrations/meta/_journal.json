@@ -1086,6 +1086,13 @@
       "when": 1796823023260,
       "tag": "0154_refund_receipt",
       "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1796824227529,
+      "tag": "0155_product_campaign_only",
+      "breakpoints": true
     }
   ]
 }
