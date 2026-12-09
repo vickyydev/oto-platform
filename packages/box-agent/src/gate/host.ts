@@ -233,6 +233,59 @@ function parsePassages(raw: string | null): PassageState {
   }
 }
 
+/**
+ * SCRUM-1206 — the groups a band belongs to in the `bands` copy: its sale and
+ * its event check-in (a party arrival), as the platform's count groups them.
+ * A band the copy does not hold is in no group.
+ */
+export interface BandGroup {
+  kind: BandKind;
+  groups: string[];
+}
+
+export function bandGroupsFrom(bandItems: readonly unknown[]): Map<string, BandGroup> {
+  const out = new Map<string, BandGroup>();
+  for (const row of bandItems) {
+    const r = row as { id?: unknown; kind?: unknown; saleId?: unknown; eventCheckinId?: unknown };
+    if (typeof r.id !== 'string' || (r.kind !== 'kid' && r.kind !== 'adult')) continue;
+    const groups = [
+      ...(typeof r.saleId === 'string' ? [`sale:${r.saleId.toLowerCase()}`] : []),
+      ...(typeof r.eventCheckinId === 'string' ? [`checkin:${r.eventCheckinId.toLowerCase()}`] : []),
+    ];
+    out.set(r.id.toLowerCase(), { kind: r.kind, groups });
+  }
+  return out;
+}
+
+/**
+ * SCRUM-1206 — A CHILD GOES OUT WITH THEIR ADULTS. A kids band is inside on
+ * this box only by its own entrance (child entry), and it can never scan out.
+ * So after an adult's committed exit that leaves none of its group's adults
+ * inside, each kids band of that group still marked inside is marked outside:
+ * the child left with them, and their own band may bring them back in, as the
+ * platform's count reads it (`self_left`). The exit itself stays refused to a
+ * kids band: nothing here opens anything or lets a child out alone.
+ */
+export function releaseChildrenWithAdults(
+  bands: PassageState['bands'],
+  adultId: string,
+  groupsOf: ReadonlyMap<string, BandGroup>,
+  at: number,
+): void {
+  const mine = groupsOf.get(adultId);
+  if (mine?.kind !== 'adult' || mine.groups.length === 0) return;
+  const shares = (a: readonly string[], b: readonly string[]) => a.some((g) => b.includes(g));
+  for (const [id, entry] of Object.entries(bands)) {
+    const kid = groupsOf.get(id);
+    if (!entry.inside || kid?.kind !== 'kid' || !shares(kid.groups, mine.groups)) continue;
+    const adultInside = Object.entries(bands).some(([other, e]) => {
+      const g = groupsOf.get(other);
+      return e.inside && g?.kind === 'adult' && shares(g.groups, kid.groups);
+    });
+    if (!adultInside) bands[id] = { ...entry, inside: false, at };
+  }
+}
+
 // --- The host -------------------------------------------------------------------------
 
 export type GateNote = (
@@ -442,6 +495,12 @@ export function createGateHost(deps: GateHostDeps): GateHost {
     const next = stateChain.then(run, run);
     stateChain = next.catch(() => null);
     return next;
+  }
+
+  /** SCRUM-1206 — the copy's band groups, read for an exit's commit. */
+  async function bandGroups(): Promise<Map<string, BandGroup>> {
+    const held = await deps.readCopy().catch(() => ({ bands: [] as readonly unknown[] }));
+    return bandGroupsFrom(held.bands);
   }
 
   async function readPassages(): Promise<PassageState> {
@@ -853,6 +912,7 @@ export function createGateHost(deps: GateHostDeps): GateHost {
     granted: Presented,
     greeting: GateMessageCase,
   ): Promise<ReaderAnswer> {
+    const groupsOf = direction === 'exit' ? await bandGroups() : null;
     const commit = await withPassages((state) => {
       const key = decision.bandId.toLowerCase();
       const wasInside = state.bands[key]?.inside === true;
@@ -861,6 +921,7 @@ export function createGateHost(deps: GateHostDeps): GateHost {
       const at = deps.now();
       state.bands[key] = { inside: result.inside, at, firstEntryAt: state.bands[key]?.firstEntryAt ?? (direction === 'entry' ? at : undefined) };
       state.count = result.count;
+      if (groupsOf) releaseChildrenWithAdults(state.bands, key, groupsOf, at);
       return result;
     });
     if (!commit) {
@@ -897,6 +958,7 @@ export function createGateHost(deps: GateHostDeps): GateHost {
       switch (o.type) {
         case 'passed': {
           const p = o.pending;
+          const groupsOf = p.direction === 'exit' ? await bandGroups() : null;
           const commit = await withPassages((state) => {
             const key = p.bandId.toLowerCase();
             const result = commitPassage(
@@ -908,6 +970,7 @@ export function createGateHost(deps: GateHostDeps): GateHost {
             const at = deps.now();
             state.bands[key] = { inside: result.inside, at, firstEntryAt: state.bands[key]?.firstEntryAt ?? (p.direction === 'entry' ? at : undefined) };
             state.count = result.count;
+            if (groupsOf) releaseChildrenWithAdults(state.bands, key, groupsOf, at);
             return result;
           });
           await journal(

@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, like, sql } from 'drizzle-orm';
-import { band, bandEvent, checkin, child, eventCheckin, saleExtensionBand, saleLine, ticketPackage, visitChild, type sale } from '@oto/db';
+import { band, bandEvent, checkin, child, eventCheckin, refund, saleExtensionBand, saleLine, ticketPackage, visitChild, type sale } from '@oto/db';
 import {
   BAND_CODE_BODY_LENGTH,
   BAND_CODE_SIGNATURE_LENGTH,
@@ -253,11 +253,18 @@ export async function mintSaleBands(
   const supervised = await supervisedCheckinsOf(tx, saleRow.operatorId, allLines);
   const isSupervised = (line: SaleLineRow): boolean => !!line.cartLineId && supervised.has(line.cartLineId);
   const requested = options.checkins ? new Map(options.checkins.map((c) => [c.id, c.childId])) : null;
+  // SCRUM-1206 — a line a refund paid back in full admits nobody: it is owed
+  // no band ("Print wristbands" on a band-less sale refunded by item).
+  const refundedUnits = new Map<string, number>();
+  for (const entry of (await tx.select({ lines: refund.lines }).from(refund).where(eq(refund.saleId, saleRow.id))).flatMap((r) => r.lines ?? [])) {
+    if (!entry.restockOnly) refundedUnits.set(entry.saleLineId, (refundedUnits.get(entry.saleLineId) ?? 0) + entry.quantity);
+  }
+  const standing = (l: SaleLineRow): boolean => !refundedUnits.has(l.id) || refundedUnits.get(l.id)! < l.quantity;
   // The lines this call owes bands for: the named check-ins' lines, or every
   // line that is NOT a supervised child's.
-  const lines = requested
+  const lines = (requested
     ? allLines.filter((l) => !!l.cartLineId && requested.has(l.cartLineId))
-    : allLines.filter((l) => !isSupervised(l));
+    : allLines.filter((l) => !isSupervised(l))).filter(standing);
   const lineIds = new Set(lines.map((l) => l.id));
   const existing = allExisting.filter((b) => (b.saleLineId ? lineIds.has(b.saleLineId) : !requested));
   const plan = planBands(lines, await packageGateAccess(tx, lines));
@@ -653,17 +660,29 @@ export async function recordBandReprint(
  * band's id and code stay, so the paper still in a guest's hand is a credential
  * the gate refuses tomorrow. A band already replaced or revoked is left as it
  * is. Called inside the refund's own transaction; returns the ids revoked, for
- * the refund's audit row. A partial refund does not call this.
+ * the refund's audit row.
+ *
+ * SCRUM-1206 — `saleLineIds`: only the bands of these lines, for a refund by
+ * item that pays back a ticket line in full (Edit order's Remove or Replace):
+ * that line's admission is gone, so its bands go, with the same event. A
+ * part refund that leaves every line standing passes none and revokes nothing.
  */
 export async function revokeSaleBands(
   tx: Tx,
   saleId: string,
-  input: { refundId: string; reason: string; stationId: string | null; accountId: string },
+  input: { refundId: string; reason: string; stationId: string | null; accountId: string; saleLineIds?: readonly string[] },
 ): Promise<string[]> {
+  if (input.saleLineIds && input.saleLineIds.length === 0) return [];
   const rows = await tx
     .select()
     .from(band)
-    .where(and(eq(band.saleId, saleId), eq(band.status, 'active')));
+    .where(
+      and(
+        eq(band.saleId, saleId),
+        eq(band.status, 'active'),
+        ...(input.saleLineIds ? [inArray(band.saleLineId, [...input.saleLineIds])] : []),
+      ),
+    );
   if (rows.length === 0) return [];
   const now = new Date();
   for (const row of rows) {

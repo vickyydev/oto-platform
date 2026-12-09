@@ -748,9 +748,11 @@ export async function refundSale(
   }
 
   // A refund that empties the sale kills its bands: the admission it paid for
-  // is gone, so the bands go with it in the same transaction. A partial refund
-  // leaves them — some of the party is still inside. The gate does not exist
-  // yet, so this is bookkeeping today and the gate's refusal tomorrow.
+  // is gone, so the bands go with it in the same transaction, and the box's
+  // deny list refuses them. A partial refund leaves the bands of every line
+  // still standing — some of the party is still inside. SCRUM-1206: but a line
+  // it pays back in full (a refund by item: Edit order's Remove or Replace)
+  // loses its bands, with the same event.
   const revokedBandIds = full
     ? await revokeSaleBands(tx, saleId, {
         refundId,
@@ -758,7 +760,18 @@ export async function refundSale(
         stationId: actor.stationId,
         accountId: actor.accountId,
       })
-    : [];
+    : await revokeSaleBands(tx, saleId, {
+        refundId,
+        reason,
+        stationId: actor.stationId,
+        accountId: actor.accountId,
+        saleLineIds: covered
+          .filter((l) => {
+            const sold = lines.find((s) => s.id === l.id)?.quantity ?? 0;
+            return sold > 0 && (refundedUnits.get(l.id) ?? 0) + l.quantity >= sold;
+          })
+          .map((l) => l.id),
+      });
 
   /**
    * SCRUM-861 — the kitchen and the bar are told: each station that printed
