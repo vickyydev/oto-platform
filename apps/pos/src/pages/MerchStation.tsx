@@ -18,6 +18,8 @@ import { usePageScanRoute } from '@/lib/pageScan';
 import { validateItemPromoCode } from '@/lib/itemPromo';
 import { useItemCartQuote } from '@/lib/cartQuote';
 import { useSaleWriter, type SaleWriteOutcome } from '@/lib/saleWriter';
+import { takeShopAddition } from '@/lib/correctedOrder';
+import { useAddedSaleLink } from '@/lib/orderAddition';
 import { usePaymentStage, type PaymentSettlement } from '@/lib/usePaymentStage';
 import { CANCELLED_AT_THE_TILL } from '@/lib/tillVoucher';
 import { TillRefusalNotice } from '@/components/till/RedeemVoucher';
@@ -114,6 +116,22 @@ export default function MerchStation() {
   const [newBalance, setNewBalance] = useState<number | null>(null);
   /** The same writer the till and the F&B station use — see `lib/saleWriter.ts`. */
   const saleWriter = useSaleWriter();
+  // SCRUM-1204 — "Add to this order" from History: the next shop sale finished here is linked to that order.
+  const addedSaleLink = useAddedSaleLink(saleWriter.state, toast);
+  useEffect(() => {
+    const handoff = takeShopAddition();
+    if (!handoff) return;
+    if (handoff.branchId && handoff.branchId !== apiBranchIdForSlug(branch.id)) {
+      toast({ title: 'Switch to the original park before adding to this order', variant: 'destructive' });
+      return;
+    }
+    addedSaleLink.arm(handoff.addTo);
+    toast({
+      title: 'Add to this order',
+      description: `Adding to order ${handoff.addTo.receiptNumber ?? ''}`.trim() + '. Choose what to add, then take payment as usual.',
+      duration: 20000,
+    });
+  }, [addedSaleLink, branch.id]);
   const recordedPayments = useRecordedPaymentScope();
   /** The platform's words when X or Clear could not void the sale rung up (SCRUM-866). */
   const [cancelRefusal, setCancelRefusal] = useState<string | null>(null);
@@ -521,6 +539,8 @@ export default function MerchStation() {
 
   const resetOrder = () => {
     stockRequest.current++;
+    // SCRUM-1204 — an "Add to this order" cart that is cancelled links nothing.
+    addedSaleLink.clear();
     setStockRead('idle');
     const original = recovered?.id ?? saleWriter.committed?.id;
     if (saleIdentity && original) forgetShopPayment(saleIdentity.branchId, saleIdentity.stationId, original);

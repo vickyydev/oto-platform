@@ -6,6 +6,7 @@ import { errors } from '../lib/errors';
 import { opCtx, withTx } from '../services/tx';
 import { createSaleExtension, readSaleExtensions, reselectExtensionBands } from '../services/sale-extensions';
 import { createSupervisionAddition, readSupervisionAdditions } from '../services/sale-supervision-additions';
+import { linkAddedSale, readSaleAdditions } from '../services/sale-additions';
 import type { ActorContext } from '../services/sale';
 
 const Params = z.object({ id: z.string().uuid() });
@@ -72,6 +73,22 @@ export async function saleExtensionRoutes(app: App) {
     const auth = req.requireAuth();
     if (auth.stationId !== req.body.stationId) throw errors.conflict('SUPERVISION_ADDITION_COUNTER_REQUIRED', 'Choose this counter before taking a Drop-Off payment.');
     return withTx(app.db, opCtx(req), 'sale.supervision_addition.create', (tx) => createSupervisionAddition(tx,
+      actorOf(req, 'pos:sale:create'), req.params.id, req.body));
+  });
+
+  // SCRUM-1204 — "Edit order": a sale added to a paid order (Add to this
+  // order, or the second half of Replace an item). The added sale is written
+  // and paid as any sale is; this only records which order it belongs to.
+  app.get('/sales/:id/additions', { config: { permission: 'pos:sale:read' }, schema: {
+    description: 'The paid sales added to this order, and the order this sale was added to, if any',
+    params: Params } }, async (req) => {
+    return readSaleAdditions(app.db, actorOf(req, 'pos:sale:read'), req.params.id);
+  });
+  app.post('/sales/:id/additions', { config: { permission: 'pos:sale:create', stationTrading: true }, schema: {
+    description: 'Record that a sale just written was added to this paid order; replays by actionId and by the added sale',
+    params: Params,
+    body: z.object({ actionId: z.string().min(1).max(160), addedSaleId: z.string().uuid() }).strict() } }, async (req) => {
+    return withTx(app.db, opCtx(req), 'sale.addition.link', (tx) => linkAddedSale(tx,
       actorOf(req, 'pos:sale:create'), req.params.id, req.body));
   });
 }

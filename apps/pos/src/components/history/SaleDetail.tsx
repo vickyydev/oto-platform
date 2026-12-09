@@ -2,6 +2,7 @@ import { FoodPickupHandoff } from '@/components/fnb/FoodPickupHandoff';
 import { MissedPrepNotice } from '@/components/fnb/MissedPrepNotice';
 import { useSaleExtensions } from '@/components/history/SaleExtensions';
 import { useSupervisionAdditions } from '@/components/history/SupervisionAdditions';
+import { useOrderEdit } from '@/components/history/OrderEdit';
 import type { BandScanSlot } from '@/lib/tabScan';
 import type { StationDisplayHandoff } from '@/lib/displaySession';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -792,6 +793,8 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
   /** One per dialog: a retry of the same press replays the refund it recorded. */
   const [refundActionId, setRefundActionId] = useState('');
   const [justRefunded, setJustRefunded] = useState<ApiRefund | null>(null);
+  /** SCRUM-1204 — Edit order opens the item refund on the item it chose; null opens it as before. */
+  const [refundInitialLineId, setRefundInitialLineId] = useState<string | null>(null);
   const [reprintOpen, setReprintOpen] = useState(false);
   const reprintKeys = useRef(new Map<SaleReprintKind, string>());
   const [reprintBusy, setReprintBusy] = useState(false);
@@ -1053,7 +1056,9 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
   const refundHint =
     takenMethods.length > 0 && takenMethods.every((m) => m === 'cash') ? ('manual' as const) : undefined;
 
-  const openRefund = () => {
+  const openRefund = (lineId?: unknown) => {
+    // A button's click passes its event: only Edit order names an item.
+    setRefundInitialLineId(typeof lineId === 'string' ? lineId : null);
     setRefundError(null);
     setRefundActionId(newActionId());
     setFlash(null);
@@ -1235,6 +1240,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
     setShowVoid,
     refundOpen,
     setRefundOpen,
+    refundInitialLineId,
     refundBusy,
     refundError,
     justRefunded,
@@ -1301,6 +1307,7 @@ export function SaleDetail(props: SaleDetailProps) {
     setShowVoid,
     refundOpen,
     setRefundOpen,
+    refundInitialLineId,
     refundBusy,
     refundError,
     justRefunded,
@@ -1364,6 +1371,22 @@ export function SaleDetail(props: SaleDetailProps) {
     saleId: sale.id,
     enabled: txn.kind === 'ticket' && Boolean(detail) && !detail?.timeExtension && kidBands.length > 0,
     offline,
+    fmt,
+  });
+  // SCRUM-1204 — Edit order: remove an item (the item refund), add to the
+  // order (a new linked sale), or replace an item (the refund, then the add).
+  const orderEdit = useOrderEdit({
+    saleId: sale.id,
+    detail,
+    enabled: Boolean(detail) && !detail?.timeExtension,
+    closed,
+    offline,
+    refundable,
+    mayRefund,
+    items: refundOptions,
+    openRefund,
+    refundOpen,
+    justRefundedId: justRefunded?.id ?? null,
     fmt,
   });
 
@@ -1648,6 +1671,8 @@ export function SaleDetail(props: SaleDetailProps) {
           {extensions.dialogs}
           {supervisionAdditions.card}
           {supervisionAdditions.dialogs}
+          {orderEdit.card}
+          {orderEdit.dialogs}
 
           {/* Flash confirmation for a reprint or a noted request */}
           {flash && (
@@ -1717,6 +1742,7 @@ export function SaleDetail(props: SaleDetailProps) {
                 </Button>
                 {extensions.button}
                 {supervisionAdditions.button}
+                {orderEdit.button}
               </div>
               {paidWithoutReceipt && (
                 <Button disabled={offline || issuingReceipt || !mayIssueReceipt} onClick={issuePaidReceipt}>
@@ -1823,6 +1849,7 @@ export function SaleDetail(props: SaleDetailProps) {
         reasons={getDiscountReasons()}
         operatorName={operator?.name ?? 'this account'}
         {...(refundHint ? { refundMode: refundHint } : {})}
+        {...(refundInitialLineId ? { initialLineId: refundInitialLineId } : {})}
         wholeOnly={partPaidOpen || detail?.canCloseWithRetainedDeposit}
         retainedPartyDeposit={baht(detail?.partyDepositRetainableSatang ?? 0)}
         allowRetainedClosure={detail?.canCloseWithRetainedDeposit ?? false}

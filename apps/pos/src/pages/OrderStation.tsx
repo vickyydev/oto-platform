@@ -10,6 +10,7 @@ import { useStation } from '@/station/StationContext';
 import { announceSalePrinting, dispatchPrintJobs, fnbPrintJobs, promptSetupStation } from '@/lib/printRouting';
 import { rungUpSaleOf, setSaleAtStake, setSaleOpen, setSaleRungUp } from '@/pwa/openSale';
 import { takeCorrectedOrder } from '@/lib/correctedOrder';
+import { useAddedSaleLink } from '@/lib/orderAddition';
 import { useCustomerDisplayPref } from '@/lib/customerDisplayPref';
 import { codeDiscountTotal } from '@/lib/customerDisplayCopy';
 import { useCustomerTheme } from '@/lib/themePref';
@@ -167,6 +168,8 @@ export default function OrderStation() {
    * that.
    */
   const saleWriter = useSaleWriter();
+  // SCRUM-1204 — "Add to this order" from History: the next order this station finishes is linked to that order.
+  const addedSaleLink = useAddedSaleLink(saleWriter.state, toast);
   const recordedPayments = useRecordedPaymentScope();
   /** The sale the platform holds for the order on the confirmation screen. */
   const [platformSale, setPlatformSale] = useState<ApiSale | null>(null);
@@ -275,11 +278,12 @@ export default function OrderStation() {
       return;
     }
     setOrderNote(correction.note ?? '');
-    if (correction.notice) toast({ title: 'Complete the corrected order', description: correction.notice, duration: 20000 });
+    addedSaleLink.arm(correction.addTo);
+    if (correction.notice) toast({ title: correction.addTo ? 'Add to this order' : 'Complete the corrected order', description: correction.notice, duration: 20000 });
     setWristband(correction.wristband ?? null);
     setCart(correction.lines.map((l) => ({ ...l, id: `line-${lineCounter++}` })));
     setStage('order');
-  }, [branch.apiId]);
+  }, [branch.apiId, addedSaleLink]);
 
   /**
    * The scanned benefit as the order carries it to the platform: the QR and
@@ -1109,6 +1113,8 @@ export default function OrderStation() {
   const resetOrder = () => {
     if (staffLocked.current) return;
     foodRecovery.clear();
+    // SCRUM-1204 — an "Add to this order" cart that is cancelled links nothing.
+    addedSaleLink.clear();
     // A new order takes new sale ids, and any answer still in flight for the
     // previous one is ignored rather than drawn onto this guest.
     orderEpochRef.current += 1;

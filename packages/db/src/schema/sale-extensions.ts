@@ -97,3 +97,28 @@ export const saleExtensionBand = pos.table('sale_extension_band', {
   index('sale_extension_band_band_idx').on(t.bandId),
   check('sale_extension_band_minutes_check', sql`${t.minutesAdded} > 0`),
 ]);
+
+/**
+ * SCRUM-1204 — A SALE ADDED TO A PAID ORDER ("Edit order" → Add to this
+ * order, or the second half of Replace an item). The added sale is an
+ * ordinary sale of its own, paid the ordinary way; this row only says which
+ * order it belongs to. The source sale stays frozen. One added sale belongs
+ * to one order (`added_sale_id` unique).
+ */
+export const saleAddition = pos.table('sale_addition', {
+  id: idPk(),
+  operatorId: uuid('operator_id').notNull().references(() => operator.id, { onDelete: 'restrict' }),
+  branchId: uuid('branch_id').notNull().references(() => branch.id, { onDelete: 'restrict' }),
+  sourceSaleId: uuid('source_sale_id').notNull().references(() => sale.id, { onDelete: 'restrict' }),
+  addedSaleId: uuid('added_sale_id').notNull().references(() => sale.id, { onDelete: 'restrict' }),
+  actionId: text('action_id').notNull(),
+  ...timestamps,
+  createdByAccountId: uuid('created_by_account_id').notNull().references(() => account.id, { onDelete: 'restrict' }),
+}, (t) => [
+  uniqueIndex('sale_addition_added_unique').on(t.addedSaleId),
+  uniqueIndex('sale_addition_action_unique').on(t.operatorId, t.actionId),
+  index('sale_addition_source_idx').on(t.sourceSaleId),
+  index('sale_addition_branch_idx').on(t.branchId),
+  index('sale_addition_created_by_idx').on(t.createdByAccountId),
+  check('sale_addition_distinct_sales_check', sql`${t.sourceSaleId} <> ${t.addedSaleId}`),
+]);
