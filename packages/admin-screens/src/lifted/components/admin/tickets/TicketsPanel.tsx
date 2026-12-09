@@ -108,6 +108,18 @@ export function TicketsPanelWithPorts({ ports }: { ports: TicketsPanelPorts }) {
             Opens gate
           </span>
         )}
+        {/* SCRUM-1203 — the campaign it belongs to, and whether it is on sale. */}
+        {t.campaign && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] text-foreground/60">
+            {t.campaign.name}
+            {t.campaign.validUntil ? ` · until ${t.campaign.validUntil}` : ''}
+          </span>
+        )}
+        {t.active === false && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/60">
+            Switched off
+          </span>
+        )}
       </div>
     );
   };

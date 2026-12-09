@@ -146,6 +146,12 @@ const CartLine = z.object({
    */
   voucherGift: z.boolean().optional(),
   /**
+   * SCRUM-1203 — reception collected the guest's physical voucher for this
+   * line. A campaign ticket that needs one is refused without it
+   * (VOUCHER_NOT_COLLECTED).
+   */
+  voucherCollected: z.boolean().optional(),
+  /**
    * SCRUM-1048 — extra food credit for one child on a ticket line, as a line
    * of its own: this line carries the prepaid credit and nobody, and names
    * the ticket line of this cart and which of its children (0 is the first).

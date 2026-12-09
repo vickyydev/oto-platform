@@ -17,6 +17,7 @@ import {
   type BandDiscardView,
 } from '@oto/shared';
 import { firstBandEntries } from './band-entry-times';
+import { isGroupCampaignLine } from './campaigns';
 import type { Exec, Tx } from './tx';
 
 /**
@@ -95,7 +96,9 @@ export function planBands(
       // SCRUM-804 — a party's admission lines owe bands as a ticket line's do,
       // and its adults pass the gate, as a party guest's band at check-in does.
       // SCRUM-1200 (wave 2): not when its guests were banded as they arrived.
-      ticket: line.ticketPackageId !== null || owesPartyBands(line.payload),
+      // SCRUM-1203 — a group sale's children (a school or an international
+      // group, sold by number) are admitted without wristbands.
+      ticket: (line.ticketPackageId !== null || owesPartyBands(line.payload)) && !isGroupCampaignLine(line.payload),
       kidCount: line.kidCount,
       adultCount: line.adultCount,
       freeAdultCount: line.freeAdultCount,

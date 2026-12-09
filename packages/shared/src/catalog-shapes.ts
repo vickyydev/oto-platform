@@ -140,3 +140,6 @@ export const TaxConfigSchema = z.object({
   discountPlacement: z.enum(['before_tax', 'after_tax']),
 });
 export type TaxConfigShape = z.infer<typeof TaxConfigSchema>;
+
+export const TicketCampaignSchema = z.object({ name: z.string().min(1), mode: z.enum(['standard', 'group']), validFrom: z.string().nullable(), validUntil: z.string().nullable(), voucherRequired: z.boolean(), fixedTier: z.enum(['thai', 'expat', 'tourist']).nullable(), goldenOption: z.enum(['child_adult', 'child_dropoff']).nullable() });
+export type TicketCampaign = z.infer<typeof TicketCampaignSchema>;

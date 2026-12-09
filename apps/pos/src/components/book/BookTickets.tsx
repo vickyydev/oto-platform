@@ -17,6 +17,7 @@ import { EventPassSection, type PassSelection } from '@/components/book/BookEven
 import { useLanguage } from '@/i18n/LanguageContext';
 import { resolveName } from '@/i18n/resolveTranslation';
 import type { OtoEvent } from '@/types';
+import { regularTickets } from '@/lib/campaigns';
 import {
   ArrowLeft,
   ArrowRight,
@@ -148,7 +149,8 @@ export function BookTickets({
   onVisitDateChange,
 }: BookTicketsProps) {
   const { t, lang } = useLanguage();
-  const tickets = useMemo(() => getTicketTypes(), []);
+  // SCRUM-1203 — campaign tickets are sold at the till's Campaigns door, not online.
+  const tickets = useMemo(() => regularTickets(getTicketTypes()), []);
 
 
   // The rate the chosen day is priced at, in words, under the date.

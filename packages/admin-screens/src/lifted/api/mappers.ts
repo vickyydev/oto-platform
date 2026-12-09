@@ -120,6 +120,8 @@ export function apiPackageToTicketType(p: ApiTicketPackage): TicketType {
     creditRule: (p.creditRule as TicketType['creditRule']) ?? undefined,
     gateAccess: p.gateAccess,
     translations: (p.translations as TicketType['translations']) ?? undefined,
+    active: p.active,
+    campaign: p.campaign ?? null,
   };
 }
 
@@ -145,6 +147,10 @@ export function ticketTypeToApiBody(t: TicketType): Record<string, unknown> {
     creditRule: t.creditRule ?? null,
     gateAccess: t.gateAccess ?? false,
     translations: t.translations ?? null,
+    // SCRUM-1203 — sent only when the editor knows them, so a writer that
+    // does not (an older screen) leaves the stored switch and campaign as they are.
+    ...(t.active !== undefined ? { active: t.active } : {}),
+    ...(t.campaign !== undefined ? { campaign: t.campaign } : {}),
   };
 }
 

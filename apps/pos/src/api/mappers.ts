@@ -11,6 +11,7 @@ import type {
   PricingOverride,
 } from '@/types';
 import type { ApiBranch, ApiChild, ApiMember, ApiTicketPackage, PublicSavedChild } from './platform';
+import { readTicketCampaign } from '@/lib/campaignShape';
 
 const b = (satang: number): number => satang / 100;
 const s = (baht: number): number => Math.round(baht * 100);
@@ -111,6 +112,8 @@ export function apiPackageToTicketType(p: ApiTicketPackage): TicketType {
         ]),
       )
     : undefined;
+  // SCRUM-1203 — a campaign ticket carries its campaign; a regular one stays as it was.
+  const campaign = readTicketCampaign(p.campaign);
   return {
     id: p.id,
     name: p.name,
@@ -123,6 +126,7 @@ export function apiPackageToTicketType(p: ApiTicketPackage): TicketType {
     creditRule: (p.creditRule as TicketType['creditRule']) ?? undefined,
     gateAccess: p.gateAccess,
     translations: (p.translations as TicketType['translations']) ?? undefined,
+    ...(campaign ? { campaign } : {}),
   };
 }
 

@@ -92,9 +92,29 @@ interface FormState {
   credit: CreditField;
   gateAccess: boolean;
   freebies: FreebieDraft[];
+  /** SCRUM-1203 — offered at the till. */
+  active: boolean;
+  /** SCRUM-1203 — part of a campaign, and that campaign's own settings. */
+  inCampaign: boolean;
+  campaignName: string;
+  campaignMode: 'standard' | 'group';
+  validFrom: string;
+  validUntil: string;
+  voucherRequired: boolean;
 }
 
-const zeroPrice = (): WeekdayWeekendPrice => ({ weekday: 0, weekend: 0 });
+/** SCRUM-1203 — the campaign fields of a ticket as the form edits them. */
+const campaignFieldsFrom = (t: TicketType | null) => ({
+  active: t?.active ?? true,
+  inCampaign: !!t?.campaign,
+  campaignName: t?.campaign?.name ?? '',
+  campaignMode: t?.campaign?.mode ?? ('standard' as const),
+  validFrom: t?.campaign?.validFrom ?? '',
+  validUntil: t?.campaign?.validUntil ?? '',
+  voucherRequired: t?.campaign?.voucherRequired ?? false,
+});
+
+const zeroPrice =(): WeekdayWeekendPrice => ({ weekday: 0, weekend: 0 });
 const blankTier = (): TierField => ({ mode: 'manual', value: '', manual: zeroPrice() });
 const blankAdultRule = (): AdultRuleField => ({
   kind: 'same_as_kid',
@@ -136,9 +156,10 @@ interface FormErrors {
   adult?: Record<string, string>;
   credit?: string;
   freebies?: Record<string, string>;
+  campaign?: string;
 }
 
-const slugId = (name: string): string =>
+const slugId =(name: string): string =>
   `t-${name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -194,6 +215,7 @@ const blankState = (): FormState => ({
   credit: blankCredit(),
   gateAccess: true,
   freebies: [],
+  ...campaignFieldsFrom(null),
 });
 
 
@@ -221,6 +243,7 @@ const fromTicket = (t: TicketType): FormState => ({
     quantity: String(f.quantity),
     tiers: f.tiers.length ? f.tiers : allTierIds(),
   })),
+  ...campaignFieldsFrom(t),
 });
 
   return { defaultTierId, derivedTierDefs, allTierIds, blankState, fromTicket };
@@ -426,7 +449,16 @@ const fromTicket = (t: TicketType): FormState => ({
       }
     }
 
+    // SCRUM-1203 — a campaign needs a name, and cannot end before it starts.
+    if (form.inCampaign) {
+      if (!form.campaignName.trim()) next.campaign = 'Give the campaign a name.';
+      else if (form.validFrom && form.validUntil && form.validFrom > form.validUntil) {
+        next.campaign = 'The end date is before the start date.';
+      }
+    }
+
     if (
+      next.campaign ||
       next.name ||
       next.hours ||
       next.base ||
@@ -459,6 +491,19 @@ const fromTicket = (t: TicketType): FormState => ({
       ...(creditRule ? { creditRule } : {}),
       gateAccess: form.gateAccess,
       ...(ticket?.translations !== undefined ? { translations: ticket.translations } : {}),
+      active: form.active,
+      campaign: form.inCampaign
+        ? {
+            name: form.campaignName.trim(),
+            mode: form.campaignMode,
+            validFrom: form.validFrom || null,
+            validUntil: form.validUntil || null,
+            voucherRequired: form.voucherRequired,
+            // Set by the campaign set-up, kept as they are.
+            fixedTier: ticket?.campaign?.fixedTier ?? null,
+            goldenOption: form.campaignMode === 'group' ? null : (ticket?.campaign?.goldenOption ?? null),
+          }
+        : null,
     };
   };
 
@@ -821,6 +866,105 @@ const fromTicket = (t: TicketType): FormState => ({
               }
               aria-label="Adults open the gate"
             />
+          </div>
+
+          {/* SCRUM-1203 — on sale, and campaign */}
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-4">
+            <div>
+              <Label>On sale</Label>
+              <p className="text-xs text-foreground/40">
+                Switched off, the till does not offer this ticket.
+              </p>
+            </div>
+            <Switch
+              checked={form.active}
+              onCheckedChange={(checked) => setForm((f) => ({ ...f, active: checked }))}
+              aria-label="On sale"
+            />
+          </div>
+
+          <div className="flex flex-col gap-3 rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <Label>Campaign</Label>
+                <p className="text-xs text-foreground/40">
+                  Sold under Campaigns at reception, with no phone number asked.
+                </p>
+              </div>
+              <Switch
+                checked={form.inCampaign}
+                onCheckedChange={(checked) => setForm((f) => ({ ...f, inCampaign: checked }))}
+                aria-label="Part of a campaign"
+              />
+            </div>
+            {form.inCampaign && (
+              <>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="tt-campaign-name">Campaign name</Label>
+                  <Input
+                    id="tt-campaign-name"
+                    value={form.campaignName}
+                    onChange={(e) => setForm((f) => ({ ...f, campaignName: e.target.value }))}
+                    placeholder="e.g. Emirates Campaign"
+                  />
+                  <p className="text-xs text-foreground/40">
+                    Tickets with the same campaign name are shown together as its options.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label>How it is sold</Label>
+                  <Select
+                    value={form.campaignMode}
+                    onValueChange={(v) => setForm((f) => ({ ...f, campaignMode: v as 'standard' | 'group' }))}
+                  >
+                    <SelectTrigger aria-label="How it is sold">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="standard">Per guest, with wristbands</SelectItem>
+                      <SelectItem value="group">Group: number of children, no wristbands</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="tt-campaign-from">Start date</Label>
+                    <Input
+                      id="tt-campaign-from"
+                      type="date"
+                      value={form.validFrom}
+                      onChange={(e) => setForm((f) => ({ ...f, validFrom: e.target.value }))}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="tt-campaign-until">End date</Label>
+                    <Input
+                      id="tt-campaign-until"
+                      type="date"
+                      value={form.validUntil}
+                      onChange={(e) => setForm((f) => ({ ...f, validUntil: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-foreground/40">
+                  Leave a date empty for no limit. The last day is included.
+                </p>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <Label>Voucher needed</Label>
+                    <p className="text-xs text-foreground/40">
+                      Reception collects the guest's physical voucher and attaches it to the receipt.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={form.voucherRequired}
+                    onCheckedChange={(checked) => setForm((f) => ({ ...f, voucherRequired: checked }))}
+                    aria-label="Voucher needed"
+                  />
+                </div>
+                {errors.campaign && <p className="text-xs text-destructive">{errors.campaign}</p>}
+              </>
+            )}
           </div>
 
           {/* Freebies */}

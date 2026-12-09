@@ -69,6 +69,8 @@ export interface SalePrintLine {
     prepStation?: string;
     pickupCode?: string;
     doorChoice?: { service: string; arrival?: string };
+    /** SCRUM-1203 — the campaign the line was sold under (api `services/campaigns.ts`). */
+    campaign?: { name?: string; voucherRequired?: boolean };
   } | null;
   pickupStay?: PickupStayTiming;
   stayHours: number | null;
@@ -452,7 +454,12 @@ function lineNote(line: SalePrintLine): string | undefined {
   const band = line.creditBand
     ? [`On band ${line.creditBand.shortCode}${line.creditBand.childName ? ` · ${line.creditBand.childName}` : ''}`]
     : [];
-  const parts = [...(note ? [note] : []), ...codes, ...band];
+  // SCRUM-1203 — a campaign ticket sold against a physical voucher: the
+  // collected voucher is attached to this receipt for accounting.
+  const voucher = line.kind === 'kids' && line.payload?.campaign?.voucherRequired
+    ? ['Attach the collected voucher to this receipt']
+    : [];
+  const parts = [...(note ? [note] : []), ...codes, ...band, ...voucher];
   return parts.length > 0 ? parts.join('\n  ') : undefined;
 }
 

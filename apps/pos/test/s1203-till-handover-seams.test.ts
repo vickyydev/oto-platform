@@ -1,0 +1,76 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { additionHandoff } from '@/lib/orderAddition';
+import type { ApiSaleDetail } from '@/api/history';
+
+/**
+ * SCRUM-1203 x SCRUM-1204 — THE RECEPTION START SCREEN AND THE HAND-OVERS INTO
+ * THE TILL. The three doors (Park Admission, Campaigns, Birthday Sale) are the
+ * till's first screen for a NEW sale only; every hand-over into the till opens
+ * where it opened before the doors existed. Every name here is invented test data.
+ */
+
+const source = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
+const till = source('pages/Till.tsx');
+
+describe('the three doors stay on the first screen of a new sale', () => {
+  it('are drawn only on step 1 with the start door; a number on the display opens Park Admission', () => {
+    expect(till).toContain("{step === 1 && door === 'start' && (\n            <ReceptionDoors");
+    expect(till).toContain("if (step === 1 && door === 'start' && customerPhone.trim()) setDoor('admission');");
+    // A sale recovered after a reload is past the doors.
+    expect(till).toContain("useState<ReceptionDoor>(recovered ? 'admission' : 'start')");
+  });
+
+  it('"Start corrected order" and "Add to this order" open at the ticket step, past the doors and the phone step', () => {
+    expect(till).toMatch(/const correction = takeCorrectedOrder\(\);[\s\S]*?addedSaleLink\.arm\(correction\.addTo\);[\s\S]*?setStep\(3\);\n {2}\}, \[branch\.apiId, addedSaleLink\]\);/);
+  });
+
+  it("the Drop-Off board's hand-off opens at the rate step", () => {
+    expect(till).toMatch(/const loadDropOffRegistration = async[\s\S]*?setActiveLineId\(dropOffLines\[0\]\.id\);\n {4}setStep\(2\);/);
+  });
+
+  it('"Add Drop-Off" opens its form over Park Admission, never over the doors', () => {
+    expect(till).toMatch(/resetSale\(\);\n {4}\/\/ SCRUM-1203 — the Drop-Off form opens over Park Admission, never the three doors\.\n {4}setDoor\('admission'\);\n {4}let guardian: Member \| null = null;/);
+  });
+
+  it('a resumed sale opens at payment or its saved step, past the doors', () => {
+    expect(till).toContain('const resumeSale = async (saleId: string, fromHold?: ResumedHold): Promise<boolean> => {');
+    expect(till).toMatch(/const resumeSale = async[\s\S]*?setStep\(5\);/);
+  });
+
+  it('the Birthday Sale door opens the same booking flow from the start screen and from the phone step', () => {
+    expect(source('components/till/campaigns/ReceptionDoors.tsx')).toContain('<BirthdaySaleDoor');
+    expect(source('components/till/StepIdentify.tsx')).toContain('<BirthdaySaleDoor />');
+    expect(source('components/parties/booking/BirthdaySaleDoor.tsx')).toContain('<BirthdaySaleHost onClose={() => setOpen(false)} />');
+  });
+});
+
+describe('"Add to this order" on a campaign sale sold with no phone number', () => {
+  const campaignSale = {
+    sale: {
+      id: '0193f2a0-0000-7000-8000-000000000001',
+      branchId: '0193f2a0-0000-7000-8000-0000000000b1',
+      receiptNumber: 'T1-000123',
+      customerTier: 'tourist',
+      memberId: null,
+    },
+  } as unknown as Pick<ApiSaleDetail, 'sale'>;
+  const target = { sourceSaleId: campaignSale.sale.id, receiptNumber: 'T1-000123' };
+
+  it('carries the rate and the order, an empty cart, and no phone or member', () => {
+    const handoff = additionHandoff(campaignSale, 'till', target, null);
+    expect(handoff).toMatchObject({ kind: 'ticket', tier: 'tourist', lines: [], addTo: target });
+    expect(handoff).not.toHaveProperty('customerPhone');
+    expect(handoff).not.toHaveProperty('memberId');
+    expect(handoff).not.toHaveProperty('member');
+  });
+
+  it('goes from its tickets straight to payment, as the campaign sale did: the details step never asks for a number', () => {
+    expect(till).toContain(
+      'if (addedSaleLink.current() && !customerPhone.trim() && member === null && pendingVerification === null) {\n      setStep(5);',
+    );
+    // A campaign sale itself, and every Park Admission sale, are routed as before.
+    expect(till).toMatch(/if \(campaign\) \{\n {6}setStep\(5\);\n {6}return;\n {4}\}/);
+    expect(till).toContain('const route = routeToPayment({');
+  });
+});

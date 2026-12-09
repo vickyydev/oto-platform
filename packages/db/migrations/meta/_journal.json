@@ -1065,6 +1065,13 @@
       "when": 1796815481361,
       "tag": "0151_sale_addition",
       "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1796815618376,
+      "tag": "0152_campaign_tickets",
+      "breakpoints": true
     }
   ]
 }

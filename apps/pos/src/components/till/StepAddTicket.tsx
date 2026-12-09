@@ -1,8 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { TicketType, CustomerTier, CartLine, AddOnVariantQty } from '@/types';
 import { getTicketTypes, getAddOns } from '@/mockApi';
 import { Button } from '@/components/ui/button';
 import { TicketCard } from './TicketCard';
+import { CollectedTick } from './campaigns/CampaignsDoor';
+import { canAddCampaignTicket, lineTierFor, ticketsForStep, voucherTickNeeded, type CampaignGroup } from '@/lib/campaigns';
 import { QuantityStepper } from '@/components/shared/QuantityStepper';
 import { AddOnsGrid } from './AddOnsGrid';
 import { setAddOnQty, setAddOnVariants } from '@/lib/pricing';
@@ -63,7 +65,13 @@ interface StepAddTicketProps {
   tier: CustomerTier;
   activeLine: CartLine | null;
   hasLines: boolean;
-  onSelectTicket: (ticket: TicketType) => void;
+  onSelectTicket: (ticket: TicketType, options?: { voucherCollected?: boolean }) => void;
+  /**
+   * SCRUM-1203 — the campaign this sale came in by: its tickets first (and only
+   * them until a line is on), then the regular ones. Left out (Park Admission,
+   * a party tab): the regular tickets, as before.
+   */
+  campaign?: CampaignGroup | null;
   onUpdateLine: (id: string, updates: Partial<Pick<CartLine, 'kids' | 'adults' | 'socks' | 'addOns'>>) => void;
   onAddDropOff: () => void;
   onBackToGrid: () => void;
@@ -83,9 +91,29 @@ export function StepAddTicket({
   onBackToGrid,
   onDone,
   hideDropOff = false,
+  campaign = null,
 }: StepAddTicketProps) {
-  const tickets = useMemo(() => getTicketTypes(), []);
+  const allTickets = useMemo(() => getTicketTypes(), []);
+  const offered = ticketsForStep(allTickets, campaign, hasLines);
   const allAddOns = useMemo(() => getAddOns(), []);
+  // SCRUM-1203 — a ticket that needs a physical voucher waits here for the tick.
+  const [voucherFor, setVoucherFor] = useState<TicketType | null>(null);
+  const [voucherTicked, setVoucherTicked] = useState(false);
+  const pick = (t: TicketType) => {
+    if (voucherTickNeeded(t)) {
+      setVoucherFor(t);
+      setVoucherTicked(false);
+      return;
+    }
+    onSelectTicket(t);
+  };
+  const cards = (list: TicketType[]) => (
+    <div className="grid grid-cols-2 gap-4 md:@max-sm/step:grid-cols-1">
+      {list.map((t) => (
+        <TicketCard key={t.id} ticket={t} tier={lineTierFor(t, tier)} selected={voucherFor?.id === t.id} onClick={() => pick(t)} />
+      ))}
+    </div>
+  );
 
   if (!activeLine) {
     return (
@@ -114,11 +142,39 @@ export function StepAddTicket({
         {/* The step's host clips at its own height, so a ticket list taller
             than the screen scrolls here rather than being cut off. */}
         <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-          <div className="grid grid-cols-2 gap-4 md:@max-sm/step:grid-cols-1">
-            {tickets.map((t) => (
-              <TicketCard key={t.id} ticket={t} tier={tier} onClick={() => onSelectTicket(t)} />
-            ))}
-          </div>
+          {campaign ? (
+            <div className="flex flex-col gap-5">
+              {offered.campaign.length > 0 && (
+                <div>
+                  <h3 className="text-lg font-semibold mb-3" data-testid="campaign-tickets-heading">{campaign.name}</h3>
+                  {cards(offered.campaign)}
+                </div>
+              )}
+              {voucherFor && (
+                <div className="flex flex-col gap-3" data-testid="voucher-tick-panel">
+                  <CollectedTick label="Voucher collected" checked={voucherTicked} onChange={setVoucherTicked} />
+                  <div className="flex gap-3">
+                    <Button variant="outline" onClick={() => setVoucherFor(null)}>Cancel</Button>
+                    <Button disabled={!canAddCampaignTicket(voucherFor, voucherTicked)} data-testid="voucher-tick-add"
+                      onClick={() => {
+                        if (!canAddCampaignTicket(voucherFor, voucherTicked)) return;
+                        const t = voucherFor;
+                        setVoucherFor(null);
+                        onSelectTicket(t, { voucherCollected: true });
+                      }}>
+                      Add {voucherFor.name}
+                    </Button>
+                  </div>
+                </div>
+              )}
+              {offered.regular.length > 0 && (
+                <div>
+                  <h3 className="text-lg font-semibold mb-3">Other tickets</h3>
+                  {cards(offered.regular)}
+                </div>
+              )}
+            </div>
+          ) : cards(offered.regular)}
         </div>
       </div>
     );

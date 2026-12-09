@@ -219,6 +219,22 @@ export interface TicketType {
   // editing of this map is a follow-on — today only mockApi.ts/catalogStore
   // seeds it directly.
   translations?: Partial<Record<SupportedLang, { name: string; description?: string }>>;
+  // SCRUM-1203 — switched on (offered at the till). Absent = on, as before.
+  active?: boolean;
+  // SCRUM-1203 — the campaign this ticket is one option of; absent/null = a
+  // regular ticket. Same shape as `TicketCampaign` in @oto/shared.
+  campaign?: TicketCampaignShape | null;
+}
+
+/** SCRUM-1203 — mirrors `TicketCampaign` (@oto/shared catalog-shapes). */
+export interface TicketCampaignShape {
+  name: string;
+  mode: 'standard' | 'group';
+  validFrom: string | null;
+  validUntil: string | null;
+  voucherRequired: boolean;
+  fixedTier: 'thai' | 'expat' | 'tourist' | null;
+  goldenOption: 'child_adult' | 'child_dropoff' | null;
 }
 
 export interface AddOn {
