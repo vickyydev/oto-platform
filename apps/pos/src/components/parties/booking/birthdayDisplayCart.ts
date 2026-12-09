@@ -1,9 +1,11 @@
 import {
   BIRTHDAY_DISPLAY_STAGE,
   DisplayBirthdayCartSchema,
+  DisplayPaymentSchema,
   partyBookingLabelOf,
   type BirthdayDisplayStep,
   type DisplayBirthdayCart,
+  type DisplayPayment,
   type PartyBookingPackage,
   type StationSessionStage,
 } from '@oto/shared';
@@ -36,6 +38,21 @@ const count = (text: string) => {
 export interface BirthdayDisplayPublication {
   stage: StationSessionStage;
   cart: DisplayBirthdayCart;
+  /**
+   * The deposit's QR while it waits for the gateway (INFLOW_CONTRACT §2.2):
+   * only on the deposit step, only while a QR is collecting, only as it
+   * parses; null otherwise.
+   */
+  payment: DisplayPayment | null;
+}
+
+/** The QR the deposit shows the family now, or null: none on screen, or not a QR being collected. */
+export function birthdayDepositQrOf(s: Pick<BirthdaySaleState, 'step' | 'depositOpen' | 'deposit'>): DisplayPayment | null {
+  const d = s.deposit;
+  if (birthdayDisplayStepOf(s) !== 'deposit' || d.stage !== 'collect' || !d.frozen || paymentMethodKind(d.frozen.method) !== 'qr') return null;
+  if (!d.qrPayment || (!d.qrPayment.qrPayload && !d.qrPayment.qrImageUrl) || d.qrPayment.status === 'paid') return null;
+  const parsed = DisplayPaymentSchema.safeParse(d.qrPayment);
+  return parsed.success ? parsed.data : null;
 }
 
 /** The cart the till publishes for the booking, or null when it would not pass the display's own check. */
@@ -54,6 +71,9 @@ export function birthdayDisplayCartOf(
   const typed = Number(deposit.amountText);
   const amountBaht = deposit.frozen?.amount ?? (deposit.stage === 'done' ? deposit.lastBaht : Number.isInteger(typed) && typed > 0 ? typed : 0);
   const method = deposit.frozen?.method ?? (deposit.method || null);
+  const payment = birthdayDepositQrOf(s);
+  // A QR with nothing on screen (not shown yet, cancelled, expired) is back at the deposit choice.
+  const qrIdle = deposit.stage === 'collect' && !!deposit.frozen && paymentMethodKind(deposit.frozen.method) === 'qr' && !payment;
   const cart: DisplayBirthdayCart = {
     kind: 'birthday',
     supported: true,
@@ -86,7 +106,7 @@ export function birthdayDisplayCartOf(
             amountSatang: Math.round(amountBaht * 100),
             methodKind: method ? clip(paymentMethodKind(method), 32) : null,
             methodLabel: method ? clip(paymentMethodLabel(method), 100) : null,
-            status: deposit.stage === 'done' ? 'received' : deposit.stage === 'collect' ? 'collecting' : 'choosing',
+            status: deposit.stage === 'done' ? 'received' : deposit.stage === 'collect' && !qrIdle ? 'collecting' : 'choosing',
           }
         : null,
     booked:
@@ -98,5 +118,5 @@ export function birthdayDisplayCartOf(
         : null,
   };
   const parsed = DisplayBirthdayCartSchema.safeParse(cart);
-  return parsed.success ? { stage: BIRTHDAY_DISPLAY_STAGE[step], cart: parsed.data } : null;
+  return parsed.success ? { stage: BIRTHDAY_DISPLAY_STAGE[step], cart: parsed.data, payment } : null;
 }

@@ -158,6 +158,31 @@ describe('what the customer display is given', () => {
     expect(done.cart.booked).toEqual({ bookingNumber: 'B-1001', label: 'confirmed' });
     expect(done.cart.summary).toMatchObject({ totalSatang: 1_200_000, paidSatang: 300_000, balanceSatang: 900_000 });
   });
+
+  it('carries the deposit QR only on the deposit step while it waits, and drops it afterwards', () => {
+    const saved = { eventId: 'e1', bookingNumber: 'B-1001' };
+    const qr = { saleId: null, amountSatang: 200_000, qrPayload: 'ZZTESTQR', qrImageUrl: null, expiresAt: null, status: 'pending' as const, offline: false, online: true };
+    const frozen = { amount: 2000, method: 'promptpay' as const, deposit: 0, reference: '' };
+    const base = booked({ step: 'booked', saved, depositOpen: true });
+    // Waiting: the payment rides with the deposit step, and the cart says collecting.
+    const waiting = birthdayDisplayCartOf({ ...base, deposit: { ...base.deposit, stage: 'collect', frozen, qrPayment: qr } }, PACKAGE, 'weekday')!;
+    expect(waiting.stage).toBe('payment');
+    expect(waiting.payment).toMatchObject({ amountSatang: 200_000, qrPayload: 'ZZTESTQR', status: 'pending' });
+    expect(waiting.cart.deposit).toMatchObject({ amountSatang: 200_000, methodKind: 'qr', status: 'collecting' });
+    // Cancelled or expired (no QR on screen): no payment, back to the deposit choice.
+    const idle = birthdayDisplayCartOf({ ...base, deposit: { ...base.deposit, stage: 'collect', frozen, qrPayment: null } }, PACKAGE, 'weekday')!;
+    expect(idle.payment).toBeNull();
+    expect(idle.cart.deposit?.status).toBe('choosing');
+    // Paid: no payment; once recorded the cart says received.
+    expect(birthdayDisplayCartOf({ ...base, deposit: { ...base.deposit, stage: 'collect', frozen, qrPayment: { ...qr, status: 'paid' } } }, PACKAGE, 'weekday')!.payment).toBeNull();
+    const received = birthdayDisplayCartOf({ ...base, deposit: { ...base.deposit, stage: 'done', frozen: null, qrPayment: null, lastBaht: 2000, recordedBaht: 2000 } }, PACKAGE, 'weekday')!;
+    expect(received.payment).toBeNull();
+    expect(received.cart.deposit?.status).toBe('received');
+    // Never on another step, and never for a cash deposit.
+    expect(birthdayDisplayCartOf({ ...base, depositOpen: false, deposit: { ...base.deposit, stage: 'collect', frozen, qrPayment: qr } }, PACKAGE, 'weekday')!.payment).toBeNull();
+    const cash = { ...frozen, method: 'cash' as const };
+    expect(birthdayDisplayCartOf({ ...base, deposit: { ...base.deposit, stage: 'collect', frozen: cash, qrPayment: qr } }, PACKAGE, 'weekday')!.payment).toBeNull();
+  });
 });
 
 describe('the flow inside the till', () => {
@@ -170,9 +195,15 @@ describe('the flow inside the till', () => {
     expect(flow).toContain('<BookingConfirmationCard');
     // The deposit's own methods and call, as the deposit window takes it.
     const deposit = read('../src/components/parties/booking/BirthdayDepositStep.tsx');
-    // QR is left to the deposit window, which records it only once the gateway confirms.
-    expect(deposit).toContain("getEnabledPaymentMethods().filter((m) => isPartyDepositTender(m.kind) && m.kind !== 'qr')");
+    // QR first, as in the deposit window, and the window's own QR: recorded only once the gateway confirms.
+    expect(deposit).toContain('partyDepositTenderOrder(getEnabledPaymentMethods())');
+    expect(deposit).toContain('usePartyDepositQr(');
+    expect(deposit).not.toContain("m.kind !== 'qr'");
     expect(deposit).toContain('takePartyDepositOnPlatform');
+    // The window takes its QR through the same piece: shared, not copied.
+    const window = read('../src/components/parties/PartyDepositModal.tsx');
+    expect(window).toContain('usePartyDepositQr(');
+    expect(window).not.toContain('usePartyTender(');
     // The hand-over is held above the till's lock.
     const till = read('../src/pages/Till.tsx');
     expect(till.indexOf('useBirthdayDisplay(linkedDisplay.handover, birthday);')).toBeLessThan(till.indexOf('if (locked) return null;'));

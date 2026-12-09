@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { newId, type PartyBookingPackagesAnswer, type PartyDepositRule } from '@oto/shared';
+import { newId, type DisplayPayment, type PartyBookingPackagesAnswer, type PartyDepositRule } from '@oto/shared';
 import type { PartyPaymentMethod } from '@/types';
 import { signedInAccount } from '@/lib/displayAccount';
 import { onStaffSignOut } from '@/lib/displaySession';
@@ -46,6 +46,14 @@ export interface BirthdayDepositState {
    * deposit is never taken twice.
    */
   ids: { press: string; id: string; actionId: string } | null;
+  /**
+   * A QR deposit: the ids its QR was opened under, kept with the booking so a
+   * lock in the middle of it brings the same QR back and records its money
+   * once (`usePartyDepositQr`), and the QR as the customer display shows it
+   * while it waits for the gateway. Nothing is recorded on a press.
+   */
+  qrIds: { id: string; actionId: string } | null;
+  qrPayment: DisplayPayment | null;
   /** Every deposit recorded on this booking, in baht. */
   recordedBaht: number;
   /** The last deposit recorded, in baht. */
@@ -85,6 +93,8 @@ export const newDepositState = (): BirthdayDepositState => ({
   tid: '',
   frozen: null,
   ids: null,
+  qrIds: null,
+  qrPayment: null,
   recordedBaht: 0,
   lastBaht: 0,
 });

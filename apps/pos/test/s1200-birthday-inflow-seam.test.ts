@@ -37,7 +37,45 @@ const packagesAnswer = {
 vi.mock('@/branch/BranchContext', () => ({ useBranch: () => ({ branch: { id: 'hkt-central', timezone: 'Asia/Bangkok' } }) }));
 vi.mock('@/auth/OperatorContext', () => ({ useOperator: () => ({ can: () => true }) }));
 vi.mock('@/api/catalogBridge', () => ({ apiBranchIdForSlug: () => BRANCH }));
-vi.mock('@/station/StationContext', () => ({ useStation: () => ({ station: { stationId: 'station-1' } }) }));
+// A platform till: the deposit's own check (`partyWriteBlocker`) asks for a station id in its shape.
+const TILL_STATION = '0193f9a0-0000-7000-8000-000000000051';
+vi.mock('@/station/StationContext', () => ({ useStation: () => ({ station: { stationId: TILL_STATION } }) }));
+vi.mock('@/lib/lane', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/lane')>()), currentLane: () => 'platform' }));
+
+// --- The deposit's QR: the gateway's side, invented -----------------------------------------
+// Opening the QR records nothing (`startPartyDepositTenderOnPlatform`); the deposit is
+// recorded on the platform when the gateway confirms, and read back under the same ids
+// (`takePartyDepositOnPlatform`). The attempt is read while it waits (`paymentsApi.read`).
+const QR_ATTEMPT = '0193f9a0-0000-7000-8000-0000000000a1';
+type AttemptStatus = 'created' | 'approved' | 'cancelled';
+const attemptOf = (status: AttemptStatus) => ({
+  id: QR_ATTEMPT, saleId: null, method: 'qr', provider: 'simulator', status, amountSatang: 200_000, tenderedSatang: null,
+  changeSatang: null, terminalRef: null, tid: null, approvalCode: null, last4: null, invoiceNo: 'ZZTEST0001', tranRef: 'ZZTEST',
+  actionId: 'party-deposit:x', offline: false, paidAt: status === 'approved' ? '2099-12-10T00:01:00.000Z' : null, createdAt: '2099-12-10T00:00:00.000Z',
+});
+const qrAnswer = (status: AttemptStatus) => ({
+  route: 'gateway' as const, attempt: attemptOf(status), replayed: false, outstandingSatang: 200_000,
+  qrPayload: 'ZZTESTQRPAYLOAD', qrImageUrl: null, expiresAt: '2099-12-10T00:20:00.000Z', expiryTimerMs: null,
+});
+let gateway: AttemptStatus = 'created';
+const startQr = vi.fn(async (_args: { amount: number; shownDeposit: number; ids: { id: string; actionId: string } }) => ({ ok: true as const, answer: qrAnswer('created') }));
+const recordDeposit = vi.fn(async (args: { amount: number; ids: { id: string; actionId: string } }) => ({
+  ok: true as const, party: {}, answer: { deposit: { amountSatang: args.amount * 100 }, edit: null },
+}));
+const readAttempt = vi.fn(async () => ({ ...qrAnswer(gateway), deviceLabel: null }));
+const cancelAttempt = vi.fn(async () => {
+  gateway = 'cancelled';
+  return { attempt: attemptOf('cancelled'), replayed: false, outstandingSatang: null };
+});
+vi.mock('@/api/parties', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/parties')>()),
+  startPartyDepositTenderOnPlatform: startQr,
+  takePartyDepositOnPlatform: recordDeposit,
+}));
+vi.mock('@/api/payments', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/api/payments')>();
+  return { ...actual, paymentsApi: { ...actual.paymentsApi, read: readAttempt, cancel: cancelAttempt } };
+});
 vi.mock('@/api/events', () => ({
   eventsToday: () => TODAY,
   useEventCalendar: () => ({
@@ -137,9 +175,20 @@ function sendEntries(requestId: string, entries: BirthdayFormEntries): boolean {
 
 // --- The two screens --------------------------------------------------------------------
 
+/** The staff lock, as the till page has it: the hand-over is kept above it, every screen under it unmounts. */
+let locked = false;
+const lockListeners = new Set<() => void>();
+const lock = { subscribe: (l: () => void) => (lockListeners.add(l), () => lockListeners.delete(l)), get: () => locked };
+const setLocked = (next: boolean) => act(() => {
+  locked = next;
+  for (const l of lockListeners) l();
+});
+
 function TillSide() {
   const sale = useBirthdaySale();
   useBirthdayDisplay(handover, sale);
+  const isLocked = useSyncExternalStore(lock.subscribe, lock.get, lock.get);
+  if (isLocked) return null;
   return sale ? React.createElement(BirthdaySaleFlow, { sale }) : React.createElement('div', { 'data-testid': 'till-start' });
 }
 
@@ -159,8 +208,14 @@ let displayRoot: Root;
 beforeEach(() => {
   doc = WELCOME;
   held = null;
+  locked = false;
+  gateway = 'created';
   sent.length = 0;
   book.mockClear();
+  startQr.mockClear();
+  recordDeposit.mockClear();
+  readAttempt.mockClear();
+  cancelAttempt.mockClear();
   tillHost = document.createElement('div');
   displayHost = document.createElement('div');
   document.body.append(tillHost, displayHost);
@@ -277,4 +332,127 @@ describe('SCRUM-1200: the till and its customer display, joined', () => {
     expect(doc.stage).toBe('welcome');
     expect(doc.cart).toBeUndefined();
   });
+
+  // --- The deposit by QR in the Booked step --------------------------------------------------
+
+  /** Through to the Booked step, then "Take deposit now" with ฿2,000 by QR, frozen: nothing sent yet. */
+  async function bookAndFreezeQrDeposit() {
+    await openAndChooseThroughPackage();
+    await press(inTill('birthday-next'));
+    await act(async () => birthdaySale.update((s) => ({
+      ...s,
+      draft: { ...s.draft, hostName: 'ZZ TEST Host', phone: '0812345678', kidsText: '10', adultsText: '2', guestOrdersPaidBy: 'host_pays' },
+    })));
+    await press(inTill('birthday-next'));
+    await press(inTill('birthday-save'));
+    await settle();
+    expect(inTill('booking-label')!.textContent).toBe('Pending deposit');
+    await press(inTill('birthday-take-deposit'));
+    // QR first, then the deposit window's other methods.
+    const step = inTill('birthday-deposit-step')!;
+    const methods = [...step.querySelectorAll('.grid button')].map((b) => b.textContent?.trim());
+    expect(methods[0]).toBe('PromptPay');
+    expect(methods).toEqual(expect.arrayContaining(['Cash', 'Card']));
+    await typeInto(tillField('birthday-deposit-amount'), '2000');
+    await press([...step.querySelectorAll('.grid button')].find((b) => b.textContent?.trim() === 'PromptPay') ?? null);
+    await press(inTill('birthday-deposit-take'));
+    expect(inTill('birthday-deposit-qr')).not.toBeNull();
+    // Nothing is opened, nothing recorded, on that press: the display waits at the deposit choice.
+    expect(startQr).not.toHaveBeenCalled();
+    expect(recordDeposit).not.toHaveBeenCalled();
+    expect(doc.payment ?? null).toBeNull();
+  }
+
+  const waitForPoll = () => act(async () => { await new Promise((r) => setTimeout(r, 1700)); });
+
+  it('QR first: the display shows the QR while it waits, and one deposit is recorded only when the gateway confirms', async () => {
+    await bookAndFreezeQrDeposit();
+    await press(inTill('party-deposit-qr-show'));
+    await settle();
+    // The QR is opened for the amount staff entered, against the deposit shown; nothing is recorded.
+    expect(startQr).toHaveBeenCalledTimes(1);
+    expect(startQr.mock.calls[0]![0]).toMatchObject({ amount: 2000, shownDeposit: 0 });
+    expect(recordDeposit).not.toHaveBeenCalled();
+    // The display: the deposit step, its payment with the QR and the amount.
+    expect(doc.stage).toBe('payment');
+    expect(doc.payment).toMatchObject({ amountSatang: 200_000, qrPayload: 'ZZTESTQRPAYLOAD', status: 'pending' });
+    expect(onDisplay('birthday-deposit-qr')).not.toBeNull();
+    expect(displayHost.textContent).toContain('฿2000');
+    // Staff cannot leave a waiting QR.
+    expect((inTill('birthday-done') as HTMLButtonElement).disabled).toBe(true);
+
+    // Still waiting on the next read: nothing recorded.
+    await waitForPoll();
+    expect(recordDeposit).not.toHaveBeenCalled();
+
+    // The gateway confirms: the deposit is read back once, under the ids the QR was opened with.
+    gateway = 'approved';
+    await waitForPoll();
+    await settle();
+    expect(recordDeposit).toHaveBeenCalledTimes(1);
+    expect(recordDeposit.mock.calls[0]![0].ids).toEqual(startQr.mock.calls[0]![0].ids);
+    // The Booked step shows it as it shows a cash deposit: recorded, Paid, the label Confirmed.
+    expect(inTill('birthday-deposit-step')!.textContent).toContain('Deposit recorded');
+    expect(inTill('booking-label')!.textContent).toBe('Confirmed');
+    expect(birthdaySale.get()!.deposit).toMatchObject({ stage: 'done', recordedBaht: 2000, lastBaht: 2000, qrIds: null, qrPayment: null });
+    // The display: "Deposit received", and the QR's payment is gone from the document.
+    expect(onDisplay('birthday-deposit-received')).not.toBeNull();
+    expect(doc.payment ?? null).toBeNull();
+    // More reads record nothing more.
+    await waitForPoll();
+    expect(recordDeposit).toHaveBeenCalledTimes(1);
+  }, 20_000);
+
+  it('a cancelled QR records nothing and the display goes back to the deposit choice', async () => {
+    await bookAndFreezeQrDeposit();
+    await press(inTill('party-deposit-qr-show'));
+    await settle();
+    expect(doc.payment).toMatchObject({ qrPayload: 'ZZTESTQRPAYLOAD' });
+    expect(inTill('party-deposit-qr-back')!.textContent).toContain('Cancel QR');
+    await press(inTill('party-deposit-qr-back'));
+    await settle();
+    expect(cancelAttempt).toHaveBeenCalledTimes(1);
+    expect(recordDeposit).not.toHaveBeenCalled();
+    expect(doc.payment ?? null).toBeNull();
+    expect((doc.cart as { deposit?: { status?: string } }).deposit?.status).toBe('choosing');
+    expect(onDisplay('birthday-deposit-qr')).toBeNull();
+    expect(birthdaySale.get()!.deposit).toMatchObject({ recordedBaht: 0, qrIds: null, qrPayment: null });
+  }, 20_000);
+
+  it('an expired QR records nothing and the display goes back to the deposit choice', async () => {
+    await bookAndFreezeQrDeposit();
+    await press(inTill('party-deposit-qr-show'));
+    await settle();
+    // The QR's time runs out: the gateway closes the attempt with no money.
+    gateway = 'cancelled';
+    await waitForPoll();
+    await settle();
+    expect(recordDeposit).not.toHaveBeenCalled();
+    expect(doc.payment ?? null).toBeNull();
+    expect((doc.cart as { deposit?: { status?: string } }).deposit?.status).toBe('choosing');
+    expect(birthdaySale.get()!.deposit).toMatchObject({ recordedBaht: 0, qrIds: null });
+    expect(inTill('booking-label')!.textContent).toBe('Pending deposit');
+  }, 20_000);
+
+  it('a lock during a waiting QR: the same QR comes back under the same ids and its money is recorded once', async () => {
+    await bookAndFreezeQrDeposit();
+    await press(inTill('party-deposit-qr-show'));
+    await settle();
+    const opened = startQr.mock.calls[0]![0].ids;
+    expect(birthdaySale.get()!.deposit.qrIds).toEqual(opened);
+    // Locked: the screen goes, the booking and the QR's ids stay; the family pays meanwhile.
+    await setLocked(true);
+    expect(inTill('birthday-deposit-step')).toBeNull();
+    gateway = 'approved';
+    await setLocked(false);
+    await settle();
+    // Back: the same press again, the same request; nothing was recorded by the press.
+    expect(startQr).toHaveBeenCalledTimes(2);
+    expect(startQr.mock.calls[1]![0].ids).toEqual(opened);
+    await waitForPoll();
+    await settle();
+    expect(recordDeposit).toHaveBeenCalledTimes(1);
+    expect(recordDeposit.mock.calls[0]![0].ids).toEqual(opened);
+    expect(birthdaySale.get()!.deposit).toMatchObject({ stage: 'done', recordedBaht: 2000 });
+  }, 20_000);
 });

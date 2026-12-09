@@ -12,20 +12,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { PartyBooking, PartyPaymentMethod } from '@/types';
-import {
-  PARTY_TENDER_HINT,
-  partyDepositMethodWords,
-  partyDepositTenderOrder,
-  startPartyDepositTenderOnPlatform,
-  type PartySlip,
-  type PartyWriteIds,
-} from '@/api/parties';
+import { partyDepositMethodWords, partyDepositTenderOrder, type PartySlip, type PartyWriteIds } from '@/api/parties';
 import { getEnabledPaymentMethods, paymentMethodIcon, paymentMethodKind, paymentMethodLabel } from '@/lib/payments';
 import { bahtText } from '@/lib/bahtText';
-import { partyTenderShown, usePartyTender } from '@/lib/usePartyTender';
 import { useTenderPresentation } from '@/lib/tenderDisplay';
 import type { StationDisplayHandoff } from '@/lib/displaySession';
-import { PaymentTenderPanel, paymentSubmitLabel } from '@/components/till/PaymentTenderPanel';
+import { PartyDepositQrActions, PartyDepositQrPanel, usePartyDepositQr } from './PartyDepositQr';
 
 /**
  * What came of "Deposit received": recorded (with the amount the platform took,
@@ -170,34 +162,22 @@ export function PartyDepositModal({
   };
 
   /**
-   * SCRUM-1200 — A QR DEPOSIT: the same collection a party balance's QR takes
-   * (`usePartyTender`, the payment step's panel, the customer display's QR),
-   * opened as a deposit. Nothing is recorded until the gateway confirms the
-   * money; then the platform has recorded the deposit and "Deposit received"
-   * reads it back under the same ids. A cancel or an expiry records nothing.
+   * SCRUM-1200 — A QR DEPOSIT, through the one piece the birthday booking's
+   * Booked step takes it with too (`usePartyDepositQr`): nothing is recorded
+   * until the gateway confirms the money; then the platform has recorded the
+   * deposit and "Deposit received" reads it back under the same ids. A cancel
+   * or an expiry records nothing.
    */
   const qrFrozen = frozen !== null && paymentMethodKind(frozen.method) === 'qr';
-  const tender = usePartyTender({
-    scope: `party-deposit:${party.id}:${frozen ? `${frozen.method}:${frozen.amount}:${frozen.deposit}` : 'none'}`,
-    active: open && stage === 'collect' && qrFrozen,
-    paused: Boolean(paused),
+  const { tender, collecting, shown: shownQr } = usePartyDepositQr({
     party,
     stationId,
-    amount: frozen?.amount ?? 0,
-    method: frozen?.method ?? null,
-    outstanding: frozen?.deposit ?? 0,
-    start: (args) =>
-      startPartyDepositTenderOnPlatform({
-        party: args.party,
-        amount: args.amount,
-        method: args.method,
-        shownDeposit: args.outstanding,
-        stationId: args.stationId,
-        ids: args.ids,
-      }),
-    record: async (press) => {
+    frozen,
+    active: open && stage === 'collect' && qrFrozen,
+    paused,
+    record: async (ids) => {
       if (!frozen) return { recorded: false, retry: false };
-      const result = await onConfirm(frozen.amount, frozen.method, frozen.deposit, '', undefined, press.ids);
+      const result = await onConfirm(frozen.amount, frozen.method, frozen.deposit, '', undefined, ids);
       // The slip printed when the gateway confirmed the money: why none did, when none did, as for cash.
       if (result.recorded) setSlipNote(result.slipNote ?? null);
       return result;
@@ -208,9 +188,6 @@ export function PartyDepositModal({
     },
     onRefused: () => setStage('form'),
   });
-  // Staff cannot leave a QR that is waiting for its answer, as at the ticket till.
-  const collecting = open && stage === 'collect' && qrFrozen && tender.locked;
-  const shownQr = qrFrozen && frozen ? partyTenderShown(tender, frozen.amount, frozen.method) : null;
   useTenderPresentation(displayHandoff, 'party_deposit', shownQr?.method ?? null, tender.display, open && stage === 'collect' && qrFrozen);
 
   return (
@@ -307,15 +284,7 @@ export function PartyDepositModal({
           </div>
         )}
 
-        {stage === 'collect' && frozen && qrFrozen && shownQr && (
-          <div className="flex flex-col items-center text-center py-2">
-            <div className="text-4xl font-black tabular-nums mb-2">฿{bahtText(shownQr.amount)}</div>
-            <p className="text-muted-foreground mb-3">{PARTY_TENDER_HINT.qr}</p>
-            <div className="w-full text-left">
-              <PaymentTenderPanel stage={tender} showSubmit={false} fixedAmount />
-            </div>
-          </div>
-        )}
+        {stage === 'collect' && frozen && qrFrozen && shownQr && <PartyDepositQrPanel tender={tender} amount={shownQr.amount} />}
 
         {stage === 'collect' && frozen && !qrFrozen && (
           <div className="flex flex-col items-center text-center py-2">
@@ -363,25 +332,7 @@ export function PartyDepositModal({
               </Button>
             </>
           )}
-          {stage === 'collect' && qrFrozen && (
-            <>
-              <Button
-                variant="outline"
-                className="gap-2"
-                disabled={!tender.canBack && !tender.canCancel}
-                onClick={() => {
-                  if (tender.canCancel) void tender.cancel();
-                  else setStage('form');
-                }}
-              >
-                <ArrowLeft className="w-4 h-4" />
-                {tender.canCancel ? 'Cancel QR' : 'Back'}
-              </Button>
-              <Button className="gap-2" disabled={!tender.canSubmit} onClick={() => void tender.submit()}>
-                {paymentSubmitLabel(tender)}
-              </Button>
-            </>
-          )}
+          {stage === 'collect' && qrFrozen && <PartyDepositQrActions tender={tender} onBack={() => setStage('form')} />}
           {stage === 'collect' && !qrFrozen && (
             <>
               <Button variant="outline" className="gap-2" disabled={busy} onClick={() => setStage('form')}>
