@@ -1,11 +1,10 @@
-import { and, eq, notInArray, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import { partyEdit, partyPayment, paymentAttempt, type Db } from '@oto/db';
 import {
   PARTY_DEPOSIT_TAKE_REFUSALS,
   PARTY_PAYMENT_NOT_TAKEN,
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
-  PAYMENT_ATTEMPT_TERMINAL_STATUSES,
   STATION_QR_DISABLED,
   businessDate,
   deriveId,
@@ -21,6 +20,7 @@ import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
 import {
   branchClockOf,
+  depositQrsWaiting,
   getParty,
   liveBill,
   partyOf,
@@ -386,31 +386,6 @@ interface DepositQrPayload {
 }
 
 /**
- * The QR deposits on this party still waiting for the gateway: not a deposit
- * yet, and not room another deposit may take meanwhile.
- */
-async function depositQrsWaiting(tx: Exec, branchId: string, eventId: string, exceptAttemptId?: string) {
-  const rows = await tx
-    .select({
-      id: paymentAttempt.id,
-      amountSatang: paymentAttempt.amountSatang,
-      stationId: paymentAttempt.stationId,
-      status: paymentAttempt.status,
-      paymentId: sql<string>`${paymentAttempt.payload}->>'partyPaymentId'`,
-    })
-    .from(paymentAttempt)
-    .where(
-      and(
-        eq(paymentAttempt.branchId, branchId),
-        notInArray(paymentAttempt.status, [...PAYMENT_ATTEMPT_TERMINAL_STATUSES]),
-        sql`${paymentAttempt.payload}->>'partyDepositQr' = 'true'`,
-        sql`${paymentAttempt.payload}->>'partyEventId' = ${eventId}`,
-      ),
-    );
-  return rows.filter((r) => r.id !== exceptAttemptId);
-}
-
-/**
  * `POST /parties/:id/deposits/tender` — SCRUM-1200: a party's deposit by QR,
  * the park's main way to pay.
  *
@@ -611,6 +586,8 @@ export interface CounterDepositQrOutcome {
   eventId: string;
   editId: string;
   amountSatang: number;
+  /** The party was already settled or cancelled when the money landed: a person must look. */
+  partyClosed?: 'settled' | 'cancelled';
 }
 
 /**
@@ -736,7 +713,8 @@ export async function confirmCounterDepositQr(
     now,
     stationId: counter?.id ?? null,
   });
-  return { paymentId, eventId, editId, amountSatang: attempt.amountSatang };
+  const partyClosed = live.party.status === 'cancelled' ? ('cancelled' as const) : settled ? ('settled' as const) : null;
+  return { paymentId, eventId, editId, amountSatang: attempt.amountSatang, ...(partyClosed ? { partyClosed } : {}) };
 }
 
 /**

@@ -3,7 +3,7 @@ import { issueAdditionalBillReceipt, type AdditionalBillReceiptOutcome } from '.
 import { assertPartyDepositHistory } from './party-deposit-balance';
 import { partyBandOf } from './party-guest-order-read';
 import { queuePartyOrderTickets } from './party-order-tickets';
-import { and, asc, eq, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import { branch, partyCharge, partyEdit, partyPayment, paymentAttempt, station, type Db } from '@oto/db';
 import {
@@ -355,6 +355,54 @@ export async function waitingOn(tx: Exec, branchId: string, eventId: string) {
 }
 
 /**
+ * The QR deposits on this party still waiting for the gateway: not a deposit
+ * yet, and not room another deposit, the balance or a settlement may take
+ * meanwhile. A QR deposit has no `pos.party_payment` row until the gateway
+ * confirms it, so `waitingOn` never sees one.
+ */
+export async function depositQrsWaiting(tx: Exec, branchId: string, eventId: string, exceptAttemptId?: string) {
+  const rows = await tx
+    .select({
+      id: paymentAttempt.id,
+      amountSatang: paymentAttempt.amountSatang,
+      stationId: paymentAttempt.stationId,
+      status: paymentAttempt.status,
+      paymentId: sql<string>`${paymentAttempt.payload}->>'partyPaymentId'`,
+    })
+    .from(paymentAttempt)
+    .where(
+      and(
+        eq(paymentAttempt.branchId, branchId),
+        notInArray(paymentAttempt.status, [...PAYMENT_ATTEMPT_TERMINAL_STATUSES]),
+        sql`${paymentAttempt.payload}->>'partyDepositQr' = 'true'`,
+        sql`${paymentAttempt.payload}->>'partyEventId' = ${eventId}`,
+      ),
+    );
+  return rows.filter((r) => r.id !== exceptAttemptId);
+}
+
+/**
+ * Refused while a QR deposit on the party is still waiting: once it is paid it
+ * is the deposit, so a balance or a settlement taken meanwhile would take that
+ * money twice. Not `PAYMENT_IN_FLIGHT`: the balance screen cannot finish a
+ * deposit's QR, the deposit window can.
+ */
+export function depositQrWaitingRefusal(
+  waiting: Awaited<ReturnType<typeof depositQrsWaiting>>,
+  details: Record<string, unknown> = {},
+): AppError {
+  return errors.conflict(
+    'PARTY_DEPOSIT_QR_WAITING',
+    'A deposit QR on this party is still waiting to be paid. Open Take a deposit and finish or cancel that QR first. Nothing was taken.',
+    {
+      ...details,
+      depositQrSatang: waiting.reduce((sum, a) => sum + a.amountSatang, 0),
+      depositQrs: waiting.map((a) => ({ attemptId: a.id, paymentId: a.paymentId, stationId: a.stationId, status: a.status })),
+    },
+  );
+}
+
+/**
  * The amount one press takes, under the party's lock: the balance the till
  * showed still stands, the prototype's whole baht capped at what is outstanding,
  * and none of it spoken for by a tender still waiting for its answer.
@@ -386,6 +434,14 @@ async function assessPayment(
       : errors.badRequest('A party payment is whole baht, at least ฿1', { amountSatang: body.amountSatang });
   }
   const waiting = (await waitingOn(tx, branchId, eventId)).filter((attempt) => (attempt.additionalBillId ?? null) === (body.additionalBillId ?? null));
+  // A QR deposit still waiting is reserved too: once paid it is the deposit, so the balance waits for it.
+  const depositQrs = body.additionalBillId ? [] : await depositQrsWaiting(tx, branchId, eventId);
+  if (depositQrs.length > 0) {
+    throw depositQrWaitingRefusal(depositQrs, {
+      reservedSatang: [...waiting, ...depositQrs].reduce((sum, a) => sum + a.amountSatang, 0),
+      outstandingSatang: bill.outstandingSatang,
+    });
+  }
   const reserved = waiting.reduce((sum, a) => sum + a.amountSatang, 0);
   if (reserved > 0 && amount > bill.outstandingSatang - reserved) {
     // Named, so the counter that opened it can bring it back after a reload, and
