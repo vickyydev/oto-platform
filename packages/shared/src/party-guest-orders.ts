@@ -45,6 +45,8 @@ export const PARTY_BAND_REFUSALS = {
   BAND_NOT_ACTIVE: 'This wristband is no longer active. Ask the guest for their current wristband.',
   PARTY_CANCELLED: 'This party was cancelled. Orders cannot be linked to it.',
   PARTY_COMPLETED: 'This party is completed. Orders cannot be linked to it any more.',
+  // SCRUM-1200 — a party's band orders on its party only on the party's own day.
+  PARTY_NOT_TODAY: "This wristband is from a party on another day, so its orders cannot go on that party's bill.",
 } as const;
 export type PartyBandRefusalCode = keyof typeof PARTY_BAND_REFUSALS;
 
@@ -53,7 +55,7 @@ export const PartyBandAnswerSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('not_party') }),
   z.object({
     status: z.literal('refused'),
-    code: z.enum(['BAND_NOT_ACTIVE', 'PARTY_CANCELLED', 'PARTY_COMPLETED']),
+    code: z.enum(['BAND_NOT_ACTIVE', 'PARTY_CANCELLED', 'PARTY_COMPLETED', 'PARTY_NOT_TODAY']),
     message: z.string(),
     eventId: z.string().nullable(),
   }),

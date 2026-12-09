@@ -1119,7 +1119,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                 <span className="font-semibold">{PARTY_DEPOSIT_RULE_WORDS[party.guestOrdersPaidBy]}</span>
               </p>
             )}
-            {party.bookingLabel && <BookingConfirmationCard eventId={party.id} branchId={apiBranchIdForSlug(party.branchId)} />}
+            {/* SCRUM-1200 — a cancelled party is never sent its booking confirmation. */}
+            {party.bookingLabel && party.status !== 'cancelled' && <BookingConfirmationCard eventId={party.id} branchId={apiBranchIdForSlug(party.branchId)} />}
             {((party.lastEditedBy && party.lastEditedAt) || party.editSync) && (
               <div className="inline-flex items-center gap-1.5 mt-2 text-xs text-muted-foreground">
                 {party.lastEditedBy && party.lastEditedAt && (

@@ -20,7 +20,8 @@ export function resolvePartyBand(branchId: string, code: string): Promise<PartyB
   return api.get<PartyBandAnswer>(`/parties/band?${q}`);
 }
 
-export type PartyOrderOutcome = { ok: true } | { ok: false; message: string; retryable: boolean };
+/** `notes` (SCRUM-1200): why a kitchen or bar ticket of the order did not print; empty when they all went. */
+export type PartyOrderOutcome = { ok: true; notes?: string[] } | { ok: false; message: string; retryable: boolean };
 
 function failureOf(err: unknown): { ok: false; message: string; retryable: boolean } {
   const retryable =
@@ -59,7 +60,7 @@ export async function chargeOrderToParty(args: {
 }): Promise<PartyOrderOutcome> {
   const orderNote = args.orderNote?.trim().slice(0, 500);
   try {
-    await partiesApi.charge(args.eventId, {
+    const answer = await partiesApi.charge(args.eventId, {
       branchId: args.branchId,
       chargeId: args.ids.id,
       actionId: args.ids.actionId,
@@ -79,7 +80,7 @@ export async function chargeOrderToParty(args: {
       ...(orderNote ? { orderNote } : {}),
       ...(args.stationId && UUID.test(args.stationId) ? { stationId: args.stationId } : {}),
     });
-    return { ok: true };
+    return { ok: true, notes: answer.receiptNotes ?? [] };
   } catch (err) {
     return failureOf(err);
   }

@@ -435,6 +435,8 @@ export const PartyWriteAnswerSchema = z.object({
    * The receipt itself is on the bill (`party.additionalBills[].receipt`).
    * SCRUM-1200 — a deposit taken at a till: why no deposit slip was printed
    * (the till has no receipt printer); absent when the slip is on its way.
+   * SCRUM-1200 — a guest's order charged with a party band: why a kitchen or
+   * bar ticket of it was not printed; absent when they are on their way.
    */
   receiptNotes: z.array(z.string()).optional(),
   edit: z

@@ -1,4 +1,5 @@
-import { prepSlipPrint, type station } from '@oto/db';
+import { and, eq } from 'drizzle-orm';
+import { auditLog, prepSlipPrint, type station } from '@oto/db';
 import {
   clockOf,
   newId,
@@ -11,7 +12,7 @@ import { audit } from './audit';
 import { partyBandLabelOf, partyBandRowOf } from './party-guest-order-read';
 import { KIND_OF_STATION } from './prep-slips';
 import { writeJob, type JobScope, type SalePrintJobView } from './sale-printing';
-import type { Tx } from './tx';
+import type { Exec, Tx } from './tx';
 
 /**
  * SCRUM-1200 (wave 2) — THE KITCHEN AND BAR TICKETS OF A PARTY GUEST'S ORDER
@@ -62,13 +63,60 @@ export interface PartyOrderTicketsInput {
 export interface PartyOrderTicketsResult {
   rows: SlipRow[];
   jobs: SalePrintJobView[];
+  /** SCRUM-1200 — why a ticket did not go to a printer, in the till's words; empty when all did. */
+  notes: string[];
+}
+
+/** SCRUM-1200 — the till's words when the tickets could not be made at all. */
+export const PARTY_ORDER_TICKETS_FAILED =
+  'The order is on the party bill, but its kitchen and bar tickets could not be sent. Tell the kitchen and the bar.';
+
+/**
+ * SCRUM-1200 — what the food station says of a guest order's tickets that did
+ * not go to a printer, as a food sale's printing notes say it: a station with
+ * no box, or no printer for that ticket's station.
+ */
+export function partyOrderTicketNotes(rows: readonly Pick<SlipRow, 'station' | 'status'>[], attachedToBox: boolean): string[] {
+  return rows
+    .filter((r) => r.status === 'no_printer')
+    .map((r) => {
+      const word = r.station === 'kitchen' ? 'Kitchen' : r.station === 'bar' ? 'Bar' : 'Order';
+      return attachedToBox
+        ? `${word} ticket not printed — no ${r.station} printer at this station`
+        : `${word} ticket not printed — this station is not attached to a box`;
+    });
+}
+
+/**
+ * SCRUM-1200 — the same notes for a charge read again (a retried press): from
+ * its stored tickets, or the failure its audit recorded.
+ */
+export async function partyOrderTicketNotesOf(db: Exec, charge: { id: string; operatorId: string; boxId: string | null }): Promise<string[]> {
+  const rows = await db
+    .select({ station: prepSlipPrint.station, status: prepSlipPrint.status })
+    .from(prepSlipPrint)
+    .where(and(eq(prepSlipPrint.partyChargeId, charge.id), eq(prepSlipPrint.source, 'party_order')));
+  if (rows.length > 0) return partyOrderTicketNotes(rows, charge.boxId !== null);
+  const [failed] = await db
+    .select({ id: auditLog.id })
+    .from(auditLog)
+    .where(
+      and(
+        eq(auditLog.operatorId, charge.operatorId),
+        eq(auditLog.action, 'party.order_tickets_failed'),
+        eq(auditLog.entityType, 'party_charge'),
+        eq(auditLog.entityId, charge.id),
+      ),
+    )
+    .limit(1);
+  return failed ? [PARTY_ORDER_TICKETS_FAILED] : [];
 }
 
 export async function queuePartyOrderTickets(tx: Tx, input: PartyOrderTicketsInput): Promise<PartyOrderTicketsResult> {
   const { charge, actor, now } = input;
   // Nothing at the kitchen or the bar: nothing to print, nothing to record.
   if (!charge.items.some((item) => item.prepStation === 'kitchen' || item.prepStation === 'bar')) {
-    return { rows: [], jobs: [] };
+    return { rows: [], jobs: [], notes: [] };
   }
   try {
     return await tx.transaction(async (sp) => {
@@ -91,7 +139,7 @@ export async function queuePartyOrderTickets(tx: Tx, input: PartyOrderTicketsInp
         orderNote: input.orderNote,
         time: clockOf(wallClockMinutesInTz(now, input.timezone)),
       });
-      if (tickets.length === 0) return { rows: [], jobs: [] };
+      if (tickets.length === 0) return { rows: [], jobs: [], notes: [] };
 
       const actionId = input.actionId ?? newId();
       const rows: SlipRow[] = [];
@@ -149,7 +197,7 @@ export async function queuePartyOrderTickets(tx: Tx, input: PartyOrderTicketsInp
           tickets: rows.map((r) => ({ id: r.id, station: r.station, status: r.status, printJobId: r.printJobId })),
         },
       });
-      return { rows, jobs };
+      return { rows, jobs, notes: partyOrderTicketNotes(rows, !!input.stationRow?.boxId) };
     });
   } catch (err) {
     const code = err instanceof AppError ? err.code : 'PARTY_ORDER_TICKETS_FAILED';
@@ -164,6 +212,6 @@ export async function queuePartyOrderTickets(tx: Tx, input: PartyOrderTicketsInp
       requestId: actor.requestId,
       after: { error: code },
     });
-    return { rows: [], jobs: [] };
+    return { rows: [], jobs: [], notes: [PARTY_ORDER_TICKETS_FAILED] };
   }
 }

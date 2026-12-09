@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { alert, auditLog, box, branch, partyPayment, paymentAttempt, paymentMethod, printJob, station } from '@oto/db';
+import { alert, auditLog, box, branch, partyPayment, partySettlement, paymentAttempt, paymentMethod, printJob, station } from '@oto/db';
 import {
   addDaysToIsoDate,
   businessDate,
@@ -499,6 +499,67 @@ describe('SCRUM-1200 — a QR deposit paid after its cancel goes to a person, as
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body.deposit).toMatchObject({ id: paymentId, amountSatang: 100_000, kind: 'qr' });
     expect(await appDeposit(id)).toBe(300_000);
+  });
+});
+
+describe('SCRUM-1200 — a QR deposit still waiting holds back the balance and the settlement', () => {
+  let id: string;
+  let attemptId: string;
+  const paymentId = newId();
+  const settleBody = () => ({
+    branchId: central,
+    stationId: till,
+    settlementId: newId(),
+    saleId: newId(),
+    kids: 10,
+    adults: 4,
+    socksGiven: 0,
+    addOnIds: [],
+    entertainmentIds: [],
+  });
+
+  it('Take balance and Settle party are refused while it waits, with words that send staff to the QR', async () => {
+    id = await newParty('ZZ TEST QR waiting balance', 2_000);
+    const started = await startQr(id, qrBody({ paymentId, amount: 300_000 }));
+    expect(started.status, JSON.stringify(started.body)).toBe(200);
+    attemptId = started.body.attempt!.id;
+
+    const balance = await call<Refusal>('POST', `/parties/${id}/payments`, {
+      branchId: central,
+      stationId: till,
+      paymentId: newId(),
+      amountSatang: 100_000,
+      tender: { method: 'cash' },
+    });
+    expect(balance.status, JSON.stringify(balance.body)).toBe(409);
+    expect(balance.body.error!.code).toBe('PARTY_DEPOSIT_QR_WAITING');
+    expect(balance.body.error!.message).toContain('Take a deposit');
+    expect(balance.body.error!.details).toMatchObject({ depositQrSatang: 300_000, depositQrs: [{ attemptId, paymentId, stationId: till }] });
+
+    const settled = await call<Refusal>('POST', `/parties/${id}/settle`, settleBody());
+    expect(settled.status, JSON.stringify(settled.body)).toBe(409);
+    expect(settled.body.error!.code).toBe('PARTY_DEPOSIT_QR_WAITING');
+    expect(await ctx.db.select().from(partySettlement).where(eq(partySettlement.otoappEventId, id))).toHaveLength(0);
+  });
+
+  it('paid after the party was cancelled: recorded, and a person is told rather than the money parked silently', async () => {
+    await ctx.db.execute(sql`update otoapp.core_events set status = 'cancelled' where id = ${id}`);
+    const outcome = await gatewaySays(attemptId, 'paid');
+    expect(outcome.webhookOutcome, JSON.stringify(outcome)).toBe('settled');
+    expect(await depositRows(id)).toHaveLength(1);
+    const [raised] = await ctx.db.select().from(alert).where(eq(alert.key, `payments.party_deposit_on_closed_party:${attemptId}`));
+    expect(raised, 'an alert for a person').toBeDefined();
+    expect(raised!.summary).toContain('cancelled');
+    expect(raised!.detail).toMatchObject({ eventId: id, paymentId, partyClosed: 'cancelled' });
+  });
+
+  it('a QR deposit paid on an open party raises no such alert', async () => {
+    const open = await newParty('ZZ TEST QR open party', 2_000);
+    const started = await startQr(open, qrBody({ amount: 100_000 }));
+    expect(started.status, JSON.stringify(started.body)).toBe(200);
+    const paid = started.body.attempt!.id;
+    expect((await gatewaySays(paid, 'paid')).webhookOutcome).toBe('settled');
+    expect(await ctx.db.select().from(alert).where(eq(alert.key, `payments.party_deposit_on_closed_party:${paid}`))).toHaveLength(0);
   });
 });
 

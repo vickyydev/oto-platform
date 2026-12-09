@@ -101,7 +101,7 @@ export async function partyMoneyOf(
   actor: Pick<ActorContext, 'accountId' | 'operatorId'> & Partial<ActorContext>,
   branchId: string,
   live: Awaited<ReturnType<typeof liveBill>>,
-): Promise<{ totalSatang: number; paidSatang: number; stillToPaySatang: number }> {
+): Promise<{ totalSatang: number; paidSatang: number; stillToPaySatang: number; depositRoomSatang: number }> {
   const { party, bill } = live;
   const read = await readPartyPlan(tx, { branchId, eventId: party.id });
   if (read.plan) {
@@ -115,7 +115,15 @@ export async function partyMoneyOf(
       if (!settlesOnTab) {
         const totalSatang = quote.totalSatang + bill.chargesSatang;
         const paidSatang = quote.depositSatang + bill.paidSatang;
-        return { totalSatang, paidSatang, stillToPaySatang: Math.max(0, totalSatang - paidSatang) };
+        return {
+          totalSatang,
+          paidSatang,
+          stillToPaySatang: Math.max(0, totalSatang - paidSatang),
+          // The settlement applies a deposit to the package's own total only (`quoteOf`), and the
+          // tab's charges are taken with Take balance after it: a deposit is never more than the
+          // package's own balance, so none of it is applied nowhere.
+          depositRoomSatang: Math.max(0, quote.totalSatang - quote.depositSatang),
+        };
       }
     } catch (err) {
       // The POS cannot price the plan (its own refusal): the tab's bill is what it shows.
@@ -126,6 +134,8 @@ export async function partyMoneyOf(
     totalSatang: bill.totalSatang,
     paidSatang: bill.depositSatang + bill.paidSatang,
     stillToPaySatang: bill.outstandingSatang,
+    // Settled on the tab: the deposit is applied to the whole bill, the tab's charges included.
+    depositRoomSatang: bill.outstandingSatang,
   };
 }
 

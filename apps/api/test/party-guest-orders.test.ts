@@ -3,6 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { account, auditLog, band, branch, eventCheckin, partyCharge, partyGuestSale, sale, station } from '@oto/db';
 import {
   PARTY_BAND_REFUSALS,
+  addDaysToIsoDate,
+  businessDate,
+  parseDayStart,
   mintBandCode,
   newId,
   partyOrderPayerOf,
@@ -42,7 +45,8 @@ let till: string;
 
 const appTenant = newId();
 const appCentral = newId();
-const DATE = '2099-07-11';
+/** The party's day: today at the branch, the only day its bands order on the host's bill (SCRUM-1200). */
+let DATE = '';
 const hostParty = newId();
 const guestParty = newId();
 const plainParty = newId();
@@ -68,14 +72,14 @@ async function call<T>(method: 'GET' | 'POST', url: string, payload?: unknown) {
   return { status: res.statusCode, body: res.json() as T, headers: res.headers };
 }
 
-async function appParty(id: string, title: string, rule: 'host_pays' | 'guests_pay' | null, status = 'upcoming', booking: string | null = null) {
+async function appParty(id: string, title: string, rule: 'host_pays' | 'guests_pay' | null, status = 'upcoming', booking: string | null = null, date: string = DATE) {
   await ctx.db.execute(sql`
     insert into otoapp.core_events (
       id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
       total_value, prepayment_amount, child_name, parent_name, num_children, num_adults, status, created_at, updated_at,
       booking_number, guest_orders_paid_by)
     values (
-      ${id}, ${appTenant}, ${appCentral}, 'birthday', ${title}, ${DATE}, '14:00', '16:00',
+      ${id}, ${appTenant}, ${appCentral}, 'birthday', ${title}, ${date}, '14:00', '16:00',
       10000, 2000, 'ZZ TEST Child', 'ZZ TEST Host', 10, 4, ${status},
       (now() at time zone 'UTC'), (now() at time zone 'UTC'), ${booking}, ${rule})`);
 }
@@ -149,6 +153,8 @@ const getParty = (id: string) => call<EventDetailAnswer>('GET', `/parties/${id}?
 beforeAll(async () => {
   ctx = await createTestContext({ otoapp: true });
   central = await branchIdByCode(ctx.db, CENTRAL_BRANCH_CODE);
+  const [hktClock] = await ctx.db.select().from(branch).where(eq(branch.id, central));
+  DATE = businessDate(new Date(), hktClock!.timezone, parseDayStart(hktClock!.businessDayStart));
   reception = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
   const [hkt] = await ctx.db.select().from(branch).where(eq(branch.id, central));
   operatorId = hkt!.operatorId;
@@ -336,5 +342,43 @@ describe('the guest pays: a paid sale linked to the party, never on its bill', (
     expect(res.body.party.party!.charges?.map((c) => c.bandId)).toContain(bandsOf[guestParty]!.kid.id);
     // The guest orders are still listed apart from the bill.
     expect(res.body.party.party!.guestOrders?.length).toBe(2);
+  });
+});
+
+describe("SCRUM-1200 — a party wristband orders on its party only on the party's own day", () => {
+  const charge = (eventId: string, bandId: string) =>
+    call<PartyWriteAnswer & { error?: { code: string; message: string } }>('POST', `/parties/${eventId}/charges`, {
+      branchId: central,
+      stationId: till,
+      chargeId: newId(),
+      kind: 'fnb',
+      totalSatang: 9_000,
+      items: [{ name: 'ZZ TEST juice', qty: 1, lineTotalSatang: 9_000 }],
+      bandId,
+    });
+
+  it("a band from a past party is an ordinary band at the counter: refused at the look-up and on the charge, nothing on that party's bill", async () => {
+    const pastParty = newId();
+    await appParty(pastParty, 'ZZ TEST past party', 'host_pays', 'upcoming', 'B-2009', addDaysToIsoDate(DATE, -38));
+    const bands = await checkedIn(pastParty);
+    const looked = await resolve(bands.kid.code);
+    expect(looked.status, JSON.stringify(looked.body)).toBe(200);
+    expect(looked.body).toMatchObject({ status: 'refused', code: 'PARTY_NOT_TODAY', message: PARTY_BAND_REFUSALS.PARTY_NOT_TODAY, eventId: pastParty });
+    const charged = await charge(pastParty, bands.kid.id);
+    expect(charged.status, JSON.stringify(charged.body)).toBe(409);
+    expect(charged.body.error!.code).toBe('PARTY_NOT_TODAY');
+    expect(await ctx.db.select().from(partyCharge).where(eq(partyCharge.otoappEventId, pastParty))).toHaveLength(0);
+  });
+
+  it('a party cancelled between the scan and the press: the charge is refused', async () => {
+    const party = newId();
+    await appParty(party, 'ZZ TEST cancelled at the press', 'host_pays');
+    const bands = await checkedIn(party);
+    expect((await resolve(bands.kid.code)).body).toMatchObject({ status: 'party' });
+    await ctx.db.execute(sql`update otoapp.core_events set status = 'cancelled' where id = ${party}`);
+    const charged = await charge(party, bands.kid.id);
+    expect(charged.status, JSON.stringify(charged.body)).toBe(409);
+    expect(charged.body.error!.code).toBe('PARTY_CANCELLED');
+    expect(await ctx.db.select().from(partyCharge).where(eq(partyCharge.otoappEventId, party))).toHaveLength(0);
   });
 });

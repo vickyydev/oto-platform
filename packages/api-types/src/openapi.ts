@@ -29476,7 +29476,7 @@ export interface paths {
                             /** @enum {string} */
                             status: "refused";
                             /** @enum {string} */
-                            code: "BAND_NOT_ACTIVE" | "PARTY_CANCELLED" | "PARTY_COMPLETED";
+                            code: "BAND_NOT_ACTIVE" | "PARTY_CANCELLED" | "PARTY_COMPLETED" | "PARTY_NOT_TODAY";
                             message: string;
                             eventId: string | null;
                         } | {

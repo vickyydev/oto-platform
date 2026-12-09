@@ -10,6 +10,7 @@ import {
   parseDayStart,
   partyArrivalsDisplay,
   partySettleCountsFromArrivals,
+  type EventDetailAnswer,
   type PartyArrivalAnswer,
   type PartyArrivalsAnswer,
   type PartySettleAnswer,
@@ -368,6 +369,25 @@ describe('POST /parties/:id/arrivals — one band for one arriving guest', () =>
     expect((fin.json() as { finalised: boolean }).finalised).toBe(true);
     // Every guest already wears a band: the close prints none.
     expect(await ctx.db.select().from(band).where(eq(band.saleId, settled.body.sale.id))).toHaveLength(0);
+  });
+
+  it("a guest banded after the party is settled goes on the party's tab at the package's extra price, so Take balance collects it", async () => {
+    const [row] = await ctx.db.select().from(partySettlement).where(eq(partySettlement.otoappEventId, party));
+    const unit = row!.rateMode === 'weekend' ? { kid: 40_000, adult: 20_000 } : { kid: 30_000, adult: 10_000 };
+    const late = await arrive(party, 'kid');
+    expect(late.status, JSON.stringify(late.body)).toBe(200);
+    const [checkin] = await ctx.db.select().from(eventCheckin).where(eq(eventCheckin.id, late.body.arrival.id));
+    const [link] = await ctx.db.select().from(eventAttendeeLink).where(eq(eventAttendeeLink.id, checkin!.linkId!));
+    expect(link).toMatchObject({ billing: 'party_tab', priceSnapshotSatang: unit.kid });
+    const lateAdult = await arrive(party, 'adult');
+    expect(lateAdult.status, JSON.stringify(lateAdult.body)).toBe(200);
+    const shown = await call<EventDetailAnswer>('GET', `/parties/${party}?branchId=${central}`);
+    expect(shown.body.event.party!.bill).toMatchObject({ chargesSatang: unit.kid + unit.adult, outstandingSatang: unit.kid + unit.adult });
+    const audits = await ctx.db
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.entityId, late.body.arrival.id), eq(auditLog.action, 'party.arrival')));
+    expect(audits[0]!.after).toMatchObject({ billing: 'party_tab', priceSatang: unit.kid, settlementId: row!.id });
   });
 });
 

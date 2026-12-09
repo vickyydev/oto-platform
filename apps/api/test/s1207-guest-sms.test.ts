@@ -400,3 +400,29 @@ describe('the public booking page (SCRUM-1207)', () => {
     expect(n!.n).toBe(1);
   });
 });
+
+describe('a cancelled party (SCRUM-1200)', () => {
+  it('its link shows the "no longer valid" page, never "Confirmed", and its confirmation cannot be prepared or sent', async () => {
+    const fetch = accepted();
+    configureGuestSms({ ...twilio, fetch });
+    const eventId = await booking({ phone: '+66810004207', depositThb: 2000 });
+    const p = await okPrepare(eventId);
+    const code = p.link!.slice(LINK_BASE.length + 1);
+    await ctx.db.execute(sql`update otoapp.core_events set status = 'cancelled' where id = ${eventId}`);
+
+    const page = await ctx.app.inject({ method: 'GET', url: `/b/${code}` });
+    expect(page.statusCode).toBe(404);
+    expect(page.body).toContain('This link is no longer valid');
+    expect(page.body).not.toContain('Confirmed');
+
+    const again = await prepare(eventId);
+    expect(again.statusCode, again.body).toBe(409);
+    expect(again.json().error.code).toBe('PARTY_CONFIRMATION_CANCELLED');
+    const sent = await send(eventId, p.fingerprint);
+    expect(sent.statusCode, sent.body).toBe(409);
+    expect(sent.json().error.code).toBe('PARTY_CONFIRMATION_CANCELLED');
+    expect(fetch).not.toHaveBeenCalled();
+    expect(await smsRows(eventId)).toHaveLength(0);
+    configureGuestSms({});
+  });
+});
