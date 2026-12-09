@@ -103,7 +103,8 @@ describe('the Golden Ticket card, when the branch sells the gift', () => {
     expect(byTestId('golden-choice-sell')?.textContent).toContain('Sell a Golden Ticket');
     expect(byTestId('golden-choice-sell')?.textContent).toContain('฿1,500');
     expect(byTestId('golden-choice-entry')?.textContent).toContain('Golden Ticket Entry');
-    expect(byTestId('golden-choice-entry')?.textContent).toContain('฿0');
+    // Nothing to pay: the ticket was paid for when it was bought.
+    expect(byTestId('golden-choice-entry')?.textContent).toContain('Already paid');
   });
 
   it('Golden Ticket Entry is the existing entry with its two options; Back returns to the two choices', () => {
