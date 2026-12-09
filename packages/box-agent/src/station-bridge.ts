@@ -914,6 +914,9 @@ function bookingCatalogue(
       durationLabel: held?.durationLabel ?? null,
       // Gate access is the ticket's own setting, not the booking's price.
       gateAccess: held?.gateAccess ?? false,
+      // SCRUM-1203 — the booking's own figures and adult rules price it, at the
+      // booking's tier: no campaign rule is laid over what was paid.
+      campaign: null,
     });
   }
   const products = new Map(catalogue.products);
