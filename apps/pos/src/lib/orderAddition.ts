@@ -84,10 +84,13 @@ type ToastFn = (input: { title: string; description?: string; variant?: 'destruc
  * disarms it (`clear`), so the next customer's sale is never linked.
  */
 export function useAddedSaleLink(state: SaleWriteState, toast: ToastFn) {
-  const armed = useRef<OrderAdditionTarget | null>(null);
+  /** The order, and the sale already on this screen when it was armed: that one is never linked. */
+  const armed = useRef<{ target: OrderAdditionTarget; onScreen: string | null } | null>(null);
+  const onScreen = useRef<string | null>(null);
+  onScreen.current = state.kind === 'idle' ? null : state.saleId;
   useEffect(() => {
-    const target = armed.current;
-    if (!target || state.kind !== 'written') return;
+    if (!armed.current || state.kind !== 'written' || state.saleId === armed.current.onScreen) return;
+    const { target } = armed.current;
     armed.current = null;
     const order = target.receiptNumber ?? 'the original order';
     linkAddedSale(target, state.saleId).then(
@@ -101,8 +104,10 @@ export function useAddedSaleLink(state: SaleWriteState, toast: ToastFn) {
     );
   }, [state, toast]);
   return useMemo(() => ({
-    arm: (target: OrderAdditionTarget | undefined | null) => { armed.current = target ?? null; },
+    arm: (target: OrderAdditionTarget | undefined | null) => {
+      armed.current = target ? { target, onScreen: onScreen.current } : null;
+    },
     clear: () => { armed.current = null; },
-    current: () => armed.current,
+    current: () => armed.current?.target ?? null,
   }), []);
 }
