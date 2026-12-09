@@ -181,7 +181,7 @@ describe('the doors', () => {
     expect(till).toMatch(/\{step === 1 && door === 'campaigns' && \(\s*<CampaignsDoor\s*campaigns=\{campaignsToday\}\s*onBack=\{\(\) => \{ setCampaign\(null\); setDoor\('admission'\); \}\}/);
     expect(till).toMatch(/\{step === 1 && door === 'admission' && \(\s*<StepIdentify/);
     // The button on Park Admission, offered while no number is in (as the start screen's door was).
-    expect(till).toContain("onCampaigns={!customerPhone && !member ? () => { setCampaign(null); setDoor('campaigns'); } : undefined}");
+    expect(till).toContain("onCampaigns={!customerPhone && !member ? () => { setCampaign(null); openCampaignsDoor(); } : undefined}");
     expect(till).toContain('campaignCount={campaignsToday.length}');
     // At rest the display asks for the language then the phone, as before the doors; Campaigns keeps its welcome.
     expect(till).toMatch(/else if \(step === 1 && door === 'campaigns'\) customerStage = 'welcome';\s*else if \(step === 1\) customerStage = 'identify';/);
@@ -217,7 +217,9 @@ describe('a group sale (School, International)', () => {
     expect(html).toContain('Number of children');
     expect(html).toContain('Confirm the price');
     expect(html).toContain('Price per child');
-    expect(html).toContain('No phone number, no child forms, no wristbands.');
+    // SCRUM-1203 — nobody passes the gates without a band.
+    expect(html).toContain('No phone number, no child forms. Everyone gets a wristband.');
+    expect(html).toContain('Accompanying adults');
     expect(html).not.toMatch(/Enter phone/i);
   });
 });

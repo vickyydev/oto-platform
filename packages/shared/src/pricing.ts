@@ -190,6 +190,24 @@ export function resolveAdultLine(
   return { freeCount, paidCount, paidUnit, total: paidCount * paidUnit };
 }
 
+/**
+ * SCRUM-1203 — A GROUP ADMISSION'S ACCOMPANYING ADULTS (the staff who bring a
+ * school or an international group) are included at ฿0: the price per child is
+ * the group's price, and no adult on a group line is ever priced from the
+ * ticket's own adult rule. Every adult is free at every rate named here, so the
+ * till and the platform price the line identically (`resolveAdultLine`).
+ */
+export const GROUP_ACCOMPANYING_ADULTS_FREE = 1000;
+
+export function groupAdultRules(tiers: readonly string[]): Record<string, TierAdultRuleShape> {
+  return Object.fromEntries(
+    tiers.map((tier) => [
+      tier,
+      { kind: 'free_adults' as const, freeAdults: GROUP_ACCOMPANYING_ADULTS_FREE, overflow: 'same_as_kid' as const },
+    ]),
+  );
+}
+
 export interface TicketLineInput {
   pkg: PackagePricingShape;
   tier: string;

@@ -25,6 +25,8 @@ import {
  * larger group is rung up as a second sale.
  */
 const GROUP_MAX_KIDS = 50;
+/** The most accompanying adults on one group line: the platform's `adults` limit, max 50. */
+const GROUP_MAX_ADULTS = 50;
 
 /** "31 Dec 2026" from a calendar date. */
 const dayLabel = (date: string): string =>
@@ -36,7 +38,7 @@ interface CampaignsDoorProps {
   /** A standard campaign: the rate step (unless the tickets carry a fixed rate), then its tickets. */
   onStandard: (group: CampaignGroup) => void;
   /** A group campaign, confirmed: straight to payment. */
-  onGroupSale: (group: CampaignGroup, ticket: TicketType, kids: number, voucherCollected: boolean) => void;
+  onGroupSale: (group: CampaignGroup, ticket: TicketType, kids: number, voucherCollected: boolean, adults: number) => void;
   /** Golden Ticket Entry, the option chosen and the ticket collected. */
   onGolden: (group: CampaignGroup, ticket: TicketType, childAgeYears: number | null) => void;
   /** The supervision policy's answer for a child's age: 'none' | 'drop_off' | 'nanny'. */
@@ -96,7 +98,7 @@ function CampaignList({ campaigns, onBack, onPick }: { campaigns: CampaignGroup[
                       {group.tickets.map((t) => t.durationLabel || t.name).join(' · ')}
                     </div>
                     <div className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-x-3">
-                      {group.mode === 'group' && <span>Group sale: number of children only</span>}
+                      {group.mode === 'group' && <span>Group sale: number of children and accompanying adults</span>}
                       {group.voucherRequired && <span>Collect the physical voucher</span>}
                       {group.validUntil && (
                         <span className="inline-flex items-center gap-1"><CalendarDays className="w-3 h-3" />Until {dayLabel(group.validUntil)}</span>
@@ -115,15 +117,17 @@ function CampaignList({ campaigns, onBack, onPick }: { campaigns: CampaignGroup[
 
 /**
  * A GROUP SALE (School, International): the ticket, the number of children,
- * the price to confirm. No phone, no child form, no wristbands.
+ * the accompanying adults (included at ฿0), the price to confirm. No phone, no
+ * child form; one wristband per child and per adult.
  */
 export function GroupSale({ group, onBack, onConfirm }: {
   group: CampaignGroup;
   onBack: () => void;
-  onConfirm: (ticket: TicketType, kids: number, voucherCollected: boolean) => void;
+  onConfirm: (ticket: TicketType, kids: number, voucherCollected: boolean, adults: number) => void;
 }) {
   const [ticketId, setTicketId] = useState<string | null>(group.tickets.length === 1 ? group.tickets[0].id : null);
   const [kidsText, setKidsText] = useState('');
+  const [adults, setAdults] = useState(0);
   const [ticked, setTicked] = useState(false);
   const ticket = group.tickets.find((t) => t.id === ticketId) ?? null;
   const kids = Math.min(GROUP_MAX_KIDS, Number(kidsText) || 0);
@@ -132,7 +136,7 @@ export function GroupSale({ group, onBack, onConfirm }: {
   const ready = ticket !== null && kids > 0 && unit !== null && canAddCampaignTicket(ticket, ticked);
   return (
     <div className="@container/step flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300" data-testid="campaign-group-sale">
-      <ScreenHeader title={group.name} text="Group admission: the number of children only. No phone number, no child forms, no wristbands."
+      <ScreenHeader title={group.name} text="Group admission: the number of children and the adults who bring them. No phone number, no child forms. Everyone gets a wristband."
         onBack={onBack} backLabel="Back to campaigns" />
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-6 pr-1 pb-1">
         {group.tickets.length > 1 && (
@@ -153,6 +157,13 @@ export function GroupSale({ group, onBack, onConfirm }: {
             <NumberKeypad value={kidsText} onChange={(next) => setKidsText(next.replace(/^0+/, ''))} maxLength={3} />
           </div>
         </div>
+        <div data-testid="group-adults">
+          <h3 className="text-xl font-semibold mb-1">Accompanying adults</h3>
+          <p className="text-sm text-muted-foreground mb-3">The teachers or staff who bring the group. Included, no charge.</p>
+          <div className="flex flex-col items-center">
+            <QuantityStepper value={adults} max={GROUP_MAX_ADULTS} onChange={setAdults} ariaLabel="Accompanying adults" />
+          </div>
+        </div>
         {ticket && voucherTickNeeded(ticket) && <CollectedTick label="Voucher collected" checked={ticked} onChange={setTicked} />}
         {ticket && (
           <Card className="p-5" data-testid="group-price-confirmation">
@@ -163,6 +174,11 @@ export function GroupSale({ group, onBack, onConfirm }: {
               <div className="space-y-1 text-lg">
                 <div className="flex justify-between"><span>{ticket.name}</span><span>{kids} {kids === 1 ? 'child' : 'children'}</span></div>
                 <div className="flex justify-between text-muted-foreground"><span>Price per child</span><span>฿{unit}</span></div>
+                {adults > 0 && (
+                  <div className="flex justify-between text-muted-foreground" data-testid="group-adults-included">
+                    <span>{adults} accompanying {adults === 1 ? 'adult' : 'adults'}</span><span>Included</span>
+                  </div>
+                )}
                 <div className="flex justify-between font-bold text-2xl border-t pt-2 mt-2"><span>Total</span><span data-testid="group-total">฿{unit * kids}</span></div>
               </div>
             )}
@@ -171,7 +187,7 @@ export function GroupSale({ group, onBack, onConfirm }: {
       </div>
       <div className="shrink-0 mt-6 pt-6 border-t">
         <Button size="lg" className="h-16 w-full text-xl font-bold" disabled={!ready}
-          onClick={() => { if (ticket && ready) onConfirm(ticket, kids, ticked); }} data-testid="group-sale-confirm">
+          onClick={() => { if (ticket && ready) onConfirm(ticket, kids, ticked, adults); }} data-testid="group-sale-confirm">
           Confirm and take payment
         </Button>
       </div>
@@ -272,7 +288,7 @@ export function CampaignsDoor({ campaigns, onBack, onStandard, onGroupSale, onGo
   const route = open ? campaignRoute(open) : null;
   if (open && route === 'group') {
     return <GroupSale group={open} onBack={() => setOpen(null)}
-      onConfirm={(ticket, kids, collected) => onGroupSale(open, ticket, kids, collected)} />;
+      onConfirm={(ticket, kids, collected, adults) => onGroupSale(open, ticket, kids, collected, adults)} />;
   }
   if (open && route === 'golden') {
     return <GoldenEntry group={open} onBack={() => setOpen(null)} requirementForAge={requirementForAge}

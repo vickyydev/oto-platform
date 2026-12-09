@@ -107,8 +107,23 @@ describe('the Campaigns door', () => {
     press(buttonNamed('3'));
     expect(byTestId('group-total')?.textContent).toBe('฿5750');
     press(byTestId('group-sale-confirm'));
-    expect(h.onGroupSale).toHaveBeenCalledWith(groups[0], school, 23, false);
+    expect(h.onGroupSale).toHaveBeenCalledWith(groups[0], school, 23, false, 0);
     expect(h.onStandard).not.toHaveBeenCalled();
+  });
+
+  it('a group campaign takes its accompanying adults, included at no charge (SCRUM-1203)', () => {
+    const h = setup();
+    press(cardNamed('ZZ TEST School'));
+    press(buttonNamed('1'));
+    press(buttonNamed('2'));
+    expect(byTestId('group-adults-included')).toBeNull();
+    press(host.querySelector('button[aria-label="Add one Accompanying adults"]'));
+    press(host.querySelector('button[aria-label="Add one Accompanying adults"]'));
+    expect(byTestId('group-adults-included')?.textContent).toBe('2 accompanying adultsIncluded');
+    // The total stays children × price.
+    expect(byTestId('group-total')?.textContent).toBe('฿3000');
+    press(byTestId('group-sale-confirm'));
+    expect(h.onGroupSale).toHaveBeenCalledWith(groups[0], school, 12, false, 2);
   });
 
   it('a standard campaign goes on to the till’s own steps', () => {

@@ -80,6 +80,27 @@ export async function loadMenuFromApi(branchSlug: string): Promise<boolean> {
   }
 }
 
+/**
+ * SCRUM-1203 — the branch's ticket catalogue re-read on its own, so a ticket or
+ * a campaign switched on or off in the Console reaches the till's lists without
+ * a new sign-in (the Campaigns list reads it as it opens). Only the tickets and
+ * the supervision settings that come with them are replaced; a failed read
+ * keeps what the till holds and says so with false.
+ */
+export async function reloadTicketTypesFromApi(branchSlug: string): Promise<boolean> {
+  const branchId = apiBranchIdForSlug(branchSlug);
+  if (!branchId) return false;
+  try {
+    const res = await catalogApi.packages(branchId);
+    hydrateFromApi({
+      perBranch: { [branchSlug]: { ticketTypes: res.packages.map(apiPackageToTicketType), ...supervisionForCatalog(res.supervision) } },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function loadCatalogFromApi(activeSlug?: string): Promise<void> {
   const { branches } = await branchesApi.list();
   _apiBranches = branches;

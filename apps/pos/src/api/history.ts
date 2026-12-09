@@ -1070,6 +1070,36 @@ export function reprintOptions(
   return options;
 }
 
+/**
+ * SCRUM-1203 — "PRINT WRISTBANDS": a finalised ticket sale that has none of its
+ * bands yet — a group sale made before group sales were banded — issues them
+ * through the reprint (`POST /sales/:id/reprints` mints what the sale owes, one
+ * press at a time, never for a refunded sale) and prints them. The kinds to
+ * send, kids first; empty once the sale has any band, or when it owes none (a
+ * drop-off or nanny child's band is issued at check-in, not here).
+ */
+export function bandsToIssue(detail: Pick<ApiSaleDetail, 'lines' | 'bands'>, status: string): SaleReprintKind[] {
+  if (status !== 'finalised' || (detail.bands ?? []).length > 0) return [];
+  const owing = detail.lines.filter(
+    (line) =>
+      line.ticketPackageId !== null &&
+      line.quantity > 0 &&
+      !line.supervised &&
+      !line.supervisedStay &&
+      !line.pickupStay &&
+      (!line.doorChoice || line.doorChoice.service === 'none'),
+  );
+  const kinds: SaleReprintKind[] = [];
+  if (owing.some((line) => line.kind === 'kids')) kinds.push('kids_bands');
+  if (owing.some((line) => line.kind === 'adults_paid' || line.kind === 'adults_free')) kinds.push('adult_bands');
+  return kinds;
+}
+
+export const BANDS_TO_ISSUE_LABEL: Partial<Record<SaleReprintKind, string>> = {
+  kids_bands: 'Child wristbands',
+  adult_bands: 'Adult wristbands',
+};
+
 export interface SaleReprintAnswer {
   jobs: ApiSalePrintJob[];
   bands: ApiSaleBand[];

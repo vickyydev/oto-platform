@@ -36,6 +36,8 @@ import {
   refundSale,
   reprintOptions,
   reprintSale,
+  bandsToIssue,
+  BANDS_TO_ISSUE_LABEL,
   type ApiRefund,
   type ApiSale,
   type ApiSaleBand,
@@ -1135,6 +1137,8 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
     ? refundItemOptions(detail, (line) => packageName(line.ticketPackageId))
     : [];
   const reprintItems = detail && closed ? reprintOptions(detail, txn.kind) : [];
+  // SCRUM-1203 — a ticket sale with none of its bands yet issues them once.
+  const issueKinds = detail ? bandsToIssue(detail, status) : [];
   /**
    * The hint under the refund amount (`RefundModal`'s `refundMode`). Only said
    * where it is certain: a sale paid in cash alone is handed back in cash. A
@@ -1377,6 +1381,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
     offline,
     refundOptions,
     reprintItems,
+    issueKinds,
     refundHint,
     openRefund,
     openReprint,
@@ -1452,6 +1457,7 @@ export function SaleDetail(props: SaleDetailProps) {
     offline,
     refundOptions,
     reprintItems,
+    issueKinds,
     refundHint,
     openRefund,
     openReprint,
@@ -1896,6 +1902,23 @@ export function SaleDetail(props: SaleDetailProps) {
                 {supervisionAdditions.button}
                 {orderEdit.button}
               </div>
+              {issueKinds.length > 0 && (
+                <Button
+                  className="w-full h-14 text-base gap-2"
+                  disabled={!mayReprint || reprintBusy}
+                  title={!mayReprint ? 'Printing wristbands needs the till’s reprint permission.' : undefined}
+                  onClick={() =>
+                    void reprintGuard.guard(
+                      issueKinds.flatMap((id) => ROLES_OF_REPRINT[id as keyof typeof ROLES_OF_REPRINT] ?? []),
+                      () => void confirmReprint(issueKinds.map((kind) => BANDS_TO_ISSUE_LABEL[kind] ?? 'Wristbands'), issueKinds),
+                    )
+                  }
+                  data-testid="print-missing-bands"
+                >
+                  <Printer className="w-5 h-5" />
+                  {reprintBusy ? 'Sending…' : 'Print wristbands'}
+                </Button>
+              )}
               {paidWithoutReceipt && (
                 <Button disabled={offline || issuingReceipt || !mayIssueReceipt} onClick={issuePaidReceipt}>
                   {issuingReceipt ? 'Issuing receipt…' : 'Issue receipt for approved payment'}

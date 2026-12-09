@@ -10,6 +10,8 @@ import {
 } from '@oto/shared';
 import type { Exec } from './tx';
 import { firstBandEntries } from './band-entry-times';
+import { packageGateAccess } from './bands';
+import { isGroupCampaignLine } from './campaigns';
 import { exitPassesOf } from './band-exit-pass';
 
 type BandRow = typeof band.$inferSelect;
@@ -146,6 +148,7 @@ async function childEntryFactsOf(db: Exec, rows: readonly BandRow[]) {
           label: saleLine.label,
           packageName: ticketPackage.name,
           packageGateAccess: ticketPackage.gateAccess,
+          ticketPackageId: saleLine.ticketPackageId,
           saleId: saleLine.saleId,
           kind: saleLine.kind,
           stayHours: saleLine.stayHours,
@@ -172,7 +175,16 @@ async function childEntryFactsOf(db: Exec, rows: readonly BandRow[]) {
     status: checkin.status, checkedInAt: checkin.checkedInAt }).from(checkin)
     .where(inArray(checkin.bandId, childBandIds)) : [];
   const stayByBand = new Map(stays.map(row => [row.bandId, row]));
-  const lineOf = new Map(lines.map((l) => [l.id, l]));
+  // SCRUM-1203 — a group ticket's kids line passes the gate on its regular
+  // ticket of the same length's Gate access, as its bands were minted with.
+  const groupLines = lines.filter((l) => l.packageGateAccess !== true && isGroupCampaignLine(l.payload));
+  const groupAccess = groupLines.length ? await packageGateAccess(db, groupLines) : new Map<string, boolean>();
+  const lineOf = new Map(
+    lines.map((l) => [
+      l.id,
+      l.ticketPackageId && groupAccess.get(l.ticketPackageId) === true ? { ...l, packageGateAccess: true } : l,
+    ]),
+  );
   const paidBranch = new Map(sales.filter(s => s.status === 'finalised').map(s => [s.id, s.branchId]));
   // SCRUM-1200 — a party's settlement sale admits its kids while it is open or
   // finalised: not once it is voided or fully refunded.
