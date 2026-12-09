@@ -32512,6 +32512,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/parties/{id}/deposits/{paymentId}/slip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description SCRUM-1200 — "Print again" on the party page's line of a deposit taken at the POS: a copy of its deposit slip, as it was composed when the deposit was recorded (the branch heading, "Party deposit", the booking number, the party's date and time, what was taken and how, the party's total, paid so far and balance after it, the member of staff and the time, and that it is not a tax invoice), on the receipt printer of the till named. A deposit recorded before slips gets its first slip here. A till with no receipt printer prints nothing and `note` says so. The same action id again answers the job it made, under x-oto-replay, and prints nothing. 404 for a deposit that is not this party's at this branch. Needs pos:party:payment at the branch. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    paymentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        branchId: string;
+                        /** Format: uuid */
+                        stationId: string;
+                        actionId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            replayed: boolean;
+                            printed: boolean;
+                            printJobId: string | null;
+                            note: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/parties/{id}/payments/tender": {
         parameters: {
             query?: never;
