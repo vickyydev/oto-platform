@@ -28,6 +28,7 @@ import {
   resolveTestPrintTarget,
   updateTemplate,
 } from '../services/print';
+import { clearWaitingPrintJobs, stationPrinting } from '../services/station-printing';
 import { opCtx, withTx } from '../services/tx';
 
 /**
@@ -434,6 +435,86 @@ export async function printRoutes(app: App): Promise<void> {
       const row = await loadStation(app.db, auth.operatorId, req.params.id);
       await req.requirePermission('pos:print:read', { branchId: row.branchId });
       return { printers: await listStationPrinters(app.db, row.id) };
+    },
+  );
+
+  // SCRUM-1208 — the till's Printing panel: each printer, and what happened
+  // to the jobs this station sent it (`services/station-printing.ts`).
+  app.get(
+    '/stations/:id/printing',
+    {
+      config: { dynamicPermission: true },
+      schema: {
+        description:
+          'This station’s printers as their box last reported them, whether each confirms what it prints, and the station’s print jobs of the last hour (and any still waiting) with whether the box has taken each — the till’s Printing panel',
+        params: IdParams,
+        response: {
+          200: z.object({
+            printers: z.array(
+              z.object({
+                deviceId: z.string().uuid(),
+                label: z.string(),
+                role: z.string(),
+                kind: z.string(),
+                reachability: z.string(),
+                paperStatus: z.string(),
+                lastError: z.string().nullable(),
+                lastSeenAt: z.string().nullable(),
+                queued: z.number().int(),
+                family: z.enum(['band', 'receipt']),
+                confirms: z.boolean(),
+              }),
+            ),
+            jobs: z.array(
+              z.object({
+                id: z.string().uuid(),
+                deviceId: z.string().uuid().nullable(),
+                deviceLabel: z.string().nullable(),
+                role: z.string().nullable(),
+                kind: z.enum(PRINT_KINDS),
+                status: z.string(),
+                errorCode: z.string().nullable(),
+                errorMessage: z.string().nullable(),
+                reprintOf: z.string().uuid().nullable(),
+                subjectType: z.string().nullable(),
+                subjectId: z.string().nullable(),
+                attempts: z.number().int(),
+                queuedAt: z.string(),
+                startedAt: z.string().nullable(),
+                finishedAt: z.string().nullable(),
+                dispatch: z.enum(['not_taken', 'taken', 'never_collected', 'cancelled', 'none']),
+              }),
+            ),
+          }),
+        },
+      },
+    },
+    async (req) => {
+      const auth = req.requireAuth();
+      const row = await loadStation(app.db, auth.operatorId, req.params.id);
+      await req.requirePermission('pos:print:read', { branchId: row.branchId });
+      return stationPrinting(app.db, row);
+    },
+  );
+
+  app.post(
+    '/stations/:id/printers/:deviceId/clear-waiting',
+    {
+      config: { dynamicPermission: true },
+      schema: {
+        description:
+          'Clear the jobs waiting on one of this station’s printers that the box has not taken yet. A job the box already holds (on a printer in a fault) cannot be withdrawn and is counted in `heldByBox`.',
+        params: z.object({ id: z.string().uuid(), deviceId: z.string().uuid() }),
+        response: {
+          200: z.object({ cleared: z.array(z.string().uuid()), heldByBox: z.number().int() }),
+        },
+      },
+    },
+    async (req) => {
+      const auth = req.requireAuth();
+      const row = await loadStation(app.db, auth.operatorId, req.params.id);
+      await req.requirePermission('pos:print:reprint', { branchId: row.branchId });
+      return clearWaitingPrintJobs(app.db, opCtx(req), auth, row, req.params.deviceId);
     },
   );
 
