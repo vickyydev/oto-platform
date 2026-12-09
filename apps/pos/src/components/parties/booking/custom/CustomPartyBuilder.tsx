@@ -153,7 +153,8 @@ export function CustomPartyBuilder({
 
   const setRate = (rate: string) => onChange(withGuestRate(d, rate, rateMode, ticket));
   const chooseTicket = (t: CustomTicketOption) => onChange(withKidTicket(d, t, rateMode));
-  const lines = d.lines.filter((l) => (withFood ? true : l.category !== 'food'));
+  // After booking, food and drinks are shown read-only: they change through the kitchen plan.
+  const lines = d.lines;
 
   return (
     <div className="space-y-3" data-testid="custom-party-builder">
