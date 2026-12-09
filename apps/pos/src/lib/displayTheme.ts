@@ -47,7 +47,7 @@ export const customerDisplayTheme = {
   /** Display pressed on this till: its own customer half and a paired display take it. */
   choose(next: DisplayTheme): void { set(next, true); },
   /**
-   * What the paired display shows, as its box holds it (or dark, for a display
+   * What the paired display shows, as its box holds it (or light, for a display
    * the box has never told), before anybody has pressed Display on this till.
    * After a press the till's own choice stands and is what it publishes.
    */
@@ -61,12 +61,14 @@ export const customerDisplayTheme = {
 /**
  * The separate display's side: the look its till last told it, applied from
  * the first render (before the first document arrives) and remembered beside
- * its pairing, so a reload or a restarted browser keeps it. Dark for a display
- * that was never told; a document that says nothing (`null`, or a box from
- * before the field) leaves the remembered look as it is.
+ * its pairing, so a reload or a restarted browser keeps it. Light for a display
+ * that was never told (SCRUM-1203: the customer screen starts light, and does
+ * not follow the till's own look or the device's); a document that says
+ * nothing (`null`, or a box from before the field) leaves the remembered look
+ * as it is.
  */
 export function useDisplayTheme(told: unknown): DisplayTheme {
-  const [theme, setTheme] = useState<DisplayTheme>(() => readDisplayTheme() ?? 'dark');
+  const [theme, setTheme] = useState<DisplayTheme>(() => readDisplayTheme() ?? 'light');
   useEffect(() => {
     if (!isDisplayTheme(told)) return;
     rememberDisplayTheme(told);
