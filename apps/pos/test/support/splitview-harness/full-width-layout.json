@@ -1349,9 +1349,9 @@
     "key": "button|Back|1",
     "box": {
      "left": 24,
-     "top": 720,
+     "top": 676,
      "right": 152,
-     "bottom": 784,
+     "bottom": 740,
      "width": 128,
      "height": 64
     }
@@ -1360,9 +1360,9 @@
     "key": "button|Confirm Payment Received|1",
     "box": {
      "left": 168,
-     "top": 720,
+     "top": 676,
      "right": 639,
-     "bottom": 784,
+     "bottom": 740,
      "width": 471,
      "height": 64
     }
@@ -1494,9 +1494,9 @@
     "key": "button|Back|1",
     "box": {
      "left": 24,
-     "top": 836,
+     "top": 676,
      "right": 152,
-     "bottom": 900,
+     "bottom": 740,
      "width": 128,
      "height": 64
     }
@@ -1505,9 +1505,9 @@
     "key": "button|Confirm Payment Received|1",
     "box": {
      "left": 168,
-     "top": 836,
+     "top": 676,
      "right": 639,
-     "bottom": 900,
+     "bottom": 740,
      "width": 471,
      "height": 64
     }
@@ -1518,9 +1518,9 @@
     "key": "h2|Amount Due|1",
     "box": {
      "left": 24,
-     "top": 230,
+     "top": 70,
      "right": 639,
-     "bottom": 270,
+     "bottom": 110,
      "width": 615,
      "height": 40
     }
@@ -1529,9 +1529,9 @@
     "key": "div|฿1040|1",
     "box": {
      "left": 24,
-     "top": 278,
+     "top": 118,
      "right": 639,
-     "bottom": 338,
+     "bottom": 178,
      "width": 615,
      "height": 60
     }
@@ -1540,9 +1540,9 @@
     "key": "h3|Select Payment Method|1",
     "box": {
      "left": 24,
-     "top": 370,
+     "top": 210,
      "right": 639,
-     "bottom": 398,
+     "bottom": 238,
      "width": 615,
      "height": 28
     }
@@ -1551,9 +1551,9 @@
     "key": "h3|Cash|1",
     "box": {
      "left": 91.1,
-     "top": 535,
+     "top": 375,
      "right": 151.2,
-     "bottom": 567,
+     "bottom": 407,
      "width": 60.1,
      "height": 32
     }
@@ -1562,9 +1562,9 @@
     "key": "h3|Card|1",
     "box": {
      "left": 303.5,
-     "top": 535,
+     "top": 375,
      "right": 359.5,
-     "bottom": 567,
+     "bottom": 407,
      "width": 56,
      "height": 32
     }
@@ -1573,9 +1573,9 @@
     "key": "h3|PromptPay|1",
     "box": {
      "left": 477.5,
-     "top": 535,
+     "top": 375,
      "right": 606.1,
-     "bottom": 567,
+     "bottom": 407,
      "width": 128.6,
      "height": 32
     }
@@ -1584,9 +1584,9 @@
     "key": "label|Payment amount|1",
     "box": {
      "left": 24,
-     "top": 617,
+     "top": 457,
      "right": 136.7,
-     "bottom": 631,
+     "bottom": 471,
      "width": 112.7,
      "height": 14
     }
@@ -1595,9 +1595,9 @@
     "key": "button|Full amount|1",
     "box": {
      "left": 259.1,
-     "top": 616,
+     "top": 456,
      "right": 325.5,
-     "bottom": 632,
+     "bottom": 472,
      "width": 66.4,
      "height": 16
     }
@@ -1606,9 +1606,9 @@
     "key": "input|input|1",
     "box": {
      "left": 24,
-     "top": 632,
+     "top": 472,
      "right": 325.5,
-     "bottom": 668,
+     "bottom": 508,
      "width": 301.5,
      "height": 36
     }
@@ -1617,9 +1617,9 @@
     "key": "label|Cash received|1",
     "box": {
      "left": 337.5,
-     "top": 620,
+     "top": 460,
      "right": 433.3,
-     "bottom": 637,
+     "bottom": 477,
      "width": 95.8,
      "height": 17
     }
@@ -1628,9 +1628,9 @@
     "key": "input|input|2",
     "box": {
      "left": 337.5,
-     "top": 640,
+     "top": 480,
      "right": 639,
-     "bottom": 676,
+     "bottom": 516,
      "width": 301.5,
      "height": 36
     }
@@ -1639,9 +1639,9 @@
     "key": "p|Change ฿ 0.00|1",
     "box": {
      "left": 24,
-     "top": 688,
+     "top": 528,
      "right": 639,
-     "bottom": 716,
+     "bottom": 556,
      "width": 615,
      "height": 28
     }
@@ -1650,9 +1650,9 @@
     "key": "button|1|1",
     "box": {
      "left": 107.5,
-     "top": 728,
+     "top": 568,
      "right": 248.8,
-     "bottom": 808,
+     "bottom": 648,
      "width": 141.3,
      "height": 80
     }
@@ -1661,9 +1661,9 @@
     "key": "button|2|1",
     "box": {
      "left": 260.8,
-     "top": 728,
+     "top": 568,
      "right": 402.2,
-     "bottom": 808,
+     "bottom": 648,
      "width": 141.3,
      "height": 80
     }
@@ -1672,9 +1672,9 @@
     "key": "button|3|1",
     "box": {
      "left": 414.2,
-     "top": 728,
+     "top": 568,
      "right": 555.5,
-     "bottom": 808,
+     "bottom": 648,
      "width": 141.3,
      "height": 80
     }
@@ -1683,9 +1683,9 @@
     "key": "button|4|1",
     "box": {
      "left": 107.5,
-     "top": 820,
+     "top": 660,
      "right": 248.8,
-     "bottom": 900,
+     "bottom": 740,
      "width": 141.3,
      "height": 80
     }
@@ -1694,9 +1694,9 @@
     "key": "button|5|1",
     "box": {
      "left": 260.8,
-     "top": 820,
+     "top": 660,
      "right": 402.2,
-     "bottom": 900,
+     "bottom": 740,
      "width": 141.3,
      "height": 80
     }
@@ -1705,9 +1705,9 @@
     "key": "button|6|1",
     "box": {
      "left": 414.2,
-     "top": 820,
+     "top": 660,
      "right": 555.5,
-     "bottom": 900,
+     "bottom": 740,
      "width": 141.3,
      "height": 80
     }
@@ -1716,9 +1716,9 @@
     "key": "button|7|1",
     "box": {
      "left": 107.5,
-     "top": 912,
+     "top": 752,
      "right": 248.8,
-     "bottom": 992,
+     "bottom": 832,
      "width": 141.3,
      "height": 80
     }
@@ -1727,9 +1727,9 @@
     "key": "button|8|1",
     "box": {
      "left": 260.8,
-     "top": 912,
+     "top": 752,
      "right": 402.2,
-     "bottom": 992,
+     "bottom": 832,
      "width": 141.3,
      "height": 80
     }
@@ -1738,9 +1738,9 @@
     "key": "button|9|1",
     "box": {
      "left": 414.2,
-     "top": 912,
+     "top": 752,
      "right": 555.5,
-     "bottom": 992,
+     "bottom": 832,
      "width": 141.3,
      "height": 80
     }
@@ -1749,9 +1749,9 @@
     "key": "button|Clear|1",
     "box": {
      "left": 107.5,
-     "top": 1004,
+     "top": 844,
      "right": 248.8,
-     "bottom": 1084,
+     "bottom": 924,
      "width": 141.3,
      "height": 80
     }
@@ -1760,9 +1760,9 @@
     "key": "button|0|1",
     "box": {
      "left": 260.8,
-     "top": 1004,
+     "top": 844,
      "right": 402.2,
-     "bottom": 1084,
+     "bottom": 924,
      "width": 141.3,
      "height": 80
     }
@@ -1771,9 +1771,9 @@
     "key": "button|Backspace|1",
     "box": {
      "left": 414.2,
-     "top": 1004,
+     "top": 844,
      "right": 555.5,
-     "bottom": 1084,
+     "bottom": 924,
      "width": 141.3,
      "height": 80
     }
@@ -1782,9 +1782,9 @@
     "key": "button|Decimal point|1",
     "box": {
      "left": 24,
-     "top": 1096,
+     "top": 936,
      "right": 639,
-     "bottom": 1144,
+     "bottom": 984,
      "width": 615,
      "height": 48
     }
@@ -1793,9 +1793,9 @@
     "key": "button|Hold sale|1",
     "box": {
      "left": 24,
-     "top": 1184,
+     "top": 1024,
      "right": 325.5,
-     "bottom": 1240,
+     "bottom": 1080,
      "width": 301.5,
      "height": 56
     }
@@ -1804,9 +1804,9 @@
     "key": "button|Save as partly paid|1",
     "box": {
      "left": 337.5,
-     "top": 1184,
+     "top": 1024,
      "right": 639,
-     "bottom": 1240,
+     "bottom": 1080,
      "width": 301.5,
      "height": 56
     }
@@ -1815,9 +1815,9 @@
     "key": "button|Back|1",
     "box": {
      "left": 24,
-     "top": 1264,
+     "top": 676,
      "right": 152,
-     "bottom": 1328,
+     "bottom": 740,
      "width": 128,
      "height": 64
     }
@@ -1826,9 +1826,9 @@
     "key": "button|Confirm Payment Received|1",
     "box": {
      "left": 168,
-     "top": 1264,
+     "top": 676,
      "right": 639,
-     "bottom": 1328,
+     "bottom": 740,
      "width": 471,
      "height": 64
     }

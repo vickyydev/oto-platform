@@ -72,7 +72,10 @@ const realFetch = window.fetch.bind(window);
 window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, window.location.href);
   if (!url.pathname.startsWith('/api/')) return realFetch(input, init);
-  const body = /\/stock\/sellable$/.test(url.pathname) ? { branchId: 'harness-branch', products: [] } : undefined;
+  const body = /\/stock\/sellable$/.test(url.pathname) ? { branchId: 'harness-branch', products: [] }
+    // SCRUM-1203 — a Golden Ticket's code, checked: unused, a gift ticket (what the code step reads).
+    : url.pathname === '/api/vouchers/lookup' ? { voucher: { code: 'ZZTESTGOLD1', effect: { type: 'gift_ticket' } } }
+    : undefined;
   return Promise.resolve(
     body === undefined
       ? new Response(JSON.stringify({ error: { code: 'NOT_FOUND', message: 'Not found' } }), { status: 404 })

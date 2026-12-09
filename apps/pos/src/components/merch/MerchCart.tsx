@@ -193,13 +193,18 @@ export function MerchCart({
         )}
       </div>
 
+      {/* On an iPad held sideways (768 to 1279 wide) the lines and the codes
+          under them scroll together in their own part, and the tax rows and
+          Charge stay at the panel's foot, as on the ticket till's panel. From
+          1280, and on a phone, the part is `display: contents`: as before. */}
+      <div className="contents md:max-xl:flex md:max-xl:flex-col md:max-xl:flex-1 md:max-xl:min-h-0 md:max-xl:overflow-y-auto md:max-xl:-mx-2 md:max-xl:px-2" data-testid="merch-cart-scroll">
       {isEmpty ? (
         <div className="flex-1 flex flex-col items-center justify-center text-center text-muted-foreground px-4">
           <ShoppingBag className="w-10 h-10 mb-3 opacity-40" />
           <p>Tap shop items to add them to the sale.</p>
         </div>
       ) : (
-        <ScrollArea className="flex-1 min-h-28 -mx-2 px-2 [&_[data-radix-scroll-area-viewport]>div]:!block">
+        <ScrollArea className="flex-1 min-h-28 -mx-2 px-2 [&_[data-radix-scroll-area-viewport]>div]:!block md:max-xl:shrink-0 md:max-xl:basis-auto">
           <div className="space-y-2">
             {lines.map((line) => (
               <div key={line.id} className="rounded-xl border p-2.5 bg-background">
@@ -289,7 +294,12 @@ export function MerchCart({
           <BadgePercent className="w-4 h-4" />
           Add manual discount
         </Button>
+      </div>
+      </div>
 
+      {/* The panel's foot. `[&>:first-child]:mt-0`: the gap above it is the
+          one the button over it keeps, as when both stood in one block. */}
+      <div className="shrink-0 [&>:first-child]:mt-0">
         {!isEmpty &&
           taxRowsOf(taxBreakdown).map((row) => (
             <div
