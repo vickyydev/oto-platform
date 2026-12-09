@@ -526,6 +526,13 @@
       "when": 1796832669590,
       "tag": "0076_custom_party_lines",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796843722772,
+      "tag": "0077_otoapp_v_event_packages_custom_party",
+      "breakpoints": true
     }
   ]
 }

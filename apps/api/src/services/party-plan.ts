@@ -243,6 +243,10 @@ export function partyPlanOfRow(row: SeamEventPackage): PartyPlan | null {
   const settlement = rec(row.settlement) ?? {};
   const addOnRows = list(row.addOns).map(rec).filter((r): r is Json => r !== null);
   const showRows = list(row.entertainment).map(rec).filter((r): r is Json => r !== null);
+  // SCRUM-1200 (CUSTOM_PARTY_CONTRACT, open point 7): a Custom Party built at the POS (app migration
+  // 0077) holds each programme as one session at the price on its line: no extra child is counted on
+  // it, so the till's Total, the deposit room and the settlement agree. A view of before says nothing.
+  const custom = pkg.custom === true;
   const addOnIds = idsOf(addOnRows, 'add-on');
   const showIds = idsOf(showRows, 'entertainment');
   const plan: PartyPlan = {
@@ -287,7 +291,7 @@ export function partyPlanOfRow(row: SeamEventPackage): PartyPlan | null {
       ageRange: text(e.age_range),
       maxKids: maybe(e.max_kids),
       priceSatang: nonNegative(e.price_satang),
-      extraChildren: nonNegative(e.extra_children),
+      extraChildren: custom ? 0 : nonNegative(e.extra_children),
       extraChildPriceSatang: maybe(e.extra_child_price_satang),
     })),
     ...kitchenPartsOf(row),
