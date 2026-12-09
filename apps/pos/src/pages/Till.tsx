@@ -4992,7 +4992,11 @@ export default function Till() {
             /></>
           )}
           {step === 7 && tier && (
-            <div className="flex h-full min-h-0 flex-col">
+            // On an iPad held sideways (768 to 1279 wide), with the till's own
+            // form (not the family's mirrored one), the step scrolls as one:
+            // the agreements, the children's rows and "Before payment" at
+            // their own heights, Back and Continue at its foot (SupervisionGate).
+            <div className={`flex h-full min-h-0 flex-col${consentMirror && consent && !staffChecksOpen ? '' : ' md:max-xl:overflow-y-auto'}`}>
               {voucher.held && <p role="status" className="mb-2 text-sm text-amber-700">A voucher is held on this sale. Keep this tab open until payment.</p>}
               {customerScreenOffer && <div className="mb-3">{customerScreenOffer}</div>}
               {linkedDisplay.connected.length > 0 && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -5032,7 +5036,7 @@ export default function Till() {
                 data-testid="consent-display-care">{line}</p>)}
               {(!consentMirror || staffChecksOpen) && <ConsentTicksStatus consentRequired={consentRequired} consentAcknowledged={superConsentAck}
                 confirmations={consentConfirmations} />}
-              <div className="flex-1 min-h-0"><SupervisionGate
+              <div className={`flex-1 min-h-0${consentMirror && consent && !staffChecksOpen ? '' : ' md:max-xl:min-h-fit'}`}><SupervisionGate
               guestForm={consentMirror && consent && !staffChecksOpen ? (
                 <LanguageProvider><PublicConsentCapture prompt={{ ...consent, kind: 'consent', requestId: 'staff-mirror' }} busy={false}
                   onAction={() => undefined} mirror={{ step: consentFamilyStep, photos: consentMirrorPhotos }} /></LanguageProvider>
