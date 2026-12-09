@@ -1,4 +1,5 @@
 import type { SaleReprintKind } from '@oto/shared';
+import type { ApiSaleBand, ApiSalePrintJob } from '@/api/history';
 import {
   jobStateOf,
   REPRINT_LOOKBACK_MS,
@@ -7,6 +8,7 @@ import {
   type PrinterLike,
   type PrintJobLike,
 } from './printingState';
+import { platformPrintOutcome } from './salePrinting';
 
 /**
  * SCRUM-1208 — WHAT HAPPENED TO ONE SALE'S PAPER, IN WORDS.
@@ -147,4 +149,54 @@ export function reprintsAwaitingPrinter(jobs: readonly (PrintJobLike & { reprint
     if (state === 'waiting') return true;
     return state === 'sent_unconfirmed' && now - Date.parse(job.queuedAt) <= REPRINT_LOOKBACK_MS;
   });
+}
+
+/** One reprint kind's answer (`POST /sales/:id/reprints`): its jobs and the platform's notes. */
+export interface ReprintAnswerLike {
+  jobs: readonly ApiSalePrintJob[];
+  notes: readonly string[];
+}
+
+/**
+ * SCRUM-1210 — HISTORY'S REPRINT BANNER SAYS WHAT HAPPENED TO EACH ITEM.
+ *
+ * At a till with no receipt printer the banner said "Sent 1 item to the
+ * printer" while the reprint list beside it said "Not printed". An item counts
+ * as sent only where one of its jobs was handed to a printer (`jobStateOf`: not
+ * Not printed); what was not printed is said with its reason, in the platform's
+ * own sentences (`platformPrintOutcome`). A mix says both; nothing sent is the
+ * alert, as on the payment screen's Print again.
+ */
+export function reprintFlash(answers: readonly ReprintAnswerLike[]): { text: string; tone: 'ok' | 'bad' } {
+  const sent = answers.filter((answer) => answer.jobs.some((job) => jobStateOf(job).state !== 'not_printed')).length;
+  const notPrinted = [...new Set(answers.flatMap((answer) => platformPrintOutcome(answer.jobs, answer.notes).notPrinted))];
+  if (sent === 0) return { text: notPrinted.join(' ') || 'Nothing was sent to the printer.', tone: 'bad' };
+  return {
+    text: [
+      `Sent ${sent} item${sent > 1 ? 's' : ''} to the printer — not confirmed yet. Printing in the header shows whether ${sent > 1 ? 'they' : 'it'} came out.`,
+      ...notPrinted,
+    ].join(' '),
+    tone: 'ok',
+  };
+}
+
+/**
+ * SCRUM-1210 — each band's print state on the sale's card, from the sale's own
+ * jobs: its newest job (a band printed again is judged by the copy, as on the
+ * payment screen), or the job the band names. No job, no state.
+ */
+export function bandPrintStates(
+  bands: readonly Pick<ApiSaleBand, 'id' | 'printedJobId'>[],
+  jobs: readonly ApiSalePrintJob[],
+): Map<string, { job: ApiSalePrintJob; view: JobStateView }> {
+  const out = new Map<string, { job: ApiSalePrintJob; view: JobStateView }>();
+  for (const band of bands) {
+    let newest: ApiSalePrintJob | undefined;
+    for (const job of jobs) {
+      const mine = (job.subjectType === 'band' && job.subjectId === band.id) || job.id === band.printedJobId;
+      if (mine && (!newest || Date.parse(job.queuedAt) >= Date.parse(newest.queuedAt))) newest = job;
+    }
+    if (newest) out.set(band.id, { job: newest, view: jobStateOf(newest) });
+  }
+  return out;
 }
