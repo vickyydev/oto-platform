@@ -114,6 +114,7 @@ import {
 } from './channel';
 import {
   escposAdapter,
+  livenessFor,
   tsplAdapter,
   unansweredHealth,
   unknownHealth,
@@ -519,6 +520,8 @@ function prepRole(p: PendingJob): 'kitchen' | 'bar' | null {
 const PRINTER_NOT_ANSWERING: readonly PrinterErrorCode[] = [
   'PRINTER_SILENT_BEFORE_JOB',
   'PRINTER_UNREACHABLE',
+  // SCRUM-1208: a network band printer silent to its liveness question.
+  'PRINTER_NOT_ANSWERING',
 ];
 
 interface PendingJob {
@@ -868,7 +871,15 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
       },
     };
     return device.protocol === 'tspl2' || device.kind === 'band_printer'
-      ? tsplAdapter(deps)
+      ? tsplAdapter({
+          ...deps,
+          // SCRUM-1208: asked on a network band printer, not behind the USB link.
+          liveness: livenessFor(
+            target,
+            ((device.settings ?? {}) as DeviceSettings).label,
+            device.transport,
+          ),
+        })
       : escposAdapter(deps);
   }
 
@@ -912,7 +923,11 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
       lastError: error.code,
       checkedAt: now().toISOString(),
     };
-    if (error.code === 'PRINTER_SILENT_AFTER_JOB' || error.code === 'PRINTER_SILENT_BEFORE_JOB') {
+    if (
+      error.code === 'PRINTER_SILENT_AFTER_JOB' ||
+      error.code === 'PRINTER_SILENT_BEFORE_JOB' ||
+      error.code === 'PRINTER_NOT_ANSWERING'
+    ) {
       /**
        * Case 1's silent ending (SCRUM-429), and case 5 (SCRUM-431): the
        * printer has answered, and now says nothing, so nothing it said
@@ -935,6 +950,10 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
         (read.lastError as PrinterErrorCode | null) ?? 'PRINTER_UNREACHABLE',
         'The printer did not answer',
       );
+    }
+    if (read.lastError === 'PRINTER_NOT_ANSWERING') {
+      // SCRUM-1208: a network band printer silent to its liveness question.
+      return new PrinterError('PRINTER_NOT_ANSWERING', 'The printer is not answering');
     }
     if (read.paperStatus === 'out') return new PrinterError('PRINTER_PAPER_OUT', 'The printer is out of paper');
     if (read.coverOpen) {

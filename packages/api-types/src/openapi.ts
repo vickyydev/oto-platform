@@ -13099,6 +13099,11 @@ export interface paths {
                                         printLengthMm?: number;
                                         darkness?: number;
                                         speed?: number;
+                                        liveness?: boolean;
+                                        /** @enum {string} */
+                                        livenessQuestion?: "model" | "status";
+                                        livenessWaitMs?: number;
+                                        livenessAfterMs?: number;
                                     };
                                     scanner?: {
                                         /** @enum {string} */
@@ -13168,6 +13173,11 @@ export interface paths {
                                 printLengthMm?: number;
                                 darkness?: number;
                                 speed?: number;
+                                liveness?: boolean;
+                                /** @enum {string} */
+                                livenessQuestion?: "model" | "status";
+                                livenessWaitMs?: number;
+                                livenessAfterMs?: number;
                             };
                             scanner?: {
                                 /** @enum {string} */
@@ -13231,6 +13241,11 @@ export interface paths {
                                         printLengthMm?: number;
                                         darkness?: number;
                                         speed?: number;
+                                        liveness?: boolean;
+                                        /** @enum {string} */
+                                        livenessQuestion?: "model" | "status";
+                                        livenessWaitMs?: number;
+                                        livenessAfterMs?: number;
                                     };
                                     scanner?: {
                                         /** @enum {string} */
@@ -13344,6 +13359,11 @@ export interface paths {
                                 printLengthMm?: number;
                                 darkness?: number;
                                 speed?: number;
+                                liveness?: boolean;
+                                /** @enum {string} */
+                                livenessQuestion?: "model" | "status";
+                                livenessWaitMs?: number;
+                                livenessAfterMs?: number;
                             };
                             scanner?: {
                                 /** @enum {string} */
@@ -13407,6 +13427,11 @@ export interface paths {
                                         printLengthMm?: number;
                                         darkness?: number;
                                         speed?: number;
+                                        liveness?: boolean;
+                                        /** @enum {string} */
+                                        livenessQuestion?: "model" | "status";
+                                        livenessWaitMs?: number;
+                                        livenessAfterMs?: number;
                                     };
                                     scanner?: {
                                         /** @enum {string} */
