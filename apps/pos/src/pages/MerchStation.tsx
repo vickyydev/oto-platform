@@ -55,6 +55,9 @@ import { QuoteRefusalNote } from '@/components/fnb/QuoteRefusalNote';
 import { QuoteFaultNote } from '@/components/fnb/QuoteFaultNote';
 import { VariantPickerModal } from '@/components/shared/VariantPickerModal';
 import { ScanWristband, useHeldBandOnBox } from '@/components/fnb/ScanWristband';
+import { PartyOrderBanner, partyBandTab, usePartyOrder } from '@/components/fnb/PartyOrderBanner';
+import { linkGuestOrderToParty } from '@/api/partyGuestOrders';
+import { newId } from '@oto/shared';
 import { MerchGrid } from '@/components/merch/MerchGrid';
 import { ShopPaymentRecovery } from '@/components/merch/ShopPaymentRecovery';
 import { rememberShopPayment, forgetShopPayment } from '@/lib/shopPaymentBookmark';
@@ -93,6 +96,15 @@ export default function MerchStation() {
     if (!locked && stage === 'scan') void refreshSellableStock();
   }, [branch.id, locked, stage]);
   const [wristband, setWristband] = useState<Wristband | null>(null);
+  /**
+   * SCRUM-1200 — a party wristband on this sale: the guest pays here and the
+   * sale is recorded under the party. Never on the party bill from the shop:
+   * a charge on the bill moves no stock.
+   */
+  const partyBranchId = apiBranchIdForSlug(branch.id);
+  const partyOrder = usePartyOrder(partyBranchId, wristband?.code ?? null, { hostPays: false });
+  /** A code no tab knows may still be a party wristband: it opens its own tab, with no credit. */
+  const findPartyBand = (code: string) => partyBandTab(partyBranchId, code);
   /**
    * S2-14a round 2 — spend the scanned wallet here: the SAME pool as the F&B
    * counter (the platform files it as a merch order). Preselected with credit.
@@ -681,6 +693,26 @@ export default function MerchStation() {
     }
     const payment = fnbPaymentResult(settlements);
     setPlatformSale(written);
+    // SCRUM-1200 — a party guest paid their own shop sale: record it under the party.
+    const guestOf = partyOrder.party;
+    if (guestOf && partyOrder.payer === 'guest' && partyBranchId) {
+      const link = {
+        branchId: partyBranchId,
+        eventId: guestOf.party.eventId,
+        bandId: guestOf.band.id,
+        saleId: written.id,
+        stationId: written.stationId,
+        // One id for the link and its one retry: the same link, never two.
+        linkId: newId(),
+      };
+      const said = (linked: { ok: false; message: string }) =>
+        toast({ title: 'Paid, but not recorded under the party', description: linked.message, variant: 'destructive' });
+      void linkGuestOrderToParty(link).then((linked) => {
+        if (linked.ok) return;
+        if (!linked.retryable) return said(linked);
+        setTimeout(() => void linkGuestOrderToParty(link).then((again) => { if (!again.ok) said(again); }), 3000);
+      });
+    }
 
     // S2-14a — the balance the platform left on the wallet, when credit paid.
     const balanceAfter = walletBalanceAfter(settlements) ?? wristband?.creditBalanceTHB ?? null;
@@ -792,6 +824,7 @@ export default function MerchStation() {
             subtitle="Scan a wristband to put the sale on the customer's tab, or continue as a guest."
             onLoadTab={(wb) => loadBand(wb)}
             onGuest={() => loadBand(null)}
+            findPartyBand={findPartyBand}
             scanned={tabScan.scanned}
             onScannedTaken={tabScan.taken}
           />
@@ -800,6 +833,8 @@ export default function MerchStation() {
         {stage === 'order' && (
           <div className={`flex h-full min-h-0 ${mobile ? 'flex-col overflow-y-auto' : ''}`}>
             <div className={`min-w-0 flex flex-col bg-card/20 ${mobile ? 'h-[45dvh] min-h-72 shrink-0 p-4 border-b' : 'flex-1 p-6 border-r'}`}>
+              {/* SCRUM-1200 — staff side only, never on the customer display. */}
+              <PartyOrderBanner state={partyOrder} />
               {(!stockIsServerBacked() || !shopFromPlatform) && (
                 <div role="status" className="mb-4 shrink-0 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-foreground/15 bg-foreground/5 px-4 py-2 text-xs text-muted-foreground">
                   {!stockIsServerBacked() && <span>Live stock counts are unavailable. Check availability before taking an order.</span>}

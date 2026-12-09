@@ -8,7 +8,7 @@ import {
 } from '@oto/shared';
 import { AppError } from '../lib/errors';
 import { audit } from './audit';
-import { bandWithCheckin, partyBandLabelOf } from './party-guest-order-read';
+import { partyBandLabelOf, partyBandRowOf } from './party-guest-order-read';
 import { KIND_OF_STATION } from './prep-slips';
 import { writeJob, type JobScope, type SalePrintJobView } from './sale-printing';
 import type { Tx } from './tx';
@@ -72,23 +72,22 @@ export async function queuePartyOrderTickets(tx: Tx, input: PartyOrderTicketsInp
   }
   try {
     return await tx.transaction(async (sp) => {
-      const held = await bandWithCheckin(sp, charge.operatorId, charge.branchId, charge.bandId);
+      // A check-in's band names its wearer; a settlement's band names nobody.
+      const held = await partyBandRowOf(sp, charge.operatorId, charge.branchId, charge.bandId);
       const kid = held?.band.kind === 'kid';
-      const wearer = held
+      const wearer = held?.checkin
         ? kid
           ? held.checkin.childName?.trim() || null
           : held.checkin.parentName?.trim() || null
         : null;
-      const bandLabel = held
-        ? partyBandLabelOf(held.band, { childName: held.checkin.childName, parentName: held.checkin.parentName })
-        : 'party wristband';
+      const bandLabel = held ? partyBandLabelOf(held.band, held.checkin) : 'party wristband';
       const tickets = partyOrderTickets({
         items: charge.items,
         partyName: input.party.title,
         bookingNumber: input.party.bookingNumber ?? null,
         bandLabel,
         holderName: wearer,
-        allergiesMedical: kid ? (held?.checkin.allergy ?? null) : null,
+        allergiesMedical: kid ? (held?.checkin?.allergy ?? null) : null,
         orderNote: input.orderNote,
         time: clockOf(wallClockMinutesInTz(now, input.timezone)),
       });
