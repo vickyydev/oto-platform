@@ -84,15 +84,16 @@ export async function posMessageRoutes(app: App): Promise<void> {
     async (req) => {
       const auth = req.requireAuth();
       const branchId = branchOf(auth.branchId);
-      const row = await withTx(app.db, opCtx(req), POS_MESSAGE_OP, (tx) =>
-        sendPosMessage(
+      // The answer is built inside the transaction: `withTx` stores what it
+      // returns as the replay of this Idempotency-Key.
+      return withTx(app.db, opCtx(req), POS_MESSAGE_OP, async (tx) => ({
+        message: await sendPosMessage(
           tx,
           { accountId: auth.accountId, operatorId: auth.operatorId, branchId, stationId: auth.stationId, requestId: req.id },
           req.body,
           { log: req.log as unknown as Logger },
         ),
-      );
-      return { message: row };
+      }));
     },
   );
 }

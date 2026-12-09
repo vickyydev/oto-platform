@@ -134,3 +134,31 @@ describe('SCRUM-733 — the list', () => {
     }
   });
 });
+
+describe('SCRUM-733 — one press is one text', () => {
+  it('the same Idempotency-Key answers the same message and sends once', async () => {
+    let calls = 0;
+    configureGuestSms({
+      ...guestTwilio,
+      fetch: async () => {
+        calls += 1;
+        return new Response('{"sid":"SMzztest733b"}', { status: 201 });
+      },
+    });
+    try {
+      const key = newId();
+      const press = () =>
+        ctx.app.inject({ method: 'POST', url: '/pos-messages', headers: { cookie: reception, 'idempotency-key': key }, payload: { memberId, body: 'ZZ TEST once' } });
+      const first = await press();
+      const second = await press();
+      expect(first.statusCode, first.body).toBe(200);
+      expect(second.statusCode, second.body).toBe(200);
+      expect(second.json().message.id).toBe(first.json().message.id);
+      expect(calls).toBe(1);
+      const stored = await ctx.db.select().from(message).where(eq(message.body, 'ZZ TEST once'));
+      expect(stored).toHaveLength(1);
+    } finally {
+      configureGuestSms({});
+    }
+  });
+});
