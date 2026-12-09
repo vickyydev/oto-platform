@@ -173,7 +173,9 @@ export function jobStateOf(job: PrintJobLike, printer?: PrinterLike): JobStateVi
         const words = job.errorCode === 'PRINTER_PAPER_OUT' && printer && isBandPrinter(printer) ? 'no bands' : ERROR_WORDS[job.errorCode];
         return view('waiting', `${words} · the box holds it`);
       }
-      return view('waiting', fault ? `${fault.problem.toLowerCase()}` : 'at the box');
+      if (fault) return view('waiting', fault.problem.toLowerCase());
+      // A sale's own read does not say whether the box has taken it.
+      return view('waiting', job.dispatch === 'taken' ? 'at the box' : 'not printed yet');
     case 'printed':
       return confirms(job, printer)
         ? view('printed', '')
