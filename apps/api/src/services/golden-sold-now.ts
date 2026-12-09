@@ -43,6 +43,62 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** The refusal the till names when the gift item is missing from the cart. */
 export const GOLDEN_SOLD_NOW_WITHOUT_TICKET = 'GOLDEN_SOLD_NOW_WITHOUT_TICKET';
 
+/** The refusal of a refund that names only part of a sell-and-enter-now sale. */
+export const GOLDEN_SOLD_NOW_REFUND_WHOLE = 'GOLDEN_SOLD_NOW_REFUND_WHOLE';
+
+/**
+ * SCRUM-1203 — A SELL-AND-ENTER-NOW SALE IS REFUNDED WHOLE, OR NOT AT ALL.
+ *
+ * Its Golden Ticket was used up by its own entry, so the gift line and the
+ * entry line are one thing: an items refund that names one of them without
+ * naming every line still on the sale is refused in plain words, having
+ * written nothing (even when that one line carries all the money: staff are
+ * told to use the whole-sale refund). The whole-sale refund goes through
+ * (`voidSoldVouchersForRefund` then voids the code used here), and a refund
+ * of the sale's other lines is untouched.
+ */
+export async function assertGoldenSoldNowRefundWhole(
+  db: Exec,
+  saleRow: { id: string; operatorId: string },
+  picked: readonly { productId: string | null; payload: unknown }[],
+  picksEveryLine: boolean,
+): Promise<void> {
+  if (picksEveryLine || picked.length === 0) return;
+  const usedHere = await db
+    .select({ definitionId: voucher.voucherDefinitionId })
+    .from(voucher)
+    .where(
+      and(
+        eq(voucher.issuedSaleId, saleRow.id),
+        eq(voucher.operatorId, saleRow.operatorId),
+        eq(voucher.saleId, saleRow.id),
+        eq(voucher.status, 'redeemed'),
+      ),
+    );
+  if (usedHere.length === 0) return;
+  const giftItems = new Set(
+    (
+      await db
+        .select({ productId: voucherSaleItem.productId })
+        .from(voucherSaleItem)
+        .where(
+          and(
+            eq(voucherSaleItem.operatorId, saleRow.operatorId),
+            inArray(voucherSaleItem.voucherDefinitionId, [...new Set(usedHere.map((v) => v.definitionId))]),
+          ),
+        )
+    ).map((r) => r.productId),
+  );
+  const soldNowEntry = (payload: unknown): boolean =>
+    (payload as { campaign?: { goldenSoldNow?: unknown } } | null)?.campaign?.goldenSoldNow === true;
+  if (picked.some((l) => (l.productId !== null && giftItems.has(l.productId)) || soldNowEntry(l.payload))) {
+    throw errors.conflict(
+      GOLDEN_SOLD_NOW_REFUND_WHOLE,
+      'This Golden Ticket was bought and used on this same sale. Refund the whole sale to undo it: the money goes back and the wristbands are switched off.',
+    );
+  }
+}
+
 /** The shop items that sell the Golden Ticket, among these product ids. */
 async function goldenGiftProducts(db: Exec, operatorId: string, productIds: string[]): Promise<Set<string>> {
   if (productIds.length === 0) return new Set();

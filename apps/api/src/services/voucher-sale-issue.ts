@@ -246,6 +246,12 @@ export async function voidSoldVouchersForRefund(
     reason: string;
     lines: readonly { id: string; productId: string | null; quantity: number }[];
     now: Date;
+    /**
+     * SCRUM-1203 — the refund empties the sale. A Golden Ticket this sale sold
+     * AND used itself (sell and enter now) is then taken back with its entry:
+     * voided, never returned to unused. Any other refund of it is refused.
+     */
+    wholeSale?: boolean;
   },
 ): Promise<VoidedSaleVoucher[]> {
   const { saleRow, now } = input;
@@ -286,30 +292,42 @@ export async function voidSoldVouchersForRefund(
     if (ofType.length === 0 || needed <= 0) continue;
     const unused = ofType.filter((v) => v.status === 'issued' && !v.heldSaleId);
     const lapsed = ofType.filter((v) => v.status === 'expired');
-    const pool = [...unused, ...lapsed];
+    // SCRUM-1203 — used up by this very sale's own entry: taken back only with the whole sale.
+    const usedHere = input.wholeSale
+      ? ofType.filter((v) => v.status === 'redeemed' && v.saleId === saleRow.id)
+      : [];
+    const pool = [...usedHere, ...unused, ...lapsed];
     if (pool.length < needed) {
       const blocking = ofType.find((v) => v.status === 'redeemed' || (v.status === 'issued' && v.heldSaleId));
       if (blocking) {
         throw await soldVoucherRefusal(tx, blocking, names.get(definitionId) ?? 'voucher');
       }
     }
-    toVoid.push(...pool.slice(0, needed).filter((v) => v.status === 'issued'));
+    toVoid.push(...pool.slice(0, needed).filter((v) => v.status === 'issued' || usedHere.includes(v)));
   }
   if (toVoid.length === 0) return [];
 
-  await tx
-    .update(voucher)
-    .set({ status: 'void', updatedAt: now })
-    .where(
-      and(
-        inArray(
-          voucher.id,
-          toVoid.map((v) => v.id),
+  const unusedIds = toVoid.filter((v) => v.status === 'issued').map((v) => v.id);
+  const usedHereIds = toVoid.filter((v) => v.status === 'redeemed').map((v) => v.id);
+  if (unusedIds.length > 0) {
+    await tx
+      .update(voucher)
+      .set({ status: 'void', updatedAt: now })
+      .where(
+        and(
+          inArray(voucher.id, unusedIds),
+          eq(voucher.status, 'issued'),
+          isNull(voucher.heldSaleId),
         ),
-        eq(voucher.status, 'issued'),
-        isNull(voucher.heldSaleId),
-      ),
-    );
+      );
+  }
+  if (usedHereIds.length > 0) {
+    // Its redemption stamps stay (`voucher_redeemed_check` allows it): void can never admit anyone.
+    await tx
+      .update(voucher)
+      .set({ status: 'void', updatedAt: now })
+      .where(and(inArray(voucher.id, usedHereIds), eq(voucher.status, 'redeemed'), eq(voucher.saleId, saleRow.id)));
+  }
   for (const v of toVoid) {
     await audit.record(tx, {
       actorAccountId: actor.accountId,
@@ -328,6 +346,7 @@ export async function voidSoldVouchersForRefund(
         issuedSaleId: saleRow.id,
         refundId: input.refundId,
         reason: input.reason,
+        ...(v.status === 'redeemed' ? { usedOnThisSale: true } : {}),
       },
     });
   }
