@@ -207,13 +207,24 @@ describe('every events route is guarded', () => {
   });
 
   it('the events and party routes take the events permissions, the walk-up prices the pricing one, the kiosk its own credential', () => {
+    /**
+     * SCRUM-1200 (7b0bdbaba) — a guest's own food order, recorded under the
+     * party, is a normal food sale the guest pays at the counter: never a
+     * charge on the party bill and never in its settlement. Its link takes the
+     * sale's own permission, `pos:sale:create` (not in the read-mostly `staff`
+     * bundle), checked at the branch the till names and again at the branch the
+     * service resolves. Pinned to exactly that permission.
+     */
+    const PARTY_SALE_ROUTES: Record<string, string> = { 'POST /parties/:id/guest-orders': 'pos:sale:create' };
     const wrong: string[] = [];
     for (const r of ctx.app.routeRegistry) {
       if (r.method === 'HEAD' || r.method === 'OPTIONS') continue;
       const permission = typeof r.config.permission === 'string' ? r.config.permission : '';
       const name = `${r.method} ${r.url}`;
       if (/^\/events(\/|$)/.test(r.url) && !permission.startsWith('pos:event:')) wrong.push(`${name}: ${permission}`);
-      if (/^\/parties(\/|$)/.test(r.url) && !/^pos:(party|event):/.test(permission)) wrong.push(`${name}: ${permission}`);
+      if (name in PARTY_SALE_ROUTES) {
+        if (permission !== PARTY_SALE_ROUTES[name]) wrong.push(`${name}: ${permission}`);
+      } else if (/^\/parties(\/|$)/.test(r.url) && !/^pos:(party|event):/.test(permission)) wrong.push(`${name}: ${permission}`);
       if (/event-drop-in-pricing/.test(r.url) && r.method !== 'GET' && permission !== 'admin:event_pricing:manage') {
         wrong.push(`${name}: ${permission}`);
       }
