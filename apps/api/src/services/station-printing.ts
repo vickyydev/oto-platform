@@ -2,6 +2,7 @@ import { and, desc, eq, gte, inArray, isNull, or, sql } from 'drizzle-orm';
 import { boxCommand, device, printJob, station, type Db } from '@oto/db';
 import type { PrintKind } from '@oto/shared';
 import { audit } from './audit';
+import { COMMAND_EXPIRED } from './box';
 import { listStationPrinters, type StationPrinterHealth } from './print';
 import { withTx, type OpContext } from './tx';
 
@@ -135,6 +136,12 @@ export async function stationPrinting(
         or(
           gte(printJob.queuedAt, new Date(now.getTime() - STATION_PRINTING_WINDOW_MS)),
           and(eq(printJob.status, 'queued'), gte(printJob.queuedAt, new Date(now.getTime() - WAITING_WINDOW_MS))),
+          // A job closed because the box never collected it is older than the
+          // window by then; it stays on the panel for the hour after it closed.
+          and(
+            eq(printJob.errorCode, COMMAND_EXPIRED),
+            gte(printJob.finishedAt, new Date(now.getTime() - STATION_PRINTING_WINDOW_MS)),
+          ),
         ),
       ),
     )

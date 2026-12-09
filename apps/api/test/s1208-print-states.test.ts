@@ -141,6 +141,18 @@ describe('SCRUM-1208 — a print job whose command expired before any box collec
     expect((await jobRow(kiosk)).status).toBe('queued');
     await ctx.db.update(printJob).set({ status: 'failed', finishedAt: new Date() }).where(eq(printJob.id, kiosk));
   });
+
+  it('stays on the Printing panel for the hour after it closed, though it was queued before the panel’s window', async () => {
+    const old = await job({ queuedAt: new Date(Date.now() - 2 * 60 * 60 * 1000) });
+    await command(old, 'queued', { expired: true });
+    await expireStaleCommands(ctx.db);
+    const read = await get(`/stations/${tillId}/printing`);
+    expect(read.statusCode, read.body).toBe(200);
+    const listed = (read.json() as { jobs: Array<{ id: string; status: string; errorCode: string | null }> }).jobs.find(
+      (j) => j.id === old,
+    );
+    expect(listed).toMatchObject({ status: 'failed', errorCode: 'COMMAND_EXPIRED' });
+  });
 });
 
 describe('SCRUM-1208 — a job written on a box the station has since left', () => {
