@@ -125,6 +125,12 @@ export const LabelDeviceSettingsSchema = z
     livenessQuestion: z.enum(LIVENESS_QUESTIONS).optional(),
     /** How long the box waits for any answer. Absent means 1500 ms. */
     livenessWaitMs: z.number().int().min(200).max(10_000).optional(),
+    /**
+     * Before a band, how long in all the box goes on asking (every
+     * `livenessWaitMs`) before it holds the band as not answering: longer than
+     * the other till's band holds the shared printer. Absent means 10000 ms.
+     */
+    livenessWindowMs: z.number().int().min(200).max(30_000).optional(),
     /** How long after the band is written the box asks again. Absent means 2000 ms. */
     livenessAfterMs: z.number().int().min(0).max(15_000).optional(),
   })

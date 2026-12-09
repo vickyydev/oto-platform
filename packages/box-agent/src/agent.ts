@@ -1059,7 +1059,7 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
   const cacheScopesHeld = new Set<string>();
   let bundle: BoxConfigBundle | null = null;
   let prepRetryTimer: ReturnType<typeof setInterval> | null = null;
-  const retryingPrepRoles = new Set<'kitchen' | 'bar'>();
+  const retryingPrepRoles = new Set<'kitchen' | 'bar' | 'band'>();
   let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   let pollTimer: ReturnType<typeof setInterval> | null = null;
   let cacheRefreshTimer: ReturnType<typeof setInterval> | null = null;
@@ -4701,8 +4701,9 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
     outbox?.start();
     if (printing) {
       // Separate lanes let a slow bar connection leave the kitchen's cadence intact.
+      // SCRUM-1208: and a band held on a shared band printer is tried again here.
       prepRetryTimer = setInterval(() => {
-        for (const role of ['kitchen', 'bar'] as const) {
+        for (const role of ['kitchen', 'bar', 'band'] as const) {
           if (!printing || retryingPrepRoles.has(role)) continue;
           retryingPrepRoles.add(role);
           void printing.jobs.tick(role)

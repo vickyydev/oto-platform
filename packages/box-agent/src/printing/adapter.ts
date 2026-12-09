@@ -224,10 +224,11 @@ export interface AdapterDeps {
  * lines (`scripts/pi/usb-bridge`), which the network does not have. What it
  * does answer when it is reading commands is the TSPL model question `~!T`,
  * at once ("4B-2082", measured on both units, 9 Dec 2026). So before a band
- * the box asks it and waits a short time for ANY answer: an answer means the
- * command reader is alive and the band is sent; silence on an open
- * connection means it is not reading, and the band is held
- * (`PRINTER_NOT_ANSWERING`, retryable). After the band it asks once more: an
+ * the box asks it and waits a short time for ANY answer, asking again for a
+ * while when none comes (the other till may hold the printer; `windowMs`): an
+ * answer means the command reader is alive and the band is sent; silence on
+ * an open connection all that time means it is not reading, and the band is
+ * held (`PRINTER_NOT_ANSWERING`, retryable). After the band it asks once more: an
  * answer leaves the job "sent" as before; silence marks it with the same
  * reason, `partial`, so nothing sends it again by itself.
  *
@@ -244,9 +245,22 @@ export interface LivenessCheck {
   waitMs: number;
   /** How long after the band is written to ask again. */
   afterMs: number;
+  /**
+   * Before a band: how long, in all, the question is asked again (every
+   * `waitMs`) before the printer counts as not answering. Absent: asked once.
+   */
+  windowMs?: number;
 }
 
-export const LIVENESS_DEFAULTS = { waitMs: 1500, afterMs: 2000 } as const;
+/**
+ * `windowMs`: both tills print to the same two network band printers, and the
+ * 4B-2082A serves one connection at a time, so a till that connects while the
+ * other till's band is going out hears nothing until that band's session ends
+ * (about 6 s: the question, the status read, the band and its poll, the pause
+ * and the question after it). One silence is not a refusal: the box asks
+ * again for longer than that before it holds the band.
+ */
+export const LIVENESS_DEFAULTS = { waitMs: 1500, afterMs: 2000, windowMs: 10_000 } as const;
 
 /** How long the printer must be quiet before the rest of an answer is thrown away. */
 export const LIVENESS_SETTLE_MS = 150;
@@ -276,6 +290,7 @@ export function livenessFor(
     question: label?.livenessQuestion ?? 'model',
     waitMs: label?.livenessWaitMs ?? LIVENESS_DEFAULTS.waitMs,
     afterMs: label?.livenessAfterMs ?? LIVENESS_DEFAULTS.afterMs,
+    windowMs: label?.livenessWindowMs ?? LIVENESS_DEFAULTS.windowMs,
   };
 }
 
@@ -289,6 +304,30 @@ async function askAlive(channel: PrinterChannel, check: LivenessCheck): Promise<
   if (reply.length === 0) return false;
   await channel.drain?.(LIVENESS_SETTLE_MS);
   return true;
+}
+
+/**
+ * Before a band: asked, and asked again every `waitMs` until `windowMs` has
+ * passed, so a printer busy with the other till's band (which holds its one
+ * connection for a few seconds) is waited for rather than reported. Before
+ * each new question, whatever came in since the last one is drained, and any
+ * byte of it is a late answer: on this connection, opened for this band,
+ * nothing but the question has been sent. A printer with nothing to say is
+ * not asked faster than every `waitMs`, whatever its channel does.
+ */
+async function askAliveBefore(channel: PrinterChannel, check: LivenessCheck): Promise<boolean> {
+  const deadline = Date.now() + Math.max(check.windowMs ?? 0, check.waitMs);
+  for (let ask = 0; ; ask += 1) {
+    if (ask > 0 && ((await channel.drain?.(LIVENESS_SETTLE_MS)) ?? 0) > 0) return true;
+    const startedAt = Date.now();
+    const waitMs = Math.min(check.waitMs, deadline - startedAt);
+    if (waitMs <= 0) return false;
+    if (await askAlive(channel, { ...check, waitMs })) return true;
+    // No time left for another question: not answering.
+    if (startedAt + waitMs >= deadline) return false;
+    const rest = startedAt + waitMs - Date.now();
+    if (rest > 0) await sleep(rest);
+  }
 }
 
 function notAnsweringBefore(label: string): PrinterError {
@@ -785,7 +824,8 @@ export function tsplAdapter(deps: AdapterDeps): PrinterAdapter {
       const startedAt = Date.now();
       return withChannel(async (channel) => {
         // SCRUM-1208: not reading commands, so the band is not sent blind.
-        if (liveness && !(await askAlive(channel, liveness))) throw notAnsweringBefore(label);
+        // Asked again for a while first: the other till may hold the printer.
+        if (liveness && !(await askAliveBefore(channel, liveness))) throw notAnsweringBefore(label);
         const beforeStatus = await readIdleStatus(channel);
         // Silent, from a unit known to answer when ready: stopped, so the band
         // is not sent into it, as a slip is not (`escposAdapter`; SCRUM-431).

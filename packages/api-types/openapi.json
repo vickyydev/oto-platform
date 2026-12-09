@@ -29151,6 +29151,11 @@
                                     "minimum": 200,
                                     "maximum": 10000
                                   },
+                                  "livenessWindowMs": {
+                                    "type": "integer",
+                                    "minimum": 200,
+                                    "maximum": 30000
+                                  },
                                   "livenessAfterMs": {
                                     "type": "integer",
                                     "minimum": 0,
@@ -29424,6 +29429,11 @@
                             "minimum": 200,
                             "maximum": 10000
                           },
+                          "livenessWindowMs": {
+                            "type": "integer",
+                            "minimum": 200,
+                            "maximum": 30000
+                          },
                           "livenessAfterMs": {
                             "type": "integer",
                             "minimum": 0,
@@ -29685,6 +29695,11 @@
                                   "minimum": 200,
                                   "maximum": 10000
                                 },
+                                "livenessWindowMs": {
+                                  "type": "integer",
+                                  "minimum": 200,
+                                  "maximum": 30000
+                                },
                                 "livenessAfterMs": {
                                   "type": "integer",
                                   "minimum": 0,
@@ -29930,6 +29945,11 @@
                             "type": "integer",
                             "minimum": 200,
                             "maximum": 10000
+                          },
+                          "livenessWindowMs": {
+                            "type": "integer",
+                            "minimum": 200,
+                            "maximum": 30000
                           },
                           "livenessAfterMs": {
                             "type": "integer",
@@ -30186,6 +30206,11 @@
                                   "type": "integer",
                                   "minimum": 200,
                                   "maximum": 10000
+                                },
+                                "livenessWindowMs": {
+                                  "type": "integer",
+                                  "minimum": 200,
+                                  "maximum": 30000
                                 },
                                 "livenessAfterMs": {
                                   "type": "integer",

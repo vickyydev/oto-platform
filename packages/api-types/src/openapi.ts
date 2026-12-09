@@ -13103,6 +13103,7 @@ export interface paths {
                                         /** @enum {string} */
                                         livenessQuestion?: "model" | "status";
                                         livenessWaitMs?: number;
+                                        livenessWindowMs?: number;
                                         livenessAfterMs?: number;
                                     };
                                     scanner?: {
@@ -13177,6 +13178,7 @@ export interface paths {
                                 /** @enum {string} */
                                 livenessQuestion?: "model" | "status";
                                 livenessWaitMs?: number;
+                                livenessWindowMs?: number;
                                 livenessAfterMs?: number;
                             };
                             scanner?: {
@@ -13245,6 +13247,7 @@ export interface paths {
                                         /** @enum {string} */
                                         livenessQuestion?: "model" | "status";
                                         livenessWaitMs?: number;
+                                        livenessWindowMs?: number;
                                         livenessAfterMs?: number;
                                     };
                                     scanner?: {
@@ -13363,6 +13366,7 @@ export interface paths {
                                 /** @enum {string} */
                                 livenessQuestion?: "model" | "status";
                                 livenessWaitMs?: number;
+                                livenessWindowMs?: number;
                                 livenessAfterMs?: number;
                             };
                             scanner?: {
@@ -13431,6 +13435,7 @@ export interface paths {
                                         /** @enum {string} */
                                         livenessQuestion?: "model" | "status";
                                         livenessWaitMs?: number;
+                                        livenessWindowMs?: number;
                                         livenessAfterMs?: number;
                                     };
                                     scanner?: {
