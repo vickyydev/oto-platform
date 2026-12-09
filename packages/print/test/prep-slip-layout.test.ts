@@ -215,5 +215,6 @@ describe('a document from before SCRUM-1208', () => {
   it('a line with options but no plain name prints its name as sent', () => {
     const text = textOf({ ...before, lines: [{ qty: 1, name: 'Latte (Large)', options: ['Large'] }] });
     expect(text).toContain('Latte (Large)');
+    expect(text).not.toContain('- Large');
   });
 });

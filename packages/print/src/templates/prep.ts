@@ -110,14 +110,19 @@ function band(word: string, sizeDots: number, tracking: number, padDots: number)
   };
 }
 
-/** A dish's options as lines: the line's own list, when the document carries one. */
+/**
+ * A dish's options as lines: the line's own list, when the document carries it
+ * with the plain name beside it. Without the plain name the options are
+ * already in `name`, and printing them again would say them twice.
+ */
 function optionsOf(line: PrepLine): string[] {
+  if (!line.dishName?.trim()) return [];
   return (line.options ?? []).map((o) => o.trim()).filter((o) => o.length > 0);
 }
 
 /** The dish's name: the plain name beside its options, else the name as sent (options folded in). */
 function dishNameOf(line: PrepLine): string {
-  return optionsOf(line).length > 0 && line.dishName?.trim() ? line.dishName.trim() : line.name;
+  return optionsOf(line).length > 0 ? line.dishName!.trim() : line.name;
 }
 
 /** A row in the dish's own column: the count's column left empty, so it lines up under the name. */
