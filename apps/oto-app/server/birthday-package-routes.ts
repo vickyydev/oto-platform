@@ -17,6 +17,13 @@ import {
 import { eq, and, asc } from "drizzle-orm";
 import { ZodError } from "zod";
 import { applyPackageSnapshot } from "./lib/packageSnapshot";
+import { CUSTOM_PARTY_BUILT_AT_POS, beoPriceBasisChange } from "./directory/customPartyLines";
+
+/** The BEO user's name, as a Custom Party line's agreed price records it (CUSTOM_PARTY_CONTRACT.md D6.3). */
+const beoUserNameOf = (req: Request): string => {
+  const user = req.userWithAccess;
+  return (user?.preferredName?.trim() || user?.fullName?.trim() || "BEO").slice(0, 200);
+};
 
 /** A template field out of range is the caller's mistake, said as such rather than as a server fault. */
 const invalidTemplate = (res: Response, error: ZodError) =>
@@ -378,6 +385,11 @@ export function registerBirthdayPackageRoutes(app: Express) {
         .where(and(eq(birthdayPackageTemplates.id, templateId), eq(birthdayPackageTemplates.tenantId, user.tenantId!)));
       if (!template) return res.status(404).json({ error: "Package template not found" });
 
+      // SCRUM-1200 (CUSTOM_PARTY_CONTRACT.md D6.3): applying a package again would wipe a Custom Party's lines.
+      const [held] = await db.select({ customParty: beoPackageSnapshots.customParty }).from(beoPackageSnapshots)
+        .where(eq(beoPackageSnapshots.eventId, eventId));
+      if (held?.customParty) return res.status(409).json({ error: CUSTOM_PARTY_BUILT_AT_POS, code: "custom_party_built_at_pos" });
+
       // The copy, its lines and the kitchen plan's set menu as one write, as
       // the BEO AI Fill's approval applies a package (server/lib/packageSnapshot.ts).
       const { snapshot, items, setMenuTemplateId } = await db.transaction((tx) =>
@@ -453,6 +465,14 @@ export function registerBirthdayPackageRoutes(app: Express) {
       if (unitPrice !== undefined) updateData.unitPrice = unitPrice;
       if (notes !== undefined) updateData.notes = notes;
       if (billable !== undefined) updateData.billable = billable;
+      // SCRUM-1200 (CUSTOM_PARTY_CONTRACT.md D6.3): a Custom Party line's new price is an agreed one, set by this user.
+      if (unitPrice !== undefined && snapshot.customParty) {
+        const [line] = await db.select({ posLineId: beoPackageSnapshotItems.posLineId, unitPrice: beoPackageSnapshotItems.unitPrice })
+          .from(beoPackageSnapshotItems)
+          .where(and(eq(beoPackageSnapshotItems.id, itemId), eq(beoPackageSnapshotItems.snapshotId, snapshot.id)));
+        const basis = line ? beoPriceBasisChange({ posLineId: line.posLineId, price: line.unitPrice }, unitPrice, beoUserNameOf(req)) : null;
+        if (basis) Object.assign(updateData, basis);
+      }
 
       const [updated] = await db.update(beoPackageSnapshotItems)
         .set(updateData)
@@ -478,6 +498,8 @@ export function registerBirthdayPackageRoutes(app: Express) {
 
       const [snapshot] = await db.select().from(beoPackageSnapshots)
         .where(eq(beoPackageSnapshots.eventId, eventId));
+      // SCRUM-1200 (CUSTOM_PARTY_CONTRACT.md D6.3): removing the package would wipe a Custom Party's lines.
+      if (snapshot?.customParty) return res.status(409).json({ error: CUSTOM_PARTY_BUILT_AT_POS, code: "custom_party_built_at_pos" });
       if (snapshot) {
         await db.delete(beoPackageSnapshotItems)
           .where(eq(beoPackageSnapshotItems.snapshotId, snapshot.id));
@@ -570,8 +592,16 @@ export function registerBirthdayPackageRoutes(app: Express) {
       }
 
       const { name, description, durationMinutes, price, billable, notes, sortOrder } = req.body;
-      const updates = Object.fromEntries(Object.entries({ name, description, durationMinutes, price, billable, notes, sortOrder })
+      const updates: Record<string, unknown> = Object.fromEntries(Object.entries({ name, description, durationMinutes, price, billable, notes, sortOrder })
         .filter(([, value]) => value !== undefined));
+      // SCRUM-1200 (CUSTOM_PARTY_CONTRACT.md D6.3): a Custom Party programme's new price is an agreed one, set by this user.
+      if (price !== undefined) {
+        const [line] = await db.select({ posLineId: beoEntertainmentSelections.posLineId, price: beoEntertainmentSelections.price })
+          .from(beoEntertainmentSelections)
+          .where(and(eq(beoEntertainmentSelections.id, id), eq(beoEntertainmentSelections.eventId, eventId)));
+        const basis = line ? beoPriceBasisChange(line, price, beoUserNameOf(req)) : null;
+        if (basis) Object.assign(updates, basis);
+      }
       const [updated] = await db.update(beoEntertainmentSelections)
         .set({ ...updates, updatedAt: new Date() })
         .where(and(

@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { addOnsBoughtOf, partyPackageTotal, partyPackageTotalLines, type PartyForPricing } from "@shared/partyPackageTotal";
 import { beoPackageIncludedOf } from "@shared/beoPackageLine";
+import { customLineBasisWords } from "@shared/customPartyLine";
 
 interface BeoPackageModuleProps {
   eventId: string;
@@ -76,6 +77,9 @@ interface SnapshotItem {
   billable: boolean;
   notes: string | null;
   sortOrder: number;
+  /** SCRUM-1200: a Custom Party line's price basis and who agreed it; absent on every other line. */
+  priceBasis?: string | null;
+  priceSetByName?: string | null;
 }
 
 interface PackageSnapshot {
@@ -121,6 +125,9 @@ interface EntertainmentSelection {
   price: number;
   billable: boolean;
   notes: string | null;
+  /** SCRUM-1200: a Custom Party programme's price basis and who agreed it; absent on every other selection. */
+  priceBasis?: string | null;
+  priceSetByName?: string | null;
 }
 
 const formatPrice = (satang: number) =>
@@ -204,6 +211,11 @@ function PackageSnapshotItemRow({ item, readOnly, onUpdate }: {
           {item.label}
         </span>
       </div>
+      {customLineBasisWords(item) && (
+        <span className="text-[11px] text-muted-foreground" data-testid={`text-item-price-basis-${item.id}`}>
+          {customLineBasisWords(item)}
+        </span>
+      )}
       <div className="flex items-center gap-2 flex-wrap">
         <div className="flex items-center gap-1">
           <Label className="text-[10px] text-muted-foreground">Qty</Label>
@@ -673,6 +685,11 @@ export function BeoPackageModule({ eventId, readOnly, section = "all", onPackage
                   )}
                 </div>
               </div>
+              {customLineBasisWords(sel) && (
+                <span className="text-[11px] text-muted-foreground" data-testid={`text-ent-price-basis-${sel.id}`}>
+                  {customLineBasisWords(sel)}
+                </span>
+              )}
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <Label className="text-[10px] text-muted-foreground">Price (THB)</Label>

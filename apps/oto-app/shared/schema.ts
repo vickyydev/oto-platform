@@ -1441,6 +1441,7 @@ export const activityTypes = [
   "fix_report_deleted", // SCRUM-641: a manager or admin deleted a Fix report
   "beo_ai_fill", // SCRUM-660: a BEO's AI Fill read a message (never the text itself)
   "beo_kitchen_plan_till_edit", // SCRUM-907: a manager changed a BEO's kitchen plan on the till
+  "beo_custom_party_lines_change", // SCRUM-1200: a Custom Party's lines changed at the POS
   // SCRUM-1093 (BEO redesign, BUILD_PLAN.md 2.8): who changed which part of a BEO, counts, field names and
   // times only. Each carries the part versions it left, which the "Changed by" refusal reads.
   "beo_part_saved", // a part's edit window saved, or the editor's Save

@@ -478,7 +478,7 @@ jobs:
           fi
           git fetch --quiet --depth=1 origin "$BASE" || { echo "base unfetchable — running the app job"; echo "app=true" >> "$GITHUB_OUTPUT"; exit 0; }
           FILES=$(git diff --name-only "$BASE" "$GITHUB_SHA") || { echo "diff failed — running the app job"; echo "app=true" >> "$GITHUB_OUTPUT"; exit 0; }
-          if echo "$FILES" | grep -q -E '^(apps/oto-app/|apps/api/test/s217c-.*-review.test.ts|tools/data/beo-older-parties.mjs|packages/db/|pnpm-lock.yaml|package.json|.github/workflows/ci.yml)'; then
+          if echo "$FILES" | grep -q -E '^(apps/oto-app/|apps/api/test/s217c-.*-review.test.ts|tools/data/beo-older-parties.mjs|tools/data/custom-party-setup.mjs|packages/db/|pnpm-lock.yaml|package.json|.github/workflows/ci.yml)'; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
@@ -1043,6 +1043,12 @@ jobs:
       - name: The app's POS birthday booking checks
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/directory-party-booking.check.ts
+      # SCRUM-1200: the Custom Party (migration 0076) — a create with a line of every category in one
+      # transaction, refusals writing nothing, a replay, agreed prices kept, Change lines touching only
+      # the POS's own rows, the BEO's corrections and refusals, and tools/data/custom-party-setup.mjs.
+      - name: The app's Custom Party checks
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/custom-party.check.ts
       # SCRUM-823: the inbox telling a person in the bell (migration 0046) —
       # only a notifications:write key; an inbox_handover row for a user of the
       # key's park group; another park group's user is not found; a login in

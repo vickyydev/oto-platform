@@ -4,6 +4,8 @@ import { z } from "zod";
 import { GUEST_ORDERS_PAID_BY_VALUES } from "@shared/partyBookingLabel";
 import { directoryClientOf, requireDirectoryClient } from "./clientAuth";
 import { createPartyBooking, listBirthdayPackages, type BookingOutcome } from "./partyBookings";
+import { customPartyBuildSchema } from "./customPartyLines";
+import type { BeoSaveWriters } from "../lib/tillKitchenEdit";
 
 /**
  * SCRUM-1200 (birthday booking at the POS, wave 1; CONTRACT.md 3.1, 3.2): the
@@ -48,6 +50,8 @@ export const partyBookingBodySchema = z
     guestOrdersPaidBy: z.enum(GUEST_ORDERS_PAID_BY_VALUES),
     createdByName: z.string().trim().min(1).max(255),
     approvalRequestId: z.string().uuid().nullish(),
+    /** SCRUM-1200 (CUSTOM_PARTY_CONTRACT.md 7.2): a Custom Party's priced lines. */
+    custom: customPartyBuildSchema.nullish(),
   })
   .strict();
 
@@ -62,7 +66,11 @@ function send<T>(res: Response, outcome: BookingOutcome<T>) {
 const invalid = (res: Response, error: z.ZodError) =>
   res.status(400).json({ error: "Validation error", message: "The request is not valid", details: error.flatten() });
 
-export function directoryPartyBookingRouter(pool: Pool): Router {
+/**
+ * `writers`: the BEO Save's kitchen-plan writers (beo-routes.ts), which a Custom Party's food
+ * and drinks are written through (CUSTOM_PARTY_CONTRACT.md D6.4); a fixed package needs none.
+ */
+export function directoryPartyBookingRouter(pool: Pool, deps: { writers?: BeoSaveWriters } = {}): Router {
   const router = Router();
   const auth = requireDirectoryClient(pool, "events:write");
 
@@ -71,7 +79,7 @@ export function directoryPartyBookingRouter(pool: Pool): Router {
       const parsed = partyBookingBodySchema.safeParse(req.body);
       if (!parsed.success) return invalid(res, parsed.error);
       const client = directoryClientOf(res);
-      return send(res, await createPartyBooking(pool, client.tenantId, parsed.data));
+      return send(res, await createPartyBooking(pool, client.tenantId, parsed.data, { writers: deps.writers }));
     } catch (error) {
       next(error);
     }

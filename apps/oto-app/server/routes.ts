@@ -210,6 +210,7 @@ import { directoryKitchenPlanRouter } from "./directory/kitchenPlanRoutes";
 import { directoryJobRouter } from "./directory/jobRoutes";
 import { directoryNotificationRouter } from "./directory/notificationRoutes";
 import { directoryPartyBookingRouter } from "./directory/partyBookingRoutes";
+import { directoryCustomPartyRouter } from "./directory/customPartyRoutes";
 import { directoryApprovalRequestRouter } from "./directory/approvalRequestRoutes";
 import { tenants, trainingModules, quizQuestions, moduleCompletions, quizAttempts, employees, employeeAssets, employeeOffboarding, employeeEngagements, employeeLetters, offboardingChecklist, eventStatuses, insertEventStatusSchema, branches, departments, operators, contractInstances, casualWorkers, users, staffCostAllocations, kioskDevices, timeEvents, timeEntries, timekeepingIssues, scheduleAssignments, scheduleShiftRows, scheduleShiftBreaks, dutyBlocks, scheduleShiftRowRoles, scheduleWeekPlans, employeeTimeOff, sickLeavePolicies, type LeaveType, scheduleAuditLog, activityLog, roles, roleBranchAssignments, employeeRoles, payrollEmployeeSummaries, payrollLineItems, payrollDayReconciliations, payrollExceptions, statutoryCalculationResults, employeePayrollProfiles, payslips, accessPolicies, accessItems, userPreferences, people, advisorEnrollmentSessions, advisorAttendanceSessions, advisorAttendanceCorrections, kioskAuthAttempts } from "@shared/schema";
 import { hashSessionToken, requireKioskPermission, requireKioskPermissionIfKiosk, requireKioskSession, validateKioskSession } from "./kiosk-auth";
@@ -15807,7 +15808,14 @@ OTO Company Limited`,
   app.use(directoryNotificationRouter(pool));
   // SCRUM-1200: a birthday party booked at a till, and the packages a till offers, under the
   // same `events:write` key (server/directory/partyBookingRoutes.ts).
-  app.use(directoryPartyBookingRouter(pool));
+  app.use(
+    directoryPartyBookingRouter(pool, {
+      writers: { lockKitchenPlanMutation, kitchenPlanDbDataOf, writeKitchenPlanRow, barPlanDbDataOf, writeBarPlanRow },
+    }),
+  );
+  // SCRUM-1200: a Custom Party's lines read and changed at the till, and the programmes it offers
+  // (server/directory/customPartyRoutes.ts, CUSTOM_PARTY_CONTRACT.md 7.3 to 7.5).
+  app.use(directoryCustomPartyRouter(pool));
   // SCRUM-1200: the POS asks a manager for approval, under the `events:write` key
   // (server/directory/approvalRequestRoutes.ts).
   app.use(directoryApprovalRequestRouter(pool));
