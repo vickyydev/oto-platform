@@ -119,6 +119,50 @@ async function stillToPayOf(
   return (await partyMoneyOf(tx, actor, branchId, live)).stillToPaySatang;
 }
 
+/**
+ * What is still to pay, and the most a deposit may take: the package's own
+ * balance on a party Settle party prices, because the settlement applies a
+ * deposit to the package only and the tab's charges are taken with Take balance
+ * after it. A deposit beyond that would be applied nowhere.
+ */
+async function depositCeilingOf(
+  tx: Exec,
+  actor: ActorContext,
+  branchId: string,
+  live: Awaited<ReturnType<typeof liveBill>>,
+): Promise<{ owed: number; ceiling: number }> {
+  const money = await partyMoneyOf(tx, actor, branchId, live);
+  return { owed: money.stillToPaySatang, ceiling: Math.min(money.stillToPaySatang, money.depositRoomSatang) };
+}
+
+/** A deposit over what it may take, in words that say why when the tab is the difference. */
+function depositTooMuch(amount: number, room: number, owed: number, ceiling: number, reserved: number): AppError {
+  const message =
+    ceiling < owed
+      ? `A deposit of ${baht(amount)} is more than the ${baht(room)} left to pay on the party's package. ` +
+        "The guests' orders on the party's tab are paid with Take balance once the party is settled. Nothing was taken."
+      : `A deposit of ${baht(amount)} is more than the ${baht(room)} still to pay on this party. Nothing was taken.`;
+  return new AppError(409, PARTY_DEPOSIT_TAKE_REFUSALS.TOO_MUCH.code, message, {
+    amountSatang: amount,
+    stillToPaySatang: room,
+    ...(ceiling < owed ? { packageBalanceSatang: ceiling, tabStillToPaySatang: owed - ceiling } : {}),
+    ...(reserved > 0 ? { reservedSatang: reserved } : {}),
+  });
+}
+
+/** Nothing a deposit may take: in words that send staff to Take balance when the tab is what is left. */
+function depositNothingOwed(owed: number, ceiling: number, reserved: number): AppError {
+  if (ceiling < owed && ceiling - reserved <= 0) {
+    return new AppError(
+      409,
+      PARTY_DEPOSIT_TAKE_REFUSALS.NOTHING_OWED.code,
+      "The party's package is paid in full, so no deposit can be taken. The guests' orders on the party's tab are paid with Take balance once the party is settled. Nothing was taken.",
+      { stillToPaySatang: owed, packageBalanceSatang: ceiling, reservedSatang: reserved },
+    );
+  }
+  return refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.NOTHING_OWED, { stillToPaySatang: owed, reservedSatang: reserved });
+}
+
 /** `POST /parties/:id/deposits` — see the header. */
 export async function takePartyDeposit(
   deps: PartyDeps,
@@ -230,23 +274,15 @@ export async function takePartyDeposit(
     }
 
     // At most what is still to pay, less what a tender still waiting for its answer has asked for.
-    const owed = await stillToPayOf(tx, actor, clock.id, live);
+    // SCRUM-1200 — never more than the package's own balance (`depositCeilingOf`).
+    const { owed, ceiling } = await depositCeilingOf(tx, actor, clock.id, live);
     // SCRUM-1200 — and what a QR deposit still showing (or paid late) has asked for.
     const reserved =
       (await waitingOn(tx, clock.id, event.id)).filter((a) => !a.additionalBillId).reduce((sum, a) => sum + a.amountSatang, 0) +
       (await depositQrsWaiting(tx, clock.id, event.id)).reduce((sum, a) => sum + a.amountSatang, 0);
-    const room = Math.max(0, owed - reserved);
-    if (room <= 0) {
-      throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.NOTHING_OWED, { stillToPaySatang: owed, reservedSatang: reserved });
-    }
-    if (amount > room) {
-      throw new AppError(
-        409,
-        PARTY_DEPOSIT_TAKE_REFUSALS.TOO_MUCH.code,
-        `A deposit of ${baht(amount)} is more than the ${baht(room)} still to pay on this party. Nothing was taken.`,
-        { amountSatang: amount, stillToPaySatang: room, ...(reserved > 0 ? { reservedSatang: reserved } : {}) },
-      );
-    }
+    const room = Math.max(0, ceiling - reserved);
+    if (room <= 0) throw depositNothingOwed(owed, ceiling, reserved);
+    if (amount > room) throw depositTooMuch(amount, room, owed, ceiling, reserved);
 
     // The tender machine's own two steps, as a counter's tender always takes them.
     const opened = await openAttempt(tx, {
@@ -495,12 +531,13 @@ export async function startPartyDepositQr(
     if (body.expectedDepositSatang !== undefined && body.expectedDepositSatang !== depositBefore) {
       throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.CHANGED, { depositSatang: depositBefore });
     }
-    const owed = await stillToPayOf(tx, actor, clock.id, live);
+    // SCRUM-1200 — never more than the package's own balance (`depositCeilingOf`).
+    const { owed, ceiling } = await depositCeilingOf(tx, actor, clock.id, live);
     const qrsWaiting = await depositQrsWaiting(tx, clock.id, event.id);
     const reserved =
       (await waitingOn(tx, clock.id, event.id)).filter((a) => !a.additionalBillId).reduce((sum, a) => sum + a.amountSatang, 0) +
       qrsWaiting.reduce((sum, a) => sum + a.amountSatang, 0);
-    const room = Math.max(0, owed - reserved);
+    const room = Math.max(0, ceiling - reserved);
     if (qrsWaiting.length > 0 && amount > room) {
       // Named, as a party balance's tender waiting is (`assessPayment`), so the deposit
       // window brings it back to be answered: a QR still showing, or paid late.
@@ -514,17 +551,8 @@ export async function startPartyDepositQr(
         },
       );
     }
-    if (room <= 0) {
-      throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.NOTHING_OWED, { stillToPaySatang: owed, reservedSatang: reserved });
-    }
-    if (amount > room) {
-      throw new AppError(
-        409,
-        PARTY_DEPOSIT_TAKE_REFUSALS.TOO_MUCH.code,
-        `A deposit of ${baht(amount)} is more than the ${baht(room)} still to pay on this party. Nothing was taken.`,
-        { amountSatang: amount, stillToPaySatang: room, ...(reserved > 0 ? { reservedSatang: reserved } : {}) },
-      );
-    }
+    if (room <= 0) throw depositNothingOwed(owed, ceiling, reserved);
+    if (amount > room) throw depositTooMuch(amount, room, owed, ceiling, reserved);
     held.depositBefore = depositBefore;
     held.owed = owed;
     held.partyDate = confirmed.startDate;
