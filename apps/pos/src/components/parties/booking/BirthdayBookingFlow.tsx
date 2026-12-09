@@ -24,6 +24,8 @@ import { eventsToday, useEventsForDate } from '@/api/events';
 import { useBranch } from '@/branch/BranchContext';
 import { useOperator } from '@/auth/OperatorContext';
 import { satangText } from '@/lib/bahtText';
+import { getEnabledPaymentMethods } from '@/lib/payments';
+import { partyDepositMethodWords } from '@/api/parties';
 import type { PartyBooking } from '@/types';
 import { partyBookingApi } from './bookingApi';
 import { BookingConfirmationCard } from './BookingConfirmationCard';
@@ -121,6 +123,8 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ eventId: string; bookingNumber: string | null } | null>(null);
+  // How the deposit window at this till takes a deposit, read from its own methods.
+  const depositWords = useMemo(() => (saved ? partyDepositMethodWords(getEnabledPaymentMethods()) : ''), [saved]);
   const [approvalAsk, setApprovalAsk] = useState<PartySlotApprovalAsk | null>(null);
   // The approval dialog shown over the flow; closing it keeps the request waiting.
   const [approvalOpen, setApprovalOpen] = useState(false);
@@ -531,7 +535,7 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
             <p className="text-3xl font-black tabular-nums" data-testid="booking-number">{saved.bookingNumber ?? '—'}</p>
             <p className="text-sm mt-3">
               <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${LABEL_STYLE.pending_deposit}`}>{PARTY_BOOKING_LABEL_WORDS.pending_deposit}</span>{' '}
-              until a deposit is paid. Cash, card or bank transfer.
+              until a deposit is paid.{depositWords ? ` This till takes a deposit by ${depositWords}.` : ''}
             </p>
             <BookingConfirmationCard eventId={saved.eventId} branchId={branchId} />
           </div>

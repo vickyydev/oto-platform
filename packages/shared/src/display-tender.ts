@@ -22,10 +22,11 @@ export type DisplayTenderLine = z.infer<typeof DisplayTenderLineSchema>;
  * Only the purpose and method of a tender, never the party or family record.
  * SCRUM-797 — `extra_hour`: History's Add time charge for extra play.
  * SCRUM-1204 — `drop_off`: the Drop-Off fee for a child already inside.
+ * SCRUM-1200 — `party_deposit`: a party's deposit taken by QR at the counter.
  */
 export const DisplayTenderCartSchema = z.object({
   kind: z.literal('tender'), supported: z.literal(true),
-  subject: z.enum(['event_pass', 'party_balance', 'extra_hour', 'drop_off']), method: z.enum(['qr', 'card']),
+  subject: z.enum(['event_pass', 'party_balance', 'extra_hour', 'drop_off', 'party_deposit']), method: z.enum(['qr', 'card']),
   lines: z.array(DisplayTenderLineSchema).max(50).optional(),
 });
 export type DisplayTenderCart = z.infer<typeof DisplayTenderCartSchema>;

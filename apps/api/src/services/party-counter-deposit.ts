@@ -1,28 +1,46 @@
-import { eq } from 'drizzle-orm';
-import { partyEdit, partyPayment, paymentAttempt } from '@oto/db';
+import { and, eq, notInArray, sql } from 'drizzle-orm';
+import type { FastifyBaseLogger } from 'fastify';
+import { partyEdit, partyPayment, paymentAttempt, type Db } from '@oto/db';
 import {
   PARTY_DEPOSIT_TAKE_REFUSALS,
   PARTY_PAYMENT_NOT_TAKEN,
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
+  PAYMENT_ATTEMPT_TERMINAL_STATUSES,
+  STATION_QR_DISABLED,
   businessDate,
   deriveId,
   isoDateInTz,
   partySettleFormDefaults,
   partySettlementLive,
+  stationPaymentRoutes,
   type PartyDepositBody,
+  type PartyDepositTenderBody,
   type PartyStoredEditFields,
   type PartyWriteAnswer,
 } from '@oto/shared';
 import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
-import { branchClockOf, getParty, liveBill, partyOf, pushPartyEdit, stationAt, waitingOn, type PartyDeps } from './parties';
+import {
+  branchClockOf,
+  getParty,
+  liveBill,
+  partyOf,
+  pushPartyEdit,
+  stationAt,
+  waitingOn,
+  type PartyDeps,
+  type PartyTenderDeps,
+} from './parties';
 import { readPartyPlan } from './party-plan';
 import { quotePartySettlement } from './party-settlement';
 import { lockParty } from './party-tab';
 import { openAttempt, settleAttempt, tenderMethodOf } from './payments/attempt';
 import { resolveDrawerKick, type DrawerKick } from './payments/drawer';
+import { openQrAttempt } from './payments/gateway';
+import type { StartPaymentResult } from './payments/routing';
+import { readAttempt } from './payments/terminal';
 import type { ActorContext } from './sale';
-import { withTx, type Exec, type OpContext } from './tx';
+import { withTx, type Exec, type OpContext, type Tx } from './tx';
 
 /**
  * SCRUM-1100 (H1, decision D32 A) — A DEPOSIT TAKEN AT THE POS.
@@ -60,10 +78,13 @@ import { withTx, type Exec, type OpContext } from './tx';
  * line under its card channel, never on the card line (`end-of-day.ts`
  * `isDeposit`), as it counts a cash deposit.
  *
+ * SCRUM-1200 — A QR goes by `startPartyDepositQr` (`/deposits/tender`), below:
+ * the gateway's answer is the record of that money, so this call refuses it and,
+ * once the gateway has confirmed it, answers what it took under the same id.
+ *
  * Refused in words, with nothing taken: not whole baht or under ฿1; more than
  * is still to pay (the figure the POS party page shows); a QR, or a card with
- * no approval code off its slip (no answer from a terminal or the gateway is
- * taken as a deposit yet: the payment link takes those); a deposit that moved
+ * no approval code off its slip; a deposit that moved
  * since the till showed it; a cancelled, archived or settled party. The same
  * deposit id again answers what it took, and takes nothing (an offline retry,
  * a double press).
@@ -220,9 +241,10 @@ export async function takePartyDeposit(
 
     // At most what is still to pay, less what a tender still waiting for its answer has asked for.
     const owed = await stillToPayOf(tx, actor, clock.id, live);
-    const reserved = (await waitingOn(tx, clock.id, event.id))
-      .filter((a) => !a.additionalBillId)
-      .reduce((sum, a) => sum + a.amountSatang, 0);
+    // SCRUM-1200 — and what a QR deposit still showing (or paid late) has asked for.
+    const reserved =
+      (await waitingOn(tx, clock.id, event.id)).filter((a) => !a.additionalBillId).reduce((sum, a) => sum + a.amountSatang, 0) +
+      (await depositQrsWaiting(tx, clock.id, event.id)).reduce((sum, a) => sum + a.amountSatang, 0);
     const room = Math.max(0, owed - reserved);
     if (room <= 0) {
       throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.NOTHING_OWED, { stillToPaySatang: owed, reservedSatang: reserved });
@@ -347,4 +369,378 @@ export async function takePartyDeposit(
   // the OTO App answers; one it has not taken waits on the Failures page.
   await pushPartyEdit(deps, editId, { requestId: actor.requestId ?? null });
   return { answer: await answerOf({ id: body.paymentId, branchId: clock.id }, false), drawerKick: done.drawerKick };
+}
+
+// --- SCRUM-1200: a deposit by QR ---------------------------------------------------
+
+/** The action id the QR deposit's attempt is opened under: one QR per deposit id. */
+const qrActionOf = (paymentId: string) => `party-deposit:${paymentId}`;
+
+/** What a QR deposit keeps on its attempt until the gateway confirms the money. */
+interface DepositQrPayload {
+  partyDepositQr?: unknown;
+  partyEventId?: unknown;
+  partyPaymentId?: unknown;
+  takenByAccountId?: unknown;
+  actionId?: unknown;
+}
+
+/**
+ * The QR deposits on this party still waiting for the gateway: not a deposit
+ * yet, and not room another deposit may take meanwhile.
+ */
+async function depositQrsWaiting(tx: Exec, branchId: string, eventId: string, exceptAttemptId?: string) {
+  const rows = await tx
+    .select({
+      id: paymentAttempt.id,
+      amountSatang: paymentAttempt.amountSatang,
+      stationId: paymentAttempt.stationId,
+      status: paymentAttempt.status,
+      paymentId: sql<string>`${paymentAttempt.payload}->>'partyPaymentId'`,
+    })
+    .from(paymentAttempt)
+    .where(
+      and(
+        eq(paymentAttempt.branchId, branchId),
+        notInArray(paymentAttempt.status, [...PAYMENT_ATTEMPT_TERMINAL_STATUSES]),
+        sql`${paymentAttempt.payload}->>'partyDepositQr' = 'true'`,
+        sql`${paymentAttempt.payload}->>'partyEventId' = ${eventId}`,
+      ),
+    );
+  return rows.filter((r) => r.id !== exceptAttemptId);
+}
+
+/**
+ * `POST /parties/:id/deposits/tender` — SCRUM-1200: a party's deposit by QR,
+ * the park's main way to pay.
+ *
+ * The SAME gateway path a sale's QR and a party balance's QR take
+ * (`openQrAttempt`: the same provider, settings and simulator), opened with no
+ * sale behind it. NOTHING is recorded as a deposit while it waits: the attempt
+ * carries the party and the deposit's id, and only the gateway's confirmation
+ * (`confirmCounterDepositQr`, in the settlement's own transaction) records the
+ * deposit exactly as a cash deposit is recorded — the `pos.party_payment` row of
+ * kind `deposit`, the `pos_deposit` fact to the OTO App, the `party.deposit`
+ * audit — with QR as its tender. A cancel or an expiry records nothing; money
+ * the gateway reports after either goes to a person, as a sale's late QR does.
+ *
+ * The same checks as a deposit in cash, under the party's lock, before any
+ * gateway call: whole baht, at least ฿1, at most what is still to pay less what
+ * every tender still waiting on the party has asked for; not settled, not
+ * cancelled, not archived; a deposit that moved since the till showed it.
+ *
+ * The same deposit id again answers the same QR as it stands now (one QR, one
+ * deposit); once it is paid, `POST /parties/:id/deposits` under that id answers
+ * the deposit it recorded.
+ */
+export async function startPartyDepositQr(
+  deps: PartyTenderDeps,
+  ctx: OpContext,
+  actor: ActorContext,
+  partyId: string,
+  body: PartyDepositTenderBody,
+  now: Date = new Date(),
+): Promise<StartPaymentResult> {
+  const db = deps.db;
+  const clock = await branchClockOf(db, actor.operatorId, body.branchId);
+  await actor.assertBranchAllowed?.(clock.id);
+  const event = await partyOf(db, clock.id, partyId);
+  const operationCtx = { ...ctx, idempotency: undefined };
+  const actionId = qrActionOf(body.paymentId);
+
+  const stillToPayNow = async (): Promise<number> => {
+    try {
+      return await stillToPayOf(db, actor, clock.id, await liveBill(db, clock.id, event.id));
+    } catch {
+      return 0;
+    }
+  };
+  const answerOf = async (attemptId: string, replayed: boolean): Promise<StartPaymentResult> => {
+    const read = await readAttempt(db, actor.operatorId, attemptId);
+    return {
+      route: read.route,
+      attempt: read.attempt,
+      replayed,
+      outstandingSatang: await stillToPayNow(),
+      qrPayload: read.qrPayload,
+      qrImageUrl: read.qrImageUrl,
+      expiresAt: read.expiresAt,
+      expiryTimerMs: read.expiryTimerMs,
+    };
+  };
+
+  // The same deposit id again: the deposit it recorded, or the QR it opened.
+  const [prior] = await db.select().from(partyPayment).where(eq(partyPayment.id, body.paymentId)).limit(1);
+  if (prior) {
+    if (prior.operatorId !== actor.operatorId || prior.otoappEventId !== event.id || prior.kind !== 'deposit') {
+      throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.ID_IN_USE, { paymentId: prior.id });
+    }
+    await actor.assertBranchAllowed?.(prior.branchId);
+    return answerOf(prior.paymentAttemptId, true);
+  }
+  const [opened] = await db
+    .select({ id: paymentAttempt.id, operatorId: paymentAttempt.operatorId, payload: paymentAttempt.payload })
+    .from(paymentAttempt)
+    .where(and(eq(paymentAttempt.operatorId, actor.operatorId), eq(paymentAttempt.actionId, actionId)))
+    .limit(1);
+  if (opened) {
+    const payload = (opened.payload ?? {}) as DepositQrPayload;
+    if (payload.partyDepositQr !== true || payload.partyEventId !== event.id) {
+      throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.ID_IN_USE, { paymentId: body.paymentId });
+    }
+    return answerOf(opened.id, true);
+  }
+
+  if (!Number.isSafeInteger(body.amountSatang) || body.amountSatang < 100 || body.amountSatang % 100 !== 0) {
+    throw refuse(400, PARTY_DEPOSIT_TAKE_REFUSALS.AMOUNT, { amountSatang: body.amountSatang });
+  }
+  if (event.archived) throw errors.conflict('EVENT_ARCHIVED', 'This party has been archived in the OTO App');
+  const counter = await stationAt(db, actor.operatorId, clock.id, body.stationId);
+  if (!counter) throw errors.badRequest('A deposit is taken at a counter: name the station');
+  const method = await tenderMethodOf(db, actor.operatorId, body.tender.method, body.tender.kind);
+  if (method !== 'qr') throw errors.badRequest('Only a QR deposit is shown from here: cash, card and bank transfer are recorded on /deposits', { method });
+  const routes = stationPaymentRoutes(counter.paymentRouting);
+  if (routes.qr === 'none') throw errors.conflict(STATION_QR_DISABLED.code, STATION_QR_DISABLED.message);
+  if (routes.qr !== 'gateway') throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.QR_ROUTE, { route: routes.qr });
+  const tradingDay = businessDate(now, clock.timezone, clock.dayStartMinutes);
+  const amount = body.amountSatang;
+  const requestActionId = body.actionId ?? null;
+
+  /** A cash deposit's checks, under the party's lock, before the invoice is minted. */
+  const held: { depositBefore: number; owed: number; partyDate: string } = { depositBefore: 0, owed: 0, partyDate: '' };
+  const assess = async (tx: Tx) => {
+    await lockParty(tx, event.id);
+    const live = await liveBill(tx, clock.id, event.id);
+    const { party, confirmed, ledgers } = live;
+    if (party.status === 'cancelled') throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.CANCELLED);
+    if (partySettlementLive(ledgers.settlement)) {
+      throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.SETTLED, { settlementId: ledgers.settlement!.id });
+    }
+    const depositBefore = party.depositSatang ?? 0;
+    if (body.expectedDepositSatang !== undefined && body.expectedDepositSatang !== depositBefore) {
+      throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.CHANGED, { depositSatang: depositBefore });
+    }
+    const owed = await stillToPayOf(tx, actor, clock.id, live);
+    const qrsWaiting = await depositQrsWaiting(tx, clock.id, event.id);
+    const reserved =
+      (await waitingOn(tx, clock.id, event.id)).filter((a) => !a.additionalBillId).reduce((sum, a) => sum + a.amountSatang, 0) +
+      qrsWaiting.reduce((sum, a) => sum + a.amountSatang, 0);
+    const room = Math.max(0, owed - reserved);
+    if (qrsWaiting.length > 0 && amount > room) {
+      // Named, as a party balance's tender waiting is (`assessPayment`), so the deposit
+      // window brings it back to be answered: a QR still showing, or paid late.
+      throw errors.conflict(
+        'PAYMENT_IN_FLIGHT',
+        'A QR deposit on this party is still waiting for an answer. Resolve it before taking another deposit.',
+        {
+          reservedSatang: reserved,
+          stillToPaySatang: owed,
+          waiting: qrsWaiting.map((a) => ({ attemptId: a.id, paymentId: a.paymentId, stationId: a.stationId, status: a.status })),
+        },
+      );
+    }
+    if (room <= 0) {
+      throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.NOTHING_OWED, { stillToPaySatang: owed, reservedSatang: reserved });
+    }
+    if (amount > room) {
+      throw new AppError(
+        409,
+        PARTY_DEPOSIT_TAKE_REFUSALS.TOO_MUCH.code,
+        `A deposit of ${baht(amount)} is more than the ${baht(room)} still to pay on this party. Nothing was taken.`,
+        { amountSatang: amount, stillToPaySatang: room, ...(reserved > 0 ? { reservedSatang: reserved } : {}) },
+      );
+    }
+    held.depositBefore = depositBefore;
+    held.owed = owed;
+    held.partyDate = confirmed.startDate;
+  };
+
+  const result = await openQrAttempt(db, deps.env, deps.log, operationCtx, {
+    operatorId: actor.operatorId,
+    branchId: clock.id,
+    saleId: null,
+    stationId: counter.id,
+    businessDate: tradingDay,
+    amountSatang: amount,
+    methodCode: body.tender.method,
+    kind: body.tender.kind ?? 'qr',
+    actionId,
+    accountId: actor.accountId,
+    description: 'OTO Park party deposit',
+    payload: {
+      partyPayment: true,
+      partyDepositQr: true,
+      partyEventId: event.id,
+      partyPaymentId: body.paymentId,
+      takenByAccountId: actor.accountId,
+      ...(requestActionId ? { actionId: requestActionId } : {}),
+    },
+    reserve: assess,
+    attach: async (tx, attempt) => {
+      await audit.record(tx, {
+        actorAccountId: actor.accountId,
+        operatorId: actor.operatorId,
+        branchId: clock.id,
+        action: 'party.deposit_tender',
+        entityType: 'payment_attempt',
+        entityId: attempt.id,
+        actionId: requestActionId,
+        requestId: actor.requestId,
+        before: { depositSatang: held.depositBefore, stillToPaySatang: held.owed },
+        after: {
+          eventId: event.id,
+          paymentId: body.paymentId,
+          amountSatang: amount,
+          method: body.tender.method,
+          kind: method,
+          attemptId: attempt.id,
+          businessDate: tradingDay,
+          partyDate: held.partyDate,
+          stationId: counter.id,
+          boxId: counter.boxId,
+        },
+      });
+    },
+  });
+  return answerOf(result.attempt.id, result.replay);
+}
+
+/** What the gateway's confirmation of a QR deposit recorded, for the steps after its commit. */
+export interface CounterDepositQrOutcome {
+  paymentId: string;
+  eventId: string;
+  editId: string;
+  amountSatang: number;
+}
+
+/**
+ * SCRUM-1200 — THE GATEWAY CONFIRMED A QR DEPOSIT: record it, in the
+ * settlement's own transaction, exactly as `takePartyDeposit` records a cash
+ * deposit — the `pos_deposit` fact (the party's one deposit after this money),
+ * the `pos.party_payment` row of kind `deposit`, the `party.deposit` audit —
+ * so the money and the deposit commit together or not at all. Null for any
+ * other attempt, and for one already recorded. A party that cannot be read
+ * throws, which rolls the settlement back with the money still at the gateway:
+ * the next notification or inquiry records it (`confirmPartyDepositPaid` does
+ * the same for a deposit paid by link).
+ */
+export async function confirmCounterDepositQr(
+  tx: Tx,
+  input: { attemptId: string; source: string; requestId?: string | null; now?: Date },
+): Promise<CounterDepositQrOutcome | null> {
+  const [attempt] = await tx.select().from(paymentAttempt).where(eq(paymentAttempt.id, input.attemptId)).limit(1);
+  if (!attempt || attempt.saleId) return null;
+  const payload = (attempt.payload ?? {}) as DepositQrPayload;
+  if (payload.partyDepositQr !== true || typeof payload.partyEventId !== 'string' || typeof payload.partyPaymentId !== 'string') {
+    return null;
+  }
+  if (!PAYMENT_ATTEMPT_TAKEN_STATUSES.includes(attempt.status)) return null;
+  const eventId = payload.partyEventId;
+  const paymentId = payload.partyPaymentId;
+  const [already] = await tx.select({ id: partyPayment.id }).from(partyPayment).where(eq(partyPayment.id, paymentId)).limit(1);
+  if (already) return null;
+  const now = input.now ?? new Date();
+  const accountId = typeof payload.takenByAccountId === 'string' ? payload.takenByAccountId : null;
+  const actionId = typeof payload.actionId === 'string' ? payload.actionId : null;
+
+  await lockParty(tx, eventId);
+  const clock = await branchClockOf(tx, attempt.operatorId, attempt.branchId);
+  const live = await liveBill(tx, clock.id, eventId);
+  const counter = attempt.stationId ? await stationAt(tx, attempt.operatorId, clock.id, attempt.stationId) : null;
+  const depositBefore = live.party.depositSatang ?? 0;
+  const depositAfter = depositBefore + attempt.amountSatang;
+  const depositDate = isoDateInTz(now, clock.timezone);
+  const editId = deriveId(paymentId, 'party-deposit:write-back');
+  const fields: PartyStoredEditFields = { depositSatang: depositAfter, depositDate, fact: 'pos_deposit' };
+  await tx
+    .insert(partyEdit)
+    .values({
+      id: editId,
+      operatorId: attempt.operatorId,
+      branchId: clock.id,
+      otoappEventId: eventId,
+      fields,
+      syncState: 'pending',
+      accountId,
+      stationId: counter?.id ?? null,
+      boxId: counter?.boxId ?? null,
+      actionId: paymentId,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoNothing();
+  await tx.insert(partyPayment).values({
+    id: paymentId,
+    operatorId: attempt.operatorId,
+    branchId: clock.id,
+    otoappEventId: eventId,
+    paymentAttemptId: attempt.id,
+    kind: 'deposit',
+    writeBackEditId: editId,
+    partyDate: live.confirmed.startDate,
+    accountId,
+    stationId: counter?.id ?? null,
+    boxId: counter?.boxId ?? null,
+    actionId,
+    createdAt: now,
+    updatedAt: now,
+  });
+  const settled = partySettlementLive(live.ledgers.settlement);
+  await audit.record(tx, {
+    // No person: the gateway said this, confirmed by an inquiry. The person who
+    // showed the QR is named in `takenByAccountId` and on `party.deposit_tender`.
+    actorAccountId: null,
+    operatorId: attempt.operatorId,
+    branchId: clock.id,
+    action: 'party.deposit',
+    entityType: 'party_payment',
+    entityId: paymentId,
+    actionId,
+    requestId: input.requestId ?? null,
+    before: { depositSatang: depositBefore },
+    after: {
+      eventId,
+      amountSatang: attempt.amountSatang,
+      method: attempt.methodCode ?? attempt.method,
+      kind: attempt.method,
+      attemptId: attempt.id,
+      businessDate: attempt.businessDate,
+      partyDate: live.confirmed.startDate,
+      depositSatang: depositAfter,
+      depositDate,
+      writeBackEditId: editId,
+      stationId: counter?.id ?? null,
+      boxId: counter?.boxId ?? null,
+      provider: 'gateway',
+      source: input.source,
+      invoiceNo: attempt.invoiceNo,
+      takenByAccountId: accountId,
+      // Money the gateway took is the party's whatever happened since the QR was shown.
+      ...(live.party.status === 'cancelled' ? { partyCancelled: true } : {}),
+      ...(settled ? { partySettled: true } : {}),
+    },
+  });
+  return { paymentId, eventId, editId, amountSatang: attempt.amountSatang };
+}
+
+/**
+ * After a QR deposit's settlement committed, as after a cash deposit's: the
+ * fact pushed to the OTO App. Best effort; an edit the app has not taken waits
+ * on the Failures page, and the till's own answer under the same id pushes it
+ * again. Never undoes the money.
+ */
+export async function afterCounterDepositQrPaid(
+  db: Db,
+  log: FastifyBaseLogger,
+  outcome: CounterDepositQrOutcome,
+  requestId?: string | null,
+): Promise<void> {
+  const { partyDirectoryNow } = await import('./party-deposit');
+  const directory = partyDirectoryNow();
+  if (!directory) return;
+  try {
+    await pushPartyEdit({ db, directory, log }, outcome.editId, { requestId: requestId ?? null });
+  } catch (err) {
+    log.error({ err, paymentId: outcome.paymentId }, 'a QR deposit could not be written back to the OTO App');
+  }
 }

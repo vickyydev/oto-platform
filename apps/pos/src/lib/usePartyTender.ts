@@ -7,6 +7,7 @@ import {
   startPartyTenderOnPlatform,
   type PartyPaymentConfirmation,
   type PartySlip,
+  type PartyTenderOutcome,
   type PartyTenderPress,
   type PartyWriteIds,
 } from '@/api/parties';
@@ -44,6 +45,12 @@ export interface PartyTenderOptions {
   onRecorded: (amount: number) => void;
   /** A definite no: the bill has moved, and staff go back to it as it now reads. */
   onRefused: () => void;
+  /**
+   * SCRUM-1200 — what opens the tender, when it is not a payment on the
+   * balance: the deposit window's QR (`startPartyDepositTenderOnPlatform`).
+   * Default: `startPartyTenderOnPlatform`.
+   */
+  start?: (args: Parameters<typeof startPartyTenderOnPlatform>[0]) => Promise<PartyTenderOutcome>;
 }
 
 const emptyQr: PaymentQrMetadata = { qrPayload: null, qrImageUrl: null, expiresAt: null, expiryTimerMs: null };
@@ -253,7 +260,7 @@ export function usePartyTender(options: PartyTenderOptions): PaymentStageControl
     const ids = (pressRef.current ??= { id: newId(), actionId: newId() });
     const at = generation.current;
     return perform(async () => {
-      const outcome = await startPartyTenderOnPlatform({
+      const outcome = await (o.start ?? startPartyTenderOnPlatform)({
         party: o.party,
         additionalBillId: o.additionalBillId,
         amount: o.amount,

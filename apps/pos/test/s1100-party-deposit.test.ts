@@ -2,7 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EventView, PartyPaymentView, PartyWriteAnswer } from '@oto/shared';
 import { api, ApiError, NetworkError } from '@/api/client';
 import { toOtoEvent } from '@/api/events';
-import { isPartyDepositTender, partyDepositPress, takePartyDepositOnPlatform } from '@/api/parties';
+import {
+  isPartyDepositTender,
+  partyDepositPress,
+  partyDepositTenderOrder,
+  startPartyDepositTenderOnPlatform,
+  takePartyDepositOnPlatform,
+} from '@/api/parties';
 import { computePartyOutstanding, partyPaymentsTotal } from '@/lib/party';
 import type { PartyBooking } from '@/types';
 
@@ -191,7 +197,77 @@ describe('the press and the tenders', () => {
     );
   });
 
-  it('a deposit is taken in cash, an "Other" tender (bank transfer) or a card with its slip (SCRUM-1200), never by QR', () => {
-    expect(['cash', 'other', 'card', 'qr'].filter(isPartyDepositTender)).toEqual(['cash', 'other', 'card']);
+  it('a deposit is taken by QR through the gateway, in cash, an "Other" tender (bank transfer) or a card with its slip (SCRUM-1200)', () => {
+    expect(['cash', 'other', 'card', 'qr', 'wallet'].filter(isPartyDepositTender)).toEqual(['cash', 'other', 'card', 'qr']);
+  });
+
+  it('SCRUM-1200: QR is first in the deposit window, the rest as configured', () => {
+    const methods = [
+      { id: 'cash', kind: 'cash' },
+      { id: 'card', kind: 'card' },
+      { id: 'zz_bank_transfer', kind: 'other' },
+      { id: 'promptpay', kind: 'qr' },
+      { id: 'zz_wallet', kind: 'wallet' },
+    ];
+    expect(partyDepositTenderOrder(methods).map((m) => m.id)).toEqual(['promptpay', 'cash', 'card', 'zz_bank_transfer']);
+  });
+});
+
+describe('SCRUM-1200 — startPartyDepositTenderOnPlatform: a QR deposit, as the till opens it', () => {
+  const qrAnswer = {
+    route: 'gateway' as const,
+    attempt: null,
+    replayed: false,
+    outstandingSatang: 1_190_000,
+    qrPayload: 'ZZ-QR',
+    qrImageUrl: null,
+    expiresAt: null,
+    expiryTimerMs: 120_000,
+  };
+
+  it('opens the QR on /deposits/tender with the amount and the deposit shown, keyed for a retry, and records nothing itself', async () => {
+    postMock.mockResolvedValueOnce(qrAnswer);
+    const outcome = await startPartyDepositTenderOnPlatform({
+      party: party(),
+      amount: 1_000,
+      method: 'promptpay',
+      shownDeposit: 5_000,
+      stationId: TILL,
+      ids: { id: 'qr-1', actionId: 'act-q1' },
+    });
+    expect(outcome).toEqual({ ok: true, answer: qrAnswer });
+    expect(postMock).toHaveBeenCalledTimes(1);
+    const [url, body, options] = postMock.mock.calls[0]!;
+    expect(url).toBe(`/parties/${PARTY}/deposits/tender`);
+    expect(body).toEqual({
+      branchId: HKT_CENTRAL,
+      stationId: TILL,
+      paymentId: 'qr-1',
+      actionId: 'act-q1',
+      amountSatang: 100_000,
+      tender: { method: 'promptpay', kind: 'qr' },
+      expectedDepositSatang: 500_000,
+    });
+    expect(options).toEqual({ idempotencyKey: 'party-deposit-tender:qr-1', headers: { 'x-oto-action-id': 'act-q1' } });
+  });
+
+  it('a device that is not a till on the platform shows no QR and sends nothing', async () => {
+    const outcome = await startPartyDepositTenderOnPlatform({
+      party: party(), amount: 1_000, method: 'promptpay', shownDeposit: 5_000, stationId: null, ids: { id: 'qr-2', actionId: 'act-q2' },
+    });
+    expect(outcome.ok).toBe(false);
+    expect(postMock).not.toHaveBeenCalled();
+  });
+
+  it('a refusal keeps its code and details, so a waiting QR deposit comes back to the window', async () => {
+    postMock.mockRejectedValueOnce(
+      new ApiError(409, 'PAYMENT_IN_FLIGHT', 'A QR deposit on this party is still waiting for an answer.', {
+        waiting: [{ attemptId: 'att-q', paymentId: 'qr-0', stationId: TILL, status: 'awaiting_staff_confirmation' }],
+      }),
+    );
+    const outcome = await startPartyDepositTenderOnPlatform({
+      party: party(), amount: 1_000, method: 'promptpay', shownDeposit: 5_000, stationId: TILL, ids: { id: 'qr-3', actionId: 'act-q3' },
+    });
+    expect(outcome).toMatchObject({ ok: false, code: 'PAYMENT_IN_FLIGHT', details: { waiting: [{ paymentId: 'qr-0' }] } });
   });
 });

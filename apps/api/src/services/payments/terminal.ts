@@ -2510,6 +2510,13 @@ export async function confirmAttempt(
   // SCRUM-1002 — a slip confirmed by hand that paid an additional bill off gets its own receipt now.
   if (input.took && !row.saleId) {
     await (await import('../party-additional-bill-receipt')).issueReceiptForPaidAttempt(tx, row.id, actor.requestId);
+    // SCRUM-1200 — a party's QR deposit paid late, which a person says was taken: the deposit is recorded now,
+    // in this transaction (its write-back goes when the till reads the deposit under its id).
+    await (await import('../party-counter-deposit')).confirmCounterDepositQr(tx, {
+      attemptId: row.id,
+      source: 'staff',
+      requestId: actor.requestId ?? null,
+    });
   }
   return attemptView(row);
 }
