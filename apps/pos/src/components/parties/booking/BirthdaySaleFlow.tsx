@@ -146,7 +146,6 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- read again only for another date
   }, [branchId, draft.date, sale.packagesFor]);
 
   const packages = sale.packagesFor === draft.date ? sale.packages : null;
@@ -295,7 +294,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
 
           <div className="flex-1 min-h-0 overflow-y-auto -mx-2 px-2">
             {step === 'when' && (
-              <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_320px]">
+              <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
                 <PartyCalendar
                   windowStart={sale.windowStart}
                   onWindowStartChange={(date) => update((s) => ({ ...s, windowStart: date }))}

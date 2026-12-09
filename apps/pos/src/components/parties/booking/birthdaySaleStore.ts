@@ -39,6 +39,12 @@ export interface BirthdayDepositState {
   tid: string;
   /** What "Take deposit" froze: nothing is recorded before "Deposit received". */
   frozen: { amount: number; method: PartyPaymentMethod; deposit: number; reference: string; slip?: { approvalCode: string; tid: string } } | null;
+  /**
+   * The ids "Deposit received" is sent under, kept with the booking: the same
+   * press again after a lock (nothing answered) is the same request, so a
+   * deposit is never taken twice.
+   */
+  ids: { press: string; id: string; actionId: string } | null;
   /** Every deposit recorded on this booking, in baht. */
   recordedBaht: number;
   /** The last deposit recorded, in baht. */
@@ -77,6 +83,7 @@ export const newDepositState = (): BirthdayDepositState => ({
   approvalCode: '',
   tid: '',
   frozen: null,
+  ids: null,
   recordedBaht: 0,
   lastBaht: 0,
 });

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowLeft, Check, PiggyBank } from 'lucide-react';
 import { newId } from '@oto/shared';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,6 @@ import {
   isPartyDepositTender,
   partyDepositPress,
   takePartyDepositOnPlatform,
-  type PartyWriteIds,
 } from '@/api/parties';
 import { getEnabledPaymentMethods, paymentMethodIcon, paymentMethodKind, paymentMethodLabel } from '@/lib/payments';
 import { bahtText } from '@/lib/bahtText';
@@ -58,12 +57,6 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
   const { station } = useStation();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
-  const ids = useRef<{ press: string; ids: PartyWriteIds } | null>(null);
-  const idsFor = (press: string): PartyWriteIds => {
-    if (ids.current && ids.current.press === press) return ids.current.ids;
-    ids.current = { press, ids: { id: newId(), actionId: newId() } };
-    return ids.current.ids;
-  };
   const set = (patch: Partial<BirthdayDepositState>) => onChange({ ...deposit, ...patch });
 
   const problem = depositProblemOf(deposit, stillToPay);
@@ -92,6 +85,10 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
       toast({ title: 'Deposit not taken', description: 'This device is not set up as a till, so it cannot take a deposit.' });
       return;
     }
+    // The same press keeps its ids, with the booking: a retry is a replay, never a second deposit.
+    const press = partyDepositPress(frozen.amount, frozen.method, frozen.deposit, frozen.reference, frozen.slip);
+    const ids = deposit.ids?.press === press ? deposit.ids : { press, id: newId(), actionId: newId() };
+    if (ids !== deposit.ids) onChange({ ...deposit, ids });
     setBusy(true);
     try {
       const party = { id: eventId, branchId: branchSlug, title: partyTitle } as PartyBooking;
@@ -103,14 +100,14 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
         ...(frozen.reference ? { reference: frozen.reference } : {}),
         ...(frozen.slip ? { slip: frozen.slip } : {}),
         stationId: station.stationId,
-        ids: idsFor(partyDepositPress(frozen.amount, frozen.method, frozen.deposit, frozen.reference, frozen.slip)),
+        ids: { id: ids.id, actionId: ids.actionId },
       });
       if (!outcome.ok) {
         if (outcome.retryable) {
           toast(PARTY_DEPOSIT_NOT_CONFIRMED);
         } else {
           toast({ title: 'Deposit not taken', description: outcome.message });
-          set({ stage: 'form' });
+          onChange({ ...deposit, ids: null, stage: 'form' });
         }
         return;
       }
@@ -123,8 +120,7 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
       }
       const takenSatang = outcome.answer.deposit?.amountSatang;
       const taken = takenSatang === undefined ? frozen.amount : takenSatang / 100;
-      ids.current = null;
-      onChange({ ...deposit, stage: 'done', frozen: null, lastBaht: taken, recordedBaht: deposit.recordedBaht + taken });
+      onChange({ ...deposit, ids: null, stage: 'done', frozen: null, lastBaht: taken, recordedBaht: deposit.recordedBaht + taken });
     } finally {
       setBusy(false);
     }
