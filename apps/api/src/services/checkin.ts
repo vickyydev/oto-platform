@@ -2508,11 +2508,13 @@ export async function autoSendRegistrationContact(
 /**
  * SEND THE CONNECTION CHECK (prototype `resendWaConfirmation`): the
  * connection-check template, naming every child on the registration, through
- * the platform's CONSOLE messaging adapter — the one the booking confirmation
- * uses until real channels are their own ticket — and the registration's
- * channel goes `pending` for every sibling at once. The sender the callers
- * hand in is `buildNoticeSender`'s (SCRUM-593): on a deployment its log line
- * carries the body's length and digest and never the names in it.
+ * the platform's guest sender, and the registration's channel goes `pending`
+ * for every sibling at once. The sender the callers hand in is
+ * `buildGuestNoticeSender`'s (SCRUM-1207): unset, the console line of
+ * `buildNoticeSender` (SCRUM-593), whose log carries on a deployment the
+ * body's length and digest and never the names in it, and the answer says
+ * `delivery: 'not_switched_on'`; switched on, a real text, `delivery: 'sent'`
+ * when the provider took it and 502 MESSAGE_NOT_SENT when it refused.
  */
 export async function sendContactTest(
   tx: Tx,

@@ -561,7 +561,9 @@ async function boardRoutes(app: App): Promise<void> {
       config: { dynamicPermission: true },
       schema: {
         description:
-          "Send the guardian the connection check on their channel (through the console messaging adapter); the family's chip goes pending",
+          "Send the guardian the connection check through the guest sender (GUEST_SMS_SENDER); the family's chip goes pending. " +
+          "The answer's `delivery` is `sent` only when the text provider accepted it, `not_switched_on` when guest texts are off " +
+          '(the notice went to the log only); a provider refusal is 502 MESSAGE_NOT_SENT with its error code.',
         params: z.object({ id: z.string().uuid() }),
       },
     },

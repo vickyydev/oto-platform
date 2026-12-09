@@ -25418,7 +25418,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Send the guardian the connection check on their channel (through the console messaging adapter); the family's chip goes pending */
+        /** @description Send the guardian the connection check through the guest sender (GUEST_SMS_SENDER); the family's chip goes pending. The answer's `delivery` is `sent` only when the text provider accepted it, `not_switched_on` when guest texts are off (the notice went to the log only); a provider refusal is 502 MESSAGE_NOT_SENT with its error code. */
         post: {
             parameters: {
                 query?: never;
@@ -48933,6 +48933,42 @@ export interface paths {
             cookie?: never;
         };
         /** @description SCRUM-1207 — a party's public booking page, opened from the family's SMS link with no sign-in: the park, the booking number, date and start time, package, kids and adults, total, paid, balance and whether it is confirmed. No phone number and no names. Unknown or expired codes answer a plain "no longer valid" page. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SCRUM-1207 — the same booking page at the root of the link's own host (PARTY_LINK_BASE) only. */
         get: {
             parameters: {
                 query?: never;
