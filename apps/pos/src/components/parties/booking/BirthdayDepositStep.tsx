@@ -10,6 +10,7 @@ import {
   PARTY_DEPOSIT_NOT_CONFIRMED,
   isPartyDepositTender,
   partyDepositPress,
+  partyWriteBlocker,
   takePartyDepositOnPlatform,
 } from '@/api/parties';
 import { getEnabledPaymentMethods, paymentMethodIcon, paymentMethodKind, paymentMethodLabel } from '@/lib/payments';
@@ -83,6 +84,13 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
     if (!frozen || busy) return;
     if (!station) {
       toast({ title: 'Deposit not taken', description: 'This device is not set up as a till, so it cannot take a deposit.' });
+      return;
+    }
+    // The party page's own check before a deposit (`PartyDetail`): not linked,
+    // no connection or the box lane, or not a platform till: nothing is sent, the press stays.
+    const blocked = partyWriteBlocker({ branchSlug, stationId: station.stationId, needsStation: true });
+    if (blocked) {
+      toast(blocked);
       return;
     }
     // The same press keeps its ids, with the booking: a retry is a replay, never a second deposit.
