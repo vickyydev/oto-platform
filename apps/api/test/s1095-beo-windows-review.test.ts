@@ -393,7 +393,7 @@ describe('SCRUM-1095 review: what still stands after this lane', () => {
 it.skipIf(!existsSync(runner))(
   'SCRUM-1095: the move and the windows\' models pure (tests/beo-move-plan.check.ts, tests/beo-event-window.check.ts, tests/beo-food-window.check.ts, tests/beo-notes-window.check.ts); the Event and the Food & Drinks routes against a private database (tests/beo-event-window-routes.check.ts, tests/beo-food-window-routes.check.ts)',
   async () => {
-    for (const [file, passed] of [['tests/beo-move-plan.check.ts', 'beo-move-plan.check: 5 checks passed'], ['tests/beo-event-window.check.ts', 'beo-event-window.check: 8 checks passed'], ['tests/beo-food-window.check.ts', 'beo-food-window.check: 8 checks passed'], ['tests/beo-notes-window.check.ts', 'beo-notes-window.check: 5 checks passed']]) {
+    for (const [file, passed] of [['tests/beo-move-plan.check.ts', 'beo-move-plan.check: 5 checks passed'], ['tests/beo-event-window.check.ts', 'beo-event-window.check: 9 checks passed'], ['tests/beo-food-window.check.ts', 'beo-food-window.check: 8 checks passed'], ['tests/beo-notes-window.check.ts', 'beo-notes-window.check: 5 checks passed']]) {
       const pure = spawnSync(process.execPath, [runner, file!], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
       expect(pure.status, pure.stderr || pure.stdout).toBe(0);
       expect(pure.stdout).toContain(passed);
