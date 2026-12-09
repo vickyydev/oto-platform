@@ -380,6 +380,8 @@ describe('route guards (S2-01b)', () => {
       // on the tab and money against its balance — online only, like the
       // walk-up that charges the same tab.
       'PATCH /parties/:id',
+      // SCRUM-1200: a band discarded by mistake is stopped online, like the refund and reprint beside it.
+      'POST /bands/:id/discard',
       'POST /bookings/:id/redeem',
       // SCRUM-723: a fresh booked arrival must select the box before any
       // platform check-in or idempotency replay can complete.

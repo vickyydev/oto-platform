@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, like } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, like, sql } from 'drizzle-orm';
 import { band, bandEvent, checkin, child, eventCheckin, saleLine, ticketPackage, visitChild, type sale } from '@oto/db';
 import {
   BAND_CODE_BODY_LENGTH,
@@ -12,6 +12,7 @@ import {
   parseBandShortCode,
   planLedgerBands,
   ulidFromUuid,
+  type BandDiscardView,
 } from '@oto/shared';
 import { firstBandEntries } from './band-entry-times';
 import type { Exec, Tx } from './tx';
@@ -436,6 +437,38 @@ export interface BandView {
   childName: string | null;
   printedJobId: string | null;
   createdAt: string;
+  /** SCRUM-1200 — who discarded it, when and why; null when it was never discarded. */
+  discarded: BandDiscardView | null;
+}
+
+const asText = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null);
+
+/** SCRUM-1200 — a discard's band event as History and a scan show it. */
+export function discardViewOf(row: { createdAt: Date; detail: Record<string, unknown> }): BandDiscardView {
+  return { at: row.createdAt.toISOString(), byName: asText(row.detail.byName), reason: asText(row.detail.reason) };
+}
+
+/**
+ * SCRUM-1200 — the discard of each band that was discarded by staff (not
+ * revoked by a refund), by band id: the `revoked` event whose detail says
+ * `discarded`. Bands never discarded are absent.
+ */
+export async function bandDiscardsOf(db: Exec, bandIds: readonly string[]): Promise<Map<string, BandDiscardView>> {
+  if (bandIds.length === 0) return new Map();
+  const rows = await db
+    .select({ bandId: bandEvent.bandId, createdAt: bandEvent.createdAt, detail: bandEvent.detail })
+    .from(bandEvent)
+    .where(
+      and(
+        inArray(bandEvent.bandId, [...bandIds]),
+        eq(bandEvent.kind, 'revoked'),
+        sql`(${bandEvent.detail} ->> 'discarded') = 'true'`,
+      ),
+    )
+    .orderBy(desc(bandEvent.createdAt));
+  const out = new Map<string, BandDiscardView>();
+  for (const r of rows) if (!out.has(r.bandId)) out.set(r.bandId, discardViewOf(r));
+  return out;
 }
 
 export async function bandsOfSale(db: Exec, saleId: string): Promise<BandView[]> {
@@ -445,6 +478,10 @@ export async function bandsOfSale(db: Exec, saleId: string): Promise<BandView[]>
     .leftJoin(child, eq(child.id, band.childId))
     .where(eq(band.saleId, saleId))
     .orderBy(asc(band.createdAt), asc(band.id));
+  const discards = await bandDiscardsOf(
+    db,
+    rows.filter((r) => r.band.status === 'revoked').map((r) => r.band.id),
+  );
   return rows.map(({ band: b, childName }) => ({
     id: b.id,
     kind: b.kind,
@@ -455,6 +492,7 @@ export async function bandsOfSale(db: Exec, saleId: string): Promise<BandView[]>
     childName: b.kind === 'kid' ? childName : null,
     printedJobId: b.printedJobId,
     createdAt: b.createdAt.toISOString(),
+    discarded: discards.get(b.id) ?? null,
   }));
 }
 
@@ -524,8 +562,10 @@ export async function readBandHolder(db: Exec, operatorId: string, branchId: str
     .where(eq(saleLine.id, row.saleLineId)) : [];
   const timed = Boolean(line?.hours && line.hours > 0);
   const entry = timed ? (await firstBandEntries(db, [row.id])).get(row.id) : null;
+  // SCRUM-1200 — the band's id and short code, so the scan can offer Discard, and who discarded it.
+  const discarded = row.status === 'revoked' ? ((await bandDiscardsOf(db, [row.id])).get(row.id) ?? null) : null;
   return { found: true as const, kind: row.kind, status: row.status, name, photoFileId, timed,
-    entryAt: entry?.toISOString() ?? null };
+    entryAt: entry?.toISOString() ?? null, bandId: row.id, shortCode: bandShortCode(row.code), discarded };
 }
 
 /** Mark a band's paper replaced by a new print job: the band, its id and its code stay. */

@@ -98,6 +98,7 @@ export const PERMISSION_WORDS: Record<Permission, string> = {
   'pos:print:band': 'Print a wristband for a visit.',
   'pos:print:voucher': 'Print a voucher for a customer.',
   'pos:print:reprint': 'Print another copy using the original code.',
+  'pos:band:discard': 'Discard a band issued by mistake, so the gate no longer accepts it. Nothing is refunded.',
 
   'pos:cash:read': 'Read drawer records and End of Day figures.',
   'pos:cash:session_open': 'Open a cash drawer session.',
