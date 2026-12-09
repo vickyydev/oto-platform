@@ -46,8 +46,9 @@ beforeEach(() => {
   view.read.mockReturnValue(null);
   mock.pairing.mockResolvedValue({ status: 'paired', station: session.station });
   mock.intent.mockImplementation(async (_station, _bearer, intent) => ({ document: { ...hostForm, sequence: intent.lastSeenSequence + 1 } }));
-  mock.stream.mockImplementation(() => vi.fn());
+  mock.stream.mockImplementation((_id, handlers) => { listener = handlers; return vi.fn(); });
 });
+let listener: { onSnapshot: (document: StationSessionDocument) => void; onState: (value: boolean) => void; onFailure: (failure: unknown) => void };
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const mount = async (document: StationSessionDocument) => {
@@ -103,6 +104,28 @@ describe('SCRUM-1200: the display page and a birthday booking', () => {
     const sent = mock.intent.mock.calls.find(([, , intent]) => intent.type === BIRTHDAY_FORM_INTENT)?.[2];
     expect(sent?.payload).toEqual({ requestId: 'form-1', entries: { hostName: 'ZZ TEST host' } });
     expect(typeof sent?.actionId).toBe('string');
+    page.hook.unmount();
+  });
+
+  it('ends the booking screen at once when the till moves on, with no booking value left', async () => {
+    const page = await mount(booking as StationSessionDocument);
+    expect(birthdayElement(page.tree())).not.toBeNull();
+    listener.onSnapshot({ ...base, sequence: 6, stage: 'welcome', cart: null, member: null, totals: null, payment: null, prompt: null });
+    await settle();
+    expect(birthdayElement(page.tree())).toBeNull();
+    expect(page.text()).not.toContain('ZZ TEST package');
+    page.hook.unmount();
+  });
+
+  it('says a dropped line over the host form, not above it, so nothing under the family\'s finger moves', async () => {
+    const page = await mount(hostForm as StationSessionDocument);
+    listener.onSnapshot(hostForm as StationSessionDocument); listener.onState(true);
+    mock.session.mockRejectedValue(new Error('offline'));
+    listener.onState(false); listener.onFailure(new Error('dropped'));
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(page.text()).toContain('display-form-reconnecting');
+    expect(page.text()).not.toContain('"className":"shrink-0 px-4 py-2 text-sm"');
+    expect(birthdayElement(page.tree())).not.toBeNull();
     page.hook.unmount();
   });
 });

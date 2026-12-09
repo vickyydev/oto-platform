@@ -599,6 +599,8 @@ export default function Display() {
    * returns (SCRUM-874), so a fill that could not go asks for no Retry.
    */
   const onConsentForm = !!session && connection !== 'paused' && !!view?.consent;
+  // SCRUM-1200 — and so it is on a birthday booking's host form.
+  const onBirthdayForm = !!session && connection !== 'paused' && !!birthday?.form;
   // A fill, and since SCRUM-963 a language the family chose, waits as their typing does.
   const goesByItself = goesAgainByItself(pending.current);
   // SCRUM-973 — the line said down, or gone silent past a missed heartbeat.
@@ -668,7 +670,7 @@ export default function Display() {
   useEffect(() => () => setDisplayIdle(false), []);
 
   return <div className={`${theme} h-[100dvh] w-full min-w-0 overflow-hidden bg-background text-foreground flex flex-col`} data-testid="separate-display">
-    {session && reconnecting && !onConsentForm && <p role="status" className="shrink-0 px-4 py-2 text-sm">{t('display.reconnecting')}</p>}
+    {session && reconnecting && !onConsentForm && !onBirthdayForm && <p role="status" className="shrink-0 px-4 py-2 text-sm">{t('display.reconnecting')}</p>}
     {error && (!(session && connection !== 'connected') || pending.current) && !((onConsentForm || !!childReview || !!birthday) && goesByItself) && <div role="alert" className="shrink-0 bg-amber-100 px-4 py-3 text-sm text-amber-950 flex items-center justify-between gap-3">
       <span>{session ? displayErrorText(error, lang, t) : error}</span>
       <Button size="sm" onClick={() => { if (pairingMode === 'expiry-error') { void expirePairing(); return; } const intent = pending.current; if (intent) void send(intent.type, intent.payload); else setRestart(value => value + 1); }}>{session ? t('display.retry') : 'Retry'}</Button>
@@ -699,7 +701,9 @@ export default function Display() {
     </> : birthday && document ? <>
       <div className="sr-only" data-testid="display-station">{session.station.name} · {session.device.name}</div>
       {/* SCRUM-1200 — keyed by the booking: nothing of one booking is held into the next. */}
-      <div className="flex-1 min-h-0">
+      <div className="relative flex-1 min-h-0">
+        {onBirthdayForm && (reconnecting || !!error && goesByItself) && <p role="status" data-testid="display-form-reconnecting" className={FORM_RECONNECTING_LINE}>
+          {t('display.reconnectingSendsItself')}</p>}
         <BirthdayCustomerDisplay key={birthday.cart.bookingKey} view={birthday} sequence={document.sequence}
           sending={busy} sendEntries={sendBirthdayEntries} />
       </div>
