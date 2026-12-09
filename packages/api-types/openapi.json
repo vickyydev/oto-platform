@@ -8272,6 +8272,9 @@
                         "voucherGift": {
                           "type": "boolean"
                         },
+                        "voucherCollected": {
+                          "type": "boolean"
+                        },
                         "creditFor": {
                           "type": "object",
                           "properties": {
@@ -8997,6 +9000,9 @@
                         "voucherGift": {
                           "type": "boolean"
                         },
+                        "voucherCollected": {
+                          "type": "boolean"
+                        },
                         "creditFor": {
                           "type": "object",
                           "properties": {
@@ -9709,6 +9715,9 @@
                               "maxLength": 60
                             },
                             "voucherGift": {
+                              "type": "boolean"
+                            },
+                            "voucherCollected": {
                               "type": "boolean"
                             },
                             "creditFor": {
@@ -11114,6 +11123,9 @@
                           "maxLength": 60
                         },
                         "voucherGift": {
+                          "type": "boolean"
+                        },
+                        "voucherCollected": {
                           "type": "boolean"
                         },
                         "creditFor": {
@@ -13631,6 +13643,61 @@
                           "active": {
                             "type": "boolean"
                           },
+                          "campaign": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "mode": {
+                                "type": "string",
+                                "enum": [
+                                  "standard",
+                                  "group"
+                                ]
+                              },
+                              "validFrom": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "validUntil": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "voucherRequired": {
+                                "type": "boolean"
+                              },
+                              "fixedTier": {
+                                "type": "string",
+                                "enum": [
+                                  "thai",
+                                  "expat",
+                                  "tourist"
+                                ],
+                                "nullable": true
+                              },
+                              "goldenOption": {
+                                "type": "string",
+                                "enum": [
+                                  "child_adult",
+                                  "child_dropoff"
+                                ],
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "mode",
+                              "validFrom",
+                              "validUntil",
+                              "voucherRequired",
+                              "fixedTier",
+                              "goldenOption"
+                            ],
+                            "additionalProperties": false,
+                            "nullable": true
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -13661,6 +13728,7 @@
                           "gateAccess",
                           "translations",
                           "active",
+                          "campaign",
                           "createdAt",
                           "updatedAt",
                           "archivedAt"
@@ -13899,6 +13967,61 @@
                   },
                   "active": {
                     "type": "boolean"
+                  },
+                  "campaign": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "standard",
+                          "group"
+                        ]
+                      },
+                      "validFrom": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "validUntil": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "voucherRequired": {
+                        "type": "boolean"
+                      },
+                      "fixedTier": {
+                        "type": "string",
+                        "enum": [
+                          "thai",
+                          "expat",
+                          "tourist"
+                        ],
+                        "nullable": true
+                      },
+                      "goldenOption": {
+                        "type": "string",
+                        "enum": [
+                          "child_adult",
+                          "child_dropoff"
+                        ],
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "mode",
+                      "validFrom",
+                      "validUntil",
+                      "voucherRequired",
+                      "fixedTier",
+                      "goldenOption"
+                    ],
+                    "additionalProperties": false,
+                    "nullable": true
                   },
                   "id": {
                     "type": "string",
@@ -14172,6 +14295,61 @@
                   },
                   "active": {
                     "type": "boolean"
+                  },
+                  "campaign": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "standard",
+                          "group"
+                        ]
+                      },
+                      "validFrom": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "validUntil": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "voucherRequired": {
+                        "type": "boolean"
+                      },
+                      "fixedTier": {
+                        "type": "string",
+                        "enum": [
+                          "thai",
+                          "expat",
+                          "tourist"
+                        ],
+                        "nullable": true
+                      },
+                      "goldenOption": {
+                        "type": "string",
+                        "enum": [
+                          "child_adult",
+                          "child_dropoff"
+                        ],
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "mode",
+                      "validFrom",
+                      "validUntil",
+                      "voucherRequired",
+                      "fixedTier",
+                      "goldenOption"
+                    ],
+                    "additionalProperties": false,
+                    "nullable": true
                   }
                 },
                 "additionalProperties": false

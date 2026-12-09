@@ -4453,6 +4453,7 @@ export interface paths {
                             stayHours?: number;
                             stayDurationLabel?: string;
                             voucherGift?: boolean;
+                            voucherCollected?: boolean;
                             creditFor?: {
                                 /** Format: uuid */
                                 cartLineId: string;
@@ -4692,6 +4693,7 @@ export interface paths {
                             stayHours?: number;
                             stayDurationLabel?: string;
                             voucherGift?: boolean;
+                            voucherCollected?: boolean;
                             creditFor?: {
                                 /** Format: uuid */
                                 cartLineId: string;
@@ -4865,6 +4867,7 @@ export interface paths {
                                 stayHours?: number;
                                 stayDurationLabel?: string;
                                 voucherGift?: boolean;
+                                voucherCollected?: boolean;
                                 creditFor?: {
                                     /** Format: uuid */
                                     cartLineId: string;
@@ -5377,6 +5380,7 @@ export interface paths {
                             stayHours?: number;
                             stayDurationLabel?: string;
                             voucherGift?: boolean;
+                            voucherCollected?: boolean;
                             creditFor?: {
                                 /** Format: uuid */
                                 cartLineId: string;
@@ -6657,6 +6661,18 @@ export interface paths {
                                     };
                                 } | null;
                                 active: boolean;
+                                campaign: {
+                                    name: string;
+                                    /** @enum {string} */
+                                    mode: "standard" | "group";
+                                    validFrom: string | null;
+                                    validUntil: string | null;
+                                    voucherRequired: boolean;
+                                    /** @enum {string|null} */
+                                    fixedTier: "thai" | "expat" | "tourist" | null;
+                                    /** @enum {string|null} */
+                                    goldenOption: "child_adult" | "child_dropoff" | null;
+                                } | null;
                                 /** Format: date-time */
                                 createdAt: string;
                                 /** Format: date-time */
@@ -6740,6 +6756,18 @@ export interface paths {
                             };
                         } | null;
                         active?: boolean;
+                        campaign?: {
+                            name: string;
+                            /** @enum {string} */
+                            mode: "standard" | "group";
+                            validFrom: string | null;
+                            validUntil: string | null;
+                            voucherRequired: boolean;
+                            /** @enum {string|null} */
+                            fixedTier: "thai" | "expat" | "tourist" | null;
+                            /** @enum {string|null} */
+                            goldenOption: "child_adult" | "child_dropoff" | null;
+                        } | null;
                         /** Format: uuid */
                         id?: string;
                     };
@@ -6872,6 +6900,18 @@ export interface paths {
                             };
                         } | null;
                         active?: boolean;
+                        campaign?: {
+                            name: string;
+                            /** @enum {string} */
+                            mode: "standard" | "group";
+                            validFrom: string | null;
+                            validUntil: string | null;
+                            voucherRequired: boolean;
+                            /** @enum {string|null} */
+                            fixedTier: "thai" | "expat" | "tourist" | null;
+                            /** @enum {string|null} */
+                            goldenOption: "child_adult" | "child_dropoff" | null;
+                        } | null;
                     };
                 };
             };
