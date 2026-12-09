@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PartyArrivalAnswer, PartyArrivalsView } from '@oto/shared';
 import { api, ApiError } from '@/api/client';
 import { PartyArrivals } from '@/components/parties/PartyArrivals';
+import { PartyArrivalBands } from '@/components/parties/PartyArrivalBands';
 import { toast } from '@/hooks/use-toast';
 import type { PartyBooking } from '@/types';
 import { renderHook } from './support/hooks';
@@ -232,6 +233,33 @@ describe('SCRUM-1208 — the band just issued', () => {
     expect(vi.mocked(toast)).toHaveBeenLastCalledWith(
       expect.objectContaining({ title: 'Kids band sent to the printer again — Guest 8' }),
     );
+  });
+
+  it('a band discarded since its press is not offered "Print again"', async () => {
+    const r = withReprint(party());
+    await settle();
+    postMock.mockResolvedValueOnce(issued([bandJob]));
+    (byTestId(r.result.current, 'party-arrivals-issue-kid')!.props.onClick as () => void)();
+    await settle();
+    expect(byTestId(r.result.current, 'party-arrivals-print-again')).not.toBeNull();
+    getMock.mockResolvedValue({
+      arrivals: view({ kidsArrived: 8 }),
+      bands: [
+        {
+          id: '0190a0a0-0000-7000-8000-0000000b1208',
+          kind: 'kid',
+          shortCode: 'T1-ABC123',
+          guestName: 'Guest 8',
+          status: 'revoked',
+          createdAt: '2026-12-09T12:00:00.000Z',
+          discarded: null,
+        },
+      ],
+    });
+    const list = [...walk(r.result.current)].find((el) => el.type === PartyArrivalBands);
+    (list!.props.onChange as () => void)();
+    await settle();
+    expect(byTestId(r.result.current, 'party-arrivals-last-band')).toBeNull();
   });
 
   it('a band that went to no printer offers no "Print again"; without the permission there is none', async () => {

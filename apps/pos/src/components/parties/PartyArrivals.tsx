@@ -102,6 +102,7 @@ export function PartyArrivals({
   useEffect(() => {
     setArrivals(null);
     setBands([]);
+    setLastBand(null);
     void load();
   }, [load]);
 
@@ -167,6 +168,10 @@ export function PartyArrivals({
     }
   };
 
+  /** A band discarded since its press is not printed again: a copy would open nothing at the gate. */
+  const lastBandGone =
+    lastBand?.shortCode != null && bands.some((b) => b.shortCode === lastBand.shortCode && b.status !== 'active');
+
   const printAgain = (band: IssuedBand) =>
     guard([band.role], () => {
       setReprinting(true);
@@ -225,7 +230,7 @@ export function PartyArrivals({
           <span className="text-muted-foreground"> · charged at the package's extra price when the party is settled</span>
         </p>
       )}
-      {lastBand && (
+      {lastBand && !lastBandGone && (
         <div className="mt-3 rounded-lg border px-3 py-2 space-y-2" data-testid="party-arrivals-last-band">
           <div className="text-sm">
             <span className="font-semibold">{KIND_WORDS[lastBand.kind]}</span>

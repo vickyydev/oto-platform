@@ -159,6 +159,10 @@ describe('one guest-readable screen per ending (QA steps 5 and 6, from the kiosk
     expect(
       deskReasonOf({ outcome: 'handed_off', reason: KIOSK_REASONS.supervisedRest, supervisedChildren: 1, bandsIssued: 2 }),
     ).toMatch(/1 supervised child to check in here/);
+    // SCRUM-1208 — a band printer cannot confirm what it printed.
+    expect(
+      deskReasonOf({ outcome: 'handed_off', reason: KIOSK_REASONS.supervisedRest, supervisedChildren: 1, bandsIssued: 2 }),
+    ).toMatch(/^Regular bands sent to the kiosk's printer; /);
   });
 
   it('SCRUM-504: tells the desk when wristbands came out of a set the kiosk called off, and to take them back', () => {
