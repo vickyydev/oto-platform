@@ -338,6 +338,8 @@ const PLATFORM_NAMED: Record<string, string> = {
   'POST /print-jobs/:id/reprint': 'a print job: the box names its own offline (OD-12); online the platform queues it',
   'POST /sales/:id/refunds': `${ACTION_KEYED} (\`refund_action_unique\`); refunds are online only (decision 8)`,
   'POST /sales/:id/extensions': `${ACTION_KEYED} (\`sale_extension_action_unique\`); paid time extensions are online only`,
+  // SCRUM-1204: a Drop-Off added to a child already inside is a charge keyed as Add time is.
+  'POST /sales/:id/supervision-additions': `${ACTION_KEYED} (\`sale_supervision_addition_action_unique\`); online only, like Add time`,
   // SCRUM-772: a hand approval is a tier claim, keyed as the document check is.
   'POST /sales/tier-approvals': `${ACTION_KEYED} (\`sale_tier_claim_action_unique\`)`,
   'POST /sales/tier-claims': `${ACTION_KEYED} (\`sale_tier_claim_action_unique\`)`,

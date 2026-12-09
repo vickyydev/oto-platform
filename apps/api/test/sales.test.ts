@@ -2116,6 +2116,8 @@ describe('the seam between this and the till', () => {
       'GET /sales/:id pos:sale:read no-target',
       'GET /sales/:id/extensions pos:sale:read no-target',
       'GET /sales/:id/food-pickup pos:sale:read no-target',
+      // SCRUM-1204 — Drop-Off added inside checks the branch on the sale row, as Add time does.
+      'GET /sales/:id/supervision-additions pos:sale:read no-target',
       'GET /sales/band-holder pos:checkin:read query.branchId',
       // SCRUM-774 — the Held sales list names its branch; hold and resume check
       // the branch on the sale row, as finalise and void do.
@@ -2138,6 +2140,7 @@ describe('the seam between this and the till', () => {
       'POST /sales/:id/refunds pos:refund:create no-target',
       'POST /sales/:id/reprints pos:print:reprint no-target',
       'POST /sales/:id/resume pos:sale:update no-target',
+      'POST /sales/:id/supervision-additions pos:sale:create no-target',
       'POST /sales/:id/void pos:sale:void no-target',
       'POST /sales/:id/vouchers dynamic no-target',
       'POST /sales/food-pickups/claim pos:sale:create no-target',
