@@ -469,9 +469,15 @@ describe('s494 — the prep ticket prints the band holder’s own allergy line',
     expect((await finalise(saleId, { method: 'cash' })).statusCode).toBe(200);
     const [row] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
     const snapshot = await salePrintSnapshotOf(ctx.db, row!);
-    expect(snapshot.bandHolder).toEqual({ name: 'June', allergiesMedical: 'Shellfish' });
+    // SCRUM-1208 — the holder carries the band's short code for the slip's "For" line.
+    expect(snapshot.bandHolder).toEqual({
+      name: 'June',
+      allergiesMedical: 'Shellfish',
+      shortCode: expect.stringMatching(/^T1-[0-9A-Z]{6}$/),
+    });
     const ticket = salePrepDocument(snapshot, 'kitchen');
     expect(ticket.holderName).toBe('June');
+    expect(ticket.bandCode).toBe(snapshot.bandHolder?.shortCode);
     expect(ticket.allergiesMedical).toBe('Shellfish');
     expect(JSON.stringify(ticket)).not.toContain('Peanuts');
     expect(mint).toBeTruthy();
