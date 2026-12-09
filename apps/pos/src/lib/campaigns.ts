@@ -263,6 +263,11 @@ export function freeSocksNoneInStock(
  */
 export const GOLDEN_NANNY_INCLUDED = 'A child this age is looked after by a Nanny: included.';
 
+/** The ticket's supervision (Drop-Off or the Nanny Service) is included: a Golden Ticket's child left with us. */
+export function supervisionIncluded(ticket: TicketType | null | undefined): boolean {
+  return ticketCampaign(ticket)?.goldenOption === 'child_dropoff';
+}
+
 export function goldenNannyNotice(requirement: 'none' | 'drop_off' | 'nanny' | string): string | null {
   return requirement === 'nanny' ? GOLDEN_NANNY_INCLUDED : null;
 }
