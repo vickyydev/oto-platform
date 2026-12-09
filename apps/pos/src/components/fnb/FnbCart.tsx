@@ -342,9 +342,10 @@ export function FnbCart({
                         </div>
                         {mods.length > 0 ? (
                           <div className="text-xs text-primary/90 leading-snug truncate">{mods.join(', ')}</div>
-                        ) : (
+                        ) : !line.note?.trim() ? (
+                          // Walk 2, X14 — once a note is saved it is shown under the line, and this hint goes.
                           <div className="text-xs text-muted-foreground italic truncate">Tap to add a note</div>
-                        )}
+                        ) : null}
                       </button>
                     )}
                     {isPrepaid ? (

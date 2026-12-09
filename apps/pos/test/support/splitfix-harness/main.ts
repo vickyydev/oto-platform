@@ -65,6 +65,8 @@ const split = params.get('split') === '1';
 const phoneFrame = params.get('frame') === 'phone';
 const longName = params.get('long') === '1';
 const dark = params.get('theme') === 'dark';
+/** The till's chrome above the screen, when a reading needs staging's taller one (its banners: 258). */
+const chrome = Number(params.get('chrome')) || 206;
 
 // --- The platform's answers: an empty shelf, so nothing is stock-tracked ---------
 
@@ -165,7 +167,7 @@ function ConfirmPrintFrame() {
           h('div', { className: 'min-h-0 flex-1' }, h(StepConfirmation, {
             sale: printSale(), onNewSale: noop, issue: printIssue(), printing: { stationId: null, mayReprint: true },
           }))))));
-  return chromeAnd(206, staffTill);
+  return chromeAnd(chrome, staffTill);
 }
 
 /**
@@ -228,7 +230,7 @@ function TillFrame() {
     h('div', { className: 'flex-1 flex flex-col border-r bg-card/30 min-w-0' },
       h('div', { id: 'region', className: 'flex-1 overflow-hidden relative p-6' }, tillScreen())),
     h('div', { className: 'w-[360px] min-w-0 bg-sidebar flex flex-col p-6 overflow-y-auto' }));
-  return chromeAnd(206, staffTill);
+  return chromeAnd(chrome, staffTill);
 }
 
 /** Payment Successful: the till's step 6, the order column gone (`pages/Till.tsx`). */
@@ -238,7 +240,7 @@ function ConfirmFrame() {
       h('div', { id: 'region', className: 'flex-1 overflow-hidden relative p-6' },
         h('div', { className: 'flex h-full min-h-0 flex-col' },
           h('div', { className: 'min-h-0 flex-1' }, h(StepConfirmation, { sale: paidSale(), onNewSale: noop, issue: paidIssue }))))));
-  return chromeAnd(206, staffTill);
+  return chromeAnd(chrome, staffTill);
 }
 
 /** The window: the till's chrome at staging's height, the staff half, and the customer half when split. */
