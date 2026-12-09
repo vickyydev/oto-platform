@@ -2283,11 +2283,32 @@ export async function priceCart(
    * drop-off line is judged by its stay: the age the registration recorded
    * decides whether the gift pays for the drop-off.
    */
+  /**
+   * SCRUM-1203 — a Golden Ticket Entry redeemed on its code (Campaigns, Golden
+   * Ticket, Redeem) carries that Golden Ticket, held for this cart, or the
+   * sale is refused and nothing is saved: the code is what it uses up.
+   */
+  const goldenEntryLineIds = new Set(
+    [...campaignLines].filter(([, c]) => c.goldenByCode === true).map(([id]) => id),
+  );
+  if (
+    goldenEntryLineIds.size > 0 &&
+    sizes !== 'file' &&
+    voucherScope.mode === 'commit' &&
+    (voucherClaim?.effect.type !== 'gift_ticket' || goldenEntryLineIds.size > 1)
+  ) {
+    throw errors.conflict(
+      'GOLDEN_CODE_NOT_ON_SALE',
+      'A Golden Ticket entry redeemed on a code needs that ticket\'s code on the same sale, one entry for each code. Nothing was saved.',
+      { cartLineIds: [...goldenEntryLineIds] },
+    );
+  }
   const giftAim =
     voucherClaim?.effect.type === 'gift_ticket'
       ? {
           giftLineIds: new Set((input.lines ?? []).filter((l) => l.voucherGift).map((l) => l.id)),
           stays: await staysOfCartLines(db, actor.operatorId, scope.branchId, cartLines),
+          ...(goldenEntryLineIds.size > 0 ? { goldenEntryLineIds } : {}),
         }
       : {};
   const voucherInputs = voucherClaim

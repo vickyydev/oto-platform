@@ -67,7 +67,18 @@ export interface CampaignLineInput {
   voucherCollected?: boolean;
   /** A Golden Ticket Entry on a Golden Ticket bought on this same sale (`golden-sold-now.ts`). */
   goldenSoldNow?: boolean;
+  /**
+   * SCRUM-1203 — a Golden Ticket Entry redeemed on the ticket's code: the till
+   * marks the line `voucherGift` and the cart carries the held Golden Ticket
+   * voucher (`priceCart` refuses the sale when it does not).
+   */
+  voucherGift?: boolean;
   doorChoice?: { service: 'drop_off' | 'nanny' | 'none' } | null;
+}
+
+/** A Golden Ticket Entry line rung up on a Golden Ticket's code. */
+export function isGoldenByCode(campaign: TicketCampaign, line: CampaignLineInput): boolean {
+  return !!campaign.goldenOption && line.voucherGift === true && line.goldenSoldNow !== true;
 }
 
 /**
@@ -93,8 +104,15 @@ export function assertCampaignLine(
   if (line.goldenSoldNow === true && !campaign.goldenOption) {
     throw errors.badRequest('Only a Golden Ticket Entry can be sold and entered now', { packageId: pkg.id, cartLineId: line.id });
   }
-  // A Golden Ticket sold and entered on at once is on this sale: nothing to collect.
-  if (stage === 'commit' && campaign.voucherRequired && line.voucherCollected !== true && line.goldenSoldNow !== true) {
+  // A Golden Ticket sold and entered on at once is on this sale: nothing to
+  // collect. One redeemed on its code is used up by this sale instead.
+  if (
+    stage === 'commit' &&
+    campaign.voucherRequired &&
+    line.voucherCollected !== true &&
+    line.goldenSoldNow !== true &&
+    !isGoldenByCode(campaign, line)
+  ) {
     throw errors.conflict(
       VOUCHER_NOT_COLLECTED,
       `"${pkg.name}" needs the guest's physical voucher. Collect it first. Nothing was saved.`,
@@ -149,6 +167,8 @@ export interface SaleLineCampaign {
   forgoneBasisPackageId?: string;
   /** SCRUM-1203 — the entry is on a Golden Ticket bought on this same sale. */
   goldenSoldNow?: true;
+  /** SCRUM-1203 — the entry was redeemed on a Golden Ticket's code, used up by this sale. */
+  goldenByCode?: true;
 }
 
 export function saleLineCampaignOf(campaign: TicketCampaign, line: CampaignLineInput): SaleLineCampaign {
@@ -160,5 +180,6 @@ export function saleLineCampaignOf(campaign: TicketCampaign, line: CampaignLineI
     fixedTier: campaign.fixedTier,
     goldenOption: campaign.goldenOption,
     ...(line.goldenSoldNow === true && campaign.goldenOption ? { goldenSoldNow: true as const } : {}),
+    ...(isGoldenByCode(campaign, line) ? { goldenByCode: true as const } : {}),
   };
 }
