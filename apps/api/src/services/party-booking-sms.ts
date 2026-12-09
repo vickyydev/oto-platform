@@ -18,7 +18,7 @@ import {
 import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
 import { getEventPackage } from './otoapp-events';
-import { liveBill } from './parties';
+import { partyConfirmationMoneyOf } from './party-booking-confirmation';
 import { buildGuestNoticeSender, type GuestSmsSender } from './sms';
 import { withTx, type Exec, type OpContext } from './tx';
 
@@ -198,7 +198,13 @@ async function prepareText(
     .where(and(eq(branch.id, q.branchId), eq(branch.operatorId, q.operatorId), isNull(branch.archivedAt)))
     .limit(1);
   if (!park) throw errors.notFound('Branch not found');
-  const { party, bill } = await liveBill(db, q.branchId, q.eventId);
+  // The figures the party page shows: the package's day price and the bill, paid, still to pay.
+  const { party, totalSatang, paidSatang, balanceSatang } = await partyConfirmationMoneyOf(db, {
+    operatorId: q.operatorId,
+    branchId: q.branchId,
+    eventId: q.eventId,
+    now: new Date(),
+  });
   if (party.archived) throw errors.notFound('Party not found');
   const plan = await getEventPackage(db, { branchId: q.branchId, eventId: party.id }).catch(() => null);
   const existing = q.linkBase ? await linkOf(db, q.operatorId, party.id) : null;
@@ -209,9 +215,9 @@ async function prepareText(
     startTime: party.startTime,
     packageName: packageNameOf(plan?.row?.package),
     bookingNumber: party.bookingNumber ?? null,
-    totalSatang: bill.totalSatang,
-    paidSatang: bill.depositSatang + bill.paidSatang,
-    balanceSatang: bill.outstandingSatang,
+    totalSatang,
+    paidSatang,
+    balanceSatang,
     linkUrl: link,
   });
   const phone = normalizePhone(party.parentPhone ?? '');
@@ -372,16 +378,16 @@ export async function partyBookingPageOf(db: Exec, code: string, now: Date = new
     .where(and(eq(branch.id, link.branchId), isNull(branch.archivedAt)))
     .limit(1);
   if (!park) return null;
-  let found: Awaited<ReturnType<typeof liveBill>>;
+  // The same figures as the confirmation's words: the party page's.
+  let found: Awaited<ReturnType<typeof partyConfirmationMoneyOf>>;
   try {
-    found = await liveBill(db, link.branchId, link.otoappEventId);
+    found = await partyConfirmationMoneyOf(db, { operatorId: link.operatorId, branchId: link.branchId, eventId: link.otoappEventId, now });
   } catch {
     return null;
   }
-  const { party, bill } = found;
+  const { party, totalSatang, paidSatang, balanceSatang } = found;
   if (party.archived) return null;
   const plan = await getEventPackage(db, { branchId: link.branchId, eventId: party.id }).catch(() => null);
-  const paidSatang = bill.depositSatang + bill.paidSatang;
   return {
     parkName: park.name,
     parkAddress: park.address?.trim() || null,
@@ -391,9 +397,9 @@ export async function partyBookingPageOf(db: Exec, code: string, now: Date = new
     packageName: packageNameOf(plan?.row?.package),
     kids: party.expectedKids ?? null,
     adults: party.expectedAdults ?? null,
-    totalSatang: bill.totalSatang,
+    totalSatang,
     paidSatang,
-    balanceSatang: bill.outstandingSatang,
+    balanceSatang,
     confirmed: paidSatang > 0,
   };
 }
