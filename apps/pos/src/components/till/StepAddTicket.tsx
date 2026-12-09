@@ -152,7 +152,7 @@ export function StepAddTicket({
               )}
               {voucherFor && (
                 <div className="flex flex-col gap-3" data-testid="voucher-tick-panel">
-                  <CollectedTick label="Voucher collected" checked={voucherTicked} onChange={setVoucherTicked} />
+                  <CollectedTick label="Voucher collected (one per child)" checked={voucherTicked} onChange={setVoucherTicked} />
                   <div className="flex gap-3">
                     <Button variant="outline" onClick={() => setVoucherFor(null)}>Cancel</Button>
                     <Button disabled={!canAddCampaignTicket(voucherFor, voucherTicked)} data-testid="voucher-tick-add"

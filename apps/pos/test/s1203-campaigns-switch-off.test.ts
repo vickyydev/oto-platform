@@ -62,6 +62,11 @@ describe('the Campaigns list reads the tickets as it opens', () => {
     expect(await reloadTicketTypesFromApi('zz-unknown')).toBe(false);
   });
 
+  it('the voucher tick on the ticket step asks for one voucher per child', () => {
+    const step = readFileSync(path.join(import.meta.dirname, '..', 'src', 'components', 'till', 'StepAddTicket.tsx'), 'utf8');
+    expect(step).toContain('<CollectedTick label="Voucher collected (one per child)"');
+  });
+
   it('the till opens the Campaigns list through the re-read', () => {
     const till = readFileSync(path.join(import.meta.dirname, '..', 'src', 'pages', 'Till.tsx'), 'utf8');
     expect(till).toMatch(/onCampaigns=\{openCampaignsDoor\}/);
