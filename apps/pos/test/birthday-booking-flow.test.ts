@@ -162,4 +162,18 @@ describe('where the flow opens', () => {
     expect(flow).toContain('onRefused={approvalRefused}');
     expect(flow).toContain('Choose another time.');
   });
+
+  it('SCRUM-1200: Kids and Adults are counted with the ticket steppers, never typed; the note says what belongs there', () => {
+    const flow = read('../src/components/parties/booking/BirthdayBookingFlow.tsx');
+    expect(flow).toContain("import { QuantityStepper } from '@/components/shared/QuantityStepper'");
+    expect(flow).toContain('<QuantityStepper value={countShown(draft.kidsText)}');
+    expect(flow).toContain('<QuantityStepper value={countShown(draft.adultsText)}');
+    expect(flow).not.toContain('<Input id="booking-kids"');
+    expect(flow).not.toContain('<Input id="booking-adults"');
+    expect(flow).toContain('placeholder={BOOKING_NOTE_HINT}');
+    // A stepper's count is always a whole number: Save is never stopped by the counts.
+    for (const n of [0, 1, 7, 25]) {
+      expect(fields(complete({ kidsText: n > 0 ? String(n) : '', adultsText: n > 0 ? String(n) : '' }))).toEqual([]);
+    }
+  });
 });

@@ -297,7 +297,6 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
   }, [open]);
 
   // The figures, re-priced by the platform whenever the form changes.
-  const formKey = JSON.stringify(form);
   const askKey = JSON.stringify([form, requote]);
   useEffect(() => {
     if (!open || phase !== 'form') return;
