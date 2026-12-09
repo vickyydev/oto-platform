@@ -27,6 +27,7 @@ export * from './display-photo';
 export * from './display-fnb';
 export * from './display-merch';
 export * from './display-tender';
+export * from './display-birthday';
 export * from './sync';
 export * from './print';
 export * from './staff-token';
