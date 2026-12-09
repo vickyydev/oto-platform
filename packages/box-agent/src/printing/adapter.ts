@@ -29,6 +29,7 @@ import {
   type LabelStatus,
   type PrinterStatus,
 } from '@oto/print';
+import type { LabelDeviceSettings, LivenessQuestion } from '@oto/shared';
 import {
   CHANNEL_TIMEOUTS,
   PrinterError,
@@ -206,6 +207,104 @@ export interface AdapterDeps {
    * on its own, as a bench test builds one — is a unit never heard from.
    */
   memory?: StatusMemory;
+  /**
+   * The liveness question a band printer is asked before and after a band
+   * (SCRUM-1208; `livenessFor`). Absent or null: not asked, today's
+   * behaviour. Read by the TSPL2 adapter only.
+   */
+  liveness?: LivenessCheck | null;
+}
+
+/**
+ * SCRUM-1208 — A QUESTION THE BAND PRINTER ANSWERS.
+ *
+ * On the network the 4B-2082A answers neither `ESC ! ?` nor `ESC ! S` in a
+ * fault (the band off its black mark, the red light), and not `ESC ! ?` when
+ * it is ready either; over USB the box learnt the fault from the USB status
+ * lines (`scripts/pi/usb-bridge`), which the network does not have. What it
+ * does answer when it is reading commands is the TSPL model question `~!T`,
+ * at once ("4B-2082", measured on both units, 9 Dec 2026). So before a band
+ * the box asks it and waits a short time for ANY answer: an answer means the
+ * command reader is alive and the band is sent; silence on an open
+ * connection means it is not reading, and the band is held
+ * (`PRINTER_NOT_ANSWERING`, retryable). After the band it asks once more: an
+ * answer leaves the job "sent" as before; silence marks it with the same
+ * reason, `partial`, so nothing sends it again by itself.
+ *
+ * `~!T` is a pure inquiry: it moves no paper, and it is not a SHIFT, a
+ * calibration, a FEED or a HOME — the kids band printer's rule. The other
+ * question the setting allows is `ESC ! ?`, the status byte the box already
+ * asks.
+ */
+export const TSPL_MODEL_QUESTION = Uint8Array.from([0x7e, 0x21, 0x54, 0x0d, 0x0a]); // "~!T" CR LF
+
+export interface LivenessCheck {
+  question: LivenessQuestion;
+  /** How long to wait for any answer. */
+  waitMs: number;
+  /** How long after the band is written to ask again. */
+  afterMs: number;
+}
+
+export const LIVENESS_DEFAULTS = { waitMs: 1500, afterMs: 2000 } as const;
+
+/** How long the printer must be quiet before the rest of an answer is thrown away. */
+export const LIVENESS_SETTLE_MS = 150;
+
+/** The box's own USB link (`scripts/pi/usb-bridge`) listens on loopback. */
+export function isLoopbackHost(host: string): boolean {
+  const h = host.trim().toLowerCase();
+  return h === 'localhost' || h === '::1' || h.startsWith('127.');
+}
+
+/**
+ * Whether, and how, a band printer is asked the liveness question: the
+ * device's `settings.label.liveness*` where set, else on for a real printer
+ * on a network address and off for one behind the USB link on 127.0.0.1,
+ * whose link answers `ESC ! ?` for it as it always has, and off for a
+ * simulated one (the virtual box's), which keeps its behaviour unless its
+ * row turns the question on.
+ */
+export function livenessFor(
+  target: ChannelTarget,
+  label: LabelDeviceSettings | undefined,
+  transport?: string | null,
+): LivenessCheck | null {
+  const on = label?.liveness ?? (transport !== 'simulated' && !isLoopbackHost(target.host));
+  if (!on) return null;
+  return {
+    question: label?.livenessQuestion ?? 'model',
+    waitMs: label?.livenessWaitMs ?? LIVENESS_DEFAULTS.waitMs,
+    afterMs: label?.livenessAfterMs ?? LIVENESS_DEFAULTS.afterMs,
+  };
+}
+
+function livenessBytes(question: LivenessQuestion): Uint8Array {
+  return question === 'status' ? TSPL.statusQuery : TSPL_MODEL_QUESTION;
+}
+
+/** Ask the question; true on any answer. The rest of a long answer is drained, so no later status read takes it. */
+async function askAlive(channel: PrinterChannel, check: LivenessCheck): Promise<boolean> {
+  const reply = await channel.query(livenessBytes(check.question), 1, check.waitMs);
+  if (reply.length === 0) return false;
+  await channel.drain?.(LIVENESS_SETTLE_MS);
+  return true;
+}
+
+function notAnsweringBefore(label: string): PrinterError {
+  return new PrinterError(
+    'PRINTER_NOT_ANSWERING',
+    `${label} is not answering, so the band was not sent: check the bands, the cover and the red light`,
+    { retryable: true },
+  );
+}
+
+function notAnsweringAfter(label: string): PrinterError {
+  return new PrinterError(
+    'PRINTER_NOT_ANSWERING',
+    `${label} took the band and stopped answering after it: check whether it came out`,
+    { partial: true },
+  );
 }
 
 /** A pause that does not hold the process open by itself: the socket does that. */
@@ -631,6 +730,7 @@ function healthFromLabel(
 
 export function tsplAdapter(deps: AdapterDeps): PrinterAdapter {
   const { deviceId, label, target, open, now, memory } = deps;
+  const liveness = deps.liveness ?? null;
 
   async function withChannel<T>(fn: (channel: PrinterChannel) => Promise<T>): Promise<T> {
     const channel = await open(target);
@@ -664,9 +764,15 @@ export function tsplAdapter(deps: AdapterDeps): PrinterAdapter {
     async probe() {
       const at = now().toISOString();
       try {
-        return await withChannel(async (channel) =>
-          healthFromLabel(await readIdleStatus(channel), at),
-        );
+        return await withChannel(async (channel) => {
+          // SCRUM-1208: a network band printer that does not answer its
+          // liveness question is reported with that reason, so the till's
+          // alert shows before the next band is even tried.
+          if (liveness && !(await askAlive(channel, liveness))) {
+            return unansweredHealth(at, 'PRINTER_NOT_ANSWERING');
+          }
+          return healthFromLabel(await readIdleStatus(channel), at);
+        });
       } catch (err) {
         return {
           ...unknownHealth(at),
@@ -678,6 +784,8 @@ export function tsplAdapter(deps: AdapterDeps): PrinterAdapter {
     async print(attempt) {
       const startedAt = Date.now();
       return withChannel(async (channel) => {
+        // SCRUM-1208: not reading commands, so the band is not sent blind.
+        if (liveness && !(await askAlive(channel, liveness))) throw notAnsweringBefore(label);
         const beforeStatus = await readIdleStatus(channel);
         // Silent, from a unit known to answer when ready: stopped, so the band
         // is not sent into it, as a slip is not (`escposAdapter`; SCRUM-431).
@@ -736,6 +844,17 @@ export function tsplAdapter(deps: AdapterDeps): PrinterAdapter {
           throw new PrinterError('PRINTER_PAPER_OUT', `${label} ran out of bands during the job`, {
             partial: true,
           });
+        }
+        if (liveness) {
+          /**
+           * SCRUM-1208: asked once more after a pause. Late status bytes from
+           * the poll above are drained first, so they are not taken for an
+           * answer. An answer leaves the band "sent, not confirmed" as
+           * before (the printer never confirms a print); silence marks it.
+           */
+          if (liveness.afterMs > 0) await sleep(liveness.afterMs);
+          await channel.drain?.(LIVENESS_SETTLE_MS);
+          if (!(await askAlive(channel, liveness))) throw notAnsweringAfter(label);
         }
         return { health, written: 1, elapsedMs: Date.now() - startedAt };
       });
