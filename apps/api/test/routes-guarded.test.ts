@@ -402,6 +402,7 @@ describe('route guards (S2-01b)', () => {
       'POST /parties/:id/charges',
       // SCRUM-1100 (H1): a deposit taken at the counter is cloud trading, as a party payment is.
       'POST /parties/:id/deposits',
+      'POST /parties/:id/deposits/tender',
       'POST /parties/:id/payments',
       'POST /parties/:id/payments/tender',
       // SCRUM-804: a party settled as one sale rings that sale up here, online

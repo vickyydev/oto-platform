@@ -14718,7 +14718,7 @@ export interface paths {
                                         /** @enum {boolean} */
                                         supported: true;
                                         /** @enum {string} */
-                                        subject: "event_pass" | "party_balance" | "extra_hour";
+                                        subject: "event_pass" | "party_balance" | "extra_hour" | "party_deposit";
                                         /** @enum {string} */
                                         method: "qr" | "card";
                                         lines?: {
@@ -31461,7 +31461,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description SCRUM-1100 (H1) — take a party's DEPOSIT at the POS before it is settled: cash, or a configured "Other" tender such as the park's bank transfer, or (SCRUM-1200) a card with the approval code and TID off its slip, as a party payment by card keys them, at a counter. A real tender with no sale behind it (cash opens the drawer), counted by End of Day on the party prepayments line on the day it is taken, never on the cash line. It is added to the party's one deposit in the OTO App (a `pos_deposit` fact written back through the party edit path, which never lowers the deposit the app holds; `edit.syncState` says whether the app has it), so the bill, the settle quote and the BEO read the same figure, the settlement records it as "Deposit (paid in advance)" and never as tab money, and a refund of the settlement keeps it with the party. Refused in words with nothing taken: 400 PARTY_DEPOSIT_AMOUNT (not whole baht, under ฿1), 409 PARTY_DEPOSIT_TOO_MUCH (more than is still to pay), PARTY_DEPOSIT_NOTHING_OWED, PARTY_DEPOSIT_TENDER (a QR, or a card with no approval code: the payment link takes those), PARTY_DEPOSIT_CHANGED (the deposit moved since `expectedDepositSatang`), PARTY_DEPOSIT_SETTLED, PARTY_DEPOSIT_CANCELLED, EVENT_ARCHIVED. The same payment id again answers what it took, under x-oto-replay, and takes nothing. Needs pos:party:payment at the branch. */
+        /** @description SCRUM-1100 (H1) — take a party's DEPOSIT at the POS before it is settled: cash, or a configured "Other" tender such as the park's bank transfer, or (SCRUM-1200) a card with the approval code and TID off its slip, as a party payment by card keys them, at a counter. A real tender with no sale behind it (cash opens the drawer), counted by End of Day on the party prepayments line on the day it is taken, never on the cash line. It is added to the party's one deposit in the OTO App (a `pos_deposit` fact written back through the party edit path, which never lowers the deposit the app holds; `edit.syncState` says whether the app has it), so the bill, the settle quote and the BEO read the same figure, the settlement records it as "Deposit (paid in advance)" and never as tab money, and a refund of the settlement keeps it with the party. Refused in words with nothing taken: 400 PARTY_DEPOSIT_AMOUNT (not whole baht, under ฿1), 409 PARTY_DEPOSIT_TOO_MUCH (more than is still to pay), PARTY_DEPOSIT_NOTHING_OWED, PARTY_DEPOSIT_TENDER (a QR: it goes by /deposits/tender; or a card with no approval code), PARTY_DEPOSIT_CHANGED (the deposit moved since `expectedDepositSatang`), PARTY_DEPOSIT_SETTLED, PARTY_DEPOSIT_CANCELLED, EVENT_ARCHIVED. The same payment id again answers what it took, under x-oto-replay, and takes nothing; a QR deposit, once the gateway has confirmed it, answers here under its own id. Needs pos:party:payment at the branch. */
         post: {
             parameters: {
                 query?: never;
@@ -31829,6 +31829,99 @@ export interface paths {
                                 syncError: string | null;
                                 ignored: string[];
                             };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{id}/deposits/tender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description SCRUM-1200 — a party's DEPOSIT by QR at a counter: the same payment gateway path a sale's QR and a party balance's QR take, opened with no sale behind it, at a counter whose QR goes through the gateway (else 409 PARTY_DEPOSIT_QR_ROUTE, or STATION_QR_DISABLED). The answer is the attempt the till then polls on GET /payments/attempts/:id, with the QR to show; POST /payments/attempts/:id/cancel takes it down. NOTHING is recorded as a deposit until the gateway confirms the money: then, in the settlement's own transaction, it is recorded exactly as a cash deposit is (the party_payment deposit row, the pos_deposit fact to the OTO App, the party.deposit audit) with QR as its tender, End of Day counts it on the party prepayments line, and POST /parties/:id/deposits under the same payment id answers it. A cancel or an expiry records nothing; money the gateway reports after either is flagged for a person, as a sale's late QR is. Refused in words before any QR is shown, as a cash deposit is: 400 PARTY_DEPOSIT_AMOUNT, 409 PARTY_DEPOSIT_TOO_MUCH (more than is still to pay, less what tenders still waiting have asked for), PARTY_DEPOSIT_NOTHING_OWED, PARTY_DEPOSIT_CHANGED, PARTY_DEPOSIT_SETTLED, PARTY_DEPOSIT_CANCELLED, EVENT_ARCHIVED. The same payment id again answers the same QR, under x-oto-replay. Needs pos:party:payment at the branch. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        branchId: string;
+                        /** Format: uuid */
+                        paymentId: string;
+                        /** Format: uuid */
+                        stationId: string;
+                        amountSatang: number;
+                        tender: {
+                            method: string;
+                            kind?: string;
+                        };
+                        expectedDepositSatang?: number;
+                        actionId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            route: "card_terminal" | "manual" | "gateway";
+                            attempt: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                saleId: string | null;
+                                /** @enum {string} */
+                                method: "cash" | "card" | "qr" | "wallet" | "voucher" | "transfer" | "other";
+                                /** @enum {string} */
+                                provider: "simulator" | "ghl" | "digio" | "2c2p" | "manual";
+                                /** @enum {string} */
+                                status: "created" | "sent_to_terminal" | "approved" | "declined" | "cancelled" | "unknown" | "inquiring" | "not_found" | "awaiting_staff_confirmation" | "awaiting_settlement";
+                                amountSatang: number;
+                                tenderedSatang: number | null;
+                                changeSatang: number | null;
+                                terminalRef: string | null;
+                                inquirySupported?: boolean;
+                                reversalPending?: boolean;
+                                tid: string | null;
+                                approvalCode: string | null;
+                                last4: string | null;
+                                invoiceNo: string | null;
+                                tranRef: string | null;
+                                actionId: string | null;
+                                offline: boolean;
+                                paidAt: string | null;
+                                createdAt: string;
+                                partyDeposit?: boolean;
+                            } | null;
+                            replayed: boolean;
+                            outstandingSatang: number;
+                            qrPayload: string | null;
+                            qrImageUrl: string | null;
+                            expiresAt: string | null;
+                            expiryTimerMs: number | null;
                         };
                     };
                 };
