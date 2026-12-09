@@ -77,6 +77,8 @@ export function assertCampaignLine(
   pkg: { id: string; name: string },
   line: CampaignLineInput,
   businessDate: string,
+  /** The voucher is asked for when the sale is rung up; a quote prices without it. */
+  stage: 'quote' | 'commit' = 'commit',
 ): void {
   if (!campaignInDates(campaign, businessDate)) {
     throw errors.conflict(
@@ -85,7 +87,7 @@ export function assertCampaignLine(
       { packageId: pkg.id, cartLineId: line.id, validFrom: campaign.validFrom, validUntil: campaign.validUntil },
     );
   }
-  if (campaign.voucherRequired && line.voucherCollected !== true) {
+  if (stage === 'commit' && campaign.voucherRequired && line.voucherCollected !== true) {
     throw errors.conflict(
       VOUCHER_NOT_COLLECTED,
       `"${pkg.name}" needs the guest's physical voucher. Collect it first. Nothing was saved.`,

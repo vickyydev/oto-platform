@@ -224,9 +224,15 @@ describe('SCRUM-1203 — the sale rules a campaign adds', () => {
       },
     );
     const line = { id: newId(), packageId: voucher, kids: 1, adults: 1 };
-    const refused = await quote({ lines: [line] });
+    // A quote prices it before the voucher is ticked; ringing it up is refused.
+    const quoted = await quote({ lines: [line] });
+    expect(quoted.statusCode, quoted.body).toBe(200);
+    expect(Number(quoted.json().totals.subtotalSatang)).toBe(20000);
+    const refusedId = newId();
+    const refused = await commit({ id: refusedId, lines: [line] });
     expect(refused.statusCode, refused.body).toBe(409);
     expect(refused.json().error.code).toBe(VOUCHER_NOT_COLLECTED);
+    expect(await ctx.db.select().from(sale).where(eq(sale.id, refusedId))).toHaveLength(0);
 
     const saleId = newId();
     const rung = await commit({ id: saleId, lines: [{ ...line, voucherCollected: true }] });
