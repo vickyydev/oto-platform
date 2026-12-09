@@ -71,7 +71,7 @@ export function correctionFromSale(
   detail: ApiSaleDetail,
   kind: 'ticket' | 'fnb',
   catalogue: { tickets: TicketType[]; addOns: AddOn[]; menu: MenuItem[] },
-): Correction {
+): TicketCorrection | FnbCorrection {
   const notices = new Set<string>();
   if (kind === 'fnb') {
     const lines: FnbOrderLine[] = [];
