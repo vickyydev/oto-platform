@@ -380,6 +380,8 @@ describe('route guards (S2-01b)', () => {
       // on the tab and money against its balance — online only, like the
       // walk-up that charges the same tab.
       'PATCH /parties/:id',
+      // SCRUM-1200: a band discarded by mistake is stopped online, like the refund and reprint beside it.
+      'POST /bands/:id/discard',
       'POST /bookings/:id/redeem',
       // SCRUM-723: a fresh booked arrival must select the box before any
       // platform check-in or idempotency replay can complete.
@@ -418,6 +420,8 @@ describe('route guards (S2-01b)', () => {
       'POST /payments/manual',
       'POST /print-jobs/:id/reprint',
       'POST /sales',
+      // SCRUM-1204: Edit order records a sale added to a cloud order; online only, as Add time is.
+      'POST /sales/:id/additions',
       'POST /sales/:id/benefit/preview',
       // SCRUM-495: extra time is a new charge against a cloud admission and
       // its bracelets, online only like the refund that corrects a sale; the
@@ -487,6 +491,15 @@ describe('route guards (S2-01b)', () => {
       .sort();
     // Anything added here is a deliberate decision, made visible in a diff.
     expect(open).toEqual([
+      /**
+       * SCRUM-1207 — a party's booking page, opened from the family's SMS link
+       * with no sign-in: the booking (number, day, package, counts, money,
+       * status) and nothing of the family (no phone, no names), for an
+       * unguessable code that expires seven days after the party. `/:code`
+       * answers only on the link's own host (PARTY_LINK_BASE).
+       */
+      'GET /:code',
+      'GET /b/:code',
       'GET /health',
       /**
        * S2-12 (SCRUM-209) — the booking site's waiting page, polling one

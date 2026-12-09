@@ -63,7 +63,7 @@ import { childOfMember, familyProfilesMode } from './family';
 import { mirrorNotice } from './inbox/mirror';
 import { reuseRegistrationPhoto } from './photo-reuse';
 import { queueCheckinBandPrints, type SalePrintJobView } from './sale-printing';
-import type { SmsSender } from './sms';
+import { isGuestSmsSender, type SmsSender } from './sms';
 import type { Exec, Tx } from './tx';
 import { loadChildIncludedCredit, loadChildPrepaid } from './wallet';
 
@@ -1660,7 +1660,15 @@ export interface ContactConnection {
   status: ContactStatus;
   sentAt: string | null;
   confirmedAt: string | null;
+  /**
+   * SCRUM-1207 — what became of the last connection check's text: `sent` (the
+   * provider accepted it) or `not_switched_on` (guest texts are off, so it went
+   * to the log only). Absent on a row written before it.
+   */
+  delivery?: ContactDelivery;
 }
+
+export type ContactDelivery = 'sent' | 'not_switched_on';
 
 export interface BoardChild extends Omit<CheckinView, 'status'> {
   /** Never `cancelled`: `boardOf` leaves a cancelled stay out, so the box's copy never meets one (SCRUM-862). */
@@ -1837,11 +1845,12 @@ async function contactsOf(db: Exec, registrationIds: readonly string[]): Promise
     )
     .orderBy(asc(auditLog.createdAt), asc(auditLog.id));
   for (const r of rows) {
-    const a = (r.after ?? {}) as { status?: string; sentAt?: string | null; confirmedAt?: string | null };
+    const a = (r.after ?? {}) as { status?: string; sentAt?: string | null; confirmedAt?: string | null; delivery?: string };
+    const delivery = a.delivery === 'sent' || a.delivery === 'not_switched_on' ? a.delivery : undefined;
     out.set(
       r.entityId,
       a.status === 'pending' || a.status === 'confirmed' || a.status === 'failed'
-        ? { status: a.status, sentAt: a.sentAt ?? null, confirmedAt: a.confirmedAt ?? null }
+        ? { status: a.status, sentAt: a.sentAt ?? null, confirmedAt: a.confirmedAt ?? null, ...(delivery ? { delivery } : {}) }
         : null,
     );
   }
@@ -2617,7 +2626,13 @@ async function recordContact(
   tx: Tx,
   actor: ContactActor,
   reg: Pick<RegistrationRow, 'id' | 'branchId' | 'contactChannel'>,
-  next: { status: ContactStatus | 'unverified'; sentAt: string | null; confirmedAt: string | null },
+  next: {
+    status: ContactStatus | 'unverified';
+    sentAt: string | null;
+    confirmedAt: string | null;
+    delivery?: ContactDelivery;
+    providerMessageId?: string | null;
+  },
   prev: ContactConnection | null,
 ): Promise<void> {
   await audit.record(tx, {
@@ -2654,11 +2669,13 @@ export async function autoSendRegistrationContact(
 /**
  * SEND THE CONNECTION CHECK (prototype `resendWaConfirmation`): the
  * connection-check template, naming every child on the registration, through
- * the platform's CONSOLE messaging adapter — the one the booking confirmation
- * uses until real channels are their own ticket — and the registration's
- * channel goes `pending` for every sibling at once. The sender the callers
- * hand in is `buildNoticeSender`'s (SCRUM-593): on a deployment its log line
- * carries the body's length and digest and never the names in it.
+ * the platform's guest sender, and the registration's channel goes `pending`
+ * for every sibling at once. The sender the callers hand in is
+ * `buildGuestNoticeSender`'s (SCRUM-1207): unset, the console line of
+ * `buildNoticeSender` (SCRUM-593), whose log carries on a deployment the
+ * body's length and digest and never the names in it, and the answer says
+ * `delivery: 'not_switched_on'`; switched on, a real text, `delivery: 'sent'`
+ * when the provider took it and 502 MESSAGE_NOT_SENT when it refused.
  */
 export async function sendContactTest(
   tx: Tx,
@@ -2679,13 +2696,31 @@ export async function sendContactTest(
   const body =
     `Hi ${reg.guardianName}, ${names} has just been registered at Oto. Please tap the button below to confirm we have the right number — ` +
     "we'll use it for emergency updates during your child's session.";
-  try {
-    await sms.send(reg.guardianPhone, body);
-  } catch {
-    throw new AppError(502, 'MESSAGE_NOT_SENT', "The connection check didn't go out — try again in a moment.");
+  // SCRUM-1207 — a guest sender answers what became of the text; an older
+  // sender (a test's stub) only resolves or throws, as before.
+  let delivery: ContactDelivery | undefined;
+  let providerMessageId: string | null = null;
+  if (isGuestSmsSender(sms)) {
+    const result = await sms.deliver(reg.guardianPhone, body);
+    if (result.outcome === 'refused') {
+      throw new AppError(
+        502,
+        'MESSAGE_NOT_SENT',
+        'Not sent: the text message provider refused the connection check. Check the number and try again.',
+        { providerErrorCode: result.errorCode },
+      );
+    }
+    delivery = result.outcome;
+    providerMessageId = result.outcome === 'sent' ? result.providerMessageId : null;
+  } else {
+    try {
+      await sms.send(reg.guardianPhone, body);
+    } catch {
+      throw new AppError(502, 'MESSAGE_NOT_SENT', "The connection check didn't go out — try again in a moment.");
+    }
   }
-  const next: ContactConnection = { status: 'pending', sentAt: now.toISOString(), confirmedAt: null };
-  await recordContact(tx, actor, reg, next, prev);
+  const next: ContactConnection = { status: 'pending', sentAt: now.toISOString(), confirmedAt: null, ...(delivery ? { delivery } : {}) };
+  await recordContact(tx, actor, reg, delivery === 'sent' ? { ...next, providerMessageId } : next, prev);
   // The same text into the guardian's Inbox thread (SCRUM-582). In a
   // savepoint, and it never throws: a mirror failure never blocks the check.
   await mirrorNotice(tx, {

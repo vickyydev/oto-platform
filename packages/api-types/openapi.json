@@ -3816,6 +3816,7 @@
                 "pos:print:band",
                 "pos:print:voucher",
                 "pos:print:reprint",
+                "pos:band:discard",
                 "pos:cash:read",
                 "pos:cash:session_open",
                 "pos:cash:session_close",
@@ -8273,6 +8274,9 @@
                         "voucherGift": {
                           "type": "boolean"
                         },
+                        "voucherCollected": {
+                          "type": "boolean"
+                        },
                         "creditFor": {
                           "type": "object",
                           "properties": {
@@ -8998,6 +9002,9 @@
                         "voucherGift": {
                           "type": "boolean"
                         },
+                        "voucherCollected": {
+                          "type": "boolean"
+                        },
                         "creditFor": {
                           "type": "object",
                           "properties": {
@@ -9710,6 +9717,9 @@
                               "maxLength": 60
                             },
                             "voucherGift": {
+                              "type": "boolean"
+                            },
+                            "voucherCollected": {
                               "type": "boolean"
                             },
                             "creditFor": {
@@ -11117,6 +11127,9 @@
                         "voucherGift": {
                           "type": "boolean"
                         },
+                        "voucherCollected": {
+                          "type": "boolean"
+                        },
                         "creditFor": {
                           "type": "object",
                           "properties": {
@@ -12036,6 +12049,33 @@
                         "exitGraceUntil": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "shortCode": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "discarded": {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string"
+                            },
+                            "byName": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "reason": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "at",
+                            "byName",
+                            "reason"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -12049,7 +12089,9 @@
                         "bandId",
                         "saleId",
                         "validUntil",
-                        "exitGraceUntil"
+                        "exitGraceUntil",
+                        "shortCode",
+                        "discarded"
                       ],
                       "additionalProperties": false
                     }
@@ -12634,6 +12676,72 @@
                   "bandId",
                   "registrationId",
                   "checkinId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/sales/{id}/additions": {
+      "get": {
+        "description": "The paid sales added to this order, and the order this sale was added to, if any",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      },
+      "post": {
+        "description": "Record that a sale just written was added to this paid order; replays by actionId and by the added sale",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "actionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "addedSaleId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "actionId",
+                  "addedSaleId"
                 ],
                 "additionalProperties": false
               }
@@ -13879,6 +13987,61 @@
                           "active": {
                             "type": "boolean"
                           },
+                          "campaign": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "mode": {
+                                "type": "string",
+                                "enum": [
+                                  "standard",
+                                  "group"
+                                ]
+                              },
+                              "validFrom": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "validUntil": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "voucherRequired": {
+                                "type": "boolean"
+                              },
+                              "fixedTier": {
+                                "type": "string",
+                                "enum": [
+                                  "thai",
+                                  "expat",
+                                  "tourist"
+                                ],
+                                "nullable": true
+                              },
+                              "goldenOption": {
+                                "type": "string",
+                                "enum": [
+                                  "child_adult",
+                                  "child_dropoff"
+                                ],
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "mode",
+                              "validFrom",
+                              "validUntil",
+                              "voucherRequired",
+                              "fixedTier",
+                              "goldenOption"
+                            ],
+                            "additionalProperties": false,
+                            "nullable": true
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -13909,6 +14072,7 @@
                           "gateAccess",
                           "translations",
                           "active",
+                          "campaign",
                           "createdAt",
                           "updatedAt",
                           "archivedAt"
@@ -14147,6 +14311,61 @@
                   },
                   "active": {
                     "type": "boolean"
+                  },
+                  "campaign": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "standard",
+                          "group"
+                        ]
+                      },
+                      "validFrom": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "validUntil": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "voucherRequired": {
+                        "type": "boolean"
+                      },
+                      "fixedTier": {
+                        "type": "string",
+                        "enum": [
+                          "thai",
+                          "expat",
+                          "tourist"
+                        ],
+                        "nullable": true
+                      },
+                      "goldenOption": {
+                        "type": "string",
+                        "enum": [
+                          "child_adult",
+                          "child_dropoff"
+                        ],
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "mode",
+                      "validFrom",
+                      "validUntil",
+                      "voucherRequired",
+                      "fixedTier",
+                      "goldenOption"
+                    ],
+                    "additionalProperties": false,
+                    "nullable": true
                   },
                   "id": {
                     "type": "string",
@@ -14420,6 +14639,61 @@
                   },
                   "active": {
                     "type": "boolean"
+                  },
+                  "campaign": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "standard",
+                          "group"
+                        ]
+                      },
+                      "validFrom": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "validUntil": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "voucherRequired": {
+                        "type": "boolean"
+                      },
+                      "fixedTier": {
+                        "type": "string",
+                        "enum": [
+                          "thai",
+                          "expat",
+                          "tourist"
+                        ],
+                        "nullable": true
+                      },
+                      "goldenOption": {
+                        "type": "string",
+                        "enum": [
+                          "child_adult",
+                          "child_dropoff"
+                        ],
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "mode",
+                      "validFrom",
+                      "validUntil",
+                      "voucherRequired",
+                      "fixedTier",
+                      "goldenOption"
+                    ],
+                    "additionalProperties": false,
+                    "nullable": true
                   }
                 },
                 "additionalProperties": false
@@ -18207,6 +18481,18 @@
                                         "type": "integer",
                                         "minimum": 0,
                                         "maximum": 10000000000
+                                      },
+                                      "prepStation": {
+                                        "type": "string",
+                                        "enum": [
+                                          "kitchen",
+                                          "bar",
+                                          "none"
+                                        ]
+                                      },
+                                      "note": {
+                                        "type": "string",
+                                        "maxLength": 500
                                       }
                                     },
                                     "required": [
@@ -18544,6 +18830,18 @@
                                       "type": "integer",
                                       "minimum": 0,
                                       "maximum": 10000000000
+                                    },
+                                    "prepStation": {
+                                      "type": "string",
+                                      "enum": [
+                                        "kitchen",
+                                        "bar",
+                                        "none"
+                                      ]
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 500
                                     }
                                   },
                                   "required": [
@@ -62692,7 +62990,7 @@
     },
     "/checkin/registrations/{id}/contact-test": {
       "post": {
-        "description": "Send the guardian the connection check on their channel (through the console messaging adapter); the family's chip goes pending",
+        "description": "Send the guardian the connection check through the guest sender (GUEST_SMS_SENDER); the family's chip goes pending. The answer's `delivery` is `sent` only when the text provider accepted it, `not_switched_on` when guest texts are off (the notice went to the log only); a provider refusal is 502 MESSAGE_NOT_SENT with its error code.",
         "parameters": [
           {
             "schema": {
@@ -67674,6 +67972,18 @@
                                             "type": "integer",
                                             "minimum": 0,
                                             "maximum": 10000000000
+                                          },
+                                          "prepStation": {
+                                            "type": "string",
+                                            "enum": [
+                                              "kitchen",
+                                              "bar",
+                                              "none"
+                                            ]
+                                          },
+                                          "note": {
+                                            "type": "string",
+                                            "maxLength": 500
                                           }
                                         },
                                         "required": [
@@ -68122,6 +68432,18 @@
                                                   "type": "integer",
                                                   "minimum": 0,
                                                   "maximum": 10000000000
+                                                },
+                                                "prepStation": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "kitchen",
+                                                    "bar",
+                                                    "none"
+                                                  ]
+                                                },
+                                                "note": {
+                                                  "type": "string",
+                                                  "maxLength": 500
                                                 }
                                               },
                                               "required": [
@@ -69009,6 +69331,18 @@
                                             "type": "integer",
                                             "minimum": 0,
                                             "maximum": 10000000000
+                                          },
+                                          "prepStation": {
+                                            "type": "string",
+                                            "enum": [
+                                              "kitchen",
+                                              "bar",
+                                              "none"
+                                            ]
+                                          },
+                                          "note": {
+                                            "type": "string",
+                                            "maxLength": 500
                                           }
                                         },
                                         "required": [
@@ -69457,6 +69791,18 @@
                                                   "type": "integer",
                                                   "minimum": 0,
                                                   "maximum": 10000000000
+                                                },
+                                                "prepStation": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "kitchen",
+                                                    "bar",
+                                                    "none"
+                                                  ]
+                                                },
+                                                "note": {
+                                                  "type": "string",
+                                                  "maxLength": 500
                                                 }
                                               },
                                               "required": [
@@ -70351,6 +70697,18 @@
                                           "type": "integer",
                                           "minimum": 0,
                                           "maximum": 10000000000
+                                        },
+                                        "prepStation": {
+                                          "type": "string",
+                                          "enum": [
+                                            "kitchen",
+                                            "bar",
+                                            "none"
+                                          ]
+                                        },
+                                        "note": {
+                                          "type": "string",
+                                          "maxLength": 500
                                         }
                                       },
                                       "required": [
@@ -70799,6 +71157,18 @@
                                                 "type": "integer",
                                                 "minimum": 0,
                                                 "maximum": 10000000000
+                                              },
+                                              "prepStation": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "kitchen",
+                                                  "bar",
+                                                  "none"
+                                                ]
+                                              },
+                                              "note": {
+                                                "type": "string",
+                                                "maxLength": 500
                                               }
                                             },
                                             "required": [
@@ -71692,6 +72062,18 @@
                                           "type": "integer",
                                           "minimum": 0,
                                           "maximum": 10000000000
+                                        },
+                                        "prepStation": {
+                                          "type": "string",
+                                          "enum": [
+                                            "kitchen",
+                                            "bar",
+                                            "none"
+                                          ]
+                                        },
+                                        "note": {
+                                          "type": "string",
+                                          "maxLength": 500
                                         }
                                       },
                                       "required": [
@@ -72140,6 +72522,18 @@
                                                 "type": "integer",
                                                 "minimum": 0,
                                                 "maximum": 10000000000
+                                              },
+                                              "prepStation": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "kitchen",
+                                                  "bar",
+                                                  "none"
+                                                ]
+                                              },
+                                              "note": {
+                                                "type": "string",
+                                                "maxLength": 500
                                               }
                                             },
                                             "required": [
@@ -73721,6 +74115,18 @@
                                           "type": "integer",
                                           "minimum": 0,
                                           "maximum": 10000000000
+                                        },
+                                        "prepStation": {
+                                          "type": "string",
+                                          "enum": [
+                                            "kitchen",
+                                            "bar",
+                                            "none"
+                                          ]
+                                        },
+                                        "note": {
+                                          "type": "string",
+                                          "maxLength": 500
                                         }
                                       },
                                       "required": [
@@ -74169,6 +74575,18 @@
                                                 "type": "integer",
                                                 "minimum": 0,
                                                 "maximum": 10000000000
+                                              },
+                                              "prepStation": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "kitchen",
+                                                  "bar",
+                                                  "none"
+                                                ]
+                                              },
+                                              "note": {
+                                                "type": "string",
+                                                "maxLength": 500
                                               }
                                             },
                                             "required": [
@@ -76279,6 +76697,18 @@
                                           "type": "integer",
                                           "minimum": 0,
                                           "maximum": 10000000000
+                                        },
+                                        "prepStation": {
+                                          "type": "string",
+                                          "enum": [
+                                            "kitchen",
+                                            "bar",
+                                            "none"
+                                          ]
+                                        },
+                                        "note": {
+                                          "type": "string",
+                                          "maxLength": 500
                                         }
                                       },
                                       "required": [
@@ -76727,6 +77157,18 @@
                                                 "type": "integer",
                                                 "minimum": 0,
                                                 "maximum": 10000000000
+                                              },
+                                              "prepStation": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "kitchen",
+                                                  "bar",
+                                                  "none"
+                                                ]
+                                              },
+                                              "note": {
+                                                "type": "string",
+                                                "maxLength": 500
                                               }
                                             },
                                             "required": [
@@ -77388,6 +77830,18 @@
                                 "type": "integer",
                                 "minimum": 0,
                                 "maximum": 10000000000
+                              },
+                              "prepStation": {
+                                "type": "string",
+                                "enum": [
+                                  "kitchen",
+                                  "bar",
+                                  "none"
+                                ]
+                              },
+                              "note": {
+                                "type": "string",
+                                "maxLength": 500
                               }
                             },
                             "required": [
@@ -78221,6 +78675,18 @@
                                           "type": "integer",
                                           "minimum": 0,
                                           "maximum": 10000000000
+                                        },
+                                        "prepStation": {
+                                          "type": "string",
+                                          "enum": [
+                                            "kitchen",
+                                            "bar",
+                                            "none"
+                                          ]
+                                        },
+                                        "note": {
+                                          "type": "string",
+                                          "maxLength": 500
                                         }
                                       },
                                       "required": [
@@ -78669,6 +79135,18 @@
                                                 "type": "integer",
                                                 "minimum": 0,
                                                 "maximum": 10000000000
+                                              },
+                                              "prepStation": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "kitchen",
+                                                  "bar",
+                                                  "none"
+                                                ]
+                                              },
+                                              "note": {
+                                                "type": "string",
+                                                "maxLength": 500
                                               }
                                             },
                                             "required": [
@@ -81304,7 +81782,7 @@
     },
     "/parties/{id}/charges": {
       "post": {
-        "description": "Charge extra tickets or F&B to a party's tab (`addPartyExtraCharge`): a ledger entry of the till's items and its total, clamped at ฿0. Not a sale — no receipt, no kitchen ticket, no stock movement, no bands — so the money reaches the books only when the party's balance is paid. The same charge id again answers what it made, under x-oto-replay.",
+        "description": "Charge extra tickets or F&B to a party's tab (`addPartyExtraCharge`): a ledger entry of the till's items and its total, clamped at ฿0. Not a sale — no receipt, no kitchen ticket, no stock movement, no bands — so the money reaches the books only when the party's balance is paid. The same charge id again answers what it made, under x-oto-replay. A guest's order charged with their party band at the food station is the one exception: its items that name the kitchen or the bar print there once, headed as a party guest order.",
         "requestBody": {
           "required": true,
           "content": {
@@ -81346,6 +81824,18 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 10000000000
+                        },
+                        "prepStation": {
+                          "type": "string",
+                          "enum": [
+                            "kitchen",
+                            "bar",
+                            "none"
+                          ]
+                        },
+                        "note": {
+                          "type": "string",
+                          "maxLength": 500
                         }
                       },
                       "required": [
@@ -81374,6 +81864,10 @@
                   "bandId": {
                     "type": "string",
                     "format": "uuid"
+                  },
+                  "orderNote": {
+                    "type": "string",
+                    "maxLength": 500
                   }
                 },
                 "required": [
@@ -81617,6 +82111,18 @@
                                           "type": "integer",
                                           "minimum": 0,
                                           "maximum": 10000000000
+                                        },
+                                        "prepStation": {
+                                          "type": "string",
+                                          "enum": [
+                                            "kitchen",
+                                            "bar",
+                                            "none"
+                                          ]
+                                        },
+                                        "note": {
+                                          "type": "string",
+                                          "maxLength": 500
                                         }
                                       },
                                       "required": [
@@ -82065,6 +82571,18 @@
                                                 "type": "integer",
                                                 "minimum": 0,
                                                 "maximum": 10000000000
+                                              },
+                                              "prepStation": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "kitchen",
+                                                  "bar",
+                                                  "none"
+                                                ]
+                                              },
+                                              "note": {
+                                                "type": "string",
+                                                "maxLength": 500
                                               }
                                             },
                                             "required": [
@@ -82726,6 +83244,18 @@
                                 "type": "integer",
                                 "minimum": 0,
                                 "maximum": 10000000000
+                              },
+                              "prepStation": {
+                                "type": "string",
+                                "enum": [
+                                  "kitchen",
+                                  "bar",
+                                  "none"
+                                ]
+                              },
+                              "note": {
+                                "type": "string",
+                                "maxLength": 500
                               }
                             },
                             "required": [
@@ -83299,6 +83829,18 @@
                                           "type": "integer",
                                           "minimum": 0,
                                           "maximum": 10000000000
+                                        },
+                                        "prepStation": {
+                                          "type": "string",
+                                          "enum": [
+                                            "kitchen",
+                                            "bar",
+                                            "none"
+                                          ]
+                                        },
+                                        "note": {
+                                          "type": "string",
+                                          "maxLength": 500
                                         }
                                       },
                                       "required": [
@@ -83747,6 +84289,18 @@
                                                 "type": "integer",
                                                 "minimum": 0,
                                                 "maximum": 10000000000
+                                              },
+                                              "prepStation": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "kitchen",
+                                                  "bar",
+                                                  "none"
+                                                ]
+                                              },
+                                              "note": {
+                                                "type": "string",
+                                                "maxLength": 500
                                               }
                                             },
                                             "required": [
@@ -84408,6 +84962,18 @@
                                 "type": "integer",
                                 "minimum": 0,
                                 "maximum": 10000000000
+                              },
+                              "prepStation": {
+                                "type": "string",
+                                "enum": [
+                                  "kitchen",
+                                  "bar",
+                                  "none"
+                                ]
+                              },
+                              "note": {
+                                "type": "string",
+                                "maxLength": 500
                               }
                             },
                             "required": [
@@ -84977,6 +85543,18 @@
                                           "type": "integer",
                                           "minimum": 0,
                                           "maximum": 10000000000
+                                        },
+                                        "prepStation": {
+                                          "type": "string",
+                                          "enum": [
+                                            "kitchen",
+                                            "bar",
+                                            "none"
+                                          ]
+                                        },
+                                        "note": {
+                                          "type": "string",
+                                          "maxLength": 500
                                         }
                                       },
                                       "required": [
@@ -85425,6 +86003,18 @@
                                                 "type": "integer",
                                                 "minimum": 0,
                                                 "maximum": 10000000000
+                                              },
+                                              "prepStation": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "kitchen",
+                                                  "bar",
+                                                  "none"
+                                                ]
+                                              },
+                                              "note": {
+                                                "type": "string",
+                                                "maxLength": 500
                                               }
                                             },
                                             "required": [
@@ -86086,6 +86676,18 @@
                                 "type": "integer",
                                 "minimum": 0,
                                 "maximum": 10000000000
+                              },
+                              "prepStation": {
+                                "type": "string",
+                                "enum": [
+                                  "kitchen",
+                                  "bar",
+                                  "none"
+                                ]
+                              },
+                              "note": {
+                                "type": "string",
+                                "maxLength": 500
                               }
                             },
                             "required": [
@@ -87790,6 +88392,72 @@
                         "adultsIncluded"
                       ],
                       "additionalProperties": false
+                    },
+                    "bands": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "kid",
+                              "adult"
+                            ]
+                          },
+                          "shortCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "guestName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "discarded": {
+                            "type": "object",
+                            "properties": {
+                              "at": {
+                                "type": "string"
+                              },
+                              "byName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "reason": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "at",
+                              "byName",
+                              "reason"
+                            ],
+                            "additionalProperties": false,
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "shortCode",
+                          "guestName",
+                          "status",
+                          "createdAt",
+                          "discarded"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -88262,6 +88930,344 @@
                     "eventId",
                     "messageId",
                     "record"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{id}/booking-confirmation/sms/prepare": {
+      "post": {
+        "description": "SCRUM-1207 — the party's booking confirmation as ONE SMS (English, plain GSM characters, at most 160 characters with the link): the booking's phone, the exact words, the booking's short link (issued here once per party when PARTY_LINK_BASE is set; it stops opening seven days after the party), a fingerprint Send must carry, whether the POS can send it (SMS_NOT_SWITCHED_ON when guest texts are off) and the last SMS confirmation sent. Sends nothing. Needs pos:party:book at the branch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "branchId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "phone": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "link": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "fingerprint": {
+                      "type": "string"
+                    },
+                    "canSend": {
+                      "type": "boolean"
+                    },
+                    "cannotSend": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "NO_PHONE",
+                            "SMS_NOT_SWITCHED_ON"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "lastSent": {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string"
+                        },
+                        "phoneEnding": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "byName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "accepted": {
+                          "type": "boolean"
+                        },
+                        "refusal": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "phoneEnding",
+                        "byName",
+                        "accepted",
+                        "refusal"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "phone",
+                    "text",
+                    "link",
+                    "fingerprint",
+                    "canSend",
+                    "cannotSend",
+                    "lastSent"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{id}/booking-confirmation/sms": {
+      "post": {
+        "description": "SCRUM-1207 — send the party's booking confirmation by SMS, the words the window showed (by the fingerprint). Refused with nothing written: 422 PARTY_CONFIRMATION_NO_PHONE, 409 PARTY_CONFIRMATION_CHANGED, 409 PARTY_CONFIRMATION_SMS_NOT_SWITCHED_ON. The send is recorded on the party (who, when, the number's last four, the provider's message id and whether the provider took it); a provider refusal answers accepted: false. Needs pos:party:book at the branch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "fingerprint": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "branchId",
+                  "fingerprint"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "record": {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string"
+                        },
+                        "phoneEnding": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "byName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "accepted": {
+                          "type": "boolean"
+                        },
+                        "refusal": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "phoneEnding",
+                        "byName",
+                        "accepted",
+                        "refusal"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "record"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bands/{id}/discard": {
+      "post": {
+        "description": "SCRUM-1200 — discard ONE band issued by mistake: a sale band, an event check-in band or a party arrival band. The band becomes `revoked`, the state the gate already refuses (the box's deny list), and a `revoked` band event records the discard (`discarded: true`) with the staff member, the time and the optional reason; History and a scan show \"Discarded by <name> at <time>\". Nothing is refunded. A party's arrived count drops, as it counts live bands. Refused with nothing written: 409 BAND_NOT_ACTIVE (already revoked or replaced), 409 BAND_HAS_ACTIVE_STAY (a drop-off or nanny stay still open on it: check the child out first). Needs pos:band:discard at the band's branch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "actionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "band": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "kid",
+                            "adult"
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "shortCode": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "status",
+                        "shortCode"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "discarded": {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string"
+                        },
+                        "byName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "reason": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "byName",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "band",
+                    "discarded"
                   ],
                   "additionalProperties": false
                 }
@@ -129884,6 +130890,48 @@
             "in": "query",
             "name": "paymentResponse",
             "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/b/{code}": {
+      "get": {
+        "description": "SCRUM-1207 — a party's public booking page, opened from the family's SMS link with no sign-in: the park, the booking number, date and start time, package, kids and adults, total, paid, balance and whether it is confirmed. No phone number and no names. Unknown or expired codes answer a plain \"no longer valid\" page.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "in": "path",
+            "name": "code",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/{code}": {
+      "get": {
+        "description": "SCRUM-1207 — the same booking page at the root of the link's own host (PARTY_LINK_BASE) only.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "in": "path",
+            "name": "code",
+            "required": true
           }
         ],
         "responses": {

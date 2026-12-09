@@ -412,6 +412,8 @@ export async function quoteBooking(
           eq(ticketPackage.branchId, br.id),
           eq(ticketPackage.active, true),
           isNull(ticketPackage.archivedAt),
+          // SCRUM-1203 — a campaign ticket is sold at reception only.
+          isNull(ticketPackage.campaign),
         ),
       )
       .limit(1);

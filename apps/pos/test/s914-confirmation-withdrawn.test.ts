@@ -155,7 +155,9 @@ describe('the check-in board’s edit', () => {
     for (const file of ['pages/DropOff.tsx', 'components/mobile/dropoff/MobileDropOffBoard.tsx']) {
       const page = src(file);
       expect(page).toContain('...res.warnings,');
-      expect(page).toContain('...(res?.warnings ?? [])');
+      // SCRUM-1207 — Update & resend's toast is `connectionCheckToast`, which carries the warnings after its own words.
+      expect(page).toContain('res?.warnings ?? [],');
+      expect(page).toContain('connectionCheckToast(');
     }
   });
 });

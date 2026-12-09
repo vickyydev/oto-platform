@@ -8,8 +8,9 @@
  * EditCheckInModal. The existing Resend / Sim-confirm / Couldn't-reach buttons
  * are preserved unchanged.
  *
- * NOTE: real WhatsApp sending is the backend's WhatsApp Business webhook job;
- * all send/confirm behaviour here is mocked.
+ * SCRUM-1207 — the check goes out through the platform's guest sender. The
+ * panel says "Waiting for the parent" only when the text provider accepted
+ * it; otherwise it says plainly that nothing was sent.
  */
 
 import { useState, useEffect } from 'react';
@@ -17,6 +18,8 @@ import { CheckIn, ContactChannel, WaConnectionStatus } from '@/types';
 import { Button } from '@/components/ui/button';
 import { PhoneInput } from '@/components/shared/PhoneInput';
 import { CHANNEL_LABEL, normalizeChannel } from '@/lib/contactChannel';
+import { NOT_SWITCHED_ON } from '@/lib/guestMessage';
+import { waNotSent } from '@/lib/waConnection';
 import {
   RefreshCw,
   Smartphone,
@@ -68,13 +71,16 @@ export function WaActionPanel({
 
   const isProblem = waStatus === 'failed' || waStatus === 'unverified';
   const channelLabel = CHANNEL_LABEL[normalizeChannel(checkIn.contactMethod)];
+  const notSent = waNotSent(checkIn);
 
   if (variant === 'full') {
     return (
       <>
         <p className="text-xs text-foreground/80">
           {waStatus === 'pending'
-            ? `Waiting for the parent to tap "Confirm received" in ${channelLabel}.`
+            ? notSent
+              ? NOT_SWITCHED_ON
+              : `Waiting for the parent to tap "Confirm received" in ${channelLabel}.`
             : `${channelLabel} unreachable — ask the parent to verify their number, then resend.`}
         </p>
 
@@ -144,7 +150,9 @@ export function WaActionPanel({
       <p className="text-xs font-semibold text-foreground/80">
         {isProblem
           ? `${channelLabel} unreachable — ask the parent to verify their number, then resend.`
-          : `Waiting for parent to tap "Confirm received" in ${channelLabel}.`}
+          : notSent
+            ? NOT_SWITCHED_ON
+            : `Waiting for parent to tap "Confirm received" in ${channelLabel}.`}
       </p>
 
       {showPhoneEditor && (

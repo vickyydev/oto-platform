@@ -84,6 +84,12 @@ export const ticketPackage = pos.table(
     /** Display-only translations keyed by language. */
     translations: jsonb('translations'),
     active: boolean('active').notNull().default(true),
+    /**
+     * SCRUM-1203 — TicketCampaign (`@oto/shared` catalog-shapes): null for a
+     * regular ticket; otherwise the campaign this package is one option of,
+     * its dates, its sale mode and the voucher it needs.
+     */
+    campaign: jsonb('campaign'),
     ...timestamps,
     ...archivedAt,
   },

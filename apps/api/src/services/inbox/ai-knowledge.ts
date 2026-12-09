@@ -364,7 +364,12 @@ export async function loadTurnKnowledge(
             adultRules: ticketPackage.adultRules,
           })
           .from(ticketPackage)
-          .where(and(inArray(ticketPackage.branchId, ids), eq(ticketPackage.active, true), isNull(ticketPackage.archivedAt)))
+          .where(and(
+            inArray(ticketPackage.branchId, ids), eq(ticketPackage.active, true), isNull(ticketPackage.archivedAt),
+            // SCRUM-1203 — campaign tickets (group sales, vouchers, the ฿0 Golden
+            // Ticket entry) are reception's, not prices to quote a family.
+            isNull(ticketPackage.campaign),
+          ))
           .orderBy(ticketPackage.name);
   const holidays =
     ids.length === 0

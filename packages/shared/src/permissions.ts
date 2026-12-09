@@ -242,6 +242,11 @@ export const PERMISSIONS = [
   'pos:print:voucher',
   /** A reprint keeps the original code, so it is staff-only. */
   'pos:print:reprint',
+  /**
+   * SCRUM-1200 — discard a band issued by mistake: the band stops at the gate,
+   * the discard is recorded with who and when, and nothing is refunded.
+   */
+  'pos:band:discard',
   // POS — the drawer and the day's close (S2-15a)
   'pos:cash:read',
   'pos:cash:session_open',
@@ -532,6 +537,7 @@ const SELL: Permission[] = [
   'pos:print:band',
   'pos:print:voucher',
   'pos:print:reprint',
+  'pos:band:discard',
   'pos:party:book',
   'pos:approval:request',
 ];

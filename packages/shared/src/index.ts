@@ -84,6 +84,8 @@ export * from './party-guest-orders';
 // SCRUM-1200 (wave 2): one band per arriving party guest, counted.
 export * from './party-arrivals';
 export * from './party-booking-confirmation';
+// SCRUM-1200: discard a band issued by mistake.
+export * from './band-discard';
 // SCRUM-1116: what a send to a family says, and to whom, before it is sent.
 export * from './party-send-preview';
 export * from './event-checkin';
@@ -116,6 +118,8 @@ export * from './party-menu-catalogue';
 export * from './approval-requests';
 // SCRUM-861: the void and updated-items slips a refund or a party's plan change sends.
 export * from './prep-slips';
+// SCRUM-1200: a party guest's order on the party bill gets the kitchen and bar tickets a food sale gets.
+export * from './party-order-tickets';
 // SCRUM-907: a manager changes a party's kitchen plan on the till; the BEO is changed.
 export * from './party-kitchen-edit';
 

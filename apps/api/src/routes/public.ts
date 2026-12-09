@@ -262,6 +262,8 @@ export async function publicRoutes(app: App): Promise<void> {
               eq(ticketPackage.branchId, br.id),
               eq(ticketPackage.active, true),
               isNull(ticketPackage.archivedAt),
+              // SCRUM-1203 — a campaign ticket is sold at reception only.
+              isNull(ticketPackage.campaign),
             ),
           )
           .orderBy(asc(ticketPackage.createdAt)),

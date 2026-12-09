@@ -224,6 +224,11 @@ export interface TicketType {
   // editing of this map is a follow-on — today only mockApi.ts/catalogStore
   // seeds it directly.
   translations?: Partial<Record<SupportedLang, { name: string; description?: string }>>;
+  /**
+   * SCRUM-1203 — the campaign this ticket is one option of (`lib/campaigns.ts`),
+   * or absent/null for a regular ticket. Sold from the Campaigns door only.
+   */
+  campaign?: import('@oto/shared').TicketCampaign | null;
 }
 
 export interface AddOn {
@@ -623,6 +628,11 @@ export interface CartLine {
    * this only says which line, and keeps the line's people off the food credit.
    */
   voucherGift?: boolean;
+  /**
+   * SCRUM-1203 — staff ticked that the physical voucher (a Thai Kid Voucher, a
+   * Golden Ticket) was collected, on a campaign ticket that needs one.
+   */
+  voucherCollected?: boolean;
   /**
    * SCRUM-1048 — extra food credit for one child on a ticket line, as its own
    * line on the order (`lib/extraCredit.ts`): nobody on it, the child's own
@@ -1869,6 +1879,8 @@ export interface CheckIn {
     status: WaConnectionStatus;
     sentAt?: string;    // ISO — when the confirmation template was sent
     confirmedAt?: string; // ISO — when the parent tapped "Confirm received"
+    /** SCRUM-1207 — 'sent' only when the text provider accepted the check. */
+    delivery?: 'sent' | 'not_switched_on';
   };
   // Operator audit (stamped on each POS action; optional so seeds stay light)
   assignedBy?: string;

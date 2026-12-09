@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, date, index, integer, jsonb, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { idPk, pos, timestamps } from './helpers';
+import { partyCharge } from './parties';
 import { refund, sale } from './sales';
 import { account, branch, operator } from './tenancy';
 
@@ -19,12 +20,19 @@ import { account, branch, operator } from './tenancy';
 export const PREP_SLIP_STATION_VALUES = ['kitchen', 'bar'] as const;
 export type PrepSlipStationValue = (typeof PREP_SLIP_STATION_VALUES)[number];
 
-/** A VOID slip (the lines taken off) or an UPDATED slip (what is still to make). */
-export const PREP_SLIP_VARIANT_VALUES = ['void', 'updated'] as const;
+/**
+ * A VOID slip (the lines taken off) or an UPDATED slip (what is still to make);
+ * SCRUM-1200 — or a party guest's ORDER, a new ticket with no word on it.
+ */
+export const PREP_SLIP_VARIANT_VALUES = ['void', 'updated', 'order'] as const;
 export type PrepSlipVariantValue = (typeof PREP_SLIP_VARIANT_VALUES)[number];
 
-/** What sent it: a sale's refund, or a party's plan changing after its slips printed. */
-export const PREP_SLIP_SOURCE_VALUES = ['refund', 'party'] as const;
+/**
+ * What sent it: a sale's refund, or a party's plan changing after its slips
+ * printed; SCRUM-1200 — or a party guest's order the host pays, charged to the
+ * party bill at the food station (`party_order`, naming its `party_charge`).
+ */
+export const PREP_SLIP_SOURCE_VALUES = ['refund', 'party', 'party_order'] as const;
 export type PrepSlipSourceValue = (typeof PREP_SLIP_SOURCE_VALUES)[number];
 
 /**
@@ -74,6 +82,12 @@ export const prepSlipPrint = pos.table(
     run: integer('run'),
     /** A party's: the fingerprint of the slip this station now holds (`partySlipFingerprint`). */
     planFingerprint: text('plan_fingerprint'),
+    /**
+     * SCRUM-1200 — a party guest's order: the charge on the party bill it was
+     * taken as. Its rows name no event, day or run, so they are never read as
+     * what the party's planned-menu slips hold.
+     */
+    partyChargeId: uuid('party_charge_id').references(() => partyCharge.id, { onDelete: 'restrict' }),
     station: text('station').$type<PrepSlipStationValue>().notNull(),
     variant: text('variant').$type<PrepSlipVariantValue>().notNull(),
     status: text('status').$type<PrepSlipStatusValue>().notNull(),
@@ -105,9 +119,14 @@ export const prepSlipPrint = pos.table(
     index('prep_slip_print_party_idx').on(t.eventId, t.partyDate),
     index('prep_slip_print_job_idx').on(t.printJobId),
     index('prep_slip_print_requested_by_idx').on(t.requestedByAccountId),
-    check('prep_slip_print_source_check', sql`${t.source} in ('refund','party')`),
+    index('prep_slip_print_party_charge_idx').on(t.partyChargeId),
+    /** A guest's order prints each station its ticket once: a retried charge writes no second. */
+    uniqueIndex('prep_slip_print_party_charge_unique')
+      .on(t.partyChargeId, t.station)
+      .where(sql`party_charge_id is not null`),
+    check('prep_slip_print_source_check', sql`${t.source} in ('refund','party','party_order')`),
     check('prep_slip_print_station_check', sql`${t.station} in ('kitchen','bar')`),
-    check('prep_slip_print_variant_check', sql`${t.variant} in ('void','updated')`),
+    check('prep_slip_print_variant_check', sql`${t.variant} in ('void','updated','order')`),
     check('prep_slip_print_status_check', sql`${t.status} in ('printed','no_printer')`),
     check('prep_slip_print_run_check', sql`${t.run} is null or ${t.run} > 0`),
     /** A refund's slip names its refund and its sale; a party's names its party, its day, its run and its fingerprint. */
@@ -118,6 +137,11 @@ export const prepSlipPrint = pos.table(
     check(
       'prep_slip_print_party_check',
       sql`(${t.source} = 'party') = (${t.eventId} is not null and ${t.partyDate} is not null and ${t.run} is not null and ${t.planFingerprint} is not null)`,
+    ),
+    /** A guest's order names its charge, is an ORDER ticket, and nothing else is either. */
+    check(
+      'prep_slip_print_party_order_check',
+      sql`(${t.source} = 'party_order') = (${t.partyChargeId} is not null and ${t.variant} = 'order')`,
     ),
     /** A printed slip has its job and its time; one that was not queued has neither. */
     check(

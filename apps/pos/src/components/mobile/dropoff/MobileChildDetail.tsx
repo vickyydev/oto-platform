@@ -1,7 +1,7 @@
 import { CheckIn, ContactChannel } from '@/types';
 import { CHANNEL_LABEL, normalizeChannel } from '@/lib/contactChannel';
 import { arrivalOverdue, childNames, familyCheckInActions, familyCheckInNames, remainingMinutes, dueState, formatRemaining } from '@/lib/dropoff';
-import { deriveWaStatus, showWaActions } from '@/lib/waConnection';
+import { deriveWaStatus, showWaActions, waNotSent } from '@/lib/waConnection';
 import { bahtText } from '@/lib/bahtText';
 import { WaChip } from '@/components/dropoff/WaChip';
 import { Button } from '@/components/ui/button';
@@ -360,7 +360,7 @@ export function MobileChildDetail({
                 <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
                   {CHANNEL_LABEL[normalizeChannel(rep.contactMethod)]} connection
                 </span>
-                <WaChip status={waStatus} channel={rep.contactMethod} />
+                <WaChip status={waStatus} channel={rep.contactMethod} notSent={waNotSent(rep)} />
               </div>
 
               {waActions && waStatus && (

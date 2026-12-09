@@ -347,6 +347,8 @@ const PLATFORM_NAMED: Record<string, string> = {
   // Idempotency-Key's stored answer.
   'POST /sales/band-exit-pass':
     'a staff exit pass on a band, online only: a band event the platform names; one press per Idempotency-Key',
+  // SCRUM-1204: Edit order's link between an added sale and its order; one row per added sale.
+  'POST /sales/:id/additions': `${ACTION_KEYED} (\`sale_addition_action_unique\`, and \`sale_addition_added_unique\`); online only, like Add time`,
   // SCRUM-772: a hand approval is a tier claim, keyed as the document check is.
   'POST /sales/tier-approvals': `${ACTION_KEYED} (\`sale_tier_claim_action_unique\`)`,
   'POST /sales/tier-claims': `${ACTION_KEYED} (\`sale_tier_claim_action_unique\`)`,

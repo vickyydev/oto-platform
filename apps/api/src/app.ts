@@ -69,7 +69,9 @@ import { approvalRequestRoutes } from './routes/approval-requests';
 import { partyBookingRoutes } from './routes/party-bookings';
 import { partyArrivalRoutes } from './routes/party-arrivals';
 import { partyBookingConfirmationRoutes } from './routes/party-booking-confirmation';
+import { bandDiscardRoutes } from './routes/band-discard';
 import { publicRoutes } from './routes/public';
+import { partyBookingPageRoutes } from './routes/party-booking-page';
 import { opsRoutes } from './routes/ops';
 import { opsAlertRoutingRoutes } from './routes/ops-alert-routing';
 import { integrationControlRoutes } from './routes/integration-controls';
@@ -107,7 +109,14 @@ import { telemetryPlugin } from './plugins/telemetry';
 import { pgErrorOf, scrubPgError, scrubUrl, uniqueViolationToAppError } from './lib/scrub';
 import { audit } from './services/audit';
 import type { FileStorage } from './services/files';
-import { buildSmsSender, configureNoticeLog, noticeLogModeFor, type SmsSender } from './services/sms';
+import {
+  buildGuestNoticeSender,
+  buildSmsSender,
+  configureGuestSms,
+  configureNoticeLog,
+  noticeLogModeFor,
+  type SmsSender,
+} from './services/sms';
 import { buildOtoAppDirectory, type OtoAppDirectory } from './services/otoapp-directory';
 import { configureBookingPassDirectory } from './services/booking-event-passes';
 import { configurePartySettlementDirectory } from './services/party-settlement';
@@ -230,6 +239,17 @@ export async function buildApp(opts: BuildAppOptions): Promise<App> {
   // the words on a developer's machine, only their length and digest on any
   // deployment. Read by every door the check goes out through (`services/sms`).
   configureNoticeLog(noticeLogModeFor(opts.env));
+  // SCRUM-1207 — guest texts: unset, exactly the console notice line above.
+  configureGuestSms({
+    sender: opts.env.GUEST_SMS_SENDER || undefined,
+    from: opts.env.GUEST_SMS_FROM || undefined,
+    twilioAccountSid: opts.env.TWILIO_ACCOUNT_SID || undefined,
+    twilioAuthToken: opts.env.TWILIO_AUTH_TOKEN || undefined,
+    twilioApiKeySid: opts.env.TWILIO_API_KEY_SID || undefined,
+    twilioApiKeySecret: opts.env.TWILIO_API_KEY_SECRET || undefined,
+  });
+  // A half-configured guest sender is refused at boot, not at the first family.
+  buildGuestNoticeSender(log);
   app.decorate('reporter', buildErrorReporter(opts.env.SENTRY_DSN || undefined, log));
   app.decorate('fileStorage', opts.fileStorage ?? null);
   app.decorate(
@@ -592,6 +612,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<App> {
   // SCRUM-1200 (wave 2) — one band per arriving party guest, counted.
   await app.register(partyArrivalRoutes, { prefix: '/parties' });
   await app.register(partyBookingConfirmationRoutes, { prefix: '/parties' });
+  // SCRUM-1200 — discard a band issued by mistake.
+  await app.register(bandDiscardRoutes, { prefix: '/bands' });
   // S2-15a round 1 — the End of Day (one combined count per branch-day) and
   // the paid-outs and safe drops it expects less of. Paths declared in full.
   await app.register((await import('./routes/end-of-day')).endOfDayRoutes);
@@ -638,6 +660,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<App> {
   // S2-20 K2 — the self-service kiosk's pairing, the staff desk, the Kiosk tile and the virtual kiosk's simulator.
   await app.register(kioskRoutes);
   await app.register(publicRoutes);
+  // SCRUM-1207 — the party booking page a family's SMS link opens (public, no sign-in).
+  await app.register(partyBookingPageRoutes);
 
   return app;
 }

@@ -176,6 +176,15 @@ export function dropOffServiceFee(
  * passes a placeholder ticket only to satisfy the type). buildCreditGrants mints
  * nothing extra for it but still counts the child toward the printed bracelets.
  */
+/**
+ * SCRUM-1203 — Golden Ticket Entry's "Child + Drop-Off" includes the drop-off at
+ * ฿0: the platform prices that line's service fee at zero (`services/sale.ts`
+ * priceCart) and refuses a till figure that disagrees, so the till does the same.
+ */
+function dropOffIncluded(ticket: TicketType): boolean {
+  return ticket.campaign?.goldenOption === 'child_dropoff';
+}
+
 export function makeDropOffLine(args: {
   ci: CheckIn;
   ticket: TicketType;
@@ -188,7 +197,7 @@ export function makeDropOffLine(args: {
 }): CartLine {
   const { ci, ticket, tier, service, lengthChosen, nannyId, nannyName, pricing } = args;
   const hours = ticket.hours;
-  const serviceFeeTHB = lengthChosen ? dropOffServiceFee(service, hours, pricing) : 0;
+  const serviceFeeTHB = lengthChosen && !dropOffIncluded(ticket) ? dropOffServiceFee(service, hours, pricing) : 0;
   // When the child has prepaid food provision, add its cost to the line total so
   // the Till cart total and the tax engine both see the correct amount. The amount
   // is NOT a credit grant (see buildCreditGrants gotcha) — it's a bare line-level charge.
@@ -279,7 +288,7 @@ export function normalizeDropOffFees(
     if (!d.lengthChosen) {
       return { ...l, lineTotal: 0, dropOff: { ...d, hours, serviceFeeTHB: 0 } };
     }
-    const serviceFeeTHB = bahtFromSatang(fees.get(l.id) ?? 0);
+    const serviceFeeTHB = dropOffIncluded(l.ticketType) ? 0 : bahtFromSatang(fees.get(l.id) ?? 0);
     // Preserve any prepaid food amount that was captured at door consent.
     // computeLineTotal only sees the ticket + extras; food provision was added
     // as a separate charge in makeDropOffLine and must survive every fee

@@ -98,6 +98,11 @@ interface RefundModalProps {
    * in view, off, so the dialog keeps its shape and says why.
    */
   wholeOnly?: boolean;
+  /**
+   * SCRUM-1204 — Edit order's "Remove an item" and "Replace an item" open the
+   * dialog By item on the item they chose. Left unset, it opens as before.
+   */
+  initialLineId?: string;
 }
 
 type Mode = 'full' | 'item' | 'custom';
@@ -122,6 +127,7 @@ export function RefundModal({
   error = null,
   offline = false,
   wholeOnly = false,
+  initialLineId,
 }: RefundModalProps) {
   const [mode, setMode] = useState<Mode>('full');
   const [selectedLineIds, setSelectedLineIds] = useState<string[]>([]);
@@ -133,13 +139,17 @@ export function RefundModal({
   // Reset to a clean slate each time the modal opens.
   useEffect(() => {
     if (open) {
-      setMode('full');
-      setSelectedLineIds([]);
+      const startOn = !wholeOnly && initialLineId && lines.some((line) => line.id === initialLineId) ? initialLineId : null;
+      setMode(startOn ? 'item' : 'full');
+      setSelectedLineIds(startOn ? [startOn] : []);
       setQuantities({});
       setCustomValue('');
       setReason('');
       setNote('');
     }
+    // Only an opening resets the dialog: the lines are rebuilt on every render
+    // of the sale, and a reset then would wipe what staff have chosen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const toggleLine = (id: string) =>

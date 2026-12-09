@@ -17,6 +17,7 @@ import {
   SaleHoldBodySchema,
   SaleResumeAnswerSchema,
   SaleResumeBodySchema,
+  BandDiscardViewSchema,
   TaxableCategorySchema,
   WalletTenderInstructionSchema,
   normaliseBandCode,
@@ -144,6 +145,12 @@ const CartLine = z.object({
    * gift admits. Says which line only; the voucher's worth is the platform's.
    */
   voucherGift: z.boolean().optional(),
+  /**
+   * SCRUM-1203 — reception collected the guest's physical voucher for this
+   * line. A campaign ticket that needs one is refused without it
+   * (VOUCHER_NOT_COLLECTED).
+   */
+  voucherCollected: z.boolean().optional(),
   /**
    * SCRUM-1048 — extra food credit for one child on a ticket line, as a line
    * of its own: this line carries the prepaid credit and nobody, and names
@@ -1128,7 +1135,9 @@ export async function saleRoutes(app: App): Promise<void> {
           name: z.string().nullable(), photoFileId: z.string().nullable(), timed: z.boolean(), entryAt: z.string().nullable(),
           bandId: z.string().uuid(), saleId: z.string().uuid().nullable(),
           // SCRUM-1205 — when the play ends, and until when the exit lets the guest out without paying.
-          validUntil: z.string().nullable(), exitGraceUntil: z.string().nullable() }),
+          validUntil: z.string().nullable(), exitGraceUntil: z.string().nullable(),
+          // SCRUM-1200 — the short code the Discard dialog names, and who discarded the band.
+          shortCode: z.string().nullable(), discarded: BandDiscardViewSchema.nullable() }),
       ]) },
     },
   }, async req => {

@@ -524,6 +524,23 @@ const EnvSchema = z.object({
    * other adapter.
    */
   TWILIO_VERIFY_SERVICE_SID: z.string().optional().or(z.literal('')),
+  /**
+   * SCRUM-1207 — the sender of texts to GUESTS (the check-in connection check,
+   * its Resend, a party booking confirmation by SMS). Absent or `console`:
+   * exactly the console notice line of before, nothing delivered. `twilio`:
+   * Twilio's ordinary message create with the TWILIO_ACCOUNT_SID and the
+   * TWILIO_API_KEY_* (or TWILIO_AUTH_TOKEN) above, from GUEST_SMS_FROM.
+   * Staff codes (SMS_ADAPTER) are a different path and never read this.
+   */
+  GUEST_SMS_SENDER: z.string().optional().or(z.literal('')),
+  /** The sender name, number (E.164) or Messaging Service SID ("MG…") guest texts come from. */
+  GUEST_SMS_FROM: z.string().optional().or(z.literal('')),
+  /**
+   * SCRUM-1207 — scheme and host (optionally a path) a party's booking page
+   * link starts with; the link is this, a slash and the code. Empty: the SMS
+   * carries no link.
+   */
+  PARTY_LINK_BASE: z.string().optional().or(z.literal('')),
   SENTRY_DSN: z.string().optional().or(z.literal('')),
 
   /**

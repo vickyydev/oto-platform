@@ -2069,6 +2069,8 @@ describe('the seam between this and the till', () => {
       '/sales/{id}/extensions/{extensionId}/bands',
       // SCRUM-1204 — Add Drop-Off for a child already inside, and its list on the sale.
       '/sales/{id}/supervision-additions',
+      // SCRUM-1204 — Edit order: a sale added to a paid order, and the order's added sales.
+      '/sales/{id}/additions',
       // SCRUM-772 — the Thai rate approved by hand, and the Console's count
       // of those approvals per staff member.
       '/sales/tier-approvals',
@@ -2118,6 +2120,8 @@ describe('the seam between this and the till', () => {
       'DELETE /sales/:id/vouchers/:voucherId dynamic no-target',
       'GET /sales dynamic no-target',
       'GET /sales/:id pos:sale:read no-target',
+      // SCRUM-1204 — Edit order's link checks the branch on the sale row, as Add time does.
+      'GET /sales/:id/additions pos:sale:read no-target',
       'GET /sales/:id/extensions pos:sale:read no-target',
       'GET /sales/:id/food-pickup pos:sale:read no-target',
       // SCRUM-1204 — Drop-Off added inside checks the branch on the sale row, as Add time does.
@@ -2133,6 +2137,7 @@ describe('the seam between this and the till', () => {
       // verification records it sits beside do.
       'GET /sales/tier-approvals/by-staff pos:member:list no-target',
       'POST /sales pos:sale:create body.branchId',
+      'POST /sales/:id/additions pos:sale:create no-target',
       'POST /sales/:id/benefit/preview pos:benefit:apply body.branchId',
       'POST /sales/:id/extensions pos:sale:create no-target',
       'POST /sales/:id/extensions/:extensionId/bands pos:sale:create no-target',

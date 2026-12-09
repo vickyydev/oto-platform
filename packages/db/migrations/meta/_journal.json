@@ -1051,6 +1051,34 @@
       "when": 1796813301819,
       "tag": "0149_party_guest_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1796814990914,
+      "tag": "0150_party_order_tickets",
+      "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1796815481361,
+      "tag": "0151_sale_addition",
+      "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1796815618376,
+      "tag": "0152_campaign_tickets",
+      "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1796815834694,
+      "tag": "0153_party_booking_link",
+      "breakpoints": true
     }
   ]
 }

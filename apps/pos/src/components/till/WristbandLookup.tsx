@@ -11,6 +11,7 @@ import { readSupervisionAdditions, type SupervisionAdditionsRead } from '@/api/h
 import { SUPERVISION_ADDITION_REFUSALS } from '@oto/shared';
 import { DropOffPhoto } from './DropOffPhoto';
 import { TouchText } from './TouchText';
+import { BandScanDiscard } from './BandScanDiscard';
 
 /**
  * SCRUM-1205 — "Allow exit": staff let this adult band out by the exit gate
@@ -145,7 +146,9 @@ export function WristbandLookup({ scan, branchId, onClose, onOpen, offline = fal
         {addingDropOff && holder.saleId && <AddDropOffChooser saleId={holder.saleId}
           preselectBandId={holder.kind === 'kid' ? holder.bandId : null}
           offline={offline} onClose={() => setAddingDropOff(false)} {...(onAddDropOff ? { onHandoff: onAddDropOff } : {})} />}
-        {holder.kind === 'adult' && can('pos:gate:allow_exit') && <AllowExit band={scan.code || scan.key} branchId={branchId} />}
+        {/* SCRUM-1200 — a discarded band offers no exit pass. */}
+        {!holder.discarded && holder.kind === 'adult' && can('pos:gate:allow_exit') && <AllowExit band={scan.code || scan.key} branchId={branchId} />}
+        <BandScanDiscard holder={holder} onDone={onClose} />
       </>}
     </DialogContent>
   </Dialog>;

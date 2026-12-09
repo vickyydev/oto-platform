@@ -4,6 +4,7 @@ import { auditLog, band, branch, checkin, child, confirmationItem, member, nanny
 import { newId } from '@oto/shared';
 import { filterBoard, type BoardFamily } from '../src/services/checkin';
 import { liveOccupancy } from '../src/services/occupancy';
+import { configureGuestSms } from '../src/services/sms';
 import {
   BRANCH_MANAGER,
   CHALONG_MANAGER,
@@ -568,6 +569,25 @@ describe('the contact-channel test', () => {
     const sent = await ctx.app.inject({ method: 'POST', url: `/checkin/registrations/${reg.id}/contact-test`, headers: { cookie: reception } });
     expect(sent.statusCode, sent.body).toBe(200);
     expect((await famOf()).contact).toMatchObject({ status: 'pending' });
+    // SCRUM-1207 — guest texts are not switched on here, and the answer says nothing left the system.
+    expect(sent.json()).toMatchObject({ status: 'pending', delivery: 'not_switched_on' });
+    expect((await famOf()).contact).toMatchObject({ delivery: 'not_switched_on' });
+    // Switched on with a stubbed provider (never a real one): `sent` only when it accepted; a refusal is not sent.
+    const guestTwilio = { sender: 'twilio', from: 'OTOPARK', twilioAccountSid: 'ACzztest', twilioApiKeySid: 'SKzztest', twilioApiKeySecret: 'zz-test' };
+    try {
+      configureGuestSms({ ...guestTwilio, fetch: async () => new Response('{"sid":"SMzztest1207"}', { status: 201 }) });
+      const real = await ctx.app.inject({ method: 'POST', url: `/checkin/registrations/${reg.id}/contact-test`, headers: { cookie: reception } });
+      expect(real.statusCode, real.body).toBe(200);
+      expect(real.json()).toMatchObject({ status: 'pending', delivery: 'sent' });
+      expect((await famOf()).contact).toMatchObject({ delivery: 'sent' });
+      configureGuestSms({ ...guestTwilio, fetch: async () => new Response('{"code":21211}', { status: 400 }) });
+      const refused = await ctx.app.inject({ method: 'POST', url: `/checkin/registrations/${reg.id}/contact-test`, headers: { cookie: reception } });
+      expect(refused.statusCode).toBe(502);
+      expect(refused.json().error).toMatchObject({ code: 'MESSAGE_NOT_SENT', details: { providerErrorCode: '21211' } });
+      expect(refused.json().error.message).toMatch(/^Not sent/);
+    } finally {
+      configureGuestSms({});
+    }
 
     const ok = await ctx.app.inject({ method: 'POST', url: `/checkin/registrations/${reg.id}/contact-status`, headers: { cookie: reception }, payload: { status: 'confirmed' } });
     expect(ok.statusCode, ok.body).toBe(200);
@@ -578,7 +598,15 @@ describe('the contact-channel test', () => {
     expect(failed.statusCode).toBe(200);
     expect((await famOf()).contact).toMatchObject({ status: 'failed' });
     const rows = (await auditOf('registration', reg.id)).filter((r) => r.action === 'registration.contact');
-    expect(rows.map((r) => (r.after as { status: string }).status)).toEqual(['pending', 'pending', 'confirmed', 'failed']);
+    // SCRUM-1207 — the third `pending` is the switched-on Resend the provider took; its refusal wrote no row.
+    expect(rows.map((r) => (r.after as { status: string }).status)).toEqual(['pending', 'pending', 'pending', 'confirmed', 'failed']);
+    expect(rows.map((r) => (r.after as { delivery?: string }).delivery)).toEqual([
+      'not_switched_on',
+      'not_switched_on',
+      'sent',
+      undefined,
+      undefined,
+    ]);
   });
 });
 

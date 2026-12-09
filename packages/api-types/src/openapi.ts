@@ -2099,7 +2099,7 @@ export interface paths {
         get: {
             parameters: {
                 query: {
-                    permission: "console:overview:read" | "console:analytics:read" | "console:analytics:manage_source" | "console:analytics:rerun" | "console:config:read" | "console:app_registry:read" | "console:app_registry:manage" | "console:release:read" | "console:release:flag_manage" | "console:release:kill_switch" | "console:integration:test" | "console:integration:manage" | "console:money:read" | "console:money:investigate" | "console:support:lookup" | "console:support:trace" | "console:support:impersonate" | "hr:salary:view" | "platform:operator:switch" | "admin:account:create" | "admin:account:read" | "admin:account:update" | "admin:role:read" | "admin:role:assign" | "admin:operator:create" | "admin:operator:read" | "admin:operator:update" | "admin:operator:all" | "admin:branch:create" | "admin:branch:read" | "admin:branch:update" | "admin:audit:read" | "admin:audit:read_sensitive" | "console:activity:export" | "admin:station:read" | "admin:station:create" | "admin:station:update" | "admin:station:archive" | "admin:box:read" | "admin:box:register" | "admin:box:update" | "admin:box:command" | "admin:box:archive" | "admin:device:read" | "admin:device:create" | "admin:device:update" | "admin:device:archive" | "admin:device:pair" | "admin:device:revoke" | "admin:booth:read" | "admin:booth:manage" | "admin:booth:publish" | "admin:booth:staff_assign" | "admin:gate_message:read" | "admin:gate_message:manage" | "admin:health:read" | "admin:ops:manage" | "console:alert:manage" | "pos:member:read" | "pos:member:list" | "pos:member:create" | "pos:member:update" | "pos:member:tier_downgrade" | "pos:child:read" | "pos:child:create" | "pos:child:update" | "pos:visit:create" | "pos:visit:read" | "pos:visit:update" | "pos:booking:read" | "pos:booking:redeem" | "pos:station:takeover" | "pos:sale:read" | "pos:sale:create" | "pos:sale:update" | "pos:sale:discount" | "pos:sale:void" | "pos:payment:read" | "pos:payment:capture" | "pos:payment:confirm" | "pos:payment:void" | "pos:payment:settle" | "pos:refund:read" | "pos:refund:create" | "pos:refund:approve" | "pos:voucher:redeem" | "pos:voucher:issue_credit" | "pos:print:read" | "pos:print:receipt" | "pos:print:band" | "pos:print:voucher" | "pos:print:reprint" | "pos:cash:read" | "pos:cash:session_open" | "pos:cash:session_close" | "pos:cash:movement" | "pos:cash:approve" | "pos:cash:day_close" | "pos:checkin:read" | "pos:checkin:create" | "pos:checkin:update" | "pos:checkin:release" | "pos:checkin:guardian_manage" | "pos:gate:allow_exit" | "pos:event:read" | "pos:event:attendee_create" | "pos:event:pass_sell" | "pos:party:charge" | "pos:party:payment" | "pos:party:update" | "pos:party:kitchen_update" | "pos:party:deposit_update" | "pos:party:book" | "pos:approval:request" | "pos:event:checkin" | "admin:event_pricing:manage" | "pos:wallet:read" | "pos:wallet:grant" | "pos:wallet:spend" | "pos:wallet:adjust" | "pos:wallet:reactivate" | "pos:stock:read" | "pos:stock:adjust" | "pos:stock:transfer" | "pos:stock:count" | "pos:stock:receive" | "pos:stock:order" | "pos:stock:approve" | "catalog:package:read" | "catalog:package:create" | "catalog:package:update" | "catalog:holiday:read" | "catalog:holiday:manage" | "catalog:tax:read" | "catalog:tax:manage" | "catalog:menu:read" | "catalog:menu:manage" | "catalog:menu:import" | "pos:benefit:apply" | "admin:benefit:read" | "admin:benefit:manage" | "admin:benefit:credential_issue" | "analytics:read" | "inbox:conversation:read" | "inbox:conversation:reply" | "inbox:conversation:assign" | "inbox:conversation:move" | "inbox:conversation:handle" | "inbox:conversation:reopen" | "inbox:template:manage" | "inbox:channel:manage" | "inbox:dashboard:read" | "inbox:routing:manage" | "inbox:contact:erase" | "inbox:kb:manage" | "inbox:ai:manage" | "assistant:ask:use" | "assistant:log:review" | "app:pos:access" | "app:console:access" | "app:oto_app:access" | "app:radar:access" | "app:booth:access" | "app:inbox:access";
+                    permission: "console:overview:read" | "console:analytics:read" | "console:analytics:manage_source" | "console:analytics:rerun" | "console:config:read" | "console:app_registry:read" | "console:app_registry:manage" | "console:release:read" | "console:release:flag_manage" | "console:release:kill_switch" | "console:integration:test" | "console:integration:manage" | "console:money:read" | "console:money:investigate" | "console:support:lookup" | "console:support:trace" | "console:support:impersonate" | "hr:salary:view" | "platform:operator:switch" | "admin:account:create" | "admin:account:read" | "admin:account:update" | "admin:role:read" | "admin:role:assign" | "admin:operator:create" | "admin:operator:read" | "admin:operator:update" | "admin:operator:all" | "admin:branch:create" | "admin:branch:read" | "admin:branch:update" | "admin:audit:read" | "admin:audit:read_sensitive" | "console:activity:export" | "admin:station:read" | "admin:station:create" | "admin:station:update" | "admin:station:archive" | "admin:box:read" | "admin:box:register" | "admin:box:update" | "admin:box:command" | "admin:box:archive" | "admin:device:read" | "admin:device:create" | "admin:device:update" | "admin:device:archive" | "admin:device:pair" | "admin:device:revoke" | "admin:booth:read" | "admin:booth:manage" | "admin:booth:publish" | "admin:booth:staff_assign" | "admin:gate_message:read" | "admin:gate_message:manage" | "admin:health:read" | "admin:ops:manage" | "console:alert:manage" | "pos:member:read" | "pos:member:list" | "pos:member:create" | "pos:member:update" | "pos:member:tier_downgrade" | "pos:child:read" | "pos:child:create" | "pos:child:update" | "pos:visit:create" | "pos:visit:read" | "pos:visit:update" | "pos:booking:read" | "pos:booking:redeem" | "pos:station:takeover" | "pos:sale:read" | "pos:sale:create" | "pos:sale:update" | "pos:sale:discount" | "pos:sale:void" | "pos:payment:read" | "pos:payment:capture" | "pos:payment:confirm" | "pos:payment:void" | "pos:payment:settle" | "pos:refund:read" | "pos:refund:create" | "pos:refund:approve" | "pos:voucher:redeem" | "pos:voucher:issue_credit" | "pos:print:read" | "pos:print:receipt" | "pos:print:band" | "pos:print:voucher" | "pos:print:reprint" | "pos:band:discard" | "pos:cash:read" | "pos:cash:session_open" | "pos:cash:session_close" | "pos:cash:movement" | "pos:cash:approve" | "pos:cash:day_close" | "pos:checkin:read" | "pos:checkin:create" | "pos:checkin:update" | "pos:checkin:release" | "pos:checkin:guardian_manage" | "pos:gate:allow_exit" | "pos:event:read" | "pos:event:attendee_create" | "pos:event:pass_sell" | "pos:party:charge" | "pos:party:payment" | "pos:party:update" | "pos:party:kitchen_update" | "pos:party:deposit_update" | "pos:party:book" | "pos:approval:request" | "pos:event:checkin" | "admin:event_pricing:manage" | "pos:wallet:read" | "pos:wallet:grant" | "pos:wallet:spend" | "pos:wallet:adjust" | "pos:wallet:reactivate" | "pos:stock:read" | "pos:stock:adjust" | "pos:stock:transfer" | "pos:stock:count" | "pos:stock:receive" | "pos:stock:order" | "pos:stock:approve" | "catalog:package:read" | "catalog:package:create" | "catalog:package:update" | "catalog:holiday:read" | "catalog:holiday:manage" | "catalog:tax:read" | "catalog:tax:manage" | "catalog:menu:read" | "catalog:menu:manage" | "catalog:menu:import" | "pos:benefit:apply" | "admin:benefit:read" | "admin:benefit:manage" | "admin:benefit:credential_issue" | "analytics:read" | "inbox:conversation:read" | "inbox:conversation:reply" | "inbox:conversation:assign" | "inbox:conversation:move" | "inbox:conversation:handle" | "inbox:conversation:reopen" | "inbox:template:manage" | "inbox:channel:manage" | "inbox:dashboard:read" | "inbox:routing:manage" | "inbox:contact:erase" | "inbox:kb:manage" | "inbox:ai:manage" | "assistant:ask:use" | "assistant:log:review" | "app:pos:access" | "app:console:access" | "app:oto_app:access" | "app:radar:access" | "app:booth:access" | "app:inbox:access";
                 };
                 header?: never;
                 path?: never;
@@ -4453,6 +4453,7 @@ export interface paths {
                             stayHours?: number;
                             stayDurationLabel?: string;
                             voucherGift?: boolean;
+                            voucherCollected?: boolean;
                             creditFor?: {
                                 /** Format: uuid */
                                 cartLineId: string;
@@ -4692,6 +4693,7 @@ export interface paths {
                             stayHours?: number;
                             stayDurationLabel?: string;
                             voucherGift?: boolean;
+                            voucherCollected?: boolean;
                             creditFor?: {
                                 /** Format: uuid */
                                 cartLineId: string;
@@ -4865,6 +4867,7 @@ export interface paths {
                                 stayHours?: number;
                                 stayDurationLabel?: string;
                                 voucherGift?: boolean;
+                                voucherCollected?: boolean;
                                 creditFor?: {
                                     /** Format: uuid */
                                     cartLineId: string;
@@ -5377,6 +5380,7 @@ export interface paths {
                             stayHours?: number;
                             stayDurationLabel?: string;
                             voucherGift?: boolean;
+                            voucherCollected?: boolean;
                             creditFor?: {
                                 /** Format: uuid */
                                 cartLineId: string;
@@ -5697,6 +5701,12 @@ export interface paths {
                             saleId: string | null;
                             validUntil: string | null;
                             exitGraceUntil: string | null;
+                            shortCode: string | null;
+                            discarded: {
+                                at: string;
+                                byName: string | null;
+                                reason: string | null;
+                            } | null;
                         };
                     };
                 };
@@ -6120,6 +6130,70 @@ export interface paths {
                         registrationId: string;
                         /** Format: uuid */
                         checkinId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/{id}/additions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The paid sales added to this order, and the order this sale was added to, if any */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** @description Record that a sale just written was added to this paid order; replays by actionId and by the added sale */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        actionId: string;
+                        /** Format: uuid */
+                        addedSaleId: string;
                     };
                 };
             };
@@ -6801,6 +6875,18 @@ export interface paths {
                                     };
                                 } | null;
                                 active: boolean;
+                                campaign: {
+                                    name: string;
+                                    /** @enum {string} */
+                                    mode: "standard" | "group";
+                                    validFrom: string | null;
+                                    validUntil: string | null;
+                                    voucherRequired: boolean;
+                                    /** @enum {string|null} */
+                                    fixedTier: "thai" | "expat" | "tourist" | null;
+                                    /** @enum {string|null} */
+                                    goldenOption: "child_adult" | "child_dropoff" | null;
+                                } | null;
                                 /** Format: date-time */
                                 createdAt: string;
                                 /** Format: date-time */
@@ -6884,6 +6970,18 @@ export interface paths {
                             };
                         } | null;
                         active?: boolean;
+                        campaign?: {
+                            name: string;
+                            /** @enum {string} */
+                            mode: "standard" | "group";
+                            validFrom: string | null;
+                            validUntil: string | null;
+                            voucherRequired: boolean;
+                            /** @enum {string|null} */
+                            fixedTier: "thai" | "expat" | "tourist" | null;
+                            /** @enum {string|null} */
+                            goldenOption: "child_adult" | "child_dropoff" | null;
+                        } | null;
                         /** Format: uuid */
                         id?: string;
                     };
@@ -7016,6 +7114,18 @@ export interface paths {
                             };
                         } | null;
                         active?: boolean;
+                        campaign?: {
+                            name: string;
+                            /** @enum {string} */
+                            mode: "standard" | "group";
+                            validFrom: string | null;
+                            validUntil: string | null;
+                            voucherRequired: boolean;
+                            /** @enum {string|null} */
+                            fixedTier: "thai" | "expat" | "tourist" | null;
+                            /** @enum {string|null} */
+                            goldenOption: "child_adult" | "child_dropoff" | null;
+                        } | null;
                     };
                 };
             };
@@ -8890,6 +9000,9 @@ export interface paths {
                                         name: string;
                                         qty: number;
                                         lineTotalSatang: number;
+                                        /** @enum {string} */
+                                        prepStation?: "kitchen" | "bar" | "none";
+                                        note?: string;
                                     }[];
                                     totalSatang: number;
                                     chargedBy: string | null;
@@ -8963,6 +9076,9 @@ export interface paths {
                                         name: string;
                                         qty: number;
                                         lineTotalSatang: number;
+                                        /** @enum {string} */
+                                        prepStation?: "kitchen" | "bar" | "none";
+                                        note?: string;
                                     }[];
                                     totalSatang: number;
                                     chargedBy: string | null;
@@ -25601,7 +25717,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Send the guardian the connection check on their channel (through the console messaging adapter); the family's chip goes pending */
+        /** @description Send the guardian the connection check through the guest sender (GUEST_SMS_SENDER); the family's chip goes pending. The answer's `delivery` is `sent` only when the text provider accepted it, `not_switched_on` when guest texts are off (the notice went to the log only); a provider refusal is 502 MESSAGE_NOT_SENT with its error code. */
         post: {
             parameters: {
                 query?: never;
@@ -27735,6 +27851,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -27838,6 +27957,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -28058,6 +28180,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -28161,6 +28286,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -28383,6 +28511,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -28486,6 +28617,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -28708,6 +28842,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -28811,6 +28948,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -29296,6 +29436,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -29399,6 +29542,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -29879,6 +30025,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -29982,6 +30131,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -30118,6 +30270,9 @@ export interface paths {
                                     name: string;
                                     qty: number;
                                     lineTotalSatang: number;
+                                    /** @enum {string} */
+                                    prepStation?: "kitchen" | "bar" | "none";
+                                    note?: string;
                                 }[];
                                 totalSatang: number;
                                 chargedBy: string | null;
@@ -30363,6 +30518,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -30466,6 +30624,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -31113,7 +31274,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Charge extra tickets or F&B to a party's tab (`addPartyExtraCharge`): a ledger entry of the till's items and its total, clamped at ฿0. Not a sale — no receipt, no kitchen ticket, no stock movement, no bands — so the money reaches the books only when the party's balance is paid. The same charge id again answers what it made, under x-oto-replay. */
+        /** @description Charge extra tickets or F&B to a party's tab (`addPartyExtraCharge`): a ledger entry of the till's items and its total, clamped at ฿0. Not a sale — no receipt, no kitchen ticket, no stock movement, no bands — so the money reaches the books only when the party's balance is paid. The same charge id again answers what it made, under x-oto-replay. A guest's order charged with their party band at the food station is the one exception: its items that name the kitchen or the bar print there once, headed as a party guest order. */
         post: {
             parameters: {
                 query?: never;
@@ -31136,6 +31297,9 @@ export interface paths {
                             name: string;
                             qty: number;
                             lineTotalSatang: number;
+                            /** @enum {string} */
+                            prepStation?: "kitchen" | "bar" | "none";
+                            note?: string;
                         }[];
                         totalSatang: number;
                         /** Format: uuid */
@@ -31143,6 +31307,7 @@ export interface paths {
                         actionId?: string;
                         /** Format: uuid */
                         bandId?: string;
+                        orderNote?: string;
                     };
                 };
             };
@@ -31206,6 +31371,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -31309,6 +31477,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -31445,6 +31616,9 @@ export interface paths {
                                     name: string;
                                     qty: number;
                                     lineTotalSatang: number;
+                                    /** @enum {string} */
+                                    prepStation?: "kitchen" | "bar" | "none";
+                                    note?: string;
                                 }[];
                                 totalSatang: number;
                                 chargedBy: string | null;
@@ -31613,6 +31787,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -31716,6 +31893,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -31852,6 +32032,9 @@ export interface paths {
                                     name: string;
                                     qty: number;
                                     lineTotalSatang: number;
+                                    /** @enum {string} */
+                                    prepStation?: "kitchen" | "bar" | "none";
+                                    note?: string;
                                 }[];
                                 totalSatang: number;
                                 chargedBy: string | null;
@@ -32018,6 +32201,9 @@ export interface paths {
                                             name: string;
                                             qty: number;
                                             lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
                                         }[];
                                         totalSatang: number;
                                         chargedBy: string | null;
@@ -32121,6 +32307,9 @@ export interface paths {
                                                 name: string;
                                                 qty: number;
                                                 lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
                                             }[];
                                             totalSatang: number;
                                             chargedBy: string | null;
@@ -32257,6 +32446,9 @@ export interface paths {
                                     name: string;
                                     qty: number;
                                     lineTotalSatang: number;
+                                    /** @enum {string} */
+                                    prepStation?: "kitchen" | "bar" | "none";
+                                    note?: string;
                                 }[];
                                 totalSatang: number;
                                 chargedBy: string | null;
@@ -32901,6 +33093,21 @@ export interface paths {
                                 kidsIncluded: number | null;
                                 adultsIncluded: number | null;
                             };
+                            bands?: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "kid" | "adult";
+                                shortCode: string | null;
+                                guestName: string | null;
+                                status: string;
+                                createdAt: string;
+                                discarded: {
+                                    at: string;
+                                    byName: string | null;
+                                    reason: string | null;
+                                } | null;
+                            }[];
                         };
                     };
                 };
@@ -33075,6 +33282,184 @@ export interface paths {
                                 byName: string | null;
                                 accepted: boolean;
                                 refusal: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{id}/booking-confirmation/sms/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description SCRUM-1207 — the party's booking confirmation as ONE SMS (English, plain GSM characters, at most 160 characters with the link): the booking's phone, the exact words, the booking's short link (issued here once per party when PARTY_LINK_BASE is set; it stops opening seven days after the party), a fingerprint Send must carry, whether the POS can send it (SMS_NOT_SWITCHED_ON when guest texts are off) and the last SMS confirmation sent. Sends nothing. Needs pos:party:book at the branch. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        branchId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            eventId: string;
+                            phone: string | null;
+                            text: string;
+                            link: string | null;
+                            fingerprint: string;
+                            canSend: boolean;
+                            cannotSend: {
+                                /** @enum {string} */
+                                code: "NO_PHONE" | "SMS_NOT_SWITCHED_ON";
+                                message: string;
+                            } | null;
+                            lastSent: {
+                                at: string;
+                                phoneEnding: string | null;
+                                byName: string | null;
+                                accepted: boolean;
+                                refusal: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{id}/booking-confirmation/sms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description SCRUM-1207 — send the party's booking confirmation by SMS, the words the window showed (by the fingerprint). Refused with nothing written: 422 PARTY_CONFIRMATION_NO_PHONE, 409 PARTY_CONFIRMATION_CHANGED, 409 PARTY_CONFIRMATION_SMS_NOT_SWITCHED_ON. The send is recorded on the party (who, when, the number's last four, the provider's message id and whether the provider took it); a provider refusal answers accepted: false. Needs pos:party:book at the branch. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        branchId: string;
+                        fingerprint: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            eventId: string;
+                            record: {
+                                at: string;
+                                phoneEnding: string | null;
+                                byName: string | null;
+                                accepted: boolean;
+                                refusal: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bands/{id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description SCRUM-1200 — discard ONE band issued by mistake: a sale band, an event check-in band or a party arrival band. The band becomes `revoked`, the state the gate already refuses (the box's deny list), and a `revoked` band event records the discard (`discarded: true`) with the staff member, the time and the optional reason; History and a scan show "Discarded by <name> at <time>". Nothing is refunded. A party's arrived count drops, as it counts live bands. Refused with nothing written: 409 BAND_NOT_ACTIVE (already revoked or replaced), 409 BAND_HAS_ACTIVE_STAY (a drop-off or nanny stay still open on it: check the child out first). Needs pos:band:discard at the band's branch. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason?: string;
+                        actionId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            band: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "kid" | "adult";
+                                status: string;
+                                shortCode: string | null;
+                            };
+                            discarded: {
+                                at: string;
+                                byName: string | null;
+                                reason: string | null;
                             };
                         };
                     };
@@ -49590,6 +49975,78 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/b/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SCRUM-1207 — a party's public booking page, opened from the family's SMS link with no sign-in: the park, the booking number, date and start time, package, kids and adults, total, paid, balance and whether it is confirmed. No phone number and no names. Unknown or expired codes answer a plain "no longer valid" page. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SCRUM-1207 — the same booking page at the root of the link's own host (PARTY_LINK_BASE) only. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
