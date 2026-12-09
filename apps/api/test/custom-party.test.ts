@@ -161,7 +161,7 @@ const directory: OtoAppDirectory = {
 let fullDay: { id: string; shape: PackagePricingShape };
 let menuItem: { id: string; code: string; name: string; priceSatang: number };
 
-async function call<T>(method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown) {
+async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH', url: string, payload?: unknown) {
   const res = await ctx.app.inject({
     method,
     url,
@@ -378,6 +378,117 @@ describe('a booked Custom Party: its lines read and changed', () => {
     const res = await call<CustomPartyLinesAnswer>('PUT', `/parties/${eventId}/custom-lines`, { branchId: central, changeId: newId(), guestRate: 'thai', lines: read.body.lines });
     expect(res.status).toBe(422);
     expect(res.body.error?.code).toBe('CUSTOM_PARTY_LINE_INVALID');
+  });
+
+  it('D1.3: a booked price-list line sent back unchanged keeps its booked price after the price list moved', async () => {
+    const booked = newId();
+    const res0 = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ id: booked, startTime: '15:00', custom: { guestRate: 'thai', lines: [...admission('thai', 3, 2), ...extras().filter((l) => l.category !== 'food')] } }));
+    expect(res0.status).toBe(201);
+    await ctx.db.execute(sql`
+      insert into otoapp.core_events (
+        id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
+        total_value, prepayment_amount, child_name, parent_name, num_children, num_adults, status, created_at, updated_at)
+      values (
+        ${booked}, ${appTenant}, ${appCentral}, 'birthday', 'ZZ TEST Custom Party', ${SATURDAY}, '15:00', '18:00',
+        0, 0, 'ZZ TEST Child', 'ZZ TEST Host', 3, 2, 'upcoming',
+        (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour')`);
+    // Booked when the kids' ticket was 50 baht less and the Adult Table 4,500: the price list has moved since.
+    const was = stored.get(booked)!;
+    const kidBooked = was.kids.unitSatang - 5_000;
+    stored.set(booked, {
+      ...was,
+      kids: { ...was.kids, unitSatang: kidBooked, catalogueUnitSatang: kidBooked },
+      items: was.items.map((i) => (i.label === 'Adult Table' ? { ...i, unitSatang: 450_000, catalogueUnitSatang: 450_000 } : i)),
+    });
+    const read = await call<CustomPartyLinesAnswer>('GET', `/parties/${booked}/custom-lines?branchId=${central}`);
+    const lines = read.body.lines.filter((l) => l.category !== 'food');
+    const adults = lines.find((l) => l.audience === 'adults')!;
+    // Staff add one adult and change nothing else.
+    const res = await call<CustomPartyLinesAnswer>('PUT', `/parties/${booked}/custom-lines`, {
+      branchId: central, changeId: newId(), guestRate: 'thai', lines: lines.map((l) => (l.id === adults.id ? { ...l, quantity: 3 } : l)),
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const sent = changeCalls.at(-1)!.custom;
+    expect(sent.kids).toMatchObject({ unitSatang: kidBooked, catalogueUnitSatang: kidBooked, priceBasis: 'catalogue' });
+    expect(sent.items.find((i) => i.label === 'Adult Table')).toMatchObject({ unitSatang: 450_000, catalogueUnitSatang: 450_000, priceBasis: 'catalogue' });
+    expect(sent.adults.quantity).toBe(3);
+
+    // A line staff changed meets today's list: a new Adult Table at the old figure is refused with today's.
+    const again = await call<CustomPartyLinesAnswer>('GET', `/parties/${booked}/custom-lines?branchId=${central}`);
+    const table = again.body.lines.find((l) => l.name === 'Adult Table')!;
+    const added = { ...table, id: newId() };
+    const refused = await call<CustomPartyLinesAnswer>('PUT', `/parties/${booked}/custom-lines`, {
+      branchId: central, changeId: newId(), guestRate: 'thai', lines: [...again.body.lines.filter((l) => l.category !== 'food'), added],
+    });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error).toMatchObject({ code: 'CUSTOM_PARTY_PRICE_CHANGED', details: { lineId: added.id, unitSatang: 500_000 } });
+    // Another guest rate re-prices: the booked kids' price is checked against today's list.
+    const rate = await call<CustomPartyLinesAnswer>('PUT', `/parties/${booked}/custom-lines`, {
+      branchId: central, changeId: newId(), guestRate: 'tourist', lines: again.body.lines.filter((l) => l.category !== 'food'),
+    });
+    expect(rate.status).toBe(409);
+    expect(rate.body.error?.code).toBe('CUSTOM_PARTY_PRICE_CHANGED');
+  });
+
+  it('refuses a change saved on lines read before another change, and writes nothing', async () => {
+    const first = await call<CustomPartyLinesAnswer>('GET', `/parties/${eventId}/custom-lines?branchId=${central}`);
+    expect(first.body.version).toMatch(/^[0-9a-f]{32}$/);
+    const lines = first.body.lines.filter((l) => l.category !== 'food');
+    const adults = lines.find((l) => l.audience === 'adults')!;
+    // Till A saves on what it read.
+    const a = await call<CustomPartyLinesAnswer>('PUT', `/parties/${eventId}/custom-lines`, {
+      branchId: central, changeId: newId(), guestRate: 'thai', expectedVersion: first.body.version,
+      lines: lines.map((l) => (l.id === adults.id ? { ...l, quantity: l.quantity + 1 } : l)),
+    });
+    expect(a.status, JSON.stringify(a.body)).toBe(200);
+    expect(a.body.version).not.toBe(first.body.version);
+    const calls = changeCalls.length;
+    // Till B, still on the first read, is refused: its lines would undo till A's.
+    const b = await call<CustomPartyLinesAnswer>('PUT', `/parties/${eventId}/custom-lines`, {
+      branchId: central, changeId: newId(), guestRate: 'thai', expectedVersion: first.body.version, lines,
+    });
+    expect(b.status).toBe(409);
+    expect(b.body.error?.code).toBe('CUSTOM_PARTY_LINES_STALE');
+    expect(changeCalls).toHaveLength(calls);
+    // The same lines on a fresh read are saved.
+    const again = await call<CustomPartyLinesAnswer>('GET', `/parties/${eventId}/custom-lines?branchId=${central}`);
+    expect(again.body.version).toBe(a.body.version);
+  });
+
+  it("D3.3: Edit party leaves a Custom Party's kids and adults to Change lines; a fixed party's counts change as before", async () => {
+    const partyWith = async (custom: boolean) => {
+      const id = newId();
+      await ctx.db.execute(sql`
+        insert into otoapp.core_events (
+          id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
+          total_value, prepayment_amount, child_name, parent_name, num_children, num_adults, status, created_at, updated_at)
+        values (
+          ${id}, ${appTenant}, ${appCentral}, 'birthday', 'ZZ TEST Edit counts', ${SATURDAY}, '16:00', '18:00',
+          0, 0, 'ZZ TEST Child', 'ZZ TEST Host', 6, 8, 'upcoming',
+          (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour')`);
+      await ctx.db.execute(sql`
+        insert into otoapp.beo_package_snapshots (
+          id, event_id, package_name, base_price, kids_included, adults_included, socks_included, hours,
+          price_weekday, price_weekend, extra_child_weekday, extra_child_weekend, extra_adult_weekday, extra_adult_weekend, custom_party)
+        values (
+          ${newId()}, ${id}, ${custom ? 'Custom Party' : 'ZZ TEST Classic'}, ${custom ? 0 : 1_490_000}, ${custom ? 0 : 10}, 6, 0, 3,
+          ${custom ? 0 : 1_490_000}, ${custom ? 0 : 1_690_000}, 72000, 72000, 50000, 50000,
+          ${custom ? JSON.stringify({ guestRate: 'thai' }) : null}::jsonb)`);
+      return id;
+    };
+    const custom = await partyWith(true);
+    for (const counts of [{ expectedKids: 4 }, { expectedAdults: 12 }]) {
+      const res = await call('PATCH', `/parties/${custom}`, { branchId: central, editId: newId(), ...counts });
+      expect(res.status, JSON.stringify(res.body)).toBe(409);
+      expect(res.body.error).toMatchObject({ code: 'CUSTOM_PARTY_BUILT_AT_POS', message: "A Custom Party's kids and adults are its lines. Change them in Change lines." });
+    }
+    // The same counts with another field are no change of the lines.
+    const same = await call('PATCH', `/parties/${custom}`, { branchId: central, editId: newId(), expectedKids: 6, childName: 'ZZ TEST Child Two' });
+    expect(same.body.error?.code).not.toBe('CUSTOM_PARTY_BUILT_AT_POS');
+    const fixed = await partyWith(false);
+    const fixedRes = await call('PATCH', `/parties/${fixed}`, { branchId: central, editId: newId(), expectedKids: 4 });
+    expect(fixedRes.body.error?.code, JSON.stringify(fixedRes.body)).not.toBe('CUSTOM_PARTY_BUILT_AT_POS');
+    expect(fixedRes.status).toBeLessThan(300);
   });
 
   it('a party that is not a Custom Party is answered PARTY_NOT_CUSTOM', async () => {

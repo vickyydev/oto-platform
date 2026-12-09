@@ -1090,6 +1090,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
         mayEditKitchen={mayEditKitchen}
         kitchenChoices={kitchenChoices}
         mayEditMoney={mayEditMoney}
+        customParty={customParty}
       />
     );
   }

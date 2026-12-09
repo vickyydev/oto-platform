@@ -52,7 +52,11 @@ const { directoryCustomPartyRouter } = await import("../server/directory/customP
 const { generateDirectoryKey, hashDirectoryKey } = await import("../server/directory/clientAuth");
 const { bookingTitleOf } = await import("../server/directory/partyBookings");
 const { customLineBasisWords } = await import("../shared/customPartyLine");
-const { pool: appDbPool } = await import("../server/db");
+const { pool: appDbPool, db: appDb } = await import("../server/db");
+const { approveBeoAiFill } = await import("../server/lib/beoAiApprove");
+const { beoReviewState } = await import("../server/lib/beoReviewState");
+const { BeoAiApproveBodySchema } = await import("../shared/beoAiFill");
+const { approvalResultWords } = await import("../client/src/lib/beo-ai-review");
 // @ts-expect-error -- plain JavaScript set-up script, no declarations
 const setup = (await import("../../../tools/data/custom-party-setup.mjs")) as {
   setUpCustomParty: (client: pg.PoolClient, input: { tenantId: string }) => Promise<{ refused: string | null; plan: string[]; templateId?: string }>;
@@ -399,6 +403,14 @@ try {
     assert.equal(notCustom.body.error, "not_custom_party");
   });
 
+  await check("planSaysCustomParty", async () => {
+    // SCRUM-1200 (app migration 0077): the platform's plan says which party is a Custom Party built at the POS.
+    const rows = await q(`select event_id, package->'custom' as custom from otoapp_v.event_packages where event_id = any($1::varchar[])`, [[made.id, fixedPartyId]]);
+    const custom = new Map(rows.map((r) => [r.event_id, r.custom]));
+    assert.equal(custom.get(made.id), true, "the Custom Party says so");
+    assert.equal(custom.get(fixedPartyId), false, "a fixed package does not");
+  });
+
   await check("changeLines", async () => {
     // A BEO user's own programme on the party, which a change of lines never touches.
     await q(`insert into beo_entertainment_selections (event_id, name, price) values ($1, 'ZZ TEST BEO own', 1000)`, [made.id]);
@@ -468,6 +480,72 @@ try {
     assert.equal(customLineBasisWords({ priceBasis: "free" }), "Free as agreed");
     assert.equal(customLineBasisWords({ priceBasis: "catalogue" }), null);
     assert.equal(customLineBasisWords({}), null);
+  });
+
+  await check("aiFillApproveLeavesTheTillLines", async () => {
+    // SCRUM-1200 (D6.3): AI Fill's approval writes no package over a Custom Party's lines and no
+    // programme a till line carries; it says what it left. A fixed party's approval is as before.
+    const approve = async (eventId: string, over: Record<string, unknown>) => {
+      const body = BeoAiApproveBodySchema.parse({
+        expectedState: (await beoReviewState(appDb, eventId)).version,
+        conversationId: null, messageId: null, package: null, setMenu: null, menuLines: [], entertainment: [], otherLines: [],
+        event: {}, cake: null, deposit: null, sources: [], ...over,
+      });
+      return approveBeoAiFill(appDb, { event: { id: eventId, tenantId: tenants.park, branchId: appBranch, title: "ZZ TEST 1200c" }, userId: manager, body, now: new Date(), recordActivity: async () => undefined });
+    };
+    const [snap] = await q(`select id from beo_package_snapshots where event_id = $1`, [made.id]);
+    // The package's own copy of Classic back at 0 (the BEO correction above set it to 1).
+    await q(`update beo_package_snapshot_items set qty = 0 where snapshot_id = $1 and pos_line_id is null and source_template_line_item_id = $2`, [snap!.id, line.classic]);
+    const itemsOf = async () =>
+      (await q(`select pos_line_id, source_template_line_item_id, qty, unit_price, price_basis from beo_package_snapshot_items where snapshot_id = $1 and source_template_line_item_id = $2 order by pos_line_id nulls last`, [snap!.id, line.classic]))
+        .map((i) => [i.pos_line_id, i.qty, i.unit_price, i.price_basis]);
+    const before = await itemsOf();
+    assert.deepEqual(before, [[l.classic, 1, 380000, "agreed"], [null, 0, 400000, null]], "the till's Classic and the package's own copy");
+    const showsOf = async () =>
+      (await q(`select pos_line_id, price, price_basis, billable, notes from beo_entertainment_selections where event_id = $1 and template_id = $2`, [made.id, prog.magic]))
+        .map((s) => [s.pos_line_id, s.price, s.price_basis, s.billable, s.notes]);
+    const showsBefore = await showsOf();
+
+    const same = await approve(made.id, {
+      package: { templateId: tpl.custom, addOns: [{ lineId: line.classic, quantity: 1 }] },
+      entertainment: [{ templateId: prog.magic, name: "ZZ TEST Magic show", quantity: 1, notes: "ZZ from the chat", total: 5000 }],
+    });
+    assert.equal(same.ok, true, JSON.stringify(same));
+    assert.deepEqual(await itemsOf(), before, "no second Classic billed beside the till's, none dropped");
+    assert.deepEqual(await showsOf(), showsBefore, "the till's programme keeps its price, basis, billing and words");
+    if (same.ok) {
+      assert.equal(same.written.package, undefined, "the package is not said to be saved");
+      assert.equal(same.written.entertainment, 0);
+      assert.deepEqual(same.notWritten.customParty, { reason: "custom_party_built_at_pos", message: "This Custom Party was built at the POS. Change its lines there.", parts: ["the package", "ZZ TEST Magic show"] });
+      assert.match(approvalResultWords({ written: same.written, notWritten: same.notWritten }), / Not written: the package and ZZ TEST Magic show — This Custom Party was built at the POS\. Change its lines there\.$/);
+    }
+
+    const other = await approve(made.id, { package: { templateId: tpl.fixed, addOns: [{ lineId: line.fixedAddOn, quantity: 1 }] } });
+    assert.equal(other.ok, true, JSON.stringify(other));
+    const [still] = await q(`select template_id, custom_party is not null as custom from beo_package_snapshots where event_id = $1`, [made.id]);
+    assert.deepEqual([still!.template_id, still!.custom], [tpl.custom, true], "never replaced by another package");
+    assert.equal(Number((await q(`select count(*)::int as n from beo_package_snapshot_items where snapshot_id = $1 and pos_line_id is not null`, [snap!.id]))[0]!.n), 5, "the till's lines are all there");
+
+    // The kids and adults are the Custom Party's admission lines: the review leaves them, and says so.
+    const [countsBefore] = await q(`select num_children, num_adults from core_events where id = $1`, [made.id]);
+    const counts = await approve(made.id, { event: { numChildren: 99, numAdults: 98, childName: "ZZ TEST Nok" } });
+    assert.equal(counts.ok, true, JSON.stringify(counts));
+    assert.deepEqual((await q(`select num_children, num_adults from core_events where id = $1`, [made.id]))[0], countsBefore, "the counts stay the lines'");
+    if (counts.ok) assert.deepEqual(counts.notWritten.customParty?.parts, ["the counts of kids and adults"]);
+    const sameCounts = await approve(made.id, { event: { numChildren: countsBefore!.num_children, numAdults: countsBefore!.num_adults } });
+    assert.equal(sameCounts.ok, true, JSON.stringify(sameCounts));
+    if (sameCounts.ok) assert.equal(sameCounts.notWritten.customParty, undefined, "the same counts are no change");
+
+    // A fixed party: the add-on's quantity is written, as before.
+    const fixedAgain = await approve(fixedPartyId, { package: { templateId: tpl.fixed, addOns: [{ lineId: line.fixedAddOn, quantity: 2 }] } });
+    assert.equal(fixedAgain.ok, true, JSON.stringify(fixedAgain));
+    if (fixedAgain.ok) assert.equal(fixedAgain.notWritten.customParty, undefined);
+    const fixedCounts = await approve(fixedPartyId, { event: { numChildren: 14 } });
+    assert.equal(fixedCounts.ok, true, JSON.stringify(fixedCounts));
+    assert.equal((await q(`select num_children from core_events where id = $1`, [fixedPartyId]))[0]!.num_children, 14, "a fixed party's counts are written as before");
+    const [fixedSnap] = await q(`select id from beo_package_snapshots where event_id = $1`, [fixedPartyId]);
+    const [addOn] = await q(`select qty from beo_package_snapshot_items where snapshot_id = $1 and source_template_line_item_id = $2`, [fixedSnap!.id, line.fixedAddOn]);
+    assert.equal(addOn!.qty, 2, "a fixed party's add-on is written");
   });
 
   await check("programmes", async () => {
@@ -555,5 +633,5 @@ try {
 }
 
 console.log(JSON.stringify({ results, failures }, null, 2));
-if (Object.values(results).some((ok) => !ok) || Object.keys(results).length !== 13) process.exit(1);
+if (Object.values(results).some((ok) => !ok) || Object.keys(results).length !== 15) process.exit(1);
 process.exit(0);

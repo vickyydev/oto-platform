@@ -165,6 +165,36 @@ describe('the Edit form, for reception', () => {
   });
 });
 
+describe('the Edit form on a Custom Party (SCRUM-1200, D3.3)', () => {
+  const custom = (customParty: boolean) => {
+    const onSave = vi.fn<(patch: PartyEditPatch, changes: unknown[]) => void>();
+    const props = { party: partyOf(), onSave, onCancel: vi.fn(), kitchenPlan: null, mayEditKitchen: false, kitchenChoices: null, mayEditMoney: true, customParty };
+    return { onSave, host: renderHook((p: typeof props) => PartyEditForm(p), props) };
+  };
+
+  it('shows the kids and adults read-only and says where they change; Save sends neither', () => {
+    const { host, onSave } = custom(true);
+    for (const label of ['Expected kids', 'Expected adults']) {
+      expect(inputOf(host.result.current, label).props, label).toMatchObject({ readOnly: true, disabled: true });
+    }
+    expect(textOf(host.result.current)).toContain('Change them in Change lines');
+    type(host as never, 'Expected kids', '30');
+    type(host as never, 'Expected adults', '2');
+    type(host as never, 'Party title', 'ZZ TEST Mila (room 2)');
+    save(host as never);
+    expect(partyEditOf(partyOf(), onSave.mock.calls[0]![0]).fields).toEqual({ title: 'ZZ TEST Mila (room 2)' });
+  });
+
+  it('a fixed party keeps its counts editable, as before', () => {
+    const { host, onSave } = custom(false);
+    expect(inputOf(host.result.current, 'Expected kids').props.readOnly).toBe(false);
+    expect(textOf(host.result.current)).not.toContain('Change them in Change lines');
+    type(host as never, 'Expected kids', '30');
+    save(host as never);
+    expect(partyEditOf(partyOf(), onSave.mock.calls[0]![0]).fields).toMatchObject({ expectedKids: 30 });
+  });
+});
+
 describe('the Edit form, for a manager or an admin', () => {
   it('the three are editable, with no read-only line', () => {
     const { host } = form(true);

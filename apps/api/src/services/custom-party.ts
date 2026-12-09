@@ -34,6 +34,7 @@ import {
   type OtoAppDirectory,
 } from './otoapp-directory';
 import { liveBill } from './parties';
+import { lockParty } from './party-tab';
 import { withTx, type Exec, type OpContext } from './tx';
 
 /**
@@ -107,6 +108,12 @@ export interface CustomPricingInput {
   withFood: boolean;
   /** The lines as stored before a change: an unchanged agreed price keeps who set it. */
   before?: readonly CustomPartyLine[];
+  /**
+   * The guest rate the lines were stored at (a change only). D1.3: a booked price-list line sent
+   * back unchanged on the same rate keeps its stored price; a later price-list change touches no
+   * booked party.
+   */
+  beforeGuestRate?: string;
 }
 
 export interface PricedCustomBuild {
@@ -259,7 +266,21 @@ export async function priceCustomBuild(db: Exec, input: CustomPricingInput): Pro
 
     let unit = line.unitSatang;
     let setBy: string | null = null;
-    if (line.priceBasis === 'catalogue') {
+    // D1.3: a booked price-list line sent back as stored (same line, source, rate and price) keeps
+    // its booked price and figure. Only new lines, or lines staff changed, meet today's price list.
+    const stored = before.get(line.id.toLowerCase());
+    const keptAsBooked =
+      line.priceBasis === 'catalogue' &&
+      input.beforeGuestRate !== undefined &&
+      input.beforeGuestRate === input.guestRate &&
+      stored !== undefined &&
+      stored.priceBasis === 'catalogue' &&
+      stored.source.kind === line.source.kind &&
+      (stored.source.ref ?? '').toLowerCase() === (line.source.ref ?? '').toLowerCase() &&
+      stored.unitSatang === line.unitSatang;
+    if (keptAsBooked) {
+      catalogue = stored.catalogueUnitSatang ?? stored.unitSatang;
+    } else if (line.priceBasis === 'catalogue') {
       if (catalogue === null) throw invalid(`"${line.name}" has no fixed price. Type the agreed price.`, line.id);
       if (line.unitSatang !== catalogue) {
         throw new AppError(409, CUSTOM_PARTY_REFUSALS.priceChanged.code, CUSTOM_PARTY_REFUSALS.priceChanged.message, {
@@ -504,6 +525,26 @@ async function branchIn(db: Exec, operatorId: string, branchId: string) {
   return row.id;
 }
 
+/** JSON with its keys in order, so the same stored lines always give the same text. */
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    return `{${Object.keys(o).sort().filter((k) => o[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(value ?? null);
+}
+
+/**
+ * The stored non-food lines' fingerprint (§7.5): what Change lines read. Food changes through the
+ * kitchen plan, so a kitchen change never makes a window stale.
+ */
+export function customPartyLinesVersionOf(c: DirectoryCustomPartyBuild): string {
+  const { food: _food, ...lines } = c;
+  void _food;
+  return createHash('sha256').update(canonical(lines)).digest('hex').slice(0, 32);
+}
+
 async function answerOf(
   db: Exec,
   q: { operatorId: string; branchId: string; eventId: string; settled: boolean },
@@ -520,6 +561,7 @@ async function answerOf(
     totalSatang: lines.reduce((s, l) => s + l.totalSatang, 0),
     settled: q.settled,
     creditPreview: customPartyCreditPreviewOf(lines, { adultsIncluded: c.adults.included, kidsTicketHasCredit: ticket?.hasCredit ?? false }),
+    version: customPartyLinesVersionOf(c),
   };
 }
 
@@ -568,36 +610,46 @@ export async function changeCustomPartyLines(
   q: { addOns: () => Promise<readonly DirectoryBirthdayPackageAddOn[]> },
 ): Promise<CustomPartyLinesAnswer> {
   const branchId = await branchIn(deps.db, actor.operatorId, body.branchId);
-  const { settled } = await settledOf(deps.db, branchId, eventId);
-  if (settled) throw errors.conflict(CUSTOM_PARTY_REFUSALS.settled.code, CUSTOM_PARTY_REFUSALS.settled.message);
-  if (!deps.directory?.readCustomPartyLines || !deps.directory.changeCustomPartyLines) {
-    throw unavailable("the party's lines were not changed");
-  }
-  const read = await deps.directory.readCustomPartyLines(eventId);
-  if (!read.ok) throw customRefusalOf(read, "the party's lines were not changed");
-  const ctx = { operatorId: actor.operatorId, branchId, eventId, settled: false };
-  const before = await answerOf(deps.db, ctx, read.body.custom);
+  const directory = deps.directory;
   const setByName = await staffNameOf(deps.db, actor.accountId);
-  // Agreed prices stay with the booking (D1.3): the stored rate's day, never re-priced by a later date.
-  const priced = await priceCustomBuild(deps.db, {
-    operatorId: actor.operatorId,
-    branchId,
-    rateMode: read.body.custom.rateMode,
-    guestRate: body.guestRate,
-    lines: body.lines,
-    addOns: await q.addOns(),
-    programmes: programmesReaderOf(deps.directory),
-    setByName,
-    withFood: false,
-    before: before.lines,
-  });
-  const { food: _food, ...custom } = priced.directory;
-  void _food;
-  const outcome = await deps.directory.changeCustomPartyLines(eventId, { changeId: body.changeId, custom, by: { name: setByName } });
-  if (!outcome.ok) throw customRefusalOf(outcome, "the party's lines were not changed");
-  const after = await answerOf(deps.db, ctx, outcome.body.custom);
-  await withTx(deps.db, op, CUSTOM_LINES_ACTION, (tx) =>
-    audit.record(tx, {
+  // Under the party's lock, the one Take balance and Settle party take: the "not settled" check, the
+  // read, the write and its audit row cannot interleave with a settlement pricing these lines.
+  return withTx(deps.db, op, CUSTOM_LINES_ACTION, async (tx) => {
+    await lockParty(tx, eventId);
+    const { settled } = await settledOf(tx, branchId, eventId);
+    if (settled) throw errors.conflict(CUSTOM_PARTY_REFUSALS.settled.code, CUSTOM_PARTY_REFUSALS.settled.message);
+    if (!directory?.readCustomPartyLines || !directory.changeCustomPartyLines) {
+      throw unavailable("the party's lines were not changed");
+    }
+    const addOns = await q.addOns();
+    const read = await directory.readCustomPartyLines!(eventId);
+    if (!read.ok) throw customRefusalOf(read, "the party's lines were not changed");
+    // A window that read the lines before another change (another till, the BEO) is not written over them.
+    if (body.expectedVersion !== undefined && body.expectedVersion !== customPartyLinesVersionOf(read.body.custom)) {
+      throw errors.conflict(CUSTOM_PARTY_REFUSALS.linesStale.code, CUSTOM_PARTY_REFUSALS.linesStale.message);
+    }
+    const ctx = { operatorId: actor.operatorId, branchId, eventId, settled: false };
+    const before = await answerOf(tx, ctx, read.body.custom);
+    // Agreed prices stay with the booking (D1.3): the stored rate's day, never re-priced by a later date.
+    const priced = await priceCustomBuild(tx, {
+      operatorId: actor.operatorId,
+      branchId,
+      rateMode: read.body.custom.rateMode,
+      guestRate: body.guestRate,
+      lines: body.lines,
+      addOns,
+      programmes: programmesReaderOf(directory),
+      setByName,
+      withFood: false,
+      before: before.lines,
+      beforeGuestRate: read.body.custom.guestRate,
+    });
+    const { food: _food, ...custom } = priced.directory;
+    void _food;
+    const outcome = await directory.changeCustomPartyLines!(eventId, { changeId: body.changeId, custom, by: { name: setByName } });
+    if (!outcome.ok) throw customRefusalOf(outcome, "the party's lines were not changed");
+    const after = await answerOf(tx, ctx, outcome.body.custom);
+    await audit.record(tx, {
       actorAccountId: actor.accountId,
       operatorId: actor.operatorId,
       branchId,
@@ -607,7 +659,7 @@ export async function changeCustomPartyLines(
       requestId: actor.requestId,
       before: { guestRate: before.guestRate, lines: before.lines, totalSatang: before.totalSatang },
       after: { changeId: body.changeId, guestRate: after.guestRate, lines: after.lines, totalSatang: after.totalSatang },
-    }),
-  );
-  return after;
+    });
+    return after;
+  });
 }

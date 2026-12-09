@@ -106,6 +106,8 @@ export function CustomPartyLinesWindow({
         changeId,
         guestRate: draft.guestRate,
         lines: draft.lines.filter((l) => l.category !== 'food'),
+        // The lines as this window read them: a change made elsewhere since is refused, never written over.
+        ...(answer?.version ? { expectedVersion: answer.version } : {}),
       });
       setChangeId(newId());
       onChanged?.(next);
@@ -150,6 +152,7 @@ export function CustomPartyLinesWindow({
               pkg={pkg}
               branchId={branchId}
               withFood={false}
+              repriceOnOpen={false}
             />
           )}
         </div>

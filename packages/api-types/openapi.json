@@ -89796,6 +89796,9 @@
                         "eatAndPlaySatang"
                       ],
                       "additionalProperties": false
+                    },
+                    "version": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -89950,6 +89953,11 @@
                     },
                     "minItems": 2,
                     "maxItems": 300
+                  },
+                  "expectedVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
                   }
                 },
                 "required": [
@@ -90135,6 +90143,9 @@
                         "eatAndPlaySatang"
                       ],
                       "additionalProperties": false
+                    },
+                    "version": {
+                      "type": "string"
                     }
                   },
                   "required": [

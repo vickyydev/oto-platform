@@ -33593,6 +33593,7 @@ export interface paths {
                                 reservationsSatang: number;
                                 eatAndPlaySatang: number;
                             };
+                            version?: string;
                         };
                     };
                 };
@@ -33638,6 +33639,7 @@ export interface paths {
                             note?: string | null;
                             priceSetByName?: string | null;
                         }[];
+                        expectedVersion?: string;
                     };
                 };
             };
@@ -33683,6 +33685,7 @@ export interface paths {
                                 reservationsSatang: number;
                                 eatAndPlaySatang: number;
                             };
+                            version?: string;
                         };
                     };
                 };

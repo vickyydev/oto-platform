@@ -38,6 +38,7 @@ import { loadBeoCatalogue, type BeoCatalogue } from "./beoCatalogueFill";
 import { tillItemsForFill } from "./beoFillTillMenu";
 import type { TillMenuItem } from "@shared/tillMenu";
 import { applyPackageSnapshot, type DbExecutor } from "./packageSnapshot";
+import { CUSTOM_PARTY_BUILT_AT_POS } from "../directory/customPartyLines";
 import { decideDepositSave, expectedDepositOf, lowersDeliberately, noDepositDay, type GatewayFloor } from "./depositSaveGuard";
 import { currentDeposit, writePartyDeposit, type PartyDeposit } from "./partyDeposit";
 import { resolveSetMenuLines, type SetMenuChoice } from "./setMenuResolve";
@@ -169,6 +170,12 @@ export interface NotWritten {
    * "Not written: the deposit — ".
    */
   deposit?: { reason: DepositSaveReason | "chat_claim"; message: string; amountThb: number; date: string | null };
+  /**
+   * SCRUM-1200 (CUSTOM_PARTY_CONTRACT D6.3): on a Custom Party built at the POS, the parts of the
+   * review its lines own (the package, a programme a till line carries, the counts of kids and
+   * adults), left as the till wrote them, with the words the BEO's own package routes refuse with.
+   */
+  customParty?: { reason: "custom_party_built_at_pos"; message: string; parts: string[] };
 }
 
 export type ApproveOutcome =
@@ -773,11 +780,26 @@ export async function approveBeoAiFill(
       if (mergePartyExtras(held, incomingExtras).lines.length > PARTY_EXTRAS_MAX) return "tooManyExtras" as const;
     }
 
+    // SCRUM-1200 (D6.3): a Custom Party's lines were built at the POS and change there only. The
+    // review writes no package over them and no programme a till line carries; it says so instead.
+    const [heldSnapshot] = await tx.select({ customParty: beoPackageSnapshots.customParty }).from(beoPackageSnapshots).where(eq(beoPackageSnapshots.eventId, event.id));
+    const builtAtPos = !!heldSnapshot?.customParty;
+    const keptForTill = (part: string) => {
+      const held = notWritten.customParty ?? { reason: "custom_party_built_at_pos" as const, message: CUSTOM_PARTY_BUILT_AT_POS, parts: [] };
+      if (!held.parts.includes(part)) held.parts.push(part);
+      notWritten.customParty = held;
+    };
+
     // The event's own fields. SCRUM-904: the age the child turns and the family's WhatsApp number
     // too, the number as the BEO's own Save writes it (the raw text the form shows).
     const eventUpdates: Partial<typeof coreEvents.$inferInsert> = {};
     for (const key of ["childName", "numChildren", "numAdults", "startTime", "endTime", "eventDate", "kidTurningAge", "whatsappPhoneRaw"] as const) {
       const v = body.event[key];
+      // SCRUM-1200 (D3.3): a Custom Party's kids and adults are its admission lines; they change at the POS.
+      if (builtAtPos && (key === "numChildren" || key === "numAdults") && v !== undefined && v !== ev?.[key]) {
+        keptForTill("the counts of kids and adults");
+        continue;
+      }
       if (v !== undefined) (eventUpdates as Record<string, unknown>)[key] = v;
     }
     // SCRUM-927: another WhatsApp number is written with its stored international form too, so
@@ -835,8 +857,9 @@ export async function approveBeoAiFill(
       if (eventUpdates.eventDate) written.eventDate = true;
     }
 
-    // The package, with the add-ons bought.
-    if (body.package) {
+    // The package, with the add-ons bought. SCRUM-1200 (D6.3): never over a Custom Party's lines.
+    if (body.package && builtAtPos) keptForTill("the package");
+    else if (body.package) {
       const [template] = await tx.select().from(birthdayPackageTemplates)
         .where(and(eq(birthdayPackageTemplates.id, body.package.templateId), eq(birthdayPackageTemplates.tenantId, event.tenantId)));
       const quantities = new Map(body.package.addOns.map((a) => [a.lineId, a.quantity]));
@@ -1192,11 +1215,18 @@ export async function approveBeoAiFill(
     if (approvedEntertainment.length > 0) {
       const heldShows = await tx.select().from(beoEntertainmentSelections).where(eq(beoEntertainmentSelections.eventId, event.id));
       let sortOrder = 0;
+      let showsWritten = 0;
       for (const e of approvedEntertainment) {
         const quantityNote = e.quantity > 1 ? `Quantity ${e.quantity}` : null;
         if (e.templateId) {
           const [t] = await tx.select().from(entertainmentPackageTemplates)
             .where(and(eq(entertainmentPackageTemplates.id, e.templateId), eq(entertainmentPackageTemplates.tenantId, event.tenantId)));
+          // SCRUM-1200 (D6.3): a programme a till line carries keeps its price, its basis and its words.
+          if (builtAtPos && heldShows.some(row => row.templateId === t!.id && row.posLineId)) {
+            keptForTill(t!.name);
+            continue;
+          }
+          showsWritten += 1;
           const held = heldShows.find(row => row.templateId === t!.id);
           const values = {
             eventId: event.id,
@@ -1218,7 +1248,7 @@ export async function approveBeoAiFill(
           matches.push({ kind: "entertainment", id: t!.id, name: t!.name, quantity: e.quantity });
         }
       }
-      written.entertainment = approvedEntertainment.length;
+      written.entertainment = showsWritten;
     }
 
     // SCRUM-827: the setup plan — ready-by, who (a person or a department of the park when
@@ -1377,7 +1407,7 @@ export async function approveBeoAiFill(
           matches,
           written,
           // What could not be written, counted: never the chat's words.
-          ...(notWritten.timeline || notWritten.deposit || notWritten.times || notWritten.stepWords
+          ...(notWritten.timeline || notWritten.deposit || notWritten.times || notWritten.stepWords || notWritten.customParty
             ? {
                 notWritten: {
                   ...(notWritten.timeline ? { timeline: { reason: notWritten.timeline.reason, steps: notWritten.timeline.steps.length } } : {}),
@@ -1386,6 +1416,8 @@ export async function approveBeoAiFill(
                   // SCRUM-1099: the times offered and not taken, and the words kept, as counts (never a name or a word).
                   ...(notWritten.times ? { times: notWritten.times.length } : {}),
                   ...(notWritten.stepWords ? { stepWords: notWritten.stepWords.map((w) => w.key) } : {}),
+                  // SCRUM-1200 (D6.3): the Custom Party's parts left as the till wrote them, counted.
+                  ...(notWritten.customParty ? { customParty: { reason: notWritten.customParty.reason, parts: notWritten.customParty.parts.length } } : {}),
                 },
               }
             : {}),

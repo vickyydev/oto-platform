@@ -240,6 +240,16 @@ export const CUSTOM_PARTY_REFUSALS = {
     code: 'PARTY_NOT_CUSTOM',
     message: 'This party is not a Custom Party.',
   },
+  /** Change lines saved on lines another till or the BEO changed after the window read them. */
+  linesStale: {
+    code: 'CUSTOM_PARTY_LINES_STALE',
+    message: "This party's lines were changed somewhere else after this window opened. Close it and open Change lines again.",
+  },
+  /** Edit party on a Custom Party: its kids and adults are its admission lines (D3.3, §5.3). */
+  countsAreLines: {
+    code: 'CUSTOM_PARTY_BUILT_AT_POS',
+    message: "A Custom Party's kids and adults are its lines. Change them in Change lines.",
+  },
 } as const;
 
 /**
@@ -296,6 +306,8 @@ export const CustomPartyLinesAnswerSchema = z.object({
   totalSatang: z.number().int(),
   settled: z.boolean(),
   creditPreview: CustomPartyCreditPreviewSchema,
+  /** The stored lines' fingerprint as read: a change sends it back, and a change made since is refused. */
+  version: z.string().optional(),
 });
 export type CustomPartyLinesAnswer = z.infer<typeof CustomPartyLinesAnswerSchema>;
 
@@ -306,6 +318,8 @@ export const CustomPartyLinesChangeBodySchema = z
     changeId: z.string().uuid(),
     guestRate: CustomPartyGuestRateSchema,
     lines: z.array(CustomPartyLineSchema).min(2).max(300),
+    /** The `version` the window read: when the stored lines changed since, the change is refused (stale). */
+    expectedVersion: z.string().min(1).max(128).optional(),
   })
   .strict();
 export type CustomPartyLinesChangeBody = z.infer<typeof CustomPartyLinesChangeBodySchema>;

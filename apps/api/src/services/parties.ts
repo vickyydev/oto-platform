@@ -17,6 +17,7 @@ import {
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
   PAYMENT_ATTEMPT_TERMINAL_STATUSES,
   STATION_QR_DISABLED,
+  CUSTOM_PARTY_REFUSALS,
   businessDate,
   isPaymentReversalPending,
   namesPartyMoney,
@@ -41,7 +42,7 @@ import { audit } from './audit';
 import { eventById } from './events';
 import { linksOfEvents } from './event-writes';
 import { recordRun } from './ops';
-import { OtoAppSeamNotGrantedError, getBranchEvent, type SeamEvent } from './otoapp-events';
+import { OtoAppSeamNotGrantedError, getBranchEvent, getEventPackage, type SeamEvent } from './otoapp-events';
 import {
   DIRECTORY_NOT_CONFIGURED,
   type DirectoryEventEditAnswer,
@@ -1108,6 +1109,19 @@ export async function updateParty(
   if (event.archived) throw errors.conflict('EVENT_ARCHIVED', 'This party has been archived in the OTO App');
   if (Object.keys(fields).length === 0) {
     throw new AppError(400, 'PARTY_EDIT_EMPTY', 'Nothing that can be changed from the till was sent', { ignored });
+  }
+  // SCRUM-1200 (D3.3, §5.3): a Custom Party's kids and adults are its admission lines. They change
+  // through Change lines only, where the free adults, the total and the deposit room are worked out
+  // with them; Edit party leaves them as they are.
+  const countsChanged =
+    (fields.expectedKids !== undefined && fields.expectedKids !== event.expectedKids) ||
+    (fields.expectedAdults !== undefined && fields.expectedAdults !== event.expectedAdults);
+  if (countsChanged) {
+    const { row } = await getEventPackage(db, { branchId: clock.id, eventId: event.id });
+    const pkg = row?.package as { custom?: unknown } | null | undefined;
+    if (pkg?.custom === true) {
+      throw errors.conflict(CUSTOM_PARTY_REFUSALS.countsAreLines.code, CUSTOM_PARTY_REFUSALS.countsAreLines.message);
+    }
   }
   const at = await stationAt(db, actor.operatorId, clock.id, body.stationId);
   const actionId = body.actionId ?? null;
