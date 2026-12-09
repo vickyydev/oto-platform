@@ -3,6 +3,7 @@ import { linkSaleAddition, type ApiSaleDetail, type SaleAdditionsRead } from '@/
 import type { SaleWriteState } from '@/lib/saleWriter';
 import type { Correction } from '@/lib/correctedOrder';
 import type { CustomerTier, Member } from '@/types';
+import { satangText } from '@/lib/bahtText';
 
 /**
  * SCRUM-1204 — "EDIT ORDER" ON A PAID SALE.
@@ -53,7 +54,13 @@ export function additionHandoff(
 ): Correction {
   const branchId = detail.sale.branchId;
   const notice = `Adding to order ${target.receiptNumber ?? ''}`.trim() + '. Choose what to add, then take payment as usual.';
-  if (destination === 'shop') return { kind: 'shop', ...(branchId ? { branchId } : {}), addTo: target };
+  if (destination === 'shop') {
+    // The order's customer goes with it, as the window says: no wristband to scan, no guest.
+    const customer = detail.sale.memberId
+      ? { memberId: detail.sale.memberId, name: member?.nickname || null, phone: member?.phone || null }
+      : null;
+    return { kind: 'shop', ...(branchId ? { branchId } : {}), addTo: target, ...(customer ? { customer } : {}) };
+  }
   if (destination === 'fnb') return { kind: 'fnb', ...(branchId ? { branchId } : {}), lines: [], notice, addTo: target };
   return {
     kind: 'ticket',
@@ -69,6 +76,43 @@ export function additionHandoff(
 
 /** The link's action id: one per added sale, so a retry replays rather than writing twice. */
 export const additionActionId = (addedSaleId: string): string => `sale-addition:${addedSaleId}`;
+
+const PEOPLE_KINDS = new Set(['kids', 'adults_paid', 'adults_free']);
+
+/**
+ * What one row of "Remove an item" says under its price: a line of several
+ * people is refunded whole, everyone on it (the refund takes no part of such a
+ * line); a shop line of several units asks how many in the refund, which it
+ * already can. Anything else is its price alone.
+ */
+export function removeItemNote(
+  item: { id: string; amountSatang: number; units?: { sold: number; returned: number } },
+  detail: Pick<ApiSaleDetail, 'lines'> | null,
+): string {
+  const price = `฿${satangText(item.amountSatang)}`;
+  if (item.units) {
+    const left = item.units.sold - item.units.returned;
+    return left > 1 ? `${price} · ${left} left: choose how many in the refund` : price;
+  }
+  const people = (detail?.lines ?? [])
+    .filter((line) => line.cartLineId === item.id && PEOPLE_KINDS.has(line.kind))
+    .reduce((sum, line) => sum + line.quantity, 0);
+  return people > 1 ? `${price} · the whole line is refunded, all ${people} people on it` : price;
+}
+
+/**
+ * The items added to this order later, each on its own sale: listed with the
+ * order's own so staff see everything on it, and refunded from that sale.
+ */
+export function addedItemRows(read: SaleAdditionsRead | null): { key: string; title: string; note: string }[] {
+  return (read?.added ?? [])
+    .filter((sale) => sale.status !== 'refunded')
+    .flatMap((sale) => sale.items.map((item, i) => ({
+      key: `${sale.saleId}:${i}`,
+      title: `${item.quantity} × ${item.label}`,
+      note: `Added on its own sale${sale.receiptNumber ? ` ${sale.receiptNumber}` : ''}: refund it from that sale in History.`,
+    })));
+}
 
 /** Record a paid sale as added to its order. */
 export async function linkAddedSale(target: OrderAdditionTarget, addedSaleId: string): Promise<void> {

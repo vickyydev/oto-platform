@@ -94,6 +94,9 @@ export function printerFaultOf(p: PrinterLike): PrinterFault | null {
       return physical('Stopped answering', 'Check the printer is on, has paper and its light is green.');
     case 'PRINTER_SILENT_AFTER_JOB':
       return physical('Did not confirm the last print', 'Check the last slip came out, and that the printer has paper.');
+    case 'PRINTER_NOT_ANSWERING':
+      // SCRUM-1208: a network band printer silent to the box's question (a fault, the cover, a pause).
+      return physical('Not answering', 'Check the printer is on, has paper and its light is green.');
     case 'DEVICE_NO_ADDRESS':
       return { problem: 'Not set up — no address', check: 'Ask a manager to set its address in the Console.' };
     default:
@@ -128,6 +131,7 @@ const ERROR_WORDS: Record<string, string> = {
   PRINTER_OFFLINE: 'printer off-line',
   PRINTER_UNREACHABLE: 'printer not reachable',
   PRINTER_SILENT_BEFORE_JOB: 'printer stopped answering',
+  PRINTER_NOT_ANSWERING: 'printer not answering',
   PRINTER_WRITE_FAILED: 'the printer closed during the job — part of it may have come out',
   DEVICE_GONE: 'the printer was removed from this station',
   RENDER_FAILED: 'it could not be laid out',
@@ -183,6 +187,11 @@ export function jobStateOf(job: PrintJobLike, printer?: PrinterLike): JobStateVi
     case 'failed':
       if (job.errorCode === 'PRINTER_SILENT_AFTER_JOB') {
         return view('sent_unconfirmed', 'the printer stopped answering after it — check it came out');
+      }
+      if (job.errorCode === 'PRINTER_NOT_ANSWERING') {
+        // SCRUM-1208: failed either after the band went in, or after the box
+        // held it until it gave up; checking the printer tells which.
+        return view('sent_unconfirmed', 'the printer stopped answering — check whether it came out');
       }
       return view(
         'not_printed',

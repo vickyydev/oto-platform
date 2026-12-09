@@ -75,6 +75,10 @@ describe("a refund's slips", () => {
         { qty: 2, name: 'French Fries', note: undefined },
       ],
       orderNote: 'Birthday table',
+      // SCRUM-1208 — the day, who took the order, and that no wristband was named.
+      date: '12 Nov',
+      takenBy: 'Nok',
+      guestOrder: true,
     });
     expect(slips.kitchen.updated).toBeNull();
     expect(slips.bar.void?.lines).toEqual([{ qty: 2, name: 'Fresh Orange Juice', note: undefined }]);

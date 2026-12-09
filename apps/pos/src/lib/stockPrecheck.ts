@@ -22,6 +22,19 @@ import { INVENTORY_DEFAULT_VARIANT_ID, type AddOn, type CartLine } from '@/types
  *   to the owner's count, and a shortage is named for the item that owns the
  *   shelf, as the platform names it.
  */
+/**
+ * PAIRS OF REGULAR SOCKS ON THE BRANCH'S SHELF, as the platform last said
+ * (`api/stock.ts`), read the way the guard below reads it; Infinity when this
+ * till does not know. A ticket's free socks are put on a line only as far as
+ * the shelf holds them: out of stock, none are given and nothing is taken.
+ */
+export function socksInStock(addOns: readonly AddOn[]): number {
+  const socksAddOn = addOns.find((a) => isSocksAddOnId(a.id));
+  if (!socksAddOn?.inventoryItemId) return Infinity;
+  const stock = inventoryFor(socksAddOn.inventoryItemId)?.variants[0]?.stock;
+  return typeof stock === 'number' ? stock : Infinity;
+}
+
 export function cartStockShortfalls(
   lines: ReadonlyArray<Pick<CartLine, 'socks' | 'addOns'>>,
   addOns: readonly AddOn[],

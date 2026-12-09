@@ -1414,6 +1414,12 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
     .innerJoin(operator, eq(operator.id, branch.operatorId))
     .where(eq(branch.id, saleRow.branchId))
     .limit(1);
+  // SCRUM-1208 — the till the sale was rung up on, named on its kitchen and bar slips.
+  const [till] = await db
+    .select({ name: station.name })
+    .from(station)
+    .where(eq(station.id, saleRow.stationId))
+    .limit(1);
   const [memberRow] = saleRow.memberId
     ? await db
         .select({ nickname: member.nickname, phone: member.phone })
@@ -1523,6 +1529,7 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
     operatorName: names?.operatorName ?? null,
     branchName: names?.branchName ?? null,
     staffName: (await staffNameOf(db, saleRow.createdByAccountId)) ?? null,
+    stationName: till?.name ?? null,
     memberNickname: memberRow?.nickname ?? null,
     // SCRUM-762 — the number the family gave, else the member's own: on a
     // child's band when an adult stays with the child.

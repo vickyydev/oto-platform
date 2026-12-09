@@ -70,6 +70,10 @@ export type LabelLanguage = (typeof LABEL_LANGUAGES)[number];
 export const LABEL_SENSING = ['gap', 'bline'] as const;
 export type LabelSensing = (typeof LABEL_SENSING)[number];
 
+/** The pure questions a band printer may be asked to show it is reading commands (SCRUM-1208). */
+export const LIVENESS_QUESTIONS = ['model', 'status'] as const;
+export type LivenessQuestion = (typeof LIVENESS_QUESTIONS)[number];
+
 export const LabelDeviceSettingsSchema = z
   .object({
     language: z.enum(LABEL_LANGUAGES).optional(),
@@ -106,6 +110,23 @@ export const LabelDeviceSettingsSchema = z
     darkness: z.number().int().min(0).max(15).optional(),
     /** Inches per second. */
     speed: z.number().min(1).max(8).optional(),
+    /**
+     * SCRUM-1208 — whether the box asks the printer a pure question (one that
+     * moves no paper) before a band and again after it, and holds the band
+     * when nothing answers. The 4B-2082A answers neither status question in a
+     * fault, nor `ESC ! ?` when ready over the network, but it answers its
+     * model question `~!T` at once when it is reading commands. Absent means
+     * the box's default: asked for a band printer on a network address, not
+     * asked for one reached through the box's own USB link (127.0.0.1),
+     * whose link answers status for it.
+     */
+    liveness: z.boolean().optional(),
+    /** Which pure question: `model` is `~!T`, `status` is `ESC ! ?`. Absent means `model`. */
+    livenessQuestion: z.enum(LIVENESS_QUESTIONS).optional(),
+    /** How long the box waits for any answer. Absent means 1500 ms. */
+    livenessWaitMs: z.number().int().min(200).max(10_000).optional(),
+    /** How long after the band is written the box asks again. Absent means 2000 ms. */
+    livenessAfterMs: z.number().int().min(0).max(15_000).optional(),
   })
   .strict()
   .refine(

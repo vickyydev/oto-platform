@@ -53,7 +53,8 @@ export function addDropOffBlocked(input: {
   if (!input.read.open) return input.read.refusal?.message ?? SUPERVISION_ADDITION_REFUSALS.notTicketSale;
   if (input.read.bands.length === 0) return SUPERVISION_ADDITION_REFUSALS.noKidBand;
   if (input.read.additions.some((row) => row.status === 'pending')) {
-    return 'A Drop-Off payment on this sale is unfinished. Finish or void it first.';
+    // SCRUM-1204 — after a reload the charge is found in History (or the till's unpaid sales) and voided there.
+    return 'A Drop-Off payment on this sale is unfinished. Finish it, or void its unpaid charge in History, then add again.';
   }
   return null;
 }

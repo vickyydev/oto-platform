@@ -4,7 +4,7 @@ import { salesApi, type ApiSale } from '@/api/sales';
 import type { RungUpSale } from '@/lib/tillVoucher';
 import { branchTradingDate } from '@/lib/pricingMode';
 import { saleOnScreen } from '@/lib/saleOnScreen';
-import { TICKET_KINDS } from '@/lib/resumeSale';
+import { isSupervisionAdditionCharge, TICKET_KINDS } from '@/lib/resumeSale';
 
 /**
  * SCRUM-407 (audit C1 remainder, T7) — AN UNPAID SALE LEFT AT THIS TILL.
@@ -183,7 +183,8 @@ export function useLeftBehindSales(opts: {
               occurredAt: s.occurredAt,
               grossSatang: s.totals.grossSatang,
               // SCRUM-889 — a settlement is the party page's to finish.
-              resumable: !party && resumableHere(s, { stationId, accountId }),
+              // SCRUM-1204 — an Add Drop-Off charge has no ticket to rebuild: Void only.
+              resumable: !party && !isSupervisionAdditionCharge(s.lineKinds ?? []) && resumableHere(s, { stationId, accountId }),
               ...(party ? { partySettlement: party } : {}),
             };
           });

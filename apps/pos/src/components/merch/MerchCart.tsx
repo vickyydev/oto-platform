@@ -20,6 +20,8 @@ import {
 
 interface MerchCartProps {
   wristband: Wristband | null;
+  /** SCRUM-1204 — the order's customer an "Add to this order" sale belongs to, in place of "Guest sale". */
+  customerName?: string | null;
   lines: MerchOrderLine[];
   total: number;
   manualDiscounts: ManualDiscount[];
@@ -107,6 +109,7 @@ function ManualDiscountRow({
 
 export function MerchCart({
   wristband,
+  customerName,
   lines,
   total,
   manualDiscounts,
@@ -162,7 +165,7 @@ export function MerchCart({
               <UserRound className="w-6 h-6" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="font-bold leading-tight">Guest sale</div>
+              <div className="font-bold leading-tight">{customerName || 'Guest sale'}</div>
               <div className="text-xs text-muted-foreground">No wristband — pay by cash or card</div>
             </div>
             <Button variant="ghost" size="icon" onClick={onSwitchTab} aria-label="Scan wristband">

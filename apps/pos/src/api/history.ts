@@ -353,6 +353,11 @@ export interface ApiIssuedVoucher {
   status: string;
   issuedAt: string;
   expiresAt: string | null;
+  /**
+   * SCRUM-1203 — used up by the very sale that sold it (sell and enter now).
+   * Absent on a deployment older than that.
+   */
+  usedOnIssuingSale?: boolean;
 }
 
 /** Where a sale's refunds leave it (`refundStatusOf` in `@oto/shared`). */
@@ -1036,11 +1041,19 @@ export interface ReprintOption {
 }
 
 export function reprintOptions(
-  detail: Pick<ApiSaleDetail, 'lines' | 'bands' | 'printJobs' | 'pickupCode'>,
+  detail: Pick<ApiSaleDetail, 'lines' | 'bands' | 'printJobs' | 'pickupCode'> & Pick<Partial<ApiSaleDetail>, 'issuedVouchers'>,
   kind: TxnKind,
 ): ReprintOption[] {
+  // SCRUM-1203 — a Golden Ticket's code prints on the receipt, under its item:
+  // the receipt is the ticket's slip, so its row says so. A ticket used by its
+  // own sale prints no code.
+  const codes = (detail.issuedVouchers ?? []).filter((v) => !v.usedOnIssuingSale).map((v) => `${v.nameEn} ${v.code}`);
   const options: ReprintOption[] = [
-    { kind: kind === 'merch' ? 'merch_receipt' : 'receipt', label: 'Full receipt' },
+    {
+      kind: kind === 'merch' ? 'merch_receipt' : 'receipt',
+      label: 'Full receipt',
+      ...(codes.length > 0 ? { sublabel: `with ${codes.join(', ')}` } : {}),
+    },
   ];
   const count = (bandKind: 'kid' | 'adult', lineKinds: readonly string[]): number => {
     const bands = (detail.bands ?? []).filter((b) => b.kind === bandKind && b.status !== 'revoked');

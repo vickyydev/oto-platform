@@ -42,6 +42,7 @@ import {
   type StationKind,
 } from '@oto/db';
 import {
+  addOnUnitPrice,
   businessDate,
   cartUnits,
   componentKey,
@@ -1935,7 +1936,8 @@ export async function priceCart(
       return {
         id: found?.row.id ?? addOn.id,
         name: found?.row.name ?? addOn.name ?? 'Add-on',
-        price: found?.row.priceSatang ?? addOn.unitSatang ?? 0,
+        // SCRUM-1203 — at the day's rate (weekend or holiday: its weekend price), as the till rings it.
+        price: found ? addOnUnitPrice(found.row, ctx.mode) : (addOn.unitSatang ?? 0),
         quantity: addOn.quantity,
         ...(addOn.variantBreakdown ? { variantBreakdown: addOn.variantBreakdown } : {}),
         ...(taxArea ? { taxCategoryOverride: taxArea } : {}),

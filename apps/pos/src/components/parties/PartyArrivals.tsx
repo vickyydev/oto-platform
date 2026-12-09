@@ -18,6 +18,7 @@ import { toast } from '@/hooks/use-toast';
 import { useStation } from '@/station/StationContext';
 import { PartyArrivalBands } from './PartyArrivalBands';
 import { useReprintGuard } from '@/components/printing/ReprintGuard';
+import { printAgainRefusal } from '@/lib/printAgainRefusal';
 import type { PartyBooking } from '@/types';
 
 /**
@@ -187,7 +188,7 @@ export function PartyArrivals({
         .catch((err: unknown) =>
           toast({
             title: 'Band not sent again',
-            description: err instanceof Error ? err.message : 'It could not be sent again.',
+            description: printAgainRefusal(err, 'It could not be sent again.'),
             variant: 'destructive',
           }),
         )

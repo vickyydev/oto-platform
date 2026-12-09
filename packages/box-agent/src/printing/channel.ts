@@ -93,6 +93,16 @@ export type PrinterErrorCode =
    * because the slip may be on the paper, so nothing sends it again.
    */
   | 'PRINTER_SILENT_AFTER_JOB'
+  /**
+   * A band printer on the network took the connection and answered nothing
+   * to the pure question the box asks it (`~!T`, its model) before a band or
+   * after one (SCRUM-1208; `askAlive` in `adapter.ts`). Its command reader is
+   * not reading: a fault (the band off its black mark, the red light), the
+   * cover open, a pause. Before a band nothing was written, so it is
+   * `retryable`; after one it is `partial`, so nothing sends it again by
+   * itself. Not `PRINTER_UNREACHABLE`, which stays for "cannot connect".
+   */
+  | 'PRINTER_NOT_ANSWERING'
   | 'PRINTER_PAPER_OUT'
   | 'PRINTER_COVER_OPEN'
   | 'PRINTER_CUTTER_ERROR'
@@ -165,6 +175,13 @@ export interface PrinterChannel {
    * exception, and §9.3 leaves open which of these units answer over LAN.
    */
   query(bytes: Uint8Array, expect: number, timeoutMs: number): Promise<Uint8Array>;
+  /**
+   * Throw away whatever the printer sends until it has been quiet for
+   * `quietMs` (SCRUM-1208): the tail of a many-byte answer, so it is never
+   * read later as a one-byte status. Writes nothing. Optional: a channel
+   * without it (a bench fake) keeps every byte for the next query.
+   */
+  drain?(quietMs: number): Promise<number>;
   close(): Promise<void>;
 }
 
@@ -457,6 +474,20 @@ export function tcpChannel(target: ChannelTarget): Promise<PrinterChannel> {
               );
             });
           });
+        },
+        /** See `PrinterChannel.drain`. At most ten quiet periods, so a chatty printer cannot hold the lock. */
+        async drain(quietMs) {
+          let dropped = 0;
+          for (let round = 0; round < 10; round += 1) {
+            await new Promise<void>((ok) => {
+              const timer = setTimeout(() => afterSocketsRead(ok), quietMs);
+              timer.unref?.();
+            });
+            if (pending.length === 0) break;
+            dropped += pending.length;
+            pending = new Uint8Array(0);
+          }
+          return dropped;
         },
         /**
          * Close, and WAIT for the socket to be closed.

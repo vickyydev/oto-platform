@@ -11,12 +11,21 @@ import { formatVoucherStamp } from '@/lib/tillVoucher';
  */
 export function SoldVoucherCodes({ vouchers }: { vouchers: readonly ApiIssuedVoucher[] | null }) {
   if (!vouchers || vouchers.length === 0) return null;
+  // SCRUM-1203 — a Golden Ticket sold and entered on at once was used by this
+  // same sale: nothing to hand over, and its code is not on the receipt.
+  const toGive = vouchers.filter((v) => !v.usedOnIssuingSale);
   return (
     <div
       className="inline-flex flex-col items-center gap-1 rounded-lg bg-emerald-500/10 px-4 py-2 text-sm text-emerald-500"
       data-testid="sold-voucher-codes"
     >
-      {vouchers.map((v) => (
+      {vouchers.map((v) => v.usedOnIssuingSale ? (
+        <div key={v.id} className="flex flex-wrap items-center justify-center gap-x-2" data-testid="sold-voucher-used-here">
+          <Gift className="w-4 h-4 shrink-0" />
+          <span className="font-semibold">{v.nameEn}</span>
+          <span>bought and used on this sale</span>
+        </div>
+      ) : (
         <div key={v.id} className="flex flex-wrap items-center justify-center gap-x-2">
           <Gift className="w-4 h-4 shrink-0" />
           <span className="font-semibold">{v.nameEn}</span>
@@ -26,10 +35,12 @@ export function SoldVoucherCodes({ vouchers }: { vouchers: readonly ApiIssuedVou
           )}
         </div>
       ))}
-      <div className="text-xs text-emerald-500/70">
-        {vouchers.length === 1 ? 'Give this code to the family' : 'Give these codes to the family'} — it is
-        on the receipt, and redeemed at the ticket till.
-      </div>
+      {toGive.length > 0 && (
+        <div className="text-xs text-emerald-500/70">
+          {toGive.length === 1 ? 'Give this code to the family' : 'Give these codes to the family'} — it is
+          on the receipt, and redeemed at the ticket till.
+        </div>
+      )}
     </div>
   );
 }

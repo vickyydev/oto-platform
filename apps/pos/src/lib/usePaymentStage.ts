@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BOX_WALLET_REFUSALS, newId, PAYMENT_ATTEMPT_TAKEN_STATUSES, PAYMENT_ATTEMPT_TERMINAL_STATUSES, WALLET_TENDER_CODE, type PaymentAttemptView } from '@oto/shared';
 import { api, ApiError, NetworkError } from '@/api/client';
-import { apiSaleOfBox, laneSale, spendWalletOnBox, type BoxLaneSale } from '@/api/boxSales';
+import { apiSaleOfBox, laneSale, spendWalletOnBox, VOUCHER_SALE_NEEDS_INTERNET, type BoxLaneSale } from '@/api/boxSales';
 import { paymentsApi, type ManualPaymentBody, type PaymentConfirmationBody, type PaymentQrMetadata, type PaymentStartBody } from '@/api/payments';
 import { salesApi, spendWalletOnSale, type ApiSale, type SaleFinaliseResult, type SaleTenderPayload } from '@/api/sales';
 import type { SaleWriteOutcome } from './saleWriter';
@@ -553,6 +553,8 @@ export function usePaymentStage(supplied: PaymentStageOptions): PaymentStageCont
           if (err instanceof ApiError && (refusals.includes(err.code) || isStockRefusalCode(err.code))) {
             creditLane.current.delete(sale.id);
           }
+          // SCRUM-1203 — the till's own refusal of a voucher sold for later: the box was never asked.
+          if (err instanceof Error && err.message === VOUCHER_SALE_NEEDS_INTERNET) creditLane.current.delete(sale.id);
           if (!(err instanceof ApiError) || !refusals.includes(err.code) || !current(ctx)) throw err;
           // Refused, nothing taken: the platform's words on the card, the toggle off.
           const cash = getEnabledPaymentMethods().find((m) => m.kind === 'cash');

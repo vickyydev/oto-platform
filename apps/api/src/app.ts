@@ -88,6 +88,7 @@ import { scanningRoutes } from './routes/scanning';
 import { staffTokenRoutes } from './routes/staff-token';
 import { boothRoutes } from './routes/booth';
 import { inboxReadRoutes } from './routes/inbox-read';
+import { posMessageRoutes } from './routes/pos-messages';
 import { inboxActionRoutes } from './routes/inbox-actions';
 import { inboxPrivacyRoutes } from './routes/inbox-privacy';
 import { inboxContactRoutes } from './routes/inbox-contacts';
@@ -628,6 +629,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<App> {
   await app.register(integrationControlRoutes, { prefix: '/ops' });
   // S2-19 I2b — the Inbox's reads: list, thread, dashboard, the viewer, templates.
   await app.register(inboxReadRoutes, { prefix: '/inbox' });
+  // SCRUM-733 — the till's Messages tab: its own texts, read from the Inbox's storage.
+  await app.register(posMessageRoutes, { prefix: '/pos-messages' });
   // S2-19 I2e — assignment, Divert, move, branch, Handled and reopen.
   await app.register(inboxActionRoutes, { prefix: '/inbox' });
   // S2-19 I2g — the PDPA erasure of a contact (the retention purges are a job).

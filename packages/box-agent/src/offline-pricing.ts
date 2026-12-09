@@ -1,4 +1,5 @@
 import {
+  addOnUnitPrice,
   applyStaffBenefits,
   BENEFIT_CHECKOUT_REFUSALS,
   BENEFIT_CHECKOUT_WORDS,
@@ -10,6 +11,7 @@ import {
   deriveSaleLineId,
   emptyBenefitUsage,
   getRateModeForDate,
+  groupAdultRules,
   isLegacyBoothCode,
   itemCartLine,
   itemCategoryWalk,
@@ -30,6 +32,7 @@ import {
   staffBenefitDiscount,
   TaxConfigSchema,
   TaxableCategorySchema,
+  TicketCampaignSchema,
   verifyBoothCode,
   type BenefitBreakdown,
   type BridgeCart,
@@ -43,6 +46,7 @@ import {
   type SalePrintLine,
   type TaxableCategory,
   type TaxConfigShape,
+  type TicketCampaign,
   type TicketCartLine,
   type TicketCartTotals,
   type TicketFreebieShape,
@@ -106,8 +110,14 @@ interface PackageRow {
   /** How long a band from it admits: the receipt and the band print it. */
   hours: number | null;
   durationLabel: string | null;
-  /** The ticket's Gate access setting: its adult bands operate the entrance gate. */
+  /**
+   * The ticket's Gate access setting: its adult bands operate the entrance gate.
+   * SCRUM-1203 — a group campaign ticket with it off takes the regular
+   * same-length ticket's, as the platform's `packageGateAccess` gives it.
+   */
   gateAccess: boolean;
+  /** SCRUM-1203 — the campaign the ticket is sold under; null for a regular ticket. */
+  campaign: TicketCampaign | null;
 }
 
 interface CategoryRow {
@@ -197,6 +207,13 @@ function taxArea(value: unknown): TaxableCategory | null {
   return parsed.success ? parsed.data : null;
 }
 
+/** SCRUM-1203 — a ticket's stored campaign, as the platform's `readCampaign` reads it; null for a regular ticket. */
+function readCampaignRow(value: unknown): TicketCampaign | null {
+  if (value === null || value === undefined) return null;
+  const parsed = TicketCampaignSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
 /**
  * Read the one item of the `catalogue` scope. Null when the box holds none —
  * a box that has never pulled cannot price anything, and says so.
@@ -223,7 +240,21 @@ export function readOfflineCatalogue(
       hours: int(row.hours),
       durationLabel: str(row.durationLabel),
       gateAccess: row.gateAccess === true,
+      campaign: readCampaignRow(row.campaign),
     });
+  }
+  /**
+   * SCRUM-1203 — a group ticket with Gate access off gives its bands the
+   * regular same-length ticket's (`regularTicketGateAccess` in the platform's
+   * `bands.ts`): the earliest active, unarchived ticket with no campaign and
+   * the same hours, and off when the branch sells none.
+   */
+  const regular = rows(item.packages)
+    .filter((row) => (row.campaign === null || row.campaign === undefined) && row.active !== false && !str(row.archivedAt))
+    .sort((a, b) => (str(a.createdAt) ?? '').localeCompare(str(b.createdAt) ?? ''));
+  for (const pkg of packages.values()) {
+    if (pkg.gateAccess || pkg.campaign?.mode !== 'group' || pkg.hours === null) continue;
+    pkg.gateAccess = regular.find((row) => int(row.hours) === pkg.hours)?.gateAccess === true;
   }
 
   const products = new Map<string, ProductRow>();
@@ -654,8 +685,11 @@ export function priceOfflineSale(
       refuse('A selected ticket is no longer available', { cartLineId: line.id });
     }
     const found = pkg!;
-    if (!found.prices[tierCode]) {
-      refuse(`"${found.name}" has no ${tierCode} price, so it cannot be sold at that tier`);
+    // SCRUM-1203 — a campaign ticket with a fixed rate is priced at that rate,
+    // whoever buys it, as the platform's `priceCart` prices it.
+    const lineTier = found.campaign?.fixedTier ?? tierCode;
+    if (!found.prices[lineTier]) {
+      refuse(`"${found.name}" has no ${lineTier} price, so it cannot be sold at that tier`);
     }
     if ((line.socks ?? 0) > 0 && !cart.socks) {
       refuse('This cart has socks on it but no socks add-on was named');
@@ -671,7 +705,8 @@ export function priceOfflineSale(
       return {
         id: product?.id ?? addOn.id,
         name: product?.name ?? addOn.name ?? 'Add-on',
-        price: product?.priceSatang ?? addOn.unitSatang ?? 0,
+        // SCRUM-1203 — at the day's rate (weekend or holiday: its weekend price), as the till and the platform price it.
+        price: product ? addOnUnitPrice(product, ctx.mode) : (addOn.unitSatang ?? 0),
         quantity: addOn.quantity,
         ...(area ? { taxCategoryOverride: area } : {}),
       };
@@ -679,14 +714,26 @@ export function priceOfflineSale(
     const cartLine: TicketCartLine = {
       id: line.id,
       packageId: found.id,
-      package: { prices: found.prices, adultRules: found.adultRules as never, freebies: found.freebies },
-      tier: tierCode,
+      package: {
+        prices: found.prices,
+        // SCRUM-1203 — a group's adults are its accompanying adults, at ฿0, as online.
+        adultRules:
+          found.campaign?.mode === 'group' ? groupAdultRules(Object.keys(found.prices)) : (found.adultRules as never),
+        freebies: found.freebies,
+      },
+      tier: lineTier,
       kids: line.kids,
       adults: line.adults,
       socks: line.socks ?? 0,
       addOns,
       ...(line.serviceFee
-        ? { serviceFee: { label: line.serviceFee.label, amount: line.serviceFee.amountSatang } }
+        ? {
+            serviceFee: {
+              label: line.serviceFee.label,
+              // SCRUM-1203 — a Golden Ticket's drop-off is included at ฿0, as online.
+              amount: found.campaign?.goldenOption === 'child_dropoff' ? 0 : line.serviceFee.amountSatang,
+            },
+          }
         : {}),
       ...(line.foodProvision
         ? { foodProvision: { mode: line.foodProvision.mode, paid: line.foodProvision.paidSatang } }

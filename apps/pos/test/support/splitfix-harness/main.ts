@@ -14,9 +14,14 @@ import { loadSellableStock } from '@/api/stock';
 import { getMenuCategories, getTicketTypes } from '@/mockApi';
 import { upsertMenuCategory, deleteMenuCategory } from '@/store/catalogStore';
 import { HISTORY_SEARCH_PLACEHOLDER } from '@/lib/historyLookup';
-import type { TaxBreakdownBaht } from '@/lib/cartWire';
+import { platformId, type TaxBreakdownBaht } from '@/lib/cartWire';
 import type { EodStrandedRow } from '@oto/shared';
-import type { CartLine, Member, MenuItem, MerchItem, MerchOrderLine, Sale, Wristband } from '@/types';
+import type { CartLine, Member, MenuItem, MerchItem, MerchOrderLine, Sale, TicketType, Wristband } from '@/types';
+import type { EventCalendarItem, TicketCampaign } from '@oto/shared';
+import { PartyCalendar } from '@/components/parties/calendar/PartyCalendar';
+import { calendarGridOf } from '@/components/parties/calendar/partyCalendarDays';
+import type { CampaignGroup } from '@/lib/campaigns';
+import { CampaignsDoor, GoldenChoice, GoldenEntry, GroupSale, type GoldenGift } from '@/components/till/campaigns/CampaignsDoor';
 import { FoodSafetyBanner } from '@/components/fnb/FoodSafetyBanner';
 import { readSplitFix } from './measure';
 import { GROUPED_MENU, groupedDishes, readSubRows, revealInMenu, withLongName } from './sub-rows';
@@ -110,8 +115,99 @@ const paidIssue = {
   issuedVouchers: [],
 } as unknown as SaleIssue;
 
+/**
+ * SCRUM-1208's printing rows on Payment Successful, as the till draws them
+ * for a sale the platform holds: two child bands and an adult band sent to
+ * their printer, the receipt printed, and "Print again" under each (the
+ * account may reprint). With `credit=1` the sale also granted F&B credit, so
+ * the credit column stands beside the bracelets. A synthetic sale.
+ */
+const PRINT_SALE_ID = '01990000-0000-7000-8000-000000001208';
+const withCredit = params.get('credit') === '1';
+
+function printSale(): Sale {
+  const ticket = getTicketTypes()[0]!;
+  const line: CartLine = { id: 'line-1', ticketType: ticket, tier: 'tourist', kids: 2, adults: 1, socks: 0, addOns: [], lineTotal: 1500 };
+  return { ...paidSale(), id: PRINT_SALE_ID, lines: [line], total: 1500, bracelets: { adults: 1, children: 2 } } as unknown as Sale;
+}
+
+function printIssue(): SaleIssue {
+  const band = (id: string, kind: 'kid' | 'adult', shortCode: string, childName: string | null) =>
+    ({ id, kind, status: 'active', shortCode, saleLineId: 'sl-1', childId: null, childName, printedJobId: null, createdAt: '2026-11-12T09:00:00.000Z' });
+  const job = (id: string, kind: string, subjectType: string, subjectId: string, status: string) => ({
+    id, kind, role: null, status, stationId: null, deviceId: null, deviceLabel: null, subjectType, subjectId,
+    reprintOf: null, reprintReason: null, errorCode: null, errorMessage: null, queuedAt: '2026-11-12T09:00:00.000Z',
+  });
+  return {
+    number: { kind: 'receipt', number: 'Z12081-000001' },
+    bands: [band('k1', 'kid', 'T1-7KMQ4X', 'ZZ TEST Mia'), band('k2', 'kid', 'T1-9RTW2C', 'ZZ TEST Leo'), band('a1', 'adult', 'T1-4HJD8P', null)],
+    lines: [{ id: 'sl-1', cartLineId: platformId('line-1') }],
+    printJobs: [
+      job('j-k1', 'kids_wristband', 'band', 'k1', 'queued'),
+      job('j-k2', 'kids_wristband', 'band', 'k2', 'queued'),
+      job('j-a1', 'adult_wristband', 'band', 'a1', 'queued'),
+      job('j-r', 'receipt', 'sale', PRINT_SALE_ID, 'printed'),
+    ],
+    grants: withCredit ? paidIssue.grants : [],
+    issuedVouchers: [],
+  } as unknown as SaleIssue;
+}
+
+/** Payment Successful with its printing rows, in the till's step-6 frame. */
+function ConfirmPrintFrame() {
+  const staffTill = h('div', { className: 'flex h-full w-full bg-background text-foreground overflow-hidden' },
+    h('div', { className: 'flex-1 flex flex-col border-r bg-card/30 min-w-0' },
+      h('div', { id: 'region', className: 'flex-1 overflow-hidden relative p-6' },
+        h('div', { className: 'flex h-full min-h-0 flex-col' },
+          h('div', { className: 'min-h-0 flex-1' }, h(StepConfirmation, {
+            sale: printSale(), onNewSale: noop, issue: printIssue(), printing: { stationId: null, mayReprint: true },
+          }))))));
+  return chromeAnd(206, staffTill);
+}
+
+/**
+ * SCRUM-1203's Campaigns door, drawn with synthetic campaigns: a group
+ * campaign (School, its voucher collected) and the Golden Ticket Entry (Child
+ * + Adult, Child left with us), the gift sold at ฿1,500.
+ */
+function campaignTicket(id: string, name: string, campaign: Partial<TicketCampaign>): TicketType {
+  const base = getTicketTypes()[0]!;
+  return {
+    ...base, id, name, durationLabel: 'Full Day',
+    campaign: { name: 'Campaign', mode: 'standard', validFrom: null, validUntil: '2026-12-31', voucherRequired: false, fixedTier: null, goldenOption: null, ...campaign },
+  } as TicketType;
+}
+const schoolGroup: CampaignGroup = {
+  name: 'ZZ TEST School Visit', mode: 'group', golden: false, fixedTier: null, voucherRequired: true, validUntil: '2026-12-31',
+  tickets: [campaignTicket('c-school', 'School Admission Ticket', { name: 'ZZ TEST School Visit', mode: 'group', voucherRequired: true })],
+};
+const goldenGroup: CampaignGroup = {
+  name: 'Golden Ticket Entry', mode: 'standard', golden: true, fixedTier: 'tourist', voucherRequired: false, validUntil: null,
+  tickets: [
+    campaignTicket('c-golden-ca', 'Golden Ticket Child + Adult', { name: 'Golden Ticket Entry', fixedTier: 'tourist', goldenOption: 'child_adult', validUntil: null }),
+    campaignTicket('c-golden-do', 'Golden Ticket Drop-Off', { name: 'Golden Ticket Entry', fixedTier: 'tourist', goldenOption: 'child_dropoff', validUntil: null }),
+  ],
+};
+const goldenGiftOnSale: GoldenGift = {
+  item: { id: 's-golden', name: 'Golden Ticket', category: 'Tickets & passes', active: true, price: { weekday: 1500, weekend: 1500 } } as MerchItem,
+  unitTHB: 1500,
+};
+
 function tillScreen(): ReactNode {
   switch (screen) {
+    case 'campaign-list':
+      return h(CampaignsDoor, {
+        campaigns: [schoolGroup, goldenGroup], onBack: noop, onStandard: noop, onGroupSale: noop, onGolden: noop,
+        requirementForAge: () => 'none', goldenGift: goldenGiftOnSale, onGoldenGiftSale: noop,
+      });
+    case 'campaign-group':
+      return h(GroupSale, { group: schoolGroup, onBack: noop, onConfirm: noop });
+    case 'golden-choice':
+      return h(GoldenChoice, { title: goldenGroup.name, gift: goldenGiftOnSale, entry: true, onBack: noop, onSell: noop, onEntry: noop, onSellNow: noop });
+    case 'golden-entry':
+      return h(GoldenEntry, { group: goldenGroup, onBack: noop, onConfirm: noop, requirementForAge: (age: number) => (age < 4 ? 'nanny' : 'drop_off'), giftPriceTHB: 1500 });
+    case 'golden-sell-now':
+      return h(GoldenEntry, { group: goldenGroup, onBack: noop, onConfirm: noop, requirementForAge: () => 'drop_off', soldNow: goldenGiftOnSale });
     case 'tiers-two-line':
       return h(StepCustomerType, { member: twoLineMember, selectedTier: 'expat', onPickTier: noop, onRequestVerify: noop, onShowAllTiers: noop, showAllTiers: true });
     case 'identify':
@@ -149,6 +245,43 @@ function chromeAnd(chrome: number, staff: ReactNode, customer: ReactNode = null)
     h('div', { className: 'flex-1 flex min-h-0' },
       h('div', { className: `${split ? 'w-1/2 border-r border-foreground/10' : 'w-full'} h-full min-w-0` }, staff),
       split ? h('div', { className: 'w-1/2 h-full min-w-0' }, customer) : null));
+}
+
+/**
+ * SCRUM-1200's birthday booking, step 1 (Date and time), as far as it can be
+ * drawn without the branch, the operator and the platform's calendar read:
+ * the 30-day calendar (`PartyCalendar`) in `BirthdaySaleFlow`'s own frame
+ * (its main column beside the 360px booking panel, the heading, the scrolling
+ * step area and its `xl` two-column grid), three synthetic parties on
+ * 15 November. The day panel beside it is the flow's own markup, not drawn.
+ */
+function BirthdayWhenFrame() {
+  const windowStart = '2026-11-12';
+  const grid = calendarGridOf(windowStart);
+  const days = grid.weeks.flat().map((date) => ({ date, rateMode: (new Date(`${date}T00:00:00Z`).getUTCDay() % 6 === 0 ? 'weekend' : 'weekday') as 'weekday' | 'weekend' }));
+  const party = (id: string, start: string, end: string, label: 'pending_deposit' | 'confirmed'): EventCalendarItem => ({
+    id, date: '2026-11-15', type: 'party', appEventType: 'birthday', status: 'upcoming', title: `ZZ TEST party ${id}`, startTime: start, endTime: end,
+    packageName: 'Party Package A', kids: 12, adults: 10, label, bookingNumber: `PB-00${id}`,
+  } as EventCalendarItem);
+  const flow = h('div', { className: 'flex h-full w-full bg-background text-foreground overflow-hidden' },
+    h('div', { className: 'flex-1 flex flex-col border-r bg-card/30 min-w-0' },
+      h('div', { className: 'flex-1 min-h-0 flex flex-col p-6' },
+        h('div', { className: 'shrink-0 mb-4' },
+          h('h2', { className: 'text-3xl font-bold tracking-tight' }, 'Birthday Sale'),
+          h('ol', { className: 'mt-3 flex flex-wrap gap-2 text-xs' },
+            ...['1. Date and time', '2. Package', '3. Host and guests', '4. Summary'].map((s) => h('li', { key: s, className: 'rounded-full px-3 py-1 font-semibold bg-muted' }, s)))),
+        h('div', { id: 'region', className: 'flex-1 min-h-0 overflow-y-auto -mx-2 px-2' },
+          h('div', { className: 'grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]' },
+            h(PartyCalendar, {
+              windowStart, onWindowStartChange: noop, today: windowStart, selected: '2026-11-15', onSelect: noop, days,
+              events: [party('1', '10:00', '12:00', 'confirmed'), party('2', '13:00', '15:00', 'pending_deposit'), party('3', '16:00', '18:00', 'confirmed')],
+              loaded: true, error: null, isPickable: (date: string) => date >= windowStart,
+            }),
+            h('div', { className: 'rounded-xl border p-3', 'data-testid': 'birthday-day-panel' }, 'Start time'))),
+        h('div', { className: 'shrink-0 pt-4 flex items-center justify-end gap-2 flex-wrap' },
+          h(Button, { size: 'lg', className: 'h-14 px-8 gap-2' }, 'Next')))),
+    h('div', { className: 'w-[360px] min-w-0 bg-sidebar flex flex-col p-6 overflow-y-auto' }));
+  return chromeAnd(206, flow);
 }
 
 // --- F&B and the Shop ---------------------------------------------------------------
@@ -435,6 +568,10 @@ function Page() {
   switch (screen) {
     case 'confirm':
       return h(ConfirmFrame);
+    case 'confirm-print':
+      return h(ConfirmPrintFrame);
+    case 'birthday-when':
+      return h(BirthdayWhenFrame);
     case 'fnb-menu': {
       const items = seedMenu();
       return h(ItemFrame, { grid: h(MenuGrid, { items, quantities: { 'm-pancakes': 1 }, onAdd: noop }) });

@@ -20,6 +20,7 @@ import { ChildFoodProvisionPicker, type ChildFoodMenu } from '@/components/share
 import { Badge } from '@/components/ui/badge';
 import { slotAge, type SupervisedSlot } from './SupervisionGate';
 import { ordersWithIncluded, showsOrderWithIncluded } from '@/lib/dropOffFoodCredit';
+import { supervisionIncluded } from '@/lib/campaigns';
 import { ChildDobPicker } from '@/components/shared/ChildDobPicker';
 import { tFor, useLanguage } from '@/i18n/LanguageContext';
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
@@ -475,8 +476,9 @@ export function ConsentCapture({
                   {meta.label}
                 </Badge>
                 {requirementNote[effective] && (
-                  <span className="text-base font-medium text-foreground/70">
-                    {requirementNote[effective]}
+                  <span className="text-base font-medium text-foreground/70" data-testid="consent-requirement-note">
+                    {/* A Golden Ticket's child left with us has the Nanny or Drop-Off included: no fee to quote. */}
+                    {supervisionIncluded(slot.ticketType) ? t('superviseConsent.requiredIncluded') : requirementNote[effective]}
                   </span>
                 )}
                 {effective === 'none' && needsConsent && (

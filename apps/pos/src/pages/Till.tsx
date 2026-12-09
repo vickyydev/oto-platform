@@ -2,7 +2,8 @@ import { isNannyOnShift, useLiveNannyRoster } from '@/lib/nannyRoster';
 import { clearTicketGateDraft, readTicketGateDraft, writeTicketGateDraft } from '@/lib/ticketGateDraft';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { formatStoredPhone } from '@/lib/phoneUtils';
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazyScreen } from '@/pwa/lazyScreen';
 import { useLocation } from 'wouter';
 import { CustomerTier, CartLine, CheckIn, ContactChannel, Discount, ManualDiscount, MerchItem, Sale, SaleQuotedPricing, TicketType, Member, TierVerification, DropOffServiceType, SelectedAddOn } from '@/types';
 import type { DiscountComponentOption } from '@/components/shared/ManualDiscountModal';
@@ -46,7 +47,15 @@ import { birthdaySale, useBirthdaySale } from '@/components/parties/booking/birt
 import { useBirthdayDisplay } from '@/components/parties/booking/useBirthdayDisplay';
 
 // SCRUM-1200 — the birthday booking, drawn inside the till; loaded on the first Birthday Sale press.
-const BirthdaySaleFlow = lazy(() => import('@/components/parties/booking/BirthdaySaleFlow').then((m) => ({ default: m.BirthdaySaleFlow })));
+// A load that fails (its file gone after a new version) says so with Reload, never a blank till.
+const BirthdaySaleFlow = lazyScreen(
+  () => import('@/components/parties/booking/BirthdaySaleFlow').then((m) => ({ default: m.BirthdaySaleFlow })),
+  { surface: 'birthday-booking', onBack: () => birthdaySale.close() },
+);
+const BirthdayInlineDisplay = lazyScreen(
+  () => import('@/components/parties/booking/BirthdayInlineDisplay').then((m) => ({ default: m.BirthdayInlineDisplay })),
+  { surface: 'birthday-booking' },
+);
 import { CampaignsDoor } from '@/components/till/campaigns/CampaignsDoor';
 import { gateChildPatch, saveGateChildren, type HeldWriteKey } from '@/lib/gateChildren';
 import { confirmHeldVisit } from '@/lib/visitChildren';
@@ -79,7 +88,7 @@ import { familyDoneDecision } from '@/lib/consentFinish';
 import { rungUpSaleOf, setSaleAtStake, setSaleOpen, setSaleRungUp } from '@/pwa/openSale';
 import { getAddOns } from '@/store/catalogStore';
 import { refreshSellableStock } from '@/api/stock';
-import { cartStockShortfalls } from '@/lib/stockPrecheck';
+import { cartStockShortfalls, socksInStock } from '@/lib/stockPrecheck';
 import { getActiveMerchItems, getDiscountReasons, recordSale, getTicketTypes, getDropOffPricing, getDefaultTier, getSupervisionPolicy, getDiscountByCode, incrementPromoUsage, ensureSaleGrantWallet, issueWalkInBands, type CheckInPaymentInput, type NewEventAttendeeInput } from '@/mockApi';
 import { useBranch } from '@/branch/BranchContext';
 import { apiCheckinToCheckIn, checkinApi, foodProvisionToWire, photoReuseRefused, photoUrlOf, TILL_NOT_LINKED, waitingStaysOf } from '@/api/checkin';
@@ -204,7 +213,8 @@ import { VerifyTierModal } from '@/components/shared/VerifyTierModal';
 import { CustomerDisplay, CustomerStage } from '@/components/till/CustomerDisplay';
 import { SupervisionGate, slotAge, type SupervisedSlot } from '@/components/till/SupervisionGate';
 import { WristbandLookup } from '@/components/till/WristbandLookup';
-import { SupervisionAdditionPayment } from '@/components/till/SupervisionAdditionPayment';
+import { SupervisionAdditionPayment, type AdditionChargeProgress } from '@/components/till/SupervisionAdditionPayment';
+import { goldenAnswerLands, type GoldenLandingView } from '@/lib/goldenLanding';
 import { additionFormHeading, takeSupervisionAdditionHandoff, type SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
 import { handoffBand, type BandRead } from '@/lib/bandHandoff';
 import { ChildPickupLookup } from '@/components/till/ChildPickupLookup';
@@ -925,6 +935,8 @@ export default function Till() {
   const additionRef = useRef<SupervisionAdditionHandoff | null>(null);
   const [additionCharge, setAdditionCharge] = useState<{
     handoff: SupervisionAdditionHandoff; registrationId: string; checkinId: string; childName: string;
+    /** Its action id and the charge rung up: kept here so a lock never strands the charge. */
+    progress?: AdditionChargeProgress;
   } | null>(null);
   const [additionGatePending, setAdditionGatePending] = useState<string | null>(null);
   const startSupervisionAddition = async (handoff: SupervisionAdditionHandoff) => {
@@ -2198,6 +2210,9 @@ export default function Till() {
     setSupervisionResolved(false);
     setStep(5);
   };
+  // SCRUM-1203 — where the till is now, for a Golden redeem's late answer.
+  const goldenViewRef = useRef<GoldenLandingView | null>(null);
+  goldenViewRef.current = { sale: saleEpochRef.current, door, step, lines: lines.length, member, campaign };
   const handleCampaignGolden = (
     group: CampaignGroup,
     ticket: TicketType,
@@ -2211,8 +2226,16 @@ export default function Till() {
   ) => {
     if (!ticket.campaign) return;
     if (code && !soldNow && !heldCode) {
+      const pressed = goldenViewRef.current!;
       void voucher.redeem(code, null, { goldenFromCampaigns: true }).then((held) => {
-        if (held) handleCampaignGolden(group, ticket, childAgeYears, null, null, code);
+        if (!held) return;
+        // Staff moved on before the platform answered: let the hold go, add nothing.
+        const now = { ...goldenViewRef.current!, sale: saleEpochRef.current };
+        if (!goldenAnswerLands(pressed, now)) {
+          void voucher.release();
+          return;
+        }
+        handleCampaignGolden(group, ticket, childAgeYears, null, null, code);
       });
       return;
     }
@@ -2220,7 +2243,8 @@ export default function Till() {
     // A child whose age needs a Nanny goes on: the Drop-Off form gives the
     // child the Nanny Service, included in the ticket.
     const orderTier = tier ?? getDefaultTier().id;
-    const built = buildGoldenLine(ticket, orderTier, campaignLineId(), soldNow);
+    // Free socks only as far as the shelf holds them: an empty shelf never blocks the entry.
+    const built = buildGoldenLine(ticket, orderTier, campaignLineId(), soldNow, socksInStock(getAddOns()));
     const line = heldCode ? withGoldenCode(built) : built;
     const next = [line];
     setCampaign(group);
@@ -4783,12 +4807,14 @@ export default function Till() {
   // screen (`birthdaySaleStore`), so a lock and an unlock come back to it; its
   // customer display hand-over is held here, above the lock, as the draft is.
   // A booking another account started is never shown to the next one.
-  const birthday = useBirthdaySale();
+  const birthdayKept = useBirthdaySale();
+  // A booking set aside while its QR waits (SCRUM-1200) leaves the till to its ticket sales.
+  const birthday = birthdayKept && !birthdayKept.setAside ? birthdayKept : null;
   useEffect(() => {
     if (operator?.id) birthdaySale.forAccount(operator.id);
   }, [operator?.id]);
   useBirthdayDisplay(linkedDisplay.handover, birthday);
-  const birthdayOpen = birthday !== null;
+  const birthdayOpen = birthdayKept !== null;
   useEffect(() => {
     // A booking being made is an open sale: the app does not reload under it.
     setSaleOpen('birthday-booking', birthdayOpen);
@@ -5303,7 +5329,15 @@ export default function Till() {
             </Suspense>
           ) : staffTill}
         </div>
-        {inlineDisplay && step === 7 && (
+        {/* SCRUM-1200 — while a birthday is booked the customer half is the booking, never the ticket sale's. */}
+        {inlineDisplay && birthday && (
+          <div className={`w-1/2 h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
+            <Suspense fallback={null}>
+              <BirthdayInlineDisplay sale={birthday} />
+            </Suspense>
+          </div>
+        )}
+        {inlineDisplay && !birthday && step === 7 && (
           <div className={`w-1/2 h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
             <ConsentCapture
               includedCreditTHB={slotIncludedCreditTHB} includedTickOffline={lane === 'box'}
@@ -5337,7 +5371,7 @@ export default function Till() {
             />
           </div>
         )}
-        {inlineDisplay && step === 8 && tier && (
+        {inlineDisplay && !birthday && step === 8 && tier && (
           <div className={`w-1/2 h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
             {reviewSaveNotice(customerT)}
             <SavedChildrenReview
@@ -5357,7 +5391,7 @@ export default function Till() {
             />
           </div>
         )}
-        {inlineDisplay && step !== 7 && step !== 8 && (
+        {inlineDisplay && !birthday && step !== 7 && step !== 8 && (
           <div className={`w-1/2 h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
             <CustomerDisplay
               stage={customerStage}
@@ -5407,7 +5441,9 @@ export default function Till() {
       {additionCharge && station?.stationId && <SupervisionAdditionPayment key={additionCharge.checkinId}
         handoff={additionCharge.handoff} registrationId={additionCharge.registrationId} checkinId={additionCharge.checkinId}
         childName={additionCharge.childName} stationId={station.stationId} onClose={() => setAdditionCharge(null)}
-        displayHandoff={linkedDisplay.handover} />}
+        displayHandoff={linkedDisplay.handover} progress={additionCharge.progress}
+        onProgress={(patch) => setAdditionCharge((prev) => prev && prev.checkinId === additionCharge.checkinId
+          ? { ...prev, progress: { ...prev.progress, ...patch } } : prev)} />}
       {/* SCRUM-1020 — reception's "Edit details" in the middle of a check-in
           (the owner's answer of 19 November): add a child, or correct a
           child's or the guardian's details, without clearing anything already

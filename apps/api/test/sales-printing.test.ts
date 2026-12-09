@@ -444,6 +444,13 @@ describe('an F&B order prints one prep ticket per station', () => {
     expect(kitchen.job.data.lines).toEqual([expect.objectContaining({ qty: 1, note: 'no onions' })]);
     const allergic = maliChildren.find((c) => c.allergies)!;
     expect(kitchen.job.data.allergiesMedical).toContain(allergic.allergies);
+    // SCRUM-1208 — the slip names the till it was rung up on and the day, and
+    // says the order was taken on no wristband (the member's name still prints).
+    const [till] = await ctx.db.select({ name: station.name }).from(station).where(eq(station.id, stationId));
+    expect(kitchen.job.data).toMatchObject({ till: till!.name, guestOrder: true });
+    expect(kitchen.job.data.date).toMatch(/^\d{1,2} [A-Z][a-z]{2}$/);
+    expect(kitchen.job.data).not.toHaveProperty('bandCode');
+    expect(kitchen.job.data).not.toHaveProperty('copy');
 
     // The receipt carries only the whole-order note.
     const receipt = (await documentOf(jobs[0]!.id)).json();
