@@ -73,6 +73,13 @@ export interface SeamEvent {
    * shown over it either. Optional so a seam event built by hand still types.
    */
   updatedAt?: Date | null;
+  /**
+   * SCRUM-1200 — the OTO App's booking number (`B-1001`) and the host's answer
+   * to "when the deposit is used up, who pays?", for a party booked at the POS.
+   * Optional so a seam event built by hand still types.
+   */
+  bookingNumber?: string | null;
+  whenDepositUsedUp?: 'guests_pay' | 'host_pays' | null;
 }
 
 export interface SeamAttendee {
@@ -228,6 +235,9 @@ type EventRow = {
   deposit_satang: string | null;
   deposit_date: string | null;
   updated_at: Date | string | null;
+  /** SCRUM-1200 — read tolerantly (`to_jsonb(ev) ->> …`): null before the OTO App's migration 0074. */
+  booking_number: string | null;
+  when_deposit_used_up: string | null;
 };
 
 const EVENT_COLUMNS =
@@ -235,7 +245,9 @@ const EVENT_COLUMNS =
   end_date, cancelled_days, start_time, end_time, location, expected_kids, expected_adults,
   entry_price_weekday_satang, entry_price_weekend_satang, child_name, kid_turning_age, booking_name,
   parent_name, parent_phone, activities, decoration, total_value_satang, deposit_satang, deposit_date,
-  updated_at`);
+  updated_at,
+  to_jsonb(ev) ->> 'booking_number' as booking_number,
+  to_jsonb(ev) ->> 'when_deposit_used_up' as when_deposit_used_up`);
 
 /**
  * S2-20 E5 (closing audit, f; the plan's robustness note) — A STRAY DATE DROPS
@@ -280,6 +292,9 @@ const toEvent = (r: EventRow): SeamEvent => ({
   depositSatang: money(r.deposit_satang),
   depositDate: r.deposit_date,
   updatedAt: r.updated_at === null ? null : new Date(r.updated_at),
+  bookingNumber: r.booking_number ?? null,
+  whenDepositUsedUp:
+    r.when_deposit_used_up === 'guests_pay' || r.when_deposit_used_up === 'host_pays' ? r.when_deposit_used_up : null,
 });
 
 /**
@@ -297,7 +312,7 @@ export async function listBranchEvents(
   if (!(await otoAppEventsInstalled(exec))) return [];
   const res = await exec.execute<EventRow>(sql`
     select ${EVENT_COLUMNS}
-      from otoapp_v.events
+      from otoapp_v.events ev
      where branch_id = ${q.branchId}::uuid
        and not archived
        and start_date <= ${q.to}
@@ -315,7 +330,7 @@ export async function getBranchEvent(
   if (!(await otoAppEventsInstalled(exec))) return null;
   const res = await exec.execute<EventRow>(sql`
     select ${EVENT_COLUMNS}
-      from otoapp_v.events
+      from otoapp_v.events ev
      where branch_id = ${q.branchId}::uuid and id = ${q.eventId}::uuid`);
   const row = res.rows[0];
   return row && datedSoundly(row) ? toEvent(row) : null;
@@ -337,7 +352,7 @@ export async function getEventAtBranches(
   if (!(await otoAppEventsInstalled(exec))) return null;
   const res = await exec.execute<EventRow>(sql`
     select ${EVENT_COLUMNS}
-      from otoapp_v.events
+      from otoapp_v.events ev
      where id = ${q.eventId}::uuid and branch_id in (${uuidList(branchIds)})`);
   const row = res.rows[0];
   return row && datedSoundly(row) ? toEvent(row) : null;
@@ -410,7 +425,7 @@ export async function getBranchEvents(
   if (!(await otoAppEventsInstalled(exec))) return [];
   const res = await exec.execute<EventRow>(sql`
     select ${EVENT_COLUMNS}
-      from otoapp_v.events
+      from otoapp_v.events ev
      where branch_id = ${q.branchId}::uuid and id in (${uuidList(eventIds)})`);
   return res.rows.filter(datedSoundly).map(toEvent);
 }

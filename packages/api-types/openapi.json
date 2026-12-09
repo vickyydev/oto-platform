@@ -3835,6 +3835,8 @@
                 "pos:party:update",
                 "pos:party:kitchen_update",
                 "pos:party:deposit_update",
+                "pos:party:book",
+                "pos:approval:request",
                 "pos:event:checkin",
                 "admin:event_pricing:manage",
                 "pos:wallet:read",
@@ -11930,6 +11932,36 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/sales/band-holder": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "in": "query",
+            "name": "band",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
           }
         }
       }
@@ -67954,6 +67986,18 @@
                                   ],
                                   "additionalProperties": false
                                 }
+                              },
+                              "bookingNumber": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "whenDepositUsedUp": {
+                                "type": "string",
+                                "enum": [
+                                  "guests_pay",
+                                  "host_pays"
+                                ],
+                                "nullable": true
                               }
                             },
                             "required": [
@@ -69210,6 +69254,18 @@
                                   ],
                                   "additionalProperties": false
                                 }
+                              },
+                              "bookingNumber": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "whenDepositUsedUp": {
+                                "type": "string",
+                                "enum": [
+                                  "guests_pay",
+                                  "host_pays"
+                                ],
+                                "nullable": true
                               }
                             },
                             "required": [
@@ -70473,6 +70529,18 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "bookingNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "whenDepositUsedUp": {
+                              "type": "string",
+                              "enum": [
+                                "guests_pay",
+                                "host_pays"
+                              ],
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -71735,6 +71803,18 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "bookingNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "whenDepositUsedUp": {
+                              "type": "string",
+                              "enum": [
+                                "guests_pay",
+                                "host_pays"
+                              ],
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -73375,6 +73455,18 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "bookingNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "whenDepositUsedUp": {
+                              "type": "string",
+                              "enum": [
+                                "guests_pay",
+                                "host_pays"
+                              ],
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -75854,6 +75946,18 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "bookingNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "whenDepositUsedUp": {
+                              "type": "string",
+                              "enum": [
+                                "guests_pay",
+                                "host_pays"
+                              ],
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -77709,6 +77813,18 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "bookingNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "whenDepositUsedUp": {
+                              "type": "string",
+                              "enum": [
+                                "guests_pay",
+                                "host_pays"
+                              ],
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -81022,6 +81138,18 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "bookingNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "whenDepositUsedUp": {
+                              "type": "string",
+                              "enum": [
+                                "guests_pay",
+                                "host_pays"
+                              ],
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -82617,6 +82745,18 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "bookingNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "whenDepositUsedUp": {
+                              "type": "string",
+                              "enum": [
+                                "guests_pay",
+                                "host_pays"
+                              ],
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -84195,6 +84335,18 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "bookingNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "whenDepositUsedUp": {
+                              "type": "string",
+                              "enum": [
+                                "guests_pay",
+                                "host_pays"
+                              ],
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -85423,6 +85575,271 @@
                   "required": [
                     "printed",
                     "slips",
+                    "replayed"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/booking/packages": {
+      "get": {
+        "description": "SCRUM-1200 — the OTO App's active birthday packages for this branch, each priced for the date asked about: the weekend price on a Saturday, a Sunday or a branch holiday, else the weekday price (the rule the party settlement uses). Money in satang. 409 PARTY_BRANCH_NOT_MAPPED when the branch has no OTO App branch; 503 PARTY_BOOKING_UNAVAILABLE when the OTO App did not answer. Needs pos:party:book at the branch.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "in": "query",
+            "name": "date",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "rateMode": {
+                      "type": "string",
+                      "enum": [
+                        "weekday",
+                        "weekend"
+                      ]
+                    },
+                    "packages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "templateId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "includedSummary": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "kidsIncluded": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "adultsIncluded": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "hours": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "priceSatang": {
+                            "type": "integer"
+                          },
+                          "extraChildSatang": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "extraAdultSatang": {
+                            "type": "integer",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "templateId",
+                          "name",
+                          "description",
+                          "includedSummary",
+                          "kidsIncluded",
+                          "adultsIncluded",
+                          "hours",
+                          "priceSatang",
+                          "extraChildSatang",
+                          "extraAdultSatang"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "rateMode",
+                    "packages"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/bookings": {
+      "post": {
+        "description": "SCRUM-1200 — book a birthday party at the till. The party is made in the OTO App (its Events calendar and BEO) with one of its birthday packages, a booking number, the status the app uses for an upcoming party, the host's phone (required; normalised to E.164, default region TH) and the host's answer to \"When the deposit is used up, who pays for further orders?\" (`guests_pay` or `host_pays`). No money is taken here: the deposit is taken afterwards through POST /parties/:id/deposits. Refused in words with nothing made: 422 PARTY_BOOKING_PHONE (a phone that cannot be read), 409 PARTY_SLOT_NEEDS_APPROVAL (three parties already overlap that time; `details` carries the overlap, and the booking goes again with a manager's `approvalRequestId`), 404 PARTY_PACKAGE_NOT_FOUND, 409 PARTY_BRANCH_NOT_MAPPED, 409 PARTY_BOOKING_ID_IN_USE, 503 PARTY_BOOKING_UNAVAILABLE. The same id again answers what it made, under x-oto-replay. Needs pos:party:book at the branch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "eventDate": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "startTime": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "packageTemplateId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "contactPhone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "hostName": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "childName": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "kids": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "adults": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "whenDepositUsedUp": {
+                    "type": "string",
+                    "enum": [
+                      "guests_pay",
+                      "host_pays"
+                    ]
+                  },
+                  "approvalRequestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "id",
+                  "branchId",
+                  "eventDate",
+                  "startTime",
+                  "packageTemplateId",
+                  "contactPhone",
+                  "whenDepositUsedUp"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "bookingNumber": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "overlapCount": {
+                      "type": "integer"
+                    },
+                    "replayed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "bookingNumber",
+                    "overlapCount",
+                    "replayed"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "bookingNumber": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "overlapCount": {
+                      "type": "integer"
+                    },
+                    "replayed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "bookingNumber",
+                    "overlapCount",
                     "replayed"
                   ],
                   "additionalProperties": false

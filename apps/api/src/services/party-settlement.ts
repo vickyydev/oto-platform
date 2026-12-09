@@ -125,7 +125,7 @@ async function socksProductOf(db: Exec, operatorId: string, branchId: string): P
 }
 
 /** The party's date's rate: weekend on a Saturday, a Sunday or a branch holiday. */
-async function rateModeOf(db: Exec, branchId: string, date: string): Promise<RateMode> {
+export async function rateModeOf(db: Exec, branchId: string, date: string): Promise<RateMode> {
   const holidays = await db
     .select({ name: branchHoliday.name, startsOn: branchHoliday.startsOn, endsOn: branchHoliday.endsOn })
     .from(branchHoliday)

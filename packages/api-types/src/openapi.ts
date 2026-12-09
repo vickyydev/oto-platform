@@ -2099,7 +2099,7 @@ export interface paths {
         get: {
             parameters: {
                 query: {
-                    permission: "console:overview:read" | "console:analytics:read" | "console:analytics:manage_source" | "console:analytics:rerun" | "console:config:read" | "console:app_registry:read" | "console:app_registry:manage" | "console:release:read" | "console:release:flag_manage" | "console:release:kill_switch" | "console:integration:test" | "console:integration:manage" | "console:money:read" | "console:money:investigate" | "console:support:lookup" | "console:support:trace" | "console:support:impersonate" | "hr:salary:view" | "platform:operator:switch" | "admin:account:create" | "admin:account:read" | "admin:account:update" | "admin:role:read" | "admin:role:assign" | "admin:operator:create" | "admin:operator:read" | "admin:operator:update" | "admin:operator:all" | "admin:branch:create" | "admin:branch:read" | "admin:branch:update" | "admin:audit:read" | "admin:audit:read_sensitive" | "console:activity:export" | "admin:station:read" | "admin:station:create" | "admin:station:update" | "admin:station:archive" | "admin:box:read" | "admin:box:register" | "admin:box:update" | "admin:box:command" | "admin:box:archive" | "admin:device:read" | "admin:device:create" | "admin:device:update" | "admin:device:archive" | "admin:device:pair" | "admin:device:revoke" | "admin:booth:read" | "admin:booth:manage" | "admin:booth:publish" | "admin:booth:staff_assign" | "admin:gate_message:read" | "admin:gate_message:manage" | "admin:health:read" | "admin:ops:manage" | "console:alert:manage" | "pos:member:read" | "pos:member:list" | "pos:member:create" | "pos:member:update" | "pos:member:tier_downgrade" | "pos:child:read" | "pos:child:create" | "pos:child:update" | "pos:visit:create" | "pos:visit:read" | "pos:visit:update" | "pos:booking:read" | "pos:booking:redeem" | "pos:station:takeover" | "pos:sale:read" | "pos:sale:create" | "pos:sale:update" | "pos:sale:discount" | "pos:sale:void" | "pos:payment:read" | "pos:payment:capture" | "pos:payment:confirm" | "pos:payment:void" | "pos:payment:settle" | "pos:refund:read" | "pos:refund:create" | "pos:refund:approve" | "pos:voucher:redeem" | "pos:voucher:issue_credit" | "pos:print:read" | "pos:print:receipt" | "pos:print:band" | "pos:print:voucher" | "pos:print:reprint" | "pos:cash:read" | "pos:cash:session_open" | "pos:cash:session_close" | "pos:cash:movement" | "pos:cash:approve" | "pos:cash:day_close" | "pos:checkin:read" | "pos:checkin:create" | "pos:checkin:update" | "pos:checkin:release" | "pos:checkin:guardian_manage" | "pos:event:read" | "pos:event:attendee_create" | "pos:event:pass_sell" | "pos:party:charge" | "pos:party:payment" | "pos:party:update" | "pos:party:kitchen_update" | "pos:party:deposit_update" | "pos:event:checkin" | "admin:event_pricing:manage" | "pos:wallet:read" | "pos:wallet:grant" | "pos:wallet:spend" | "pos:wallet:adjust" | "pos:wallet:reactivate" | "pos:stock:read" | "pos:stock:adjust" | "pos:stock:transfer" | "pos:stock:count" | "pos:stock:receive" | "pos:stock:order" | "pos:stock:approve" | "catalog:package:read" | "catalog:package:create" | "catalog:package:update" | "catalog:holiday:read" | "catalog:holiday:manage" | "catalog:tax:read" | "catalog:tax:manage" | "catalog:menu:read" | "catalog:menu:manage" | "catalog:menu:import" | "pos:benefit:apply" | "admin:benefit:read" | "admin:benefit:manage" | "admin:benefit:credential_issue" | "analytics:read" | "inbox:conversation:read" | "inbox:conversation:reply" | "inbox:conversation:assign" | "inbox:conversation:move" | "inbox:conversation:handle" | "inbox:conversation:reopen" | "inbox:template:manage" | "inbox:channel:manage" | "inbox:dashboard:read" | "inbox:routing:manage" | "inbox:contact:erase" | "inbox:kb:manage" | "inbox:ai:manage" | "assistant:ask:use" | "assistant:log:review" | "app:pos:access" | "app:console:access" | "app:oto_app:access" | "app:radar:access" | "app:booth:access" | "app:inbox:access";
+                    permission: "console:overview:read" | "console:analytics:read" | "console:analytics:manage_source" | "console:analytics:rerun" | "console:config:read" | "console:app_registry:read" | "console:app_registry:manage" | "console:release:read" | "console:release:flag_manage" | "console:release:kill_switch" | "console:integration:test" | "console:integration:manage" | "console:money:read" | "console:money:investigate" | "console:support:lookup" | "console:support:trace" | "console:support:impersonate" | "hr:salary:view" | "platform:operator:switch" | "admin:account:create" | "admin:account:read" | "admin:account:update" | "admin:role:read" | "admin:role:assign" | "admin:operator:create" | "admin:operator:read" | "admin:operator:update" | "admin:operator:all" | "admin:branch:create" | "admin:branch:read" | "admin:branch:update" | "admin:audit:read" | "admin:audit:read_sensitive" | "console:activity:export" | "admin:station:read" | "admin:station:create" | "admin:station:update" | "admin:station:archive" | "admin:box:read" | "admin:box:register" | "admin:box:update" | "admin:box:command" | "admin:box:archive" | "admin:device:read" | "admin:device:create" | "admin:device:update" | "admin:device:archive" | "admin:device:pair" | "admin:device:revoke" | "admin:booth:read" | "admin:booth:manage" | "admin:booth:publish" | "admin:booth:staff_assign" | "admin:gate_message:read" | "admin:gate_message:manage" | "admin:health:read" | "admin:ops:manage" | "console:alert:manage" | "pos:member:read" | "pos:member:list" | "pos:member:create" | "pos:member:update" | "pos:member:tier_downgrade" | "pos:child:read" | "pos:child:create" | "pos:child:update" | "pos:visit:create" | "pos:visit:read" | "pos:visit:update" | "pos:booking:read" | "pos:booking:redeem" | "pos:station:takeover" | "pos:sale:read" | "pos:sale:create" | "pos:sale:update" | "pos:sale:discount" | "pos:sale:void" | "pos:payment:read" | "pos:payment:capture" | "pos:payment:confirm" | "pos:payment:void" | "pos:payment:settle" | "pos:refund:read" | "pos:refund:create" | "pos:refund:approve" | "pos:voucher:redeem" | "pos:voucher:issue_credit" | "pos:print:read" | "pos:print:receipt" | "pos:print:band" | "pos:print:voucher" | "pos:print:reprint" | "pos:cash:read" | "pos:cash:session_open" | "pos:cash:session_close" | "pos:cash:movement" | "pos:cash:approve" | "pos:cash:day_close" | "pos:checkin:read" | "pos:checkin:create" | "pos:checkin:update" | "pos:checkin:release" | "pos:checkin:guardian_manage" | "pos:event:read" | "pos:event:attendee_create" | "pos:event:pass_sell" | "pos:party:charge" | "pos:party:payment" | "pos:party:update" | "pos:party:kitchen_update" | "pos:party:deposit_update" | "pos:party:book" | "pos:approval:request" | "pos:event:checkin" | "admin:event_pricing:manage" | "pos:wallet:read" | "pos:wallet:grant" | "pos:wallet:spend" | "pos:wallet:adjust" | "pos:wallet:reactivate" | "pos:stock:read" | "pos:stock:adjust" | "pos:stock:transfer" | "pos:stock:count" | "pos:stock:receive" | "pos:stock:order" | "pos:stock:approve" | "catalog:package:read" | "catalog:package:create" | "catalog:package:update" | "catalog:holiday:read" | "catalog:holiday:manage" | "catalog:tax:read" | "catalog:tax:manage" | "catalog:menu:read" | "catalog:menu:manage" | "catalog:menu:import" | "pos:benefit:apply" | "admin:benefit:read" | "admin:benefit:manage" | "admin:benefit:credential_issue" | "analytics:read" | "inbox:conversation:read" | "inbox:conversation:reply" | "inbox:conversation:assign" | "inbox:conversation:move" | "inbox:conversation:handle" | "inbox:conversation:reopen" | "inbox:template:manage" | "inbox:channel:manage" | "inbox:dashboard:read" | "inbox:routing:manage" | "inbox:contact:erase" | "inbox:kb:manage" | "inbox:ai:manage" | "assistant:ask:use" | "assistant:log:review" | "app:pos:access" | "app:console:access" | "app:oto_app:access" | "app:radar:access" | "app:booth:access" | "app:inbox:access";
                 };
                 header?: never;
                 path?: never;
@@ -5641,6 +5641,42 @@ export interface paths {
                             };
                         };
                     };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/band-holder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                    band: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -27678,6 +27714,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -27983,6 +28022,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -28290,6 +28332,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -28597,6 +28642,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -29030,6 +29078,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -29595,6 +29646,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -30059,6 +30113,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -30882,6 +30939,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -31269,6 +31329,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -31651,6 +31714,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -31988,6 +32054,139 @@ export interface paths {
                                     createdAt: string;
                                 }[];
                             };
+                            replayed: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/booking/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SCRUM-1200 — the OTO App's active birthday packages for this branch, each priced for the date asked about: the weekend price on a Saturday, a Sunday or a branch holiday, else the weekday price (the rule the party settlement uses). Money in satang. 409 PARTY_BRANCH_NOT_MAPPED when the branch has no OTO App branch; 503 PARTY_BOOKING_UNAVAILABLE when the OTO App did not answer. Needs pos:party:book at the branch. */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            date: string;
+                            /** @enum {string} */
+                            rateMode: "weekday" | "weekend";
+                            packages: {
+                                templateId: string;
+                                name: string;
+                                description: string | null;
+                                includedSummary: string | null;
+                                kidsIncluded: number | null;
+                                adultsIncluded: number | null;
+                                hours: number | null;
+                                priceSatang: number;
+                                extraChildSatang: number | null;
+                                extraAdultSatang: number | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description SCRUM-1200 — book a birthday party at the till. The party is made in the OTO App (its Events calendar and BEO) with one of its birthday packages, a booking number, the status the app uses for an upcoming party, the host's phone (required; normalised to E.164, default region TH) and the host's answer to "When the deposit is used up, who pays for further orders?" (`guests_pay` or `host_pays`). No money is taken here: the deposit is taken afterwards through POST /parties/:id/deposits. Refused in words with nothing made: 422 PARTY_BOOKING_PHONE (a phone that cannot be read), 409 PARTY_SLOT_NEEDS_APPROVAL (three parties already overlap that time; `details` carries the overlap, and the booking goes again with a manager's `approvalRequestId`), 404 PARTY_PACKAGE_NOT_FOUND, 409 PARTY_BRANCH_NOT_MAPPED, 409 PARTY_BOOKING_ID_IN_USE, 503 PARTY_BOOKING_UNAVAILABLE. The same id again answers what it made, under x-oto-replay. Needs pos:party:book at the branch. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        branchId: string;
+                        eventDate: string;
+                        startTime: string;
+                        /** Format: uuid */
+                        packageTemplateId: string;
+                        contactPhone: string;
+                        hostName?: string;
+                        childName?: string;
+                        kids?: number;
+                        adults?: number;
+                        note?: string;
+                        /** @enum {string} */
+                        whenDepositUsedUp: "guests_pay" | "host_pays";
+                        /** Format: uuid */
+                        approvalRequestId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            eventId: string;
+                            bookingNumber: string | null;
+                            overlapCount: number;
+                            replayed: boolean;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            eventId: string;
+                            bookingNumber: string | null;
+                            overlapCount: number;
                             replayed: boolean;
                         };
                     };
