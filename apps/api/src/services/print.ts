@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, lt, notExists, sql } from 'drizzle-orm';
 import {
+  band,
   box,
   boxCommand,
   device,
@@ -974,6 +975,9 @@ export async function recordPrintJobResult(
   return { job: jobView(updated, null), replayed: false };
 }
 
+/** A job's subject is text: a band's is its id, read only when it has that shape. */
+const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Ask for the same thing again after a failure.
  *
@@ -995,6 +999,20 @@ export async function reprintJob(
   const jobId = newId();
   const root = reprintRootOf({ id: source.id, reprintOf: source.reprintOf });
   return withTx(db, ctx, 'print_job.reprint', async (tx) => {
+    // SCRUM-1208 — a copy of a discarded or refunded band opens nothing at the
+    // gate; History's reprint prints active bands only, and so does this.
+    if (source.subjectType === 'band' && source.subjectId) {
+      const [subject] = UUID_SHAPE.test(source.subjectId)
+        ? await tx.select({ status: band.status }).from(band).where(eq(band.id, source.subjectId)).limit(1)
+        : [];
+      if (subject && subject.status !== 'active') {
+        throw new AppError(
+          409,
+          'BAND_NOT_ACTIVE',
+          'This band was discarded or refunded — it opens nothing, so it is not printed again',
+        );
+      }
+    }
     const [row] = await tx
       .insert(printJob)
       .values({
