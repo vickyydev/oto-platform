@@ -174,8 +174,10 @@ describe('where the flow opens', () => {
     expect(flow).not.toContain('<Input id="booking-kids"');
     expect(flow).not.toContain('<Input id="booking-adults"');
     expect(flow).toContain('placeholder={BOOKING_NOTE_HINT}');
-    // A QR deposit waits for the gateway in the deposit window; the Booked step records on its press, so never by QR.
-    expect(read('../src/components/parties/booking/BirthdayDepositStep.tsx')).toContain("isPartyDepositTender(m.kind) && m.kind !== 'qr'");
+    // QR first in the Booked step, through the deposit window's own QR: recorded only once the gateway confirms, never on a press.
+    const step = read('../src/components/parties/booking/BirthdayDepositStep.tsx');
+    expect(step).toContain('partyDepositTenderOrder(getEnabledPaymentMethods())');
+    expect(step).toContain('usePartyDepositQr(');
     // A stepper's count is always a whole number: Save is never stopped by the counts.
     for (const n of [0, 1, 7, 25]) {
       expect(fields(complete({ kidsText: n > 0 ? String(n) : '', adultsText: n > 0 ? String(n) : '' }))).toEqual([]);
