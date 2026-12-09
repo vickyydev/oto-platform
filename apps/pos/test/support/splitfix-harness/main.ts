@@ -16,7 +16,10 @@ import { upsertMenuCategory, deleteMenuCategory } from '@/store/catalogStore';
 import { HISTORY_SEARCH_PLACEHOLDER } from '@/lib/historyLookup';
 import { platformId, type TaxBreakdownBaht } from '@/lib/cartWire';
 import type { EodStrandedRow } from '@oto/shared';
-import type { CartLine, Member, MenuItem, MerchItem, MerchOrderLine, Sale, Wristband } from '@/types';
+import type { CartLine, Member, MenuItem, MerchItem, MerchOrderLine, Sale, TicketType, Wristband } from '@/types';
+import type { TicketCampaign } from '@oto/shared';
+import type { CampaignGroup } from '@/lib/campaigns';
+import { CampaignsDoor, GoldenChoice, GoldenEntry, GroupSale, type GoldenGift } from '@/components/till/campaigns/CampaignsDoor';
 import { FoodSafetyBanner } from '@/components/fnb/FoodSafetyBanner';
 import { readSplitFix } from './measure';
 import { GROUPED_MENU, groupedDishes, readSubRows, revealInMenu, withLongName } from './sub-rows';
@@ -160,8 +163,49 @@ function ConfirmPrintFrame() {
   return chromeAnd(206, staffTill);
 }
 
+/**
+ * SCRUM-1203's Campaigns door, drawn with synthetic campaigns: a group
+ * campaign (School, its voucher collected) and the Golden Ticket Entry (Child
+ * + Adult, Child left with us), the gift sold at ฿1,500.
+ */
+function campaignTicket(id: string, name: string, campaign: Partial<TicketCampaign>): TicketType {
+  const base = getTicketTypes()[0]!;
+  return {
+    ...base, id, name, durationLabel: 'Full Day',
+    campaign: { name: 'Campaign', mode: 'standard', validFrom: null, validUntil: '2026-12-31', voucherRequired: false, fixedTier: null, goldenOption: null, ...campaign },
+  } as TicketType;
+}
+const schoolGroup: CampaignGroup = {
+  name: 'ZZ TEST School Visit', mode: 'group', golden: false, fixedTier: null, voucherRequired: true, validUntil: '2026-12-31',
+  tickets: [campaignTicket('c-school', 'School Admission Ticket', { name: 'ZZ TEST School Visit', mode: 'group', voucherRequired: true })],
+};
+const goldenGroup: CampaignGroup = {
+  name: 'Golden Ticket Entry', mode: 'standard', golden: true, fixedTier: 'tourist', voucherRequired: false, validUntil: null,
+  tickets: [
+    campaignTicket('c-golden-ca', 'Golden Ticket Child + Adult', { name: 'Golden Ticket Entry', fixedTier: 'tourist', goldenOption: 'child_adult', validUntil: null }),
+    campaignTicket('c-golden-do', 'Golden Ticket Drop-Off', { name: 'Golden Ticket Entry', fixedTier: 'tourist', goldenOption: 'child_dropoff', validUntil: null }),
+  ],
+};
+const goldenGiftOnSale: GoldenGift = {
+  item: { id: 's-golden', name: 'Golden Ticket', category: 'Tickets & passes', active: true, price: { weekday: 1500, weekend: 1500 } } as MerchItem,
+  unitTHB: 1500,
+};
+
 function tillScreen(): ReactNode {
   switch (screen) {
+    case 'campaign-list':
+      return h(CampaignsDoor, {
+        campaigns: [schoolGroup, goldenGroup], onBack: noop, onStandard: noop, onGroupSale: noop, onGolden: noop,
+        requirementForAge: () => 'none', goldenGift: goldenGiftOnSale, onGoldenGiftSale: noop,
+      });
+    case 'campaign-group':
+      return h(GroupSale, { group: schoolGroup, onBack: noop, onConfirm: noop });
+    case 'golden-choice':
+      return h(GoldenChoice, { title: goldenGroup.name, gift: goldenGiftOnSale, entry: true, onBack: noop, onSell: noop, onEntry: noop, onSellNow: noop });
+    case 'golden-entry':
+      return h(GoldenEntry, { group: goldenGroup, onBack: noop, onConfirm: noop, requirementForAge: (age: number) => (age < 4 ? 'nanny' : 'drop_off'), giftPriceTHB: 1500 });
+    case 'golden-sell-now':
+      return h(GoldenEntry, { group: goldenGroup, onBack: noop, onConfirm: noop, requirementForAge: () => 'drop_off', soldNow: goldenGiftOnSale });
     case 'tiers-two-line':
       return h(StepCustomerType, { member: twoLineMember, selectedTier: 'expat', onPickTier: noop, onRequestVerify: noop, onShowAllTiers: noop, showAllTiers: true });
     case 'identify':

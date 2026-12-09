@@ -79,6 +79,56 @@ async function reachable(testId: string): Promise<boolean> {
   });
 }
 
+/**
+ * SCRUM-1203 — Park Admission and the Campaigns door at the counter's sizes,
+ * in the till's frame (the screen beside the 360px order column): every text
+ * whole, the main button reachable in the screen's own scroll, no page wider
+ * than the window.
+ */
+const DOOR_SCREENS: { screen: string; main: RegExp | null }[] = [
+  // The three buttons under Park Admission: Campaigns is the last.
+  { screen: 'identify', main: /^Campaigns/ },
+  { screen: 'campaign-list', main: null },
+  { screen: 'campaign-group', main: /^Confirm and take payment$/ },
+  // The third choice, "Redeem a Golden Ticket", reachable and whole.
+  { screen: 'golden-choice', main: /^Redeem a Golden Ticket/ },
+  { screen: 'golden-entry', main: /^Ring up the Golden Ticket$/ },
+  { screen: 'golden-sell-now', main: /^Ring up the Golden Ticket ฿1,500$/ },
+];
+
+describe.skipIf(!browser)('SCRUM-1203 on an iPad mini: Park Admission and the Campaigns door', () => {
+  for (const { screen, main } of DOOR_SCREENS) {
+    for (const size of IPAD_LANDSCAPE) {
+      it(`${screen}, ${size.width}x${size.height}`, async () => {
+        const r = await harness.read(`screen=${screen}&split=0`, size);
+        if (SHOTS) await harness.page.screenshot({ path: path.join(SHOTS, `${screen}-${size.width}x${size.height}.png`) });
+        expect(r.faults.filter((f) => f.kind !== 'brokenWord').map((f) => `${f.kind}: ${f.text} — ${f.detail}`)).toEqual([]);
+        expect(r.page.scrollWidth).toBeLessThanOrEqual(r.page.innerWidth);
+        if (main) {
+          const button = harness.page.getByRole('button', { name: main });
+          await button.scrollIntoViewIfNeeded({ timeout: 5_000 });
+          const box = (await button.boundingBox())!;
+          expect(box.y + box.height, `${main} inside the window`).toBeLessThanOrEqual(size.height);
+          expect(box.height, `${main} a finger's height`).toBeGreaterThanOrEqual(40);
+        }
+      }, 120_000);
+    }
+  }
+});
+
+describe.skipIf(!browser)('SCRUM-1203 at a desk (1280 and wider): the Golden Ticket choices stand as before', () => {
+  for (const size of [{ width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
+    it(`two cards a row, nothing scrolling, ${size.width}x${size.height}`, async () => {
+      await harness.read('screen=golden-choice&split=0', size);
+      const grid = await harness.page.getByTestId('golden-choice-sell').evaluate((card) => {
+        const style = getComputedStyle(card.parentElement!);
+        return { columns: style.gridTemplateColumns.split(' ').length, overflowY: style.overflowY };
+      });
+      expect(grid).toEqual({ columns: 2, overflowY: 'visible' });
+    }, 120_000);
+  }
+});
+
 describe.skipIf(!browser)('SCRUM-1208 on an iPad mini: Payment Successful shows its printing rows', () => {
   for (const credit of [false, true]) {
     for (const size of [...IPAD_LANDSCAPE, ...IPAD_PORTRAIT_DESK]) {

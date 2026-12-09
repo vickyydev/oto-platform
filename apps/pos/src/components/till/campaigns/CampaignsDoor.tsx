@@ -384,7 +384,11 @@ export function GoldenChoice({ title, gift, entry, onBack, onSell, onEntry, onSe
   return (
     <div className="@container/step flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300" data-testid="campaign-golden-choice">
       <ScreenHeader title={title} text="Sell one to use today, sell one for another day or another person, or let in a child who brings one." onBack={onBack} backLabel="Back to campaigns" />
-      <div className="grid grid-cols-2 gap-4 md:@max-sm/step:grid-cols-1">
+      {/* On an iPad mini held sideways (the screen under 48rem) two cards a row
+          squeezed "Redeem a Golden Ticket" beside "Nothing to pay" past its card,
+          and the third card ran under the window's edge: one card a row there,
+          scrolling in this column when the window is short. */}
+      <div className="grid grid-cols-2 gap-4 md:@max-sm/step:grid-cols-1 md:@max-3xl/step:grid-cols-1 md:@max-3xl/step:min-h-0 md:@max-3xl/step:overflow-y-auto md:@max-3xl/step:pb-1">
         {entry && onSellNow && choice('golden-choice-sell-now', Ticket, 'Sell and enter now', 'Paid now and used today: Child + Adult or a child left with us, the free socks and the wristbands.',
           bahtLabel(gift.unitTHB), onSellNow)}
         {choice('golden-choice-sell', Gift, 'Sell for later', 'Paid now, used another day or by someone else. Its code prints on the receipt. No phone number, no wristbands.',
