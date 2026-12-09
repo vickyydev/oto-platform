@@ -502,6 +502,29 @@ describe('SCRUM-1200 — a QR deposit paid after its cancel goes to a person, as
   });
 });
 
+describe('SCRUM-1200 — a QR deposit paid late and marked taken by a person on a party already cancelled', () => {
+  it("is recorded, and raises the same alert for a person as the gateway's confirmation does", async () => {
+    const id = await newParty('ZZ TEST QR late on a cancelled party', 2_000);
+    const paymentId = newId();
+    const started = await startQr(id, qrBody({ paymentId, amount: 100_000 }));
+    expect(started.status, JSON.stringify(started.body)).toBe(200);
+    const attemptId = started.body.attempt!.id;
+    expect((await call('POST', `/payments/attempts/${attemptId}/cancel`, {})).status).toBe(200);
+    expect((await gatewaySays(attemptId, 'late_paid')).webhookOutcome).toBe('late_paid');
+    expect((await attemptOf(attemptId)).status).toBe('awaiting_staff_confirmation');
+    await ctx.db.execute(sql`update otoapp.core_events set status = 'cancelled' where id = ${id}`);
+
+    const said = await call<{ attempt: { status: string } }>('POST', `/payments/attempts/${attemptId}/confirm`, { took: true });
+    expect(said.status, JSON.stringify(said.body)).toBe(200);
+    expect(await depositRows(id)).toHaveLength(1);
+    const [raised] = await ctx.db.select().from(alert).where(eq(alert.key, `payments.party_deposit_on_closed_party:${attemptId}`));
+    expect(raised, 'an alert for a person').toBeDefined();
+    expect(raised!.severity).toBe('critical');
+    expect(raised!.summary).toContain('cancelled');
+    expect(raised!.detail).toMatchObject({ eventId: id, paymentId, partyClosed: 'cancelled' });
+  });
+});
+
 describe('SCRUM-1200 — a QR deposit still waiting holds back the balance and the settlement', () => {
   let id: string;
   let attemptId: string;

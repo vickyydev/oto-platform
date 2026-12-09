@@ -32,6 +32,7 @@ import {
 } from './parties';
 import { depositSlipNoteOf, partyMoneyOf, printPartyDepositSlip, type DepositSlipOutcome } from './party-deposit-slip';
 import { lockParty } from './party-tab';
+import { raiseAlert } from './ops';
 import { openAttempt, settleAttempt, tenderMethodOf } from './payments/attempt';
 import { resolveDrawerKick, type DrawerKick } from './payments/drawer';
 import { openQrAttempt } from './payments/gateway';
@@ -616,6 +617,48 @@ export interface CounterDepositQrOutcome {
   amountSatang: number;
   /** The party was already settled or cancelled when the money landed: a person must look. */
   partyClosed?: 'settled' | 'cancelled';
+}
+
+/**
+ * SCRUM-1200 — A QR DEPOSIT RECORDED ON A PARTY ALREADY SETTLED OR CANCELLED,
+ * marked taken by a person (`confirmAttempt`): the same critical alert the
+ * gateway's confirmation raises (`gateway.ts`, settleWithin), in the same
+ * words, so the family who may have paid twice is refunded.
+ */
+export async function alertDepositOnClosedParty(
+  db: Exec,
+  attempt: { id: string; invoiceNo: string | null; amountSatang: number; operatorId: string; branchId: string },
+  outcome: CounterDepositQrOutcome,
+  flapWindowSeconds: number,
+): Promise<void> {
+  if (!outcome.partyClosed) return;
+  await raiseAlert(
+    // The alert's writes are plain reads and writes: inside the confirmation's own transaction.
+    db as Db,
+    {
+      key: `payments.party_deposit_on_closed_party:${attempt.id}`,
+      category: 'payments.party_deposit_on_closed_party',
+      severity: 'critical',
+      subject: outcome.partyClosed === 'settled'
+        ? 'A party deposit QR was paid after the party was settled'
+        : 'A party deposit QR was paid after the party was cancelled',
+      summary:
+        `Invoice ${attempt.invoiceNo} was paid (${attempt.amountSatang} satang) as a deposit after the party was ` +
+        `${outcome.partyClosed}. The money is recorded as the party's deposit, but the party's bill no longer takes it: ` +
+        'check the party page and refund the family what they paid twice.',
+      detail: {
+        attemptId: attempt.id,
+        eventId: outcome.eventId,
+        paymentId: outcome.paymentId,
+        partyClosed: outcome.partyClosed,
+        amountSatang: attempt.amountSatang,
+        markedTakenByStaff: true,
+      },
+      operatorId: attempt.operatorId,
+      branchId: attempt.branchId,
+    },
+    { flapWindowSeconds },
+  );
 }
 
 /**

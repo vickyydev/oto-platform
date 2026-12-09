@@ -477,6 +477,7 @@ export async function paymentRoutes(app: App): Promise<void> {
             actionId: actionIdOf(req.headers),
           },
           req.log,
+          app.env.ALERT_FLAP_WINDOW_S,
         ),
       }));
       if (answer.attempt.saleId) await writeBackSalePass(app.db, req.log, answer.attempt.saleId);

@@ -2432,6 +2432,8 @@ export async function confirmAttempt(
   attemptId: string,
   input: ConfirmInput,
   log?: OpContext['log'],
+  /** SCRUM-1200 — the alert's flap window (the env's ALERT_FLAP_WINDOW_S; its default when not given). */
+  alertFlapWindowSeconds = 300,
 ): Promise<PaymentAttemptView> {
   const [current] = await tx
     .select()
@@ -2512,11 +2514,14 @@ export async function confirmAttempt(
     await (await import('../party-additional-bill-receipt')).issueReceiptForPaidAttempt(tx, row.id, actor.requestId);
     // SCRUM-1200 — a party's QR deposit paid late, which a person says was taken: the deposit is recorded now,
     // in this transaction (its write-back goes when the till reads the deposit under its id).
-    await (await import('../party-counter-deposit')).confirmCounterDepositQr(tx, {
+    const deposits = await import('../party-counter-deposit');
+    const recorded = await deposits.confirmCounterDepositQr(tx, {
       attemptId: row.id,
       source: 'staff',
       requestId: actor.requestId ?? null,
     });
+    // On a party already settled or cancelled: the same alert the gateway's confirmation raises.
+    if (recorded?.partyClosed) await deposits.alertDepositOnClosedParty(tx, row, recorded, alertFlapWindowSeconds);
   }
   return attemptView(row);
 }
