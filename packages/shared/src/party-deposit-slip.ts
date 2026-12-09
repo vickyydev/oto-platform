@@ -74,8 +74,10 @@ function stampIn(instant: Date, timezone: string): string {
 /** The slip, composed once from the recorded deposit; a copy says so in its title. */
 export function partyDepositSlipDocument(input: PartyDepositSlipInput): PartyDepositSlipDocument {
   const taken = formatTHB(input.amountSatang);
+  // The party's day and its start on rows of their own: together they overrun the value column.
   const tenders: { label: string; amount: string }[] = [
-    { label: 'Party date', amount: input.partyStartTime ? `${input.partyDate} ${input.partyStartTime}` : input.partyDate },
+    { label: 'Party date', amount: input.partyDate },
+    ...(input.partyStartTime ? [{ label: 'Party time', amount: input.partyStartTime }] : []),
     { label: input.methodLabel, amount: taken },
   ];
   if (input.tenderedSatang !== null && input.changeSatang !== null && input.changeSatang > 0) {

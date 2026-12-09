@@ -855,7 +855,8 @@ describe('SCRUM-1200 — a deposit prints its slip on the counter receipt printe
     expect(data.staffName).toBeTruthy();
     expect(data.lines).toEqual([{ qty: 1, name: 'Deposit taken now', price: formatTHB(300_000), note: 'ZZ TEST Slip party' }]);
     expect(data.total).toBe(formatTHB(300_000));
-    expect(row(data, 'Party date')).toBe(`${date} 13:00`);
+    expect(row(data, 'Party date')).toBe(date);
+    expect(row(data, 'Party time')).toBe('13:00');
     expect(row(data, 'Cash')).toBe(formatTHB(300_000));
     expect(row(data, 'Cash tendered')).toBe(formatTHB(500_000));
     expect(row(data, 'Change')).toBe(formatTHB(200_000));
