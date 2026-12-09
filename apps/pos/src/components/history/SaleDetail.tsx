@@ -1187,7 +1187,12 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
     setFlash(
       refused.length > 0
         ? { text: [...new Set(refused)].join(' '), tone: 'bad' }
-        : { text: `Sent ${labels.length} item${labels.length > 1 ? 's' : ''} to the printer`, tone: 'ok' },
+        : // SCRUM-1208 — asked for, not printed: whether it came out is the
+          // Printing panel's to say (the printer button in the header).
+          {
+            text: `Sent ${labels.length} item${labels.length > 1 ? 's' : ''} to the printer — not confirmed yet. Printing in the header shows whether ${labels.length > 1 ? 'they' : 'it'} came out.`,
+            tone: 'ok',
+          },
     );
     if (sent > 0) refresh();
     if (refused.length === 0) setReprintOpen(false);
