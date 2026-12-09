@@ -516,8 +516,13 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
           so on a short screen the block below (promo, voucher, notices, totals,
           Pay) squeezed it to nothing and then overflowed the column itself.
           With a floor the list stays readable and the column's own scroll
-          (the till's panel wrapper) takes the rest. */}
-      <ScrollArea className="flex-1 min-h-28 -mx-6 px-6">
+          (the till's panel wrapper) takes the rest.
+          On an iPad held sideways (768 to 1279 wide) the lines and the codes
+          under them scroll together in their own part, and the totals with
+          Cancel and Pay stay at the panel's foot. From 1280, and on a phone,
+          the part is `display: contents`: the panel is drawn as before. */}
+      <div className="contents md:max-xl:flex md:max-xl:flex-col md:max-xl:flex-1 md:max-xl:min-h-0 md:max-xl:overflow-y-auto md:max-xl:-mx-6 md:max-xl:px-6" data-testid="order-scroll">
+      <ScrollArea className="flex-1 min-h-28 -mx-6 px-6 md:max-xl:shrink-0 md:max-xl:basis-auto">
         {lines.length === 0 && !voucherLine ? (
           <div className="h-full flex flex-col items-center justify-center text-muted-foreground pt-20">
             <Ticket className="w-16 h-16 mb-4 opacity-20" />
@@ -948,7 +953,12 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
             </ul>
           </div>
         )}
+      </div>
+      </div>
 
+      {/* The panel's foot: the totals, Cancel and Pay (`mt-3`: the gap the
+          rows above kept to them). */}
+      <div className="mt-3 space-y-3 md:max-xl:shrink-0">
         <div className="space-y-2 text-lg">
           {/* The figures at the foot of the panel, dashed while the cart cannot
               be totalled (SCRUM-316, widened by SCRUM-334). The rows above have
