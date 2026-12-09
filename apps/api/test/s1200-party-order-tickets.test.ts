@@ -16,6 +16,8 @@ import {
 import {
   PARTY_ORDER_HEADING,
   PARTY_ORDER_ON_BILL,
+  businessDate,
+  parseDayStart,
   mintBandCode,
   newId,
   partyOrderTickets,
@@ -57,7 +59,8 @@ let t1: typeof station.$inferSelect;
 
 const appTenant = newId();
 const appCentral = newId();
-const DATE = '2099-07-12';
+/** The party's day: today at the branch, the only day its bands order on the host's bill (SCRUM-1200). */
+let DATE = '';
 const party = newId();
 const PARTY_TITLE = 'ZZ TEST Birthday Party';
 const BOOKING = 'B-3001';
@@ -99,6 +102,8 @@ const GUEST_ORDER: PartyChargeItem[] = [
 beforeAll(async () => {
   ctx = await createTestContext({ otoapp: true });
   central = await branchIdByCode(ctx.db, CENTRAL_BRANCH_CODE);
+  const [hktClock] = await ctx.db.select().from(branch).where(eq(branch.id, central));
+  DATE = businessDate(new Date(), hktClock!.timezone, parseDayStart(hktClock!.businessDayStart));
   reception = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
   const [hkt] = await ctx.db.select().from(branch).where(eq(branch.id, central));
   operatorId = hkt!.operatorId;

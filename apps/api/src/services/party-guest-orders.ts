@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { partyGuestSale, sale } from '@oto/db';
 import {
   PARTY_BAND_REFUSALS,
+  businessDate,
   otoEventStatusOf,
   partyOrderPayerOf,
   type PartyBandAnswer,
@@ -12,7 +13,7 @@ import { errors } from '../lib/errors';
 import { audit } from './audit';
 import { findBandsByCode } from './bands';
 import { getBranchEvent, type SeamEvent } from './otoapp-events';
-import { guestOrdersOf, partyBandLabelOf, partyBandOf, partyBandRowOf, type PartyBandRow } from './party-guest-order-read';
+import { guestOrdersOf, partyBandDayRefusal, partyBandLabelOf, partyBandOf, partyBandRowOf, type PartyBandRow } from './party-guest-order-read';
 import { lockParty } from './party-tab';
 import { branchClockOf, partyOf, seamRead, stationAt, type PartyDeps } from './parties';
 import type { ActorContext } from './sale';
@@ -70,7 +71,10 @@ export async function resolvePartyBand(
   if (!row.active) {
     return { status: 'refused', code: 'BAND_NOT_ACTIVE', message: PARTY_BAND_REFUSALS.BAND_NOT_ACTIVE, eventId: event.id };
   }
-  const closed = partyClosedRefusal(event);
+  // SCRUM-1200 — on the party's own day only, and never a cancelled or completed party: else the
+  // food counter takes the order as an ordinary one, and says why.
+  const clock = await branchClockOf(db, q.operatorId, q.branchId);
+  const closed = partyBandDayRefusal(event, businessDate(new Date(), clock.timezone, clock.dayStartMinutes));
   if (closed) return { status: 'refused', code: closed, message: PARTY_BAND_REFUSALS[closed], eventId: event.id };
   const guestOrdersPaidBy = event.guestOrdersPaidBy ?? null;
   return {
@@ -140,7 +144,13 @@ export async function linkGuestOrder(
     .limit(1);
   if (!saleRow) throw errors.notFound('Sale not found');
   if (saleRow.branchId !== clock.id) throw errors.badRequest('That sale belongs to another branch');
-  const bandRow = await partyBandOf(db, { operatorId: actor.operatorId, branchId: clock.id, eventId: event.id, bandId: body.bandId });
+  const bandRow = await partyBandOf(db, {
+    operatorId: actor.operatorId,
+    branchId: clock.id,
+    eventId: event.id,
+    bandId: body.bandId,
+    day: { event, today: businessDate(now, clock.timezone, clock.dayStartMinutes) },
+  });
   const at = await stationAt(db, actor.operatorId, clock.id, body.stationId);
   const actionId = body.actionId ?? null;
 

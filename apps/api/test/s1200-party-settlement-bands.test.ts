@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { account, band, branch, partyCharge, partyGuestSale, partySettlement, prepSlipPrint, sale, station } from '@oto/db';
 import {
   PARTY_BAND_REFUSALS,
+  businessDate,
+  parseDayStart,
   mintBandCode,
   newId,
   ulidFromUuid,
@@ -42,7 +44,8 @@ let till: string;
 
 const appTenant = newId();
 const appCentral = newId();
-const DATE = '2099-07-13';
+/** The party's day: today at the branch, the only day its bands order on the host's bill (SCRUM-1200). */
+let DATE = '';
 const settledParty = newId();
 const voidedParty = newId();
 
@@ -143,6 +146,8 @@ const resolve = (code: string) =>
 beforeAll(async () => {
   ctx = await createTestContext({ otoapp: true });
   central = await branchIdByCode(ctx.db, CENTRAL_BRANCH_CODE);
+  const [hktClock] = await ctx.db.select().from(branch).where(eq(branch.id, central));
+  DATE = businessDate(new Date(), hktClock!.timezone, parseDayStart(hktClock!.businessDayStart));
   reception = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
   const [hkt] = await ctx.db.select().from(branch).where(eq(branch.id, central));
   operatorId = hkt!.operatorId;

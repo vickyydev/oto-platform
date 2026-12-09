@@ -74112,7 +74112,8 @@
                           "enum": [
                             "BAND_NOT_ACTIVE",
                             "PARTY_CANCELLED",
-                            "PARTY_COMPLETED"
+                            "PARTY_COMPLETED",
+                            "PARTY_NOT_TODAY"
                           ]
                         },
                         "message": {

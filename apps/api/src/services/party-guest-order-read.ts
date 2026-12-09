@@ -1,7 +1,15 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { band, eventCheckin, partyGuestSale, partySettlement, sale } from '@oto/db';
-import { PARTY_BAND_REFUSALS, bandShortCode, type PartyGuestOrderView } from '@oto/shared';
+import {
+  PARTY_BAND_REFUSALS,
+  bandShortCode,
+  eventListedOn,
+  otoEventStatusOf,
+  type PartyBandRefusalCode,
+  type PartyGuestOrderView,
+} from '@oto/shared';
 import { errors } from '../lib/errors';
+import type { SeamEvent } from './otoapp-events';
 import type { Exec } from './tx';
 
 /**
@@ -134,13 +142,38 @@ export async function partyBandRowOf(db: Exec, operatorId: string, branchId: str
 }
 
 /**
+ * SCRUM-1200 — whether a party's band may order on the party now: only on the
+ * party's own business day, and only while the party is neither cancelled nor
+ * completed. A band kept from a past party, or worn the day after, is an
+ * ordinary band at the food counter; nothing goes on that party's bill.
+ */
+export function partyBandDayRefusal(
+  event: Pick<SeamEvent, 'status' | 'type' | 'startDate' | 'endDate'>,
+  today: string,
+): Exclude<PartyBandRefusalCode, 'BAND_NOT_ACTIVE'> | null {
+  const status = otoEventStatusOf(event.status);
+  if (status === 'cancelled') return 'PARTY_CANCELLED';
+  if (status === 'completed') return 'PARTY_COMPLETED';
+  if (!eventListedOn(event, today)) return 'PARTY_NOT_TODAY';
+  return null;
+}
+
+/**
  * A band named on a charge or a guest order: one of THIS party's wristbands,
- * still active. Refused in plain words otherwise, so nothing is recorded
- * against the wrong party.
+ * still active, on the party's own day while it is neither cancelled nor
+ * completed (`partyBandDayRefusal`). Refused in plain words otherwise, so
+ * nothing is recorded against the wrong party.
  */
 export async function partyBandOf(
   db: Exec,
-  q: { operatorId: string; branchId: string; eventId: string; bandId: string },
+  q: {
+    operatorId: string;
+    branchId: string;
+    eventId: string;
+    bandId: string;
+    /** The party as read for this write, and the branch's business date now. */
+    day: { event: Pick<SeamEvent, 'status' | 'type' | 'startDate' | 'endDate'>; today: string };
+  },
 ): Promise<typeof band.$inferSelect> {
   const row = await partyBandRowOf(db, q.operatorId, q.branchId, q.bandId);
   if (!row || row.eventId.toLowerCase() !== q.eventId.toLowerCase()) {
@@ -149,6 +182,14 @@ export async function partyBandOf(
     });
   }
   if (!row.active) throw errors.conflict('BAND_NOT_ACTIVE', PARTY_BAND_REFUSALS.BAND_NOT_ACTIVE, { bandId: q.bandId });
+  const refusal = partyBandDayRefusal(q.day.event, q.day.today);
+  if (refusal) {
+    throw errors.conflict(refusal, PARTY_BAND_REFUSALS[refusal], {
+      bandId: q.bandId,
+      partyDate: q.day.event.startDate,
+      today: q.day.today,
+    });
+  }
   return row.band;
 }
 

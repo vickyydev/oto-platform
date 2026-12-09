@@ -244,7 +244,14 @@ export async function chargeParty(
   // SCRUM-1200 — a guest's order taken against their party wristband at the
   // food counter: the band must be one of this party's, still active.
   const bandId = body.bandId
-    ? (await partyBandOf(db, { operatorId: actor.operatorId, branchId: clock.id, eventId: event.id, bandId: body.bandId })).id
+    ? (await partyBandOf(db, {
+        operatorId: actor.operatorId,
+        branchId: clock.id,
+        eventId: event.id,
+        bandId: body.bandId,
+        // Only on the party's own day, and never on a cancelled or completed party.
+        day: { event, today: businessDate(now, clock.timezone, clock.dayStartMinutes) },
+      })).id
     : null;
 
   const done: { raced: typeof partyCharge.$inferSelect | null } = { raced: null };
