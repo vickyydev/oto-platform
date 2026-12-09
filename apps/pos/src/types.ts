@@ -1874,6 +1874,8 @@ export interface CheckIn {
     status: WaConnectionStatus;
     sentAt?: string;    // ISO — when the confirmation template was sent
     confirmedAt?: string; // ISO — when the parent tapped "Confirm received"
+    /** SCRUM-1207 — 'sent' only when the text provider accepted the check. */
+    delivery?: 'sent' | 'not_switched_on';
   };
   // Operator audit (stamped on each POS action; optional so seeds stay light)
   assignedBy?: string;

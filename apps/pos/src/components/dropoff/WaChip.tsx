@@ -11,9 +11,12 @@ import { CHANNEL_LABEL, normalizeChannel } from '@/lib/contactChannel';
 export function WaChip({
   status,
   channel,
+  notSent = false,
 }: {
   status: WaConnectionStatus | undefined;
   channel?: ContactChannel;
+  /** SCRUM-1207 — the check is pending but its text never left the system. */
+  notSent?: boolean;
 }) {
   if (!status) return null;
   const label = CHANNEL_LABEL[normalizeChannel(channel)];
@@ -23,6 +26,14 @@ export function WaChip({
       <span className="flex items-center gap-1.5 text-emerald-400 font-semibold text-xs">
         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
         {label} confirmed
+      </span>
+    );
+  }
+  if (status === 'pending' && notSent) {
+    return (
+      <span className="flex items-center gap-1.5 text-amber-400 font-semibold text-xs">
+        <Smartphone className="w-3.5 h-3.5 shrink-0" />
+        Not sent: texts are off
       </span>
     );
   }

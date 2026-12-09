@@ -491,6 +491,15 @@ describe('route guards (S2-01b)', () => {
       .sort();
     // Anything added here is a deliberate decision, made visible in a diff.
     expect(open).toEqual([
+      /**
+       * SCRUM-1207 — a party's booking page, opened from the family's SMS link
+       * with no sign-in: the booking (number, day, package, counts, money,
+       * status) and nothing of the family (no phone, no names), for an
+       * unguessable code that expires seven days after the party. `/:code`
+       * answers only on the link's own host (PARTY_LINK_BASE).
+       */
+      'GET /:code',
+      'GET /b/:code',
       'GET /health',
       /**
        * S2-12 (SCRUM-209) — the booking site's waiting page, polling one

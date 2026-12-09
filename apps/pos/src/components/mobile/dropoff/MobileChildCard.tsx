@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckIn } from '@/types';
 import { arrivalOverdue, remainingMinutes, dueState, formatRemaining } from '@/lib/dropoff';
-import { deriveWaStatus } from '@/lib/waConnection';
+import { deriveWaStatus, waNotSent } from '@/lib/waConnection';
 import { WaChip } from '@/components/dropoff/WaChip';
 import { bookedForLabel } from '@/components/dropoff/CancelBookingDialog';
 import { AlertTriangle, Clock, Users, CalendarClock, LogOut } from 'lucide-react';
@@ -208,7 +208,7 @@ export function MobileChildCard({ family, onTap }: MobileChildCardProps) {
           </div>
           {waStatus && (
             <div className="mt-0.5">
-              <WaChip status={waStatus} channel={rep.contactMethod} />
+              <WaChip status={waStatus} channel={rep.contactMethod} notSent={waNotSent(rep)} />
             </div>
           )}
           {bookedFor && (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Check, Copy, Loader2, Send } from 'lucide-react';
-import { newId, type PartyConfirmationPreview, type PartyConfirmationRecord } from '@oto/shared';
+import { newId, type PartyConfirmationPreview, type PartyConfirmationRecord, type PartySmsPreview } from '@oto/shared';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ApiError, NetworkError } from '@/api/client';
@@ -46,9 +46,17 @@ async function copyText(text: string): Promise<boolean> {
  * words, Copy copies them instead. When the POS cannot reach the number (no
  * WhatsApp chat with the park yet, or past WhatsApp's 24-hour window) the
  * window says so in words and Copy is the way.
+ *
+ * SCRUM-1207 — SMS beside WhatsApp: one plain text with the booking's short
+ * link, the default when guest texts are switched on. When they are not, the
+ * window says "Not sent: text messages are not switched on" and Copy is the
+ * way. "Sent" only when the text provider accepted it.
  */
+type Channel = 'sms' | 'whatsapp';
 export function BookingConfirmationWindow({ open, onOpenChange, eventId, branchId, onSent }: BookingConfirmationWindowProps) {
-  const [preview, setPreview] = useState<PartyConfirmationPreview | null>(null);
+  const [waPreview, setWaPreview] = useState<PartyConfirmationPreview | null>(null);
+  const [smsPreview, setSmsPreview] = useState<PartySmsPreview | null>(null);
+  const [channel, setChannel] = useState<Channel>('whatsapp');
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -58,27 +66,47 @@ export function BookingConfirmationWindow({ open, onOpenChange, eventId, branchI
   useEffect(() => {
     if (!open) return;
     let live = true;
-    setPreview(null);
+    setWaPreview(null);
+    setSmsPreview(null);
     setLoadError(null);
     setSendError(null);
     setCopied(false);
-    partyConfirmationApi
-      .preview(eventId, branchId)
-      .then((p) => live && setPreview(p))
-      .catch((err: unknown) => {
+    const failed = (err: unknown) =>
+      err instanceof NetworkError ? 'The POS could not reach the server. Try again.' : err instanceof Error ? err.message : 'The message could not be prepared.';
+    void Promise.allSettled([partyConfirmationApi.preview(eventId, branchId), partyConfirmationApi.prepareSms(eventId, branchId, newId())]).then(
+      ([wa, sms]) => {
         if (!live) return;
-        setLoadError(err instanceof NetworkError ? 'The POS could not reach the server. Try again.' : err instanceof Error ? err.message : 'The message could not be prepared.');
-      });
+        if (wa.status === 'fulfilled') setWaPreview(wa.value);
+        if (sms.status === 'fulfilled') setSmsPreview(sms.value);
+        // SMS is the default when the park's guest texts are switched on.
+        const smsReady = sms.status === 'fulfilled' && sms.value.cannotSend?.code !== 'SMS_NOT_SWITCHED_ON';
+        setChannel((current) => (nonce > 0 ? current : smsReady || wa.status === 'rejected' ? 'sms' : 'whatsapp'));
+        if (wa.status === 'rejected' && sms.status === 'rejected') setLoadError(failed(wa.reason));
+      },
+    );
     return () => {
       live = false;
     };
   }, [open, eventId, branchId, nonce]);
+
+  const preview: PartyConfirmationPreview | PartySmsPreview | null = channel === 'sms' ? smsPreview : waPreview;
 
   const send = async () => {
     if (!preview) return;
     setSending(true);
     setSendError(null);
     try {
+      if (channel === 'sms') {
+        const answer = await partyConfirmationApi.sendSms(eventId, branchId, preview.fingerprint, newId());
+        onSent?.(answer.record);
+        if (answer.record.accepted) {
+          toast({ title: 'Confirmation sent', description: `SMS to the number ending ${answer.record.phoneEnding ?? ''}.` });
+          onOpenChange(false);
+        } else {
+          setSendError(`Not sent: the text message provider refused it (${answer.record.refusal ?? 'no reason given'}).`);
+        }
+        return;
+      }
       const answer = await partyConfirmationApi.send(eventId, branchId, preview.fingerprint, newId());
       if (answer.record.accepted) {
         toast({ title: 'Confirmation sent', description: `WhatsApp to the number ending ${answer.record.phoneEnding ?? ''}.` });
@@ -125,8 +153,28 @@ export function BookingConfirmationWindow({ open, onOpenChange, eventId, branchI
 
         {preview && (
           <div className="space-y-3">
+            <div className="flex gap-2" role="group" aria-label="Send by">
+              <Button
+                size="sm"
+                variant={channel === 'sms' ? 'default' : 'outline'}
+                disabled={!smsPreview || sending}
+                onClick={() => { setChannel('sms'); setSendError(null); setCopied(false); }}
+                data-testid="booking-confirmation-channel-sms"
+              >
+                SMS
+              </Button>
+              <Button
+                size="sm"
+                variant={channel === 'whatsapp' ? 'default' : 'outline'}
+                disabled={!waPreview || sending}
+                onClick={() => { setChannel('whatsapp'); setSendError(null); setCopied(false); }}
+                data-testid="booking-confirmation-channel-whatsapp"
+              >
+                WhatsApp
+              </Button>
+            </div>
             <div className="rounded-lg border px-3 py-2 text-sm">
-              <span className="text-muted-foreground">To (WhatsApp): </span>
+              <span className="text-muted-foreground">To ({channel === 'sms' ? 'SMS' : 'WhatsApp'}): </span>
               <span className="font-semibold tabular-nums" data-testid="booking-confirmation-to">{preview.phone ?? 'No phone number'}</span>
             </div>
             <pre

@@ -470,3 +470,31 @@ export const partyDepositRequest = pos.table(
     ),
   ],
 );
+
+/**
+ * SCRUM-1207 — A PARTY'S SHORT BOOKING LINK: the code the family's SMS
+ * carries, opening a public page about the booking (no sign-in, no further
+ * step). One link per party; the code is random from an alphabet without
+ * look-alike characters, unique, and stops opening seven days after the
+ * party's date (`expires_at`, moved with the party's date each time the link
+ * is issued). The page reads the party live through the code; nothing of the
+ * family is stored here.
+ */
+export const partyBookingLink = pos.table(
+  'party_booking_link',
+  {
+    code: text('code').primaryKey(),
+    operatorId: uuid('operator_id').notNull().references(() => operator.id, { onDelete: 'restrict' }),
+    branchId: uuid('branch_id').notNull().references(() => branch.id, { onDelete: 'restrict' }),
+    otoappEventId: uuid('otoapp_event_id').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdByAccountId: uuid('created_by_account_id').references(() => account.id, { onDelete: 'restrict' }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('party_booking_link_event_key').on(t.operatorId, t.otoappEventId),
+    index('party_booking_link_branch_idx').on(t.branchId),
+    index('party_booking_link_creator_idx').on(t.createdByAccountId),
+    check('party_booking_link_code_check', sql`${t.code} ~ '^[2-9A-HJKMNP-Z]{6,8}$'`),
+  ],
+);
