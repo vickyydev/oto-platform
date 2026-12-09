@@ -40,6 +40,8 @@ describe('opening the drop-off gate while a run of it is saving', () => {
     expect(till).toMatch(/if \(!supervisionResolved && evaluateUnaccompanied\(\)\) \{\s*openSupervisionGate\(\);\s*return;\s*\}\s*proceedToPayment\(\);/);
     expect(till).toMatch(/if \(!supervisionResolved && evaluateUnaccompanied\(\)\) \{\s*openSupervisionGate\(\);\s*return false;\s*\}/);
     expect(till).toMatch(/if \(entitled\.dropOff\) \{\s*openSupervisionGate\(\{[^}]*\}\);\s*\}\s*\};/);
-    expect(till.match(/openSupervisionGate\(/g)).toHaveLength(4);
+    // SCRUM-1203 — Golden Ticket Entry's Child + Drop-Off: the gate is the last thing its press does.
+    expect(till).toMatch(/if \(option === 'child_dropoff'\) \{\s*openSupervisionGate\(\{[^}]*\}\);\s*\}\s*\};/);
+    expect(till.match(/openSupervisionGate\(/g)).toHaveLength(5);
   });
 });

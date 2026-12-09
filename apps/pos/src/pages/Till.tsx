@@ -22,9 +22,26 @@ import { asksOrderWithIncluded, extraCreditOfSlot, includedCreditTHB, includedTi
 import { addedGatePlace, emptyGatePlace, gateTicketLines, savedChildrenOffForm } from '@/lib/editDetails';
 import { useCustomerTheme } from '@/lib/themePref';
 import { computeLineTotal, computeLineBreakdown, priceForTier, unpricedCartLines } from '@/lib/pricing';
-import { branchTradingDate, resolveRateToday } from '@/lib/pricingMode';
+import { branchTradingDate, resolveRateToday, serverTradingDate } from '@/lib/pricingMode';
 import { makeDropOffLine, normalizeDropOffFees, resolveDropOffPricing } from '@/lib/dropoff';
-import { resolveGroupRequirements, resolveSupervisionOutcome, sortedConfirmations } from '@/lib/supervision';
+import { resolveGroupRequirements, resolveRequirement, resolveSupervisionOutcome, sortedConfirmations } from '@/lib/supervision';
+import {
+  GOLDEN_NO_NANNY,
+  GROUP_SALE_TIER,
+  buildCampaignLine,
+  buildGoldenLine,
+  buildGroupLine,
+  goldenDropOffRefusal,
+  groupCampaigns,
+  isGoldenLine,
+  isGroupLine,
+  lineTierFor,
+  regularTickets,
+  unaccompaniedKids,
+  type CampaignGroup,
+} from '@/lib/campaigns';
+import { ReceptionDoors, type ReceptionDoor } from '@/components/till/campaigns/ReceptionDoors';
+import { CampaignsDoor } from '@/components/till/campaigns/CampaignsDoor';
 import { gateChildPatch, saveGateChildren, type HeldWriteKey } from '@/lib/gateChildren';
 import { confirmHeldVisit } from '@/lib/visitChildren';
 import { gateFailureCause, gateFailureDescription, gateOnlineHold, gateSaleFailure } from '@/lib/gateOnline';
@@ -70,7 +87,7 @@ import type { OtoEvent, EventAttendee } from '@/types';
 import { StationHeader } from '@/components/shared/StationHeader';
 import { OverstayBanner } from '@/components/dropoff/OverstayBanner';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, Monitor, User } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Monitor, User } from 'lucide-react';
 
 import { useOperator } from '@/auth/OperatorContext';
 import { toast } from '@/hooks/use-toast';
@@ -279,6 +296,14 @@ export default function Till() {
   );
   const [, navigate] = useLocation();
   const [step, setStep] = useState<number>(recovered ? 7 : 1);
+  /**
+   * SCRUM-1203 — the reception start screen's door, while the till is on its
+   * first step: the three doors, Park Admission's phone step (the wizard as
+   * before), or the Campaigns list. `campaign` is the campaign this sale came
+   * in by: sold with no phone number, and its ticket step offers its tickets.
+   */
+  const [door, setDoor] = useState<ReceptionDoor>(recovered ? 'admission' : 'start');
+  const [campaign, setCampaign] = useState<CampaignGroup | null>(null);
   const [tier, setTier] = useState<CustomerTier | null>(recovered?.tier ?? null);
   const [lines, setLines] = useState<CartLine[]>(recovered?.lines ?? []);
   const [discounts, setDiscounts] = useState<Discount[]>(recovered?.discounts ?? []);
@@ -286,6 +311,11 @@ export default function Till() {
   const [customerPhone, setCustomerPhone] = useState<string>(recovered?.phone ?? '');
   const [customerNickname, setCustomerNickname] = useState<string>(recovered?.nickname ?? '');
   const [customerContactChannel, setCustomerContactChannel] = useState<ContactChannel>(recovered?.channel ?? 'whatsapp');
+  // SCRUM-1203 — a number that reaches the till while it shows the three doors
+  // (a display still on its phone screen) is a Park Admission: open that door.
+  useEffect(() => {
+    if (step === 1 && door === 'start' && customerPhone.trim()) setDoor('admission');
+  }, [step, door, customerPhone]);
 
   // Changing channel mid-flow both updates the live draft AND, if the person is
   // already an identified member, persists the new preference for next visit
@@ -838,7 +868,7 @@ export default function Till() {
     }
     if (saleEpochRef.current !== epoch) return;
     const resolvedTier = found ? resolveAutoTier(found) : getDefaultTier().id;
-    const defaultTicket = getTicketTypes()[0];
+    const defaultTicket = regularTickets(getTicketTypes())[0] ?? getTicketTypes()[0];
     setMember(found);
     if (phone) setCustomerPhone(phone);
     if (found?.nickname) setCustomerNickname(found.nickname);
@@ -1003,6 +1033,9 @@ export default function Till() {
     setVoucherUsed(null);
     setCancelRefusal(null);
     setStep(1);
+    // SCRUM-1203 — every new sale starts at the three doors.
+    setDoor('start');
+    setCampaign(null);
     setTier(null);
     setLines([]);
     setDiscounts([]);
@@ -1523,13 +1556,17 @@ export default function Till() {
   const restateLinesToTier = (t: CustomerTier) => {
     setLines((prev) =>
       normalizeDropOffFees(
-        prev.map((l) => ({
-          ...l,
-          tier: t,
-          // Drop-off lineTotals are re-derived by normalizeDropOffFees below;
-          // an extra food credit line's total is its amount (SCRUM-1048).
-          lineTotal: l.dropOff || l.extraCredit ? l.lineTotal : computeLineTotal({ ...l, tier: t }),
-        })),
+        prev.map((l) => {
+          // SCRUM-1203 — a campaign ticket with a fixed rate keeps it; every other line as before.
+          const lineTier = lineTierFor(l.ticketType, t);
+          return {
+            ...l,
+            tier: lineTier,
+            // Drop-off lineTotals are re-derived by normalizeDropOffFees below;
+            // an extra food credit line's total is its amount (SCRUM-1048).
+            lineTotal: l.dropOff || l.extraCredit ? l.lineTotal : computeLineTotal({ ...l, tier: lineTier }),
+          };
+        }),
         dropOffPricing,
       ),
     );
@@ -2020,21 +2057,78 @@ export default function Till() {
   };
   useEffect(() => () => leaveTill.current(), []);
 
-  const handleSelectTicket = (ticket: TicketType) => {
+  const handleSelectTicket = (ticket: TicketType, options?: { voucherCollected?: boolean }) => {
     if (!tier) return;
     const id = Math.random().toString(36).substring(7);
     // SCRUM-1018 — the kids staff ticked as visiting are the ticket's count.
-    const base = { ticketType: ticket, tier, kids: ticketKidsDefault(lines, visitingChildIds), adults: 1, socks: 0, addOns: [] };
-    const line: CartLine = {
-      id,
-      ...base,
-      lineTotal: computeLineTotal(base),
-    };
+    // SCRUM-1203 — a campaign ticket at its fixed rate, with its voucher tick;
+    // a regular ticket's line is built exactly as before.
+    const line: CartLine = ticket.campaign
+      ? buildCampaignLine(ticket, tier, { kids: ticketKidsDefault(lines, visitingChildIds), adults: 1 }, id,
+        options?.voucherCollected === true)
+      : (() => {
+          const base = { ticketType: ticket, tier, kids: ticketKidsDefault(lines, visitingChildIds), adults: 1, socks: 0, addOns: [] };
+          return { id, ...base, lineTotal: computeLineTotal(base) };
+        })();
     setLines(prev => [...prev, line]);
     setActiveLineId(id);
     // The anonymous-kid composition changed — any prior supervision resolution
     // is stale and must re-run before payment.
     setSupervisionResolved(false);
+  };
+
+  /**
+   * SCRUM-1203 — THE CAMPAIGNS DOOR. A standard campaign goes on to the rate
+   * step (or, when its tickets carry a fixed rate, straight to its tickets at
+   * the default rate for anything else on the order); a group sale is rung up
+   * and taken to payment; Golden Ticket Entry is rung up, and its drop-off opens
+   * the Drop-Off form for that child as the Golden Ticket voucher's does.
+   */
+  const campaignLineId = () => Math.random().toString(36).substring(7);
+  const handleCampaignStandard = (group: CampaignGroup) => {
+    setCampaign(group);
+    setLines([]);
+    setActiveLineId(null);
+    setSupervisionResolved(false);
+    if (group.fixedTier) {
+      setTier(getDefaultTier().id);
+      setStep(3);
+    } else {
+      setStep(2);
+    }
+  };
+  const handleCampaignGroupSale = (group: CampaignGroup, ticket: TicketType, kids: number, voucherCollected: boolean) => {
+    if (!ticket.campaign) return;
+    setCampaign(group);
+    setTier(GROUP_SALE_TIER);
+    setLines([buildGroupLine(ticket, kids, campaignLineId(), voucherCollected)]);
+    setActiveLineId(null);
+    setSupervisionResolved(false);
+    setStep(5);
+  };
+  const handleCampaignGolden = (group: CampaignGroup, ticket: TicketType, childAgeYears: number | null) => {
+    if (!ticket.campaign) return;
+    const option = ticket.campaign.goldenOption;
+    if (option === 'child_dropoff') {
+      const refusal = childAgeYears === null ? null
+        : goldenDropOffRefusal(resolveRequirement(childAgeYears, getSupervisionPolicy()));
+      if (refusal) {
+        toast({ title: 'Golden Ticket', description: refusal, variant: 'destructive' });
+        return;
+      }
+    }
+    const orderTier = tier ?? getDefaultTier().id;
+    const line = buildGoldenLine(ticket, orderTier, campaignLineId());
+    const next = [line];
+    setCampaign(group);
+    setTier(orderTier);
+    setLines(next);
+    setActiveLineId(null);
+    setSupervisionResolved(false);
+    setStep(3);
+    if (option === 'child_dropoff') {
+      openSupervisionGate({ lines: next, lineId: line.id, age: childAgeYears ?? 0 });
+    }
   };
 
   /**
@@ -2081,7 +2175,8 @@ export default function Till() {
   ) => {
     const activeTier = tier ?? getDefaultTier().id;
     if (!tier) setTier(activeTier);
-    const defaultTicket = getTicketTypes()[0];
+    // SCRUM-1203 — a regular ticket, never a campaign's option, when the catalogue has one.
+    const defaultTicket = regularTickets(getTicketTypes())[0] ?? getTicketTypes()[0];
     setLines((prev) => {
       const present = new Set(
         prev.filter((l) => l.dropOff).map((l) => l.dropOff!.checkInId),
@@ -2232,7 +2327,12 @@ export default function Till() {
     setLines(prev => {
       const next = prev.flatMap(l => {
         if (l.id !== id) return [l];
-        const merged = { ...l, ...updates };
+        // SCRUM-1203 — a group admission has no adult; Golden Ticket Entry is
+        // one child (and one adult) whatever is pressed. Other lines as before.
+        const fixedPeople = !l.dropOff && isGoldenLine(l)
+          ? { kids: l.kids, adults: l.adults }
+          : isGroupLine(l) ? { adults: 0 } : {};
+        const merged = { ...l, ...updates, ...fixedPeople };
         // A line with no participants is invalid — drop it.
         if (merged.kids + merged.adults === 0) return [];
         return [{ ...merged, lineTotal: computeLineTotal(merged) }];
@@ -2268,11 +2368,9 @@ export default function Till() {
   // An unaccompanied ticket sale = no adults but at least one anonymous kid on a
   // regular (non-drop-off) line. Those kids haven't been age-checked, so the
   // supervision policy can't yet say who needs a nanny / drop-off.
-  const evaluateUnaccompanied = () =>
-    lines
-      .filter((l) => !l.dropOff)
-      .reduce((a, l) => a + l.adults, 0) === 0 &&
-    lines.filter((l) => !l.dropOff).reduce((a, l) => a + l.kids, 0) > 0;
+  // SCRUM-1203 — a group admission's children (School, International) need no
+  // adult and no form, and are left out (`lib/campaigns` unaccompaniedKids).
+  const evaluateUnaccompanied = () => unaccompaniedKids(lines);
 
   // Open the door-flow supervision gate: one editable slot per anonymous kid,
   // remembering which cart line (and ticket) it came from for the conversion.
@@ -2294,6 +2392,8 @@ export default function Till() {
     const places = new Map<string, { lineId: string; ordinal: number }>();
     for (const l of only?.lines ?? lines) {
       if (l.dropOff) continue;
+      // SCRUM-1203 — a group admission's children are never on the form (`lib/campaigns` isGroupLine).
+      if (l.ticketType.campaign?.mode === 'group') continue;
       if (only && l.id !== only.lineId) continue;
       // One place per kid, the full drop-off safety flow for each (the place
       // itself, and why, is `lib/editDetails` emptyGatePlace: SCRUM-1020's
@@ -2785,6 +2885,14 @@ export default function Till() {
       }
     }
 
+    // SCRUM-1203 — Golden Ticket Entry's drop-off never includes a Nanny: a
+    // child whose age needs one is refused before anything is written.
+    const goldenLineIds = new Set(lines.filter((l) => !l.dropOff && isGoldenLine(l)).map((l) => l.id));
+    if (supervised.some(({ slot, service }) => service === 'nanny' && goldenLineIds.has(slot.sourceLineId))) {
+      toast({ title: 'Golden Ticket', description: GOLDEN_NO_NANNY, variant: 'destructive' });
+      return { ok: false, message: GOLDEN_NO_NANNY };
+    }
+
     /**
      * THE PARK, IN THE PLATFORM'S ID (round-1 fix, finding R1). `branch.id`
      * is the catalogue slug; the registration and the waivers name the
@@ -3078,11 +3186,14 @@ export default function Till() {
 
     const usedCarry = new Set<string>();
     const giftSourceIds = new Set(lines.filter((l) => l.voucherGift && !l.dropOff).map((l) => l.id));
+    // SCRUM-1203 — a campaign line's collected voucher stays with its child once dropped off.
+    const collectedSourceIds = new Set(lines.filter((l) => l.voucherCollected && !l.dropOff).map((l) => l.id));
     const dropLines: CartLine[] = supervised.map(({ slot, service }, i) => {
       let line = stayLine({
         ci: created[i],
         ticket: slot.ticketType,
-        tier,
+        // SCRUM-1203 — a campaign ticket with a fixed rate keeps it; any other is the order's, as before.
+        tier: lineTierFor(slot.ticketType, tier),
         service,
         lengthChosen: true,
         pricing: dropOffPricing,
@@ -3098,6 +3209,7 @@ export default function Till() {
       }
       // SCRUM-798 — the Golden Ticket's child stays the gift's line once dropped off.
       if (giftSourceIds.has(slot.sourceLineId)) line = { ...line, voucherGift: true };
+      if (collectedSourceIds.has(slot.sourceLineId)) line = { ...line, voucherCollected: true };
       return line;
     });
 
@@ -3256,6 +3368,12 @@ export default function Till() {
    * asking for it.
    */
   const proceedToPayment = () => {
+    // SCRUM-1203 — a campaign sale is sold without a phone number: no details
+    // step, straight to payment. Park Admission is routed as before.
+    if (campaign) {
+      setStep(5);
+      return;
+    }
     const phone = customerPhone.trim();
     const route = routeToPayment({
       hasMember: member !== null,
@@ -3680,10 +3798,12 @@ export default function Till() {
     // Mint the sale's remaining gate bands (persons without a credit wallet:
     // plain adults get their ticket's gate access, non-drop-off kids get a
     // no-gate band). Drop-off children's bands are minted at check-in instead.
-    issueWalkInBands(newSale);
+    // SCRUM-1203 — a group admission's children (School, International) get no band.
+    const bandLines = lines.filter((l) => !isGroupLine(l));
+    issueWalkInBands(bandLines.length === lines.length ? newSale : { ...newSale, lines: bandLines });
     // Non-drop-off kids get their bracelet printed now; drop-off children's bands
     // wait for the per-registration check-in choice below.
-    const nonDropOffKids = lines
+    const nonDropOffKids = bandLines
       .filter((l) => !l.dropOff)
       .reduce((s, l) => s + l.kids, 0);
     // S2-11 — the platform printed this sale when it closed it (the receipt,
@@ -3969,6 +4089,20 @@ export default function Till() {
     if (!cancelled.ok) { setCancelRefusal(cancelled.message); return; }
     if (cancelled.voided) saleWriter.reset();
     setPendingPaymentMethod(null);
+    // SCRUM-1203 — a campaign sale has no details step behind payment: a group
+    // sale goes back to the campaigns, any other to its tickets.
+    if (campaign) {
+      if (campaign.mode === 'group' && !campaign.golden) {
+        setLines([]);
+        setCampaign(null);
+        setTier(null);
+        setDoor('campaigns');
+        setStep(1);
+      } else {
+        setStep(3);
+      }
+      return;
+    }
     // SCRUM-762 — a number already given is shown on the details screen, not asked again.
     setInputPhoneKept(customerPhone.trim().length > 0);
     setStep(4);
@@ -4078,7 +4212,10 @@ export default function Till() {
   if (step === 6) customerStage = 'thankyou';
   else if (step === 5) customerStage = 'payment';
   else if (step === 4 || step === 7 || step === 8) customerStage = 'input';
-  else if (step === 1) customerStage = 'identify';
+  // SCRUM-1203 — the phone is asked only once Park Admission is chosen: the
+  // start screen and every campaign path leave the display on its welcome.
+  else if (step === 1 && door === 'admission') customerStage = 'identify';
+  else if (step === 1) customerStage = 'welcome';
   else if (lines.length > 0) customerStage = 'order';
   else customerStage = 'welcome';
   // SCRUM-885 — what both customer screens are handed: the welcome greets the
@@ -4487,12 +4624,48 @@ export default function Till() {
   // surface and portal so no member details or staff controls remain visible.
   if (locked) return null;
 
+  // SCRUM-1203 — the campaigns on sale today, on the branch's own calendar.
+  const campaignsToday = groupCampaigns(getTicketTypes(), serverTradingDate() ?? branchTradingDate());
+
   const staffTill = (
     <div className="flex h-full w-full bg-background text-foreground overflow-hidden">
       {/* LEFT AREA: MAIN WIZARD */}
       <div className="flex-1 flex flex-col border-r bg-card/30 min-w-0">
         <div className="flex-1 overflow-hidden relative p-6">
-          {step === 1 && (
+          {/* SCRUM-1203 — the reception start screen's three doors, and the Campaigns list. */}
+          {step === 1 && door === 'start' && (
+            <ReceptionDoors
+              onParkAdmission={() => { setCampaign(null); setDoor('admission'); }}
+              onCampaigns={() => setDoor('campaigns')}
+              campaignCount={campaignsToday.length}
+              kioskDesk={
+                <KioskDeskPanel
+                  branchId={apiBranchIdForSlug(branch.id)}
+                  onOpenBooking={(bookingId) => openScannedBooking({ bookingId })}
+                  onOpenCheckIn={() => navigate('/drop-off')}
+                />
+              }
+            />
+          )}
+          {step === 1 && door === 'campaigns' && (
+            <CampaignsDoor
+              campaigns={campaignsToday}
+              onBack={() => setDoor('start')}
+              onStandard={handleCampaignStandard}
+              onGroupSale={handleCampaignGroupSale}
+              onGolden={handleCampaignGolden}
+              requirementForAge={(age) => resolveRequirement(age, getSupervisionPolicy())}
+            />
+          )}
+          {step === 1 && door === 'admission' && !customerPhone && !member && (
+            <div className="absolute top-6 right-6 z-10">
+              <Button variant="ghost" className="gap-2" onClick={() => setDoor('start')} data-testid="back-to-doors">
+                <ArrowLeft className="w-4 h-4" />
+                Back to start
+              </Button>
+            </div>
+          )}
+          {step === 1 && door === 'admission' && (
             <StepIdentify
               progress={linkedDisplay.identifyProgress}
               phone={customerPhone}
@@ -4553,6 +4726,7 @@ export default function Till() {
                 activeLine={activeLine}
                 hasLines={lines.length > 0}
                 onSelectTicket={handleSelectTicket}
+                campaign={campaign}
                 onUpdateLine={handleUpdateLine}
                 onAddDropOff={() => setShowAddDropOff(true)}
                 onBackToGrid={handleBackToGrid}
@@ -4722,7 +4896,13 @@ export default function Till() {
                 <StepConfirmation
                   sale={shownResult}
                   onNewSale={resetSale}
-                  note={voucherUsed ? <VoucherUsedNote held={voucherUsed} /> : undefined}
+                  note={voucherUsed ? <VoucherUsedNote held={voucherUsed} />
+                    // SCRUM-1203 — the physical voucher or Golden Ticket staff collected goes with the receipt.
+                    : lines.some((l) => l.voucherCollected) ? (
+                      <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm" data-testid="attach-collected-voucher">
+                        Attach the collected voucher to the receipt, for accounting.
+                      </p>
+                    ) : undefined}
                   boxIssue={boxSaleIssue(shownResult.id)}
                   issue={saleIssue}
                   checkedIn={checkedInBands.saleId === shownResult.id ? checkedInBands.bands : undefined}
