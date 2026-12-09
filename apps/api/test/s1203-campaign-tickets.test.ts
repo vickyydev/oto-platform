@@ -306,6 +306,10 @@ describe('SCRUM-1203 — the sale rules a campaign adds', () => {
     });
     expect(nanny.statusCode, nanny.body).toBe(200);
     expect(Number(nanny.json().totals.grossSatang)).toBe(0);
+    // Nobody is admitted on it without the Drop-Off form: a child alone with no
+    // registration is refused, as on any ticket (SCRUM-478).
+    const alone = await commit({ id: newId(), lines: [{ id: newId(), packageId: golden, kids: 1, adults: 0, voucherCollected: true }] });
+    expect(alone.statusCode, alone.body).toBe(409);
     const withAdult = await quote({ lines: [{ id: newId(), packageId: golden, kids: 1, adults: 1, voucherCollected: true }] });
     expect(withAdult.statusCode, withAdult.body).toBe(400);
   });
