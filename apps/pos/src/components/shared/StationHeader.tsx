@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useRef } from 'react';
 import { Link } from 'wouter';
-import { Ticket, GlassWater, ShoppingBag, Users, ReceiptText, Settings, Baby, LineChart, MessageCircle, PackageX, AlertTriangle } from 'lucide-react';
+import { Ticket, GlassWater, ShoppingBag, Users, ReceiptText, Settings, Baby, LineChart, MessageCircle, PackageX, AlertTriangle, Printer } from 'lucide-react';
 import { OperatorBadge } from '@/components/auth/OperatorBadge';
 import { OccupancyChip } from '@/components/shared/OccupancyChip';
 import { ThemeMenu } from '@/components/shared/ThemeMenu';
@@ -9,6 +9,9 @@ import { PricingModeIndicator } from '@/components/shared/PricingModeIndicator';
 import { PrinterHealthIndicator } from '@/components/shared/PrinterHealthIndicator';
 import { CashMovementButton } from '@/components/shared/CashMovementButton';
 import { StationLinkBanner } from '@/components/shared/StationLinkBanner';
+import { PrinterAlertBanner } from '@/components/printing/PrinterAlertBanner';
+import { PrintingPanel } from '@/components/printing/PrintingPanel';
+import { openPrinting } from '@/lib/openPrinting';
 import { useStation } from '@/station/StationContext';
 import { sellableRestockAlerts, useSellableStockVersion } from '@/api/stock';
 import { UnreadBadge } from '@/components/mobile/messaging/UnreadBadge';
@@ -305,6 +308,13 @@ export function StationHeader({ active, leftExtra, rightExtra }: StationHeaderPr
             one is out of paper or stops answering (S2-06, PROJECT_CONTEXT
             §7.3) — before anybody notices a receipt that never came out. */}
         <PrinterHealthIndicator />
+        {/* SCRUM-1208 — the Printing panel: each printer's state and the
+            station's prints of the last hour. Icon only, to spare the tabs. */}
+        {station && (
+          <button type="button" className={idleBtn} title="Printing" aria-label="Printing" onClick={openPrinting}>
+            <Printer className="w-4 h-4" />
+          </button>
+        )}
         {/* S2-15a — the Cash action: record a paid-out or a safe drop against the
             branch's one combined count (UI addition). */}
         <CashMovementButton className={idleBtn} />
@@ -332,6 +342,12 @@ export function StationHeader({ active, leftExtra, rightExtra }: StationHeaderPr
         strip because a link fault outranks a low bottle of syrup — and, like
         it, hidden entirely when there is nothing to say. */}
     <StationLinkBanner />
+
+    {/* SCRUM-1208 — a printer of this station in a fault: which one, what is
+        wrong and what to check. Hidden while every printer is ready. Above the
+        low-stock strip: a guest's band outranks a low bottle of syrup. */}
+    <PrinterAlertBanner />
+    <PrintingPanel />
 
     {/* POS-wide low-stock reminder strip. Hidden when nothing needs restocking. */}
     {alerts.length > 0 && (

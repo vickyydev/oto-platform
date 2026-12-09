@@ -59,6 +59,9 @@ import { tierLabel } from '@/lib/membership';
 import { RECENT_SALE_MS } from '@/lib/tillVoucher';
 import { dispatchPlatformPrinting } from '@/lib/printRouting';
 import { NO_ADDRESS_CODE, PRINT_KIND_LABEL } from '@/lib/salePrinting';
+import { ROLES_OF_REPRINT, jobStateOf } from '@/lib/printingState';
+import { useReprintGuard } from '@/components/printing/ReprintGuard';
+import { useStation } from '@/station/StationContext';
 import {
   clearRefundRequests,
   queueRefundRequest,
@@ -655,17 +658,23 @@ export function ReprintHistory({
   if (reprints.length === 0) return null;
   const byId = new Map(jobs.map((j) => [j.id, j]));
   const bandOf = new Map(bands.map((b) => [b.id, b]));
-  const status = (job: ApiSalePrintJob): { text: string; tone: string } =>
-    job.status === 'printed'
-      ? { text: 'Printed', tone: 'text-emerald-400' }
-      : job.status === 'queued'
-        ? { text: 'Queued', tone: 'text-amber-400' }
-        : job.status === 'skipped'
-          ? job.errorCode === NO_ADDRESS_CODE
-            ? // SCRUM-899 — the box skipped it: the printer is here, its address is not.
-              { text: 'Not printed — this printer has no address', tone: 'text-rose-400' }
-            : { text: 'Not printed — no printer for it here', tone: 'text-muted-foreground' }
-          : { text: `Failed${job.errorMessage ? ` — ${job.errorMessage}` : ''}`, tone: 'text-rose-400' };
+  // SCRUM-1208 — the four states in words (`jobStateOf`): a band the box called
+  // printed is "Sent, not confirmed", because that printer cannot say whether
+  // it came out. SCRUM-899's two skipped sentences read as before.
+  const status = (job: ApiSalePrintJob): { text: string; tone: string } => {
+    const view = jobStateOf(job);
+    const tone =
+      view.state === 'printed'
+        ? 'text-emerald-400'
+        : view.state === 'waiting'
+          ? 'text-amber-400'
+          : view.state === 'sent_unconfirmed'
+            ? 'text-sky-400'
+            : job.status === 'skipped' && job.errorCode !== NO_ADDRESS_CODE && job.errorCode !== 'CLEARED_AT_TILL'
+              ? 'text-muted-foreground'
+              : 'text-rose-400';
+    return { text: view.text, tone };
+  };
   return (
     <Card className="p-4 shrink-0 bg-card/50" data-testid="reprint-history">
       <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">
@@ -1288,6 +1297,10 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
 export function SaleDetail(props: SaleDetailProps) {
   const { txn, onBack, onVoided, layout = 'columns' } = props;
   const stacked = layout === 'stacked';
+  // SCRUM-1208 — a reprint to a printer in a fault, or with earlier jobs still
+  // waiting or not confirmed, asks first (`useReprintGuard`).
+  const { station: reprintStation } = useStation();
+  const reprintGuard = useReprintGuard(reprintStation?.stationId ?? null);
   const {
     correcting,
     refresh,
@@ -1837,8 +1850,14 @@ export function SaleDetail(props: SaleDetailProps) {
           ...(option.sublabel ? { sublabel: option.sublabel } : {}),
         }))}
         operatorName={operator?.name ?? 'this account'}
-        onConfirm={(labels, ids) => void confirmReprint(labels, ids)}
+        onConfirm={(labels, ids) =>
+          void reprintGuard.guard(
+            ids.flatMap((id) => ROLES_OF_REPRINT[id as keyof typeof ROLES_OF_REPRINT] ?? []),
+            () => void confirmReprint(labels, ids),
+          )
+        }
       />
+      {reprintGuard.dialog}
     </div>
   );
 }

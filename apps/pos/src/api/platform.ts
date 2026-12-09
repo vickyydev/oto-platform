@@ -977,7 +977,29 @@ stationPrinters: (stationId: string) =>
     api.get<ApiResponse<'/stations/{id}/printers', 'get'>>(
       `/stations/${encodeURIComponent(stationId)}/printers`,
     ),
+  /** SCRUM-1208 — the Printing panel: each printer, and this station's jobs of the last hour. */
+  stationPrinting: (stationId: string) =>
+    api.get<ApiResponse<'/stations/{id}/printing', 'get'>>(
+      `/stations/${encodeURIComponent(stationId)}/printing`,
+    ),
+  /** Clear what is waiting on one printer and has not been sent to it. Each press its own key. */
+  clearWaiting: (stationId: string, deviceId: string) =>
+    api.post<ApiResponse<'/stations/{id}/printers/{deviceId}/clear-waiting', 'post'>>(
+      `/stations/${encodeURIComponent(stationId)}/printers/${encodeURIComponent(deviceId)}/clear-waiting`,
+      {},
+      { idempotencyKey: idemKey() },
+    ),
+  /** "Print again" for one job: a new job pointing at the original, with a reason. */
+  reprintJob: (jobId: string, reason: string) =>
+    api.post<ApiResponse<'/print-jobs/{id}/reprint', 'post'>>(
+      `/print-jobs/${encodeURIComponent(jobId)}/reprint`,
+      { reason },
+      { idempotencyKey: idemKey() },
+    ),
 };
+export type ApiStationPrinting = ApiResponse<'/stations/{id}/printing', 'get'>;
+export type ApiPanelPrinter = ApiStationPrinting['printers'][number];
+export type ApiPanelJob = ApiStationPrinting['jobs'][number];
 
 
 export const stationsApi = {
