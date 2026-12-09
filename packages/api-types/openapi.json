@@ -86067,6 +86067,235 @@
         }
       }
     },
+    "/parties/{id}/booking-confirmation/sms/prepare": {
+      "post": {
+        "description": "SCRUM-1207 — the party's booking confirmation as ONE SMS (English, plain GSM characters, at most 160 characters with the link): the booking's phone, the exact words, the booking's short link (issued here once per party when PARTY_LINK_BASE is set; it stops opening seven days after the party), a fingerprint Send must carry, whether the POS can send it (SMS_NOT_SWITCHED_ON when guest texts are off) and the last SMS confirmation sent. Sends nothing. Needs pos:party:book at the branch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "branchId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "phone": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "link": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "fingerprint": {
+                      "type": "string"
+                    },
+                    "canSend": {
+                      "type": "boolean"
+                    },
+                    "cannotSend": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "NO_PHONE",
+                            "SMS_NOT_SWITCHED_ON"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "lastSent": {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string"
+                        },
+                        "phoneEnding": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "byName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "accepted": {
+                          "type": "boolean"
+                        },
+                        "refusal": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "phoneEnding",
+                        "byName",
+                        "accepted",
+                        "refusal"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "phone",
+                    "text",
+                    "link",
+                    "fingerprint",
+                    "canSend",
+                    "cannotSend",
+                    "lastSent"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{id}/booking-confirmation/sms": {
+      "post": {
+        "description": "SCRUM-1207 — send the party's booking confirmation by SMS, the words the window showed (by the fingerprint). Refused with nothing written: 422 PARTY_CONFIRMATION_NO_PHONE, 409 PARTY_CONFIRMATION_CHANGED, 409 PARTY_CONFIRMATION_SMS_NOT_SWITCHED_ON. The send is recorded on the party (who, when, the number's last four, the provider's message id and whether the provider took it); a provider refusal answers accepted: false. Needs pos:party:book at the branch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "fingerprint": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "branchId",
+                  "fingerprint"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "record": {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string"
+                        },
+                        "phoneEnding": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "byName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "accepted": {
+                          "type": "boolean"
+                        },
+                        "refusal": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "phoneEnding",
+                        "byName",
+                        "accepted",
+                        "refusal"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "record"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/branches/{branchId}/end-of-day/{date}/payment-access": {
       "get": {
         "description": "Read whether further counter payments are allowed after this close.",
@@ -127680,6 +127909,27 @@
             "in": "query",
             "name": "paymentResponse",
             "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/b/{code}": {
+      "get": {
+        "description": "SCRUM-1207 — a party's public booking page, opened from the family's SMS link with no sign-in: the park, the booking number, date and start time, package, kids and adults, total, paid, balance and whether it is confirmed. No phone number and no names. Unknown or expired codes answer a plain \"no longer valid\" page.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "in": "path",
+            "name": "code",
+            "required": true
           }
         ],
         "responses": {
