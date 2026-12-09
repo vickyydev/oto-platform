@@ -43,10 +43,24 @@ export type CustomPartySourceKind = (typeof CUSTOM_PARTY_SOURCE_KINDS)[number];
 export const CUSTOM_PARTY_PRICE_BASES = ['catalogue', 'agreed', 'free'] as const;
 export type CustomPartyPriceBasis = (typeof CUSTOM_PARTY_PRICE_BASES)[number];
 
-/** ฿200,000 per unit: a bound against a typo, nothing more. */
+/** ฿200,000 per unit: a bound against a typo, nothing more. The till's price fields and the platform both read it. */
 export const CUSTOM_PARTY_UNIT_MAX_SATANG = 20_000_000;
 /** ฿2,000,000 for a whole party's lines: the same kind of bound. */
 export const CUSTOM_PARTY_TOTAL_MAX_SATANG = 200_000_000;
+
+const bahtWords = (satang: number) => `฿${String(Math.floor(satang / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
+
+/**
+ * What is wrong with one unit's price on a Custom Party line, in the words the
+ * till shows beside the field and the platform refuses with; null when it is
+ * within its bounds (฿0 to CUSTOM_PARTY_UNIT_MAX_SATANG).
+ */
+export function customPartyUnitPriceProblemOf(unitSatang: number): string | null {
+  if (!Number.isFinite(unitSatang)) return 'Type the price in baht.';
+  if (unitSatang < 0) return 'A price cannot be below ฿0.';
+  if (unitSatang > CUSTOM_PARTY_UNIT_MAX_SATANG) return `A price can be at most ${bahtWords(CUSTOM_PARTY_UNIT_MAX_SATANG)} a unit. Check the price.`;
+  return null;
+}
 
 /** The category names staff read, in the park's words and order. */
 export const CUSTOM_PARTY_CATEGORY_WORDS: Record<CustomPartyCategory, string> = {
@@ -271,6 +285,8 @@ export function customPartyLinesProblemOf(
     if (l.category === 'food' && !opts.withFood) return { lineId: l.id, message: 'Food and drinks change through the kitchen plan after booking.' };
     if (l.source.kind !== 'typed' && !l.source.ref) return { lineId: l.id, message: `"${l.name}" has lost its price list item.` };
     if (l.priceBasis === 'free' && l.unitSatang !== 0) return { lineId: l.id, message: `"${l.name}" is free as agreed, so its price must be 0.` };
+    const priceProblem = customPartyUnitPriceProblemOf(l.unitSatang);
+    if (priceProblem) return { lineId: l.id, message: `"${l.name}": ${priceProblem}` };
     if (l.category !== 'admission' && l.quantity < 1) return { lineId: l.id, message: `"${l.name}" needs a quantity of at least 1.` };
   }
   const { kids, adults } = customPartyAdmissionOf(lines);

@@ -3,6 +3,7 @@ import { Loader2, Plus } from 'lucide-react';
 import {
   customPartyAdmissionOf,
   customPartyKidUnitOf,
+  customPartyUnitPriceProblemOf,
   type CustomPartyCategory,
   type PartyBookingPackage,
   type PartyBookingProgramme,
@@ -80,6 +81,7 @@ export function CustomPartyBuilder({
   const [programmesError, setProgrammesError] = useState<string | null>(null);
   const [menuTab, setMenuTab] = useState<string | null>(null);
   const [typed, setTyped] = useState({ name: '', qty: 1, price: '' });
+  const typedPriceProblem = typed.price.trim() === '' ? null : customPartyUnitPriceProblemOf(Math.round(Number(typed.price) * 100));
 
   useEffect(() => {
     if (!branchId || programmes) return;
@@ -283,7 +285,7 @@ export function CustomPartyBuilder({
               <Button
                 type="button"
                 className="h-10 gap-1"
-                disabled={!typed.name.trim() || !(Number(typed.price) >= 0) || typed.price === ''}
+                disabled={!typed.name.trim() || typed.price.trim() === '' || !!typedPriceProblem}
                 onClick={() => {
                   onChange(withTypedLine(d, typed.name, typed.qty, Number(typed.price)));
                   setTyped({ name: '', qty: 1, price: '' });
@@ -292,6 +294,11 @@ export function CustomPartyBuilder({
               >
                 <Plus className="w-4 h-4" /> Add
               </Button>
+              {typedPriceProblem && (
+                <p className="col-span-full text-xs text-destructive" role="alert" data-testid="custom-typed-price-problem">
+                  {typedPriceProblem}
+                </p>
+              )}
             </div>
           )}
           {category !== 'admission' && category !== 'other' && !(category === 'food' && !withFood) && (
