@@ -189,6 +189,9 @@ function InfoRow({ icon: Icon, label, value }: { icon?: typeof Wallet; label: st
   );
 }
 
+/** SCRUM-1200 — what a cancelled party's page says in place of Take balance. */
+const PARTY_CANCELLED_NOTE = 'This party is cancelled, so no balance is taken and it is not settled. Its deposits stay listed as paid.';
+
 /** S2-20 E4 — the party writes a till keeps ids for; SCRUM-907 the kitchen plan's; SCRUM-1100 a deposit's. */
 type WriteKey = 'payment' | 'fnb' | 'ticket' | 'edit' | 'kitchen' | 'deposit';
 
@@ -638,6 +641,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
   // SCRUM-1100 (H1) — a deposit is taken before the party is settled, never for a cancelled one.
   // As Take balance, the platform checks the party payment permission and says so.
   const mayTakeDeposit = party.status !== 'cancelled' && settlement?.state !== 'open' && settlement?.state !== 'settled';
+  // SCRUM-1200 — a cancelled party offers neither Take balance nor Settle party; its deposits stay listed as paid.
+  const partyCancelled = party.status === 'cancelled';
   const depositOff = unpriced !== null || requoting || bill.outstanding <= 0;
   // SCRUM-1139 — Take a deposit, off for a party with no price, says why (the platform refuses it
   // with nothing owed on the tab, and takes no more than the tab owes when it has charges).
@@ -1169,7 +1174,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
               <Pencil className="w-5 h-5" />
               Edit party
             </Button>
-            {plan ? (
+            {/* SCRUM-1200 — a cancelled party is never settled: no Settle party (a settled one keeps its receipt). */}
+            {plan && partyCancelled && settlement?.state !== 'settled' ? null : plan ? (
               <Button
                 variant="outline"
                 size="lg"
@@ -1235,6 +1241,16 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
             {/* SCRUM-916 — an open settlement's balance is taken on its own
                 payment screen (the settlement resumed), the tab's on the
                 balance screen once the settlement is paid. */}
+            {/* SCRUM-1200 — a cancelled party takes no balance: the button says so, and the line under it why. */}
+            {partyCancelled ? (
+              <>
+                <Button size="lg" className="gap-2 h-12" disabled data-testid="party-cancelled-no-balance">
+                  <Wallet className="w-5 h-5" />
+                  Party cancelled
+                </Button>
+                <p className="basis-full text-right text-xs text-muted-foreground">{PARTY_CANCELLED_NOTE}</p>
+              </>
+            ) : (
             <Button
               size="lg"
               className="gap-2 h-12"
@@ -1255,8 +1271,9 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                     ? `Take balance ฿${bahtText(takesSettlement ? bill.settlementOwed : outstanding)}`
                     : 'Fully paid'}
             </Button>
+            )}
             {/* SCRUM-1139 — why it cannot be settled yet, under the buttons. */}
-            {cannotSettle && <p className="basis-full text-right text-xs text-muted-foreground">{noQuote?.reason}</p>}
+            {cannotSettle && !partyCancelled && <p className="basis-full text-right text-xs text-muted-foreground">{noQuote?.reason}</p>}
           </div>
         </div>
       </div>
