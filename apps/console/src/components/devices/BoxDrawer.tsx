@@ -59,6 +59,12 @@ import {
   type BandStock,
 } from '@/lib/bandStock';
 import {
+  PRINTER_CHECK_OPTIONS,
+  PRINTER_CHECK_QUESTIONS,
+  printerCheckOf,
+  type PrinterCheck,
+} from '@/lib/printerCheck';
+import {
   SCANNER_MODE_OPTIONS,
   scannerDefaultIds,
   scannerHealthOf,
@@ -740,6 +746,44 @@ function BandStockFields({
 }
 
 /**
+ * SCRUM-1208 — the band printer's check: before a band, and again after it,
+ * the box asks the printer a question that moves no paper, and holds the band
+ * when nothing answers. Empty numbers keep the box's defaults.
+ */
+function PrinterCheckFields({
+  value,
+  onChange,
+}: {
+  value: PrinterCheck;
+  onChange: (next: PrinterCheck) => void;
+}) {
+  return (
+    <>
+      <Field label="Printer check" hint="Ask the printer before and after each band; hold the band when it does not answer.">
+        <Select
+          value={value.ask}
+          onChange={(v) => onChange({ ...value, ask: v === 'on' ? 'on' : v === 'off' ? 'off' : 'auto' })}
+          options={PRINTER_CHECK_OPTIONS}
+        />
+      </Field>
+      <Field label="Check question" hint="Both are questions only: no paper moves.">
+        <Select
+          value={value.question ?? 'default'}
+          onChange={(v) => onChange({ ...value, question: v === 'model' ? 'model' : v === 'status' ? 'status' : null })}
+          options={PRINTER_CHECK_QUESTIONS}
+        />
+      </Field>
+      <Field label="Wait for an answer (ms)" hint="Empty: 1500.">
+        <NumberInput value={value.waitMs} onChange={(waitMs) => onChange({ ...value, waitMs })} min={200} placeholder="1500" />
+      </Field>
+      <Field label="Ask again after the band (ms)" hint="Empty: 2000.">
+        <NumberInput value={value.afterMs} onChange={(afterMs) => onChange({ ...value, afterMs })} min={0} placeholder="2000" />
+      </Field>
+    </>
+  );
+}
+
+/**
  * The scanner the box reads itself (SCRUM-700), as its newest heartbeat said:
  * whether it is reading the cradle, and when the last code came through. The
  * reason it cannot, when it cannot, is the row's last error just below.
@@ -978,6 +1022,7 @@ export function EditDeviceForm({
     device.settings?.escpos?.dotsPerLine ?? 576,
   );
   const [bandStock, setBandStock] = useState<BandStock>(() => bandStockOf(device.settings?.label));
+  const [printerCheck, setPrinterCheck] = useState<PrinterCheck>(() => printerCheckOf(device.settings?.label));
   const [scanner, setScanner] = useState<ScannerSetup>(() =>
     scannerSetupOf(device.settings?.scanner, device.transport),
   );
@@ -998,7 +1043,7 @@ export function EditDeviceForm({
     // settings hold — a cutter, a drawer kick, the band stock's width, a
     // scanner's suffix — rides along untouched when a section is sent.
     const edits = deviceEdits(device, {
-      label, address, model, protocol, terminalId, merchantId, dotsPerLine, bandStock, scanner,
+      label, address, model, protocol, terminalId, merchantId, dotsPerLine, bandStock, scanner, printerCheck,
     });
     if (!hasEdits(edits)) {
       onClose();
@@ -1099,6 +1144,7 @@ export function EditDeviceForm({
           <PaperWidthField value={dotsPerLine} onChange={setDotsPerLine} />
         )}
         {printsBands(device.kind) && <BandStockFields value={bandStock} onChange={setBandStock} />}
+        {printsBands(device.kind) && <PrinterCheckFields value={printerCheck} onChange={setPrinterCheck} />}
         {isScanner && <ScannerFields value={scanner} onChange={setScanner} />}
         {isTerminal && (
           <>

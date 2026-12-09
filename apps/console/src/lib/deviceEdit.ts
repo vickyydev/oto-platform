@@ -2,6 +2,7 @@ import { SETTINGS_SECTION_FOR_KIND, type DeviceSettings, type EscposDotsPerLine 
 import type { DeviceRow } from '@/api/fleet';
 import { bandStockOf, withBandStock, type BandStock } from '@/lib/bandStock';
 import { scannerSetupOf, withScannerSetup, type ScannerSetup } from '@/lib/scannerSetup';
+import { printerCheckOf, samePrinterCheck, withPrinterCheck, type PrinterCheck } from '@/lib/printerCheck';
 
 /**
  * SCRUM-971 — THE CONSOLE SAVES ONLY WHAT WAS CHANGED ON A DEVICE.
@@ -30,6 +31,8 @@ export interface DeviceEditForm {
   dotsPerLine: EscposDotsPerLine;
   bandStock: BandStock;
   scanner: ScannerSetup;
+  /** SCRUM-1208: the band printer's check. Optional so a form built without it changes nothing. */
+  printerCheck?: PrinterCheck;
 }
 
 /** The PATCH body: only what changed. Left out keeps what the row has. */
@@ -58,6 +61,7 @@ export function deviceEditFormOf(device: DeviceRow): DeviceEditForm {
     dotsPerLine: device.settings?.escpos?.dotsPerLine ?? DEFAULT_DOTS_PER_LINE,
     bandStock: bandStockOf(device.settings?.label),
     scanner: scannerSetupOf(device.settings?.scanner, device.transport),
+    printerCheck: printerCheckOf(device.settings?.label),
   };
 }
 
@@ -88,8 +92,17 @@ export function deviceEdits(device: DeviceRow, form: DeviceEditForm): DeviceEdit
   const section = SETTINGS_SECTION_FOR_KIND[device.kind];
   if (section === 'escpos' && form.dotsPerLine !== was.dotsPerLine) {
     edits.settings = { ...settings, escpos: { ...(settings.escpos ?? {}), dotsPerLine: form.dotsPerLine } };
-  } else if (section === 'label' && !sameBandStock(form.bandStock, was.bandStock)) {
-    edits.settings = { ...settings, label: withBandStock(settings.label, form.bandStock) };
+  } else if (section === 'label') {
+    // SCRUM-1208: the printer check is its own part of the section, written
+    // only when changed, so a check alone never writes the stock's defaults.
+    const stockChanged = !sameBandStock(form.bandStock, was.bandStock);
+    const checkChanged = form.printerCheck !== undefined && !samePrinterCheck(form.printerCheck, was.printerCheck!);
+    if (stockChanged || checkChanged) {
+      let label = settings.label;
+      if (stockChanged) label = withBandStock(label, form.bandStock);
+      if (checkChanged) label = withPrinterCheck(label, form.printerCheck!);
+      edits.settings = { ...settings, label };
+    }
   } else if (section === 'scanner' && !sameScanner(form.scanner, was.scanner)) {
     edits.settings = { ...settings, scanner: withScannerSetup(settings.scanner, form.scanner) };
   }
