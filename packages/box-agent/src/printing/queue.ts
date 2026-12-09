@@ -452,7 +452,7 @@ export interface PrintSubsystem {
    * drawer pulse or a press arriving during a tick still waits behind at most
    * one attempt: the tick takes a printer's lock for one job at a time.
    */
-  tick(schedule?: 'heartbeat' | 'kitchen' | 'bar'): Promise<PrintJobOutcome[]>;
+  tick(schedule?: 'heartbeat' | 'kitchen' | 'bar' | 'band'): Promise<PrintJobOutcome[]>;
   /**
    * Pick the durable queue back up after a restart (S2-07a).
    *
@@ -506,6 +506,19 @@ export const PREP_CONNECTION_RETRY_MS = 3_000;
 // Preserve the existing twenty-minute recovery window when reconnect attempts run more often.
 const PREP_RECOVERY_WINDOW_MS = 20 * 60_000;
 const PREP_CONNECTION_ATTEMPT_CAP = Math.ceil(PREP_RECOVERY_WINDOW_MS / PREP_CONNECTION_RETRY_MS);
+
+/**
+ * SCRUM-1208 — a band held because its network band printer did not answer
+ * (or took no connection) is tried again after a few seconds, not on the
+ * 30 s rhythm: the two tills share the band printers, and the likeliest
+ * reason is the other till's band. Only its first few retries are this short,
+ * and they count towards `MAX_ATTEMPTS` like any other, so a printer that
+ * really has stopped ends with the same words as before. Nothing was written
+ * on such an attempt, so trying it again sooner cannot put out a second band.
+ */
+export const BAND_RETRY_MS = 3_000;
+const BAND_SHORT_RETRIES = 3;
+const BAND_SHORT_RETRY_ERRORS: readonly string[] = ['PRINTER_NOT_ANSWERING', 'PRINTER_UNREACHABLE'];
 
 function prepRole(p: PendingJob): 'kitchen' | 'bar' | null {
   const role = p.request.role ?? ROLE_FOR_KIND[p.request.kind];
@@ -669,6 +682,13 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
    * chain has finished.
    */
   const busy = new Map<string, number>();
+  /**
+   * SCRUM-1208 — band printers whose last heartbeat check got no answer to
+   * the liveness question. One such check keeps what was known before (the
+   * other till may have held the printer for its band); a second in a row is
+   * reported. Any answer, or a band printed, clears it.
+   */
+  const quietOnce = new Set<string>();
 
   /** Asked again on every write: see `PrintSubsystemOptions.durable`. */
   const resolveDurable = options.durable ?? (() => null);
@@ -981,6 +1001,24 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
     return routeTo(options.bundle(), role, request.stationId)?.device.id ?? null;
   }
 
+  /**
+   * Whether a waiting job is in its short retries (`BAND_RETRY_MS`): a band
+   * for a band printer the box asks the liveness question (a network one with
+   * the check on), held because it did not answer or took no connection, and
+   * not yet past its first few retries. A USB-linked or simulated band
+   * printer, or one whose row turns the check off, keeps the usual rhythm.
+   */
+  function onShortBandRetry(pending: PendingJob): boolean {
+    if (pending.attempts > BAND_SHORT_RETRIES) return false;
+    if (pending.lastError === null || !BAND_SHORT_RETRY_ERRORS.includes(pending.lastError)) return false;
+    const { request } = pending;
+    const device = routeTo(options.bundle(), request.role ?? ROLE_FOR_KIND[request.kind], request.stationId)?.device;
+    if (!device || !(device.protocol === 'tspl2' || device.kind === 'band_printer')) return false;
+    const target = parseAddress(device.address);
+    if (!target) return false;
+    return livenessFor(target, ((device.settings ?? {}) as DeviceSettings).label, device.transport) !== null;
+  }
+
   async function attempt(pending: PendingJob): Promise<PrintJobOutcome> {
     const { request } = pending;
     pending.attempts += 1;
@@ -1075,6 +1113,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
         adapter.print({ bytes, copies: request.copies ?? 1 }),
       );
       health[routed.device.id] = result.health;
+      quietOnce.delete(routed.device.id);
       return {
         ...base,
         status: 'printed',
@@ -1176,7 +1215,9 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
   async function settle(pending: PendingJob): Promise<PrintJobOutcome> {
     const outcome = await attempt(pending);
     if (outcome.status === 'queued') {
-      pending.nextAttemptAt = now().getTime() + retryDelayMs;
+      // Never further off than `retryDelayMs`, which `retryDue` reads as a clock gone back.
+      pending.nextAttemptAt =
+        now().getTime() + (onShortBandRetry(pending) ? Math.min(BAND_RETRY_MS, retryDelayMs) : retryDelayMs);
       // Back to `queued` on disk with the new attempt count and retry time, so
       // a restart in the middle of a paper-out resumes the wait rather than
       // starting it again — or, worse, treating it as interrupted.
@@ -1555,7 +1596,10 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
       function dueOnSchedule(p: PendingJob): boolean {
         const reconnect = p.lastError === 'PRINTER_UNREACHABLE' ? prepRole(p) : null;
         if (schedule === 'bar' || schedule === 'kitchen') return reconnect === schedule;
-        if (schedule === 'heartbeat' && reconnect) return false;
+        // SCRUM-1208: a band in its short retries is the band timer's (`BAND_RETRY_MS`).
+        const band = reconnect === null && onShortBandRetry(p);
+        if (schedule === 'band') return band && retryDue(p, now().getTime());
+        if (schedule === 'heartbeat' && (reconnect || band)) return false;
         return retryDue(p, now().getTime());
       }
       const due = queue.filter(isDue);
@@ -1640,7 +1684,23 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
             });
             continue;
           }
-          health[device.id] = await serialise(device.id, () => adapter.probe());
+          const read = await serialise(device.id, () => adapter.probe());
+          if (read.lastError === 'PRINTER_NOT_ANSWERING' && !quietOnce.has(device.id)) {
+            /**
+             * SCRUM-1208: one silent check keeps what was known (the other
+             * till may be printing a band on this printer, which holds its
+             * one connection); the next heartbeat asks again, and a second
+             * silence in a row is reported.
+             */
+            quietOnce.add(device.id);
+            health[device.id] ??= unansweredHealth(read.checkedAt);
+            log('info', 'a band printer did not answer one check; the next heartbeat asks again', {
+              deviceId: device.id,
+            });
+            continue;
+          }
+          if (read.lastError !== 'PRINTER_NOT_ANSWERING') quietOnce.delete(device.id);
+          health[device.id] = read;
         }
       }
       return { ...health };

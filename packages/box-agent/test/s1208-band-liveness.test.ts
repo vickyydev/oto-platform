@@ -194,8 +194,10 @@ test('who is asked: network band printers by default, never the USB link or a si
     question: 'status',
     waitMs: 900,
     afterMs: 0,
+    windowMs: 10_000,
   });
-  assert.deepEqual(LIVENESS_DEFAULTS, { waitMs: 1500, afterMs: 2000 });
+  assert.deepEqual(livenessFor(net, { livenessWindowMs: 4000 }, 'lan')?.windowMs, 4000);
+  assert.deepEqual(LIVENESS_DEFAULTS, { waitMs: 1500, afterMs: 2000, windowMs: 10_000 });
 });
 
 // --- the queue ---------------------------------------------------------------
@@ -254,7 +256,8 @@ test('the queue holds a band on a silent network printer with its own reason, re
   let clock = Date.parse(AT);
   const printer = fakeOpen();
   const printing = createPrintSubsystem({
-    bundle: () => bundleWith('192.168.0.104:9100', { label: { livenessWaitMs: 200, livenessAfterMs: 0 } }),
+    bundle: () =>
+      bundleWith('192.168.0.104:9100', { label: { livenessWaitMs: 200, livenessWindowMs: 200, livenessAfterMs: 0 } }),
     templates: () => [],
     open: printer.open,
     now: () => new Date(clock),
