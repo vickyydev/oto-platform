@@ -518,6 +518,8 @@ export interface ApiTicketPackage {
   gateAccess: boolean;
   translations: Record<string, { name: string; description?: string }> | null;
   active: boolean;
+  /** SCRUM-1203 — the campaign the ticket belongs to; optional until the api types carry it. */
+  campaign?: unknown;
 }
 export const catalogApi = {
 tiers: () =>
