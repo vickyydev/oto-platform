@@ -211,7 +211,9 @@ describe.skipIf(!browser)('full width (a separate customer display): the layout 
         expect(reading.containers.length).toBeGreaterThan(0);
         expect(reading.containers.filter((c) => c.width < XL_PX).map((c) => `${c.key}: ${c.width}px`)).toEqual([]);
         pinLayout(id, reading);
-        if (screen.startsWith('payment')) expect(await paymentFoot()).toEqual(PLAIN_FOOT);
+        // SCRUM-1203: a window 768 to 1279 wide (an iPad held sideways) keeps Back and Confirm at its foot.
+        if (screen.startsWith('payment')) expect((await paymentFoot())?.position).toBe(size.width < 1280 ? 'sticky' : PLAIN_FOOT.position);
+        if (screen.startsWith('payment') && size.width >= 1280) expect(await paymentFoot()).toEqual(PLAIN_FOOT);
       }, 120_000);
     }
   }
@@ -429,7 +431,9 @@ describe("the harness draws the till's own frame", () => {
       };
       const prototypeRow = 'mt-auto pt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4';
       expect(foot(false)).toBe(prototypeRow);
-      expect(foot()).toBe(`${prototypeRow} md:@max-xl:sticky md:@max-xl:bottom-0 md:@max-xl:z-10 md:@max-xl:pb-1 md:@max-xl:bg-background md:@max-xl:bg-linear-to-b md:@max-xl:from-card/30 md:@max-xl:to-card/30`);
+      expect(foot()).toBe(`${prototypeRow} md:@max-xl:sticky md:@max-xl:bottom-0 md:@max-xl:z-10 md:@max-xl:pb-1 md:@max-xl:bg-background md:@max-xl:bg-linear-to-b md:@max-xl:from-card/30 md:@max-xl:to-card/30`
+        // SCRUM-1203: and in a window 768 to 1279 wide (an iPad held sideways).
+        + ' md:max-xl:sticky md:max-xl:bottom-0 md:max-xl:z-10 md:max-xl:pb-1 md:max-xl:bg-background md:max-xl:bg-linear-to-b md:max-xl:from-card/30 md:max-xl:to-card/30');
       expect(foot(true)).toBe(foot());
     } finally {
       vi.unstubAllGlobals();
