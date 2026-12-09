@@ -2,6 +2,7 @@ import { billForNewCharge, paymentBillOf } from "./party-additional-bills";
 import { issueAdditionalBillReceipt, type AdditionalBillReceiptOutcome } from './party-additional-bill-receipt';
 import { assertPartyDepositHistory } from './party-deposit-balance';
 import { partyBandOf } from './party-guest-order-read';
+import { queuePartyOrderTickets } from './party-order-tickets';
 import { and, asc, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import { branch, partyCharge, partyEdit, partyPayment, paymentAttempt, station, type Db } from '@oto/db';
@@ -207,6 +208,9 @@ async function partyNow(db: Exec, actor: ActorContext, branchId: string, partyId
  * `POST /parties/:id/charges` — `addPartyExtraCharge`: extra tickets or F&B on
  * the party's tab. A ledger entry: nothing is sold, printed for the kitchen,
  * taken from stock or banded. The total is clamped at ฿0, never negative.
+ * SCRUM-1200 — the one exception is a guest's order the food station charges
+ * with the guest's band: its kitchen and bar items get their tickets
+ * (`party-order-tickets.ts`).
  */
 export async function chargeParty(
   deps: PartyDeps,
@@ -262,7 +266,9 @@ export async function chargeParty(
       branchId: clock.id,
       otoappEventId: event.id,
       kind: body.kind,
-      items: body.items,
+      // The bill's lines as they always were: where an item is made and its
+      // kitchen note go to the guest order's tickets, not onto the charge.
+      items: body.items.map(({ name, qty, lineTotalSatang }) => ({ name, qty, lineTotalSatang })),
       totalSatang: total,
       accountId: actor.accountId,
       stationId: at?.id ?? null,
@@ -295,6 +301,22 @@ export async function chargeParty(
         ...(bandId ? { bandId } : {}),
       },
     });
+    // SCRUM-1200 — a guest's order taken at the food station (the charge has a
+    // band) is a live food order: its kitchen and bar items print as a food
+    // sale's do, once. A charge from the party page has no band and prints
+    // nothing, as before.
+    if (bandId) {
+      await queuePartyOrderTickets(tx, {
+        charge: { id: body.chargeId, operatorId: actor.operatorId, branchId: clock.id, bandId, items: body.items },
+        party: { title: event.title, bookingNumber: event.bookingNumber ?? null },
+        orderNote: body.orderNote ?? null,
+        stationRow: at,
+        timezone: clock.timezone,
+        actor: { accountId: actor.accountId, operatorId: actor.operatorId, requestId: actor.requestId },
+        actionId,
+        now,
+      });
+    }
     return undefined;
   });
   if (done.raced) return replay(done.raced);

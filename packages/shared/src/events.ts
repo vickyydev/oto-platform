@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { addDaysToIsoDate } from './business-date';
 import { isIsoDate } from './dates';
+import { PrepStationSchema } from './menu-shapes';
 import { PartySettlementViewSchema } from './party-settlement';
 
 /**
@@ -364,6 +365,16 @@ export const PartyChargeItemSchema = z.object({
   name: z.string().trim().min(1).max(300),
   qty: z.number().int().min(0).max(10_000),
   lineTotalSatang: z.number().int().min(0).max(10_000_000_000),
+  /**
+   * SCRUM-1200 — a party guest's order taken at the food station: where the
+   * item is made, as its food sale line carries it. A charge with a band and an
+   * item at the kitchen or the bar prints that station its ticket, once
+   * (`party-order-tickets.ts`). Absent on a charge from the party page, which
+   * prints nothing.
+   */
+  prepStation: PrepStationSchema.optional(),
+  /** SCRUM-1200 — the item's own note for the kitchen, as a food sale line carries it. */
+  note: z.string().trim().max(500).optional(),
 });
 export type PartyChargeItem = z.infer<typeof PartyChargeItemSchema>;
 

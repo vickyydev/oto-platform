@@ -229,6 +229,12 @@ export const PartyChargeBodySchema = z.object({
   actionId: z.string().min(1).max(200).optional(),
   /** SCRUM-1200 — the party wristband a guest ordered with at the food counter (one of this party's bands). */
   bandId: z.string().uuid().optional(),
+  /**
+   * SCRUM-1200 — the food station's note for the whole order, printed on the
+   * kitchen and bar tickets of a guest's order as a food sale's note is. Not
+   * kept on the charge.
+   */
+  orderNote: z.string().trim().max(500).optional(),
 });
 export type PartyChargeBody = z.infer<typeof PartyChargeBodySchema>;
 

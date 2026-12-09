@@ -7,7 +7,7 @@
 // The charge is the party page's own path (`partiesApi.charge`); only the band
 // is added. Each write carries ids minted for its press and kept for a retry.
 
-import { newId, type PartyBandAnswer, type PartyGuestOrderAnswer } from '@oto/shared';
+import { newId, type PartyBandAnswer, type PartyGuestOrderAnswer, type PrepStation } from '@oto/shared';
 import { api, ApiError, NetworkError } from './client';
 import { partiesApi } from './parties';
 
@@ -35,31 +35,48 @@ export interface PartyOrderLine {
   name: string;
   qty: number;
   lineTotal: number;
+  /** Where the item is made, as its food sale line says: the kitchen and the bar print it. */
+  prepStation?: PrepStation;
+  /** The item's own note for the kitchen. */
+  note?: string;
 }
 
-/** The host pays: the order on the party bill, the band that ordered recorded on the charge. */
+/**
+ * The host pays: the order on the party bill, the band that ordered recorded on
+ * the charge. Its kitchen and bar items print at their stations, once, as a
+ * food sale's do (the platform's `party-order-tickets.ts`).
+ */
 export async function chargeOrderToParty(args: {
   branchId: string;
   eventId: string;
   bandId: string;
   items: PartyOrderLine[];
   total: number;
+  /** The order's note for the kitchen and the bar. */
+  orderNote?: string;
   stationId?: string | null;
   ids: { id: string; actionId: string };
 }): Promise<PartyOrderOutcome> {
+  const orderNote = args.orderNote?.trim().slice(0, 500);
   try {
     await partiesApi.charge(args.eventId, {
       branchId: args.branchId,
       chargeId: args.ids.id,
       actionId: args.ids.actionId,
       kind: 'fnb',
-      items: args.items.map((it) => ({
-        name: it.name.trim() || 'Item',
-        qty: Math.max(0, Math.round(it.qty)),
-        lineTotalSatang: Math.max(0, satang(it.lineTotal)),
-      })),
+      items: args.items.map((it) => {
+        const note = it.note?.trim().slice(0, 500);
+        return {
+          name: it.name.trim() || 'Item',
+          qty: Math.max(0, Math.round(it.qty)),
+          lineTotalSatang: Math.max(0, satang(it.lineTotal)),
+          ...(it.prepStation ? { prepStation: it.prepStation } : {}),
+          ...(note ? { note } : {}),
+        };
+      }),
       totalSatang: satang(args.total),
       bandId: args.bandId,
+      ...(orderNote ? { orderNote } : {}),
       ...(args.stationId && UUID.test(args.stationId) ? { stationId: args.stationId } : {}),
     });
     return { ok: true };

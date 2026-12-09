@@ -359,7 +359,8 @@ export async function partyRoutes(app: App): Promise<void> {
           "Charge extra tickets or F&B to a party's tab (`addPartyExtraCharge`): a ledger entry of the till's items " +
           'and its total, clamped at ฿0. Not a sale — no receipt, no kitchen ticket, no stock movement, no bands — so ' +
           "the money reaches the books only when the party's balance is paid. The same charge id again answers what " +
-          'it made, under x-oto-replay.',
+          'it made, under x-oto-replay. A guest\'s order charged with their party band at the food station is the one ' +
+          'exception: its items that name the kitchen or the bar print there once, headed as a party guest order.',
         params: PartyParams,
         body: PartyChargeBodySchema,
         response: { 200: PartyWriteAnswerSchema },
