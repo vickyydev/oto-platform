@@ -244,7 +244,9 @@ export function useOrderEdit({
 
   const dialogs = step ? (
     <Dialog open onOpenChange={(next) => { if (!next && !busy) setStep(null); }}>
-      <DialogContent className="max-w-md">
+      {/* An order's items, one choice each, can be taller than an iPad mini's
+          window held sideways: the window scrolls, as Refund and Reprint do. */}
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{titles[step].title}</DialogTitle>
           <DialogDescription>{titles[step].description}</DialogDescription>
