@@ -1,4 +1,4 @@
-import type { StationIntent } from '@oto/shared';
+import { BIRTHDAY_FORM_INTENT, type StationIntent } from '@oto/shared';
 
 /**
  * SCRUM-963 — THE PAIRED DISPLAY'S ONE ANSWER OUT AT A TIME (`pages/Display.tsx`).
@@ -38,6 +38,9 @@ import type { StationIntent } from '@oto/shared';
 export function goesAgainByItself(intent: Pick<StationIntent, 'type' | 'payload'> | null | undefined): boolean {
   if (!intent) return false;
   if (intent.type === 'display.set_language') return true;
+  // SCRUM-1200 — the family's entries on a birthday booking's form travel as
+  // they are typed, as the drop-off form's `fill` does, and never lock it.
+  if (intent.type === BIRTHDAY_FORM_INTENT) return true;
   const action = (intent.payload as { action?: unknown } | undefined)?.action;
   // SCRUM-1014 — a new child's name and age on the returning family's review
   // travel as they are typed, as the form's `fill` does.
@@ -48,6 +51,7 @@ export function goesAgainByItself(intent: Pick<StationIntent, 'type' | 'payload'
 /** The display's answers that are sent again by themselves once the box is heard from again (SCRUM-975). */
 const SENT_AGAIN_WHEN_BACK: readonly string[] = [
   'display.consent', 'display.set_language', 'display.identify', 'display.contact_done', 'display.child_review',
+  BIRTHDAY_FORM_INTENT,
 ];
 
 /** Whether a kept answer goes again by itself when the line returns: every one the display sends. */

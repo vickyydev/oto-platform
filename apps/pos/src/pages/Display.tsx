@@ -3,8 +3,11 @@ import { Loader2, Monitor } from 'lucide-react';
 import {
   DisplayPaymentSchema, DisplayPhotoDocumentPromptSchema, DisplayTotalsSchema, StationSessionDocumentSchema,
   IDENTIFY_PROGRESS_INTENT, type IdentifyProgress, validateMessagingPhone, readDisplayFnbCart, readDisplayMerchCart, readDisplayTenderCart, type DisplayPhotoAction, type StationIntent,
+  BIRTHDAY_FORM_INTENT, type BirthdayFormEntries,
 } from '@oto/shared';
 import { TenderCustomerDisplay } from '@/components/shared/TenderCustomerDisplay';
+import { BirthdayCustomerDisplay } from '@/components/display/BirthdayCustomerDisplay';
+import { readBirthdayDisplay } from '@/components/display/birthdayDisplay';
 import { displayApi, DisplayError, newDisplayCredential, newerDisplaySession, readDisplayCredential, rememberDisplayCredential, type DisplaySession } from '@/api/display';
 import { displayBridgeApi, watchBridgeSnapshots } from '@/api/bridge';
 import { sendDisplayConsentPhoto } from '@/api/consentPhoto';
@@ -444,6 +447,19 @@ export default function Display() {
   }, [adopt]);
 
   /**
+   * SCRUM-1200 — the family's entries on a birthday booking's form, sent as
+   * the form's `fill` is: quietly (a refusal means the till published in
+   * between, and the form sends again on the newer copy), kept and sent again
+   * by itself when a reply is lost (`displaySendQueue`). False when another
+   * answer is out, so the form tries again once it is back.
+   */
+  const sendBirthdayEntries = useCallback((formRequestId: string, entries: BirthdayFormEntries): boolean => {
+    if (!sessionRef.current || inFlight.current || (pending.current && pending.current.type !== BIRTHDAY_FORM_INTENT)) return false;
+    void send(BIRTHDAY_FORM_INTENT, { requestId: formRequestId, entries }, true);
+    return true;
+  }, [send]);
+
+  /**
    * SCRUM-874 — a fill the family's form sent while the line was down is
    * kept (its reply never came) and goes again, as it was, the moment the
    * box is heard from again: the form sends the rest once the till has it.
@@ -526,7 +542,10 @@ export default function Display() {
   const tenderPayment = tenderCart ? DisplayPaymentSchema.safeParse(document?.payment) : null;
   const tender = tenderCart && tenderPayment?.success && document?.member === null && document.prompt === null && document.totals === null
     ? { cart: tenderCart, payment: tenderPayment.data } : null;
-  const view = document && !isFnb && !isMerch && !isTender ? readTicketDisplayView(document) : null;
+  // SCRUM-1200 — a birthday booking the till is making: only as it parses, and never read as a ticket sale.
+  const isBirthday = document?.cart?.kind === 'birthday';
+  const birthday = isBirthday ? readBirthdayDisplay(document) : null;
+  const view = document && !isFnb && !isMerch && !isTender && !isBirthday ? readTicketDisplayView(document) : null;
   // SCRUM-1088 — the till's photo request: only the display it names opens its camera; any other shows its idle screen.
   const photoRequest = document?.stage === 'input' && document.prompt?.kind === 'photo'
     ? DisplayPhotoDocumentPromptSchema.safeParse(document.prompt) : null;
@@ -650,7 +669,7 @@ export default function Display() {
 
   return <div className={`${theme} h-[100dvh] w-full min-w-0 overflow-hidden bg-background text-foreground flex flex-col`} data-testid="separate-display">
     {session && reconnecting && !onConsentForm && <p role="status" className="shrink-0 px-4 py-2 text-sm">{t('display.reconnecting')}</p>}
-    {error && (!(session && connection !== 'connected') || pending.current) && !((onConsentForm || !!childReview) && goesByItself) && <div role="alert" className="shrink-0 bg-amber-100 px-4 py-3 text-sm text-amber-950 flex items-center justify-between gap-3">
+    {error && (!(session && connection !== 'connected') || pending.current) && !((onConsentForm || !!childReview || !!birthday) && goesByItself) && <div role="alert" className="shrink-0 bg-amber-100 px-4 py-3 text-sm text-amber-950 flex items-center justify-between gap-3">
       <span>{session ? displayErrorText(error, lang, t) : error}</span>
       <Button size="sm" onClick={() => { if (pairingMode === 'expiry-error') { void expirePairing(); return; } const intent = pending.current; if (intent) void send(intent.type, intent.payload); else setRestart(value => value + 1); }}>{session ? t('display.retry') : 'Retry'}</Button>
     </div>}
@@ -677,6 +696,13 @@ export default function Display() {
     </> : tender ? <>
       <div className="sr-only" data-testid="display-station">{session.station.name} · {session.device.name}</div>
       <div className="flex-1 min-h-0"><TenderCustomerDisplay {...tender} /></div>
+    </> : birthday && document ? <>
+      <div className="sr-only" data-testid="display-station">{session.station.name} · {session.device.name}</div>
+      {/* SCRUM-1200 — keyed by the booking: nothing of one booking is held into the next. */}
+      <div className="flex-1 min-h-0">
+        <BirthdayCustomerDisplay key={birthday.cart.bookingKey} view={birthday} sequence={document.sequence}
+          sending={busy} sendEntries={sendBirthdayEntries} />
+      </div>
     </> : fnb && document ? <>
       <div className="sr-only" data-testid="display-station">{session.station.name} · {session.device.name}</div>
       <div className="flex-1 min-h-0" data-testid="display-fnb">
