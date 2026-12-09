@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Browser, Page } from 'playwright';
+import type { Browser, Page } from '@playwright/test';
 import { launchBrowser, startSplitViewHarness, type SplitViewHarness } from './support/splitview-harness/server';
 import { startSplitFixHarness, type SplitFixHarness } from './support/splitfix-harness/server';
 

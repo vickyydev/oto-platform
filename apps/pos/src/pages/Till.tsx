@@ -3837,6 +3837,8 @@ export default function Till() {
     if (stockViolations.length > 0) {
       return refusal(`Cannot complete sale — stock too low: ${stockViolations.join(' · ')}`, TILL_STOCK_REFUSED);
     }
+    // The shelf now holds the cart (stock came in since the step opened): an earlier refusal no longer stands.
+    setEntryRefusal((shown) => (shown?.scope === scope ? null : shown));
     if (!preflightSale()) return refusal('Finish the order before taking payment.');
     const payload = commitPayload();
     if (!payload) return refusal(unwritableReason());

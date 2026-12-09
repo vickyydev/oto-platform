@@ -2,7 +2,7 @@ import * as React from 'react';
 import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Browser } from 'playwright';
+import type { Browser } from '@playwright/test';
 import { FnbCart } from '@/components/fnb/FnbCart';
 import type { FnbOrderLine, MenuItem } from '@/types';
 import { launchBrowser } from './support/splitview-harness/server';

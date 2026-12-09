@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import React, { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -142,6 +143,16 @@ describe('X1 — the stock refusal at Confirm is drawn beside Confirm', () => {
     const html = pay(stage(REFUSAL), { stickyFoot: false });
     expect(html).not.toContain('payment-foot-refusal');
     expect(html).toContain(REFUSAL);
+  });
+
+  it('a refusal shown as the step opened goes once the shelf holds the cart (no stale refusal over a sale that goes through)', () => {
+    const till = readFileSync(new URL('../src/pages/Till.tsx', import.meta.url), 'utf8');
+    const prepare = till.slice(till.indexOf('const preparePaymentSale = async'), till.indexOf('const recordSaleOnPlatform = async'));
+    const stockRefused = prepare.indexOf('TILL_STOCK_REFUSED);');
+    const cleared = prepare.indexOf('setEntryRefusal((shown) => (shown?.scope === scope ? null : shown));');
+    expect(stockRefused).toBeGreaterThan(0);
+    expect(cleared).toBeGreaterThan(stockRefused);
+    expect(cleared).toBeLessThan(prepare.indexOf('preflightSale()'));
   });
 
   it('Hold sale says the sale was not saved, never "still being saved"', () => {
