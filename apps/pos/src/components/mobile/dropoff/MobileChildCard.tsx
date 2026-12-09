@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { CheckIn } from '@/types';
-import { arrivalOverdue, remainingMinutes, dueState, formatRemaining } from '@/lib/dropoff';
+import { arrivalOverdue, remainingMinutes, dueState, formatRemaining, KEEPS_BAND_WAITING } from '@/lib/dropoff';
 import { deriveWaStatus, waNotSent } from '@/lib/waConnection';
 import { WaChip } from '@/components/dropoff/WaChip';
 import { bookedForLabel } from '@/components/dropoff/CancelBookingDialog';
-import { AlertTriangle, Clock, Users, CalendarClock, LogOut } from 'lucide-react';
+import { AlertTriangle, Clock, Users, CalendarClock, LogOut, BadgeCheck } from 'lucide-react';
 
 interface MobileChildCardProps {
   family: CheckIn[];
@@ -62,6 +62,14 @@ function ChildStatusLine({ child }: { child: CheckIn }) {
       </span>
     );
   }
+  if (child.keepsBand) {
+    return (
+      <span className="flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
+        <BadgeCheck className="w-2.5 h-2.5" />
+        {KEEPS_BAND_WAITING}
+      </span>
+    );
+  }
   return (
     <span className="flex items-center gap-1 text-[10px] text-amber-300 font-semibold">
       <Clock className="w-2.5 h-2.5" />
@@ -110,6 +118,14 @@ function SharedStatusFooter({ family }: { family: CheckIn[] }) {
       <span className={`flex items-center gap-1 ${overdue ? 'text-red-400' : 'text-violet-400'}`}>
         {overdue ? <AlertTriangle className="w-3 h-3" /> : <CalendarClock className="w-3 h-3" />}
         {overdue ? 'Overdue' : 'Scheduled'} · {fmtTime(rep.scheduledFor)}
+      </span>
+    );
+  }
+  if (family.every((c) => c.keepsBand)) {
+    return (
+      <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+        <BadgeCheck className="w-3 h-3" />
+        {KEEPS_BAND_WAITING}
       </span>
     );
   }

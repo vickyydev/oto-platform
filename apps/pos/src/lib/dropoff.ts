@@ -40,6 +40,20 @@ export function familyCheckInActions(family: readonly CheckIn[]): {
 }
 
 /**
+ * SCRUM-1204 — the booked check-in's confirm button: a child who keeps the
+ * wristband they already wear (a Drop-Off added to a visit already inside) is
+ * issued none, so "issue band" counts only the children who get one.
+ */
+/** SCRUM-1204 — the board's status line for such a child, in place of "No arrival time set". */
+export const KEEPS_BAND_WAITING = 'Keeps their wristband · starts at Entrance or Check in';
+
+export function checkInButtonLabel(family: readonly Pick<CheckIn, 'keepsBand'>[]): string {
+  const issued = family.filter((c) => !c.keepsBand).length;
+  if (issued === 0) return 'Check in';
+  return `Check in & issue band${issued > 1 ? 's' : ''}`;
+}
+
+/**
  * SCRUM-741 — THE CHILDREN ONE PRESS OF A FAMILY'S CHECK IN COVERS, BY NAME.
  *
  * A family can wait with a child paid for and a sibling still to pay, and then

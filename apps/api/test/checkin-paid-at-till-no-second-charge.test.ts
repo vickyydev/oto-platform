@@ -338,7 +338,12 @@ describe('a child paid for at the till and left as booked', () => {
     const [inPark] = await ctx.db.select().from(checkin).where(eq(checkin.id, stayId));
     expect(inPark).toMatchObject({ status: 'in_park', saleId: paid.saleId });
     expect(await ctx.db.select().from(sale).where(eq(sale.id, paid.saleId))).toHaveLength(1);
-    expect(await ctx.db.select().from(band).where(eq(band.saleId, paid.saleId))).toHaveLength(1);
+    const minted = await ctx.db.select().from(band).where(eq(band.saleId, paid.saleId));
+    expect(minted).toHaveLength(1);
+    // SCRUM-1204 — a fresh Drop-Off still gets its own band, never the "keeps the wristband" start.
+    expect(inPark!.bandId).toBe(minted[0]!.id);
+    expect(checked.json().bands).toEqual([expect.objectContaining({ id: minted[0]!.id, checkinId: stayId })]);
+    expect((checked.json().notes as string[]).join(' ')).not.toContain('keeps the wristband');
   });
 });
 

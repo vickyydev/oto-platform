@@ -201,7 +201,7 @@ import { CustomerDisplay, CustomerStage } from '@/components/till/CustomerDispla
 import { SupervisionGate, slotAge, type SupervisedSlot } from '@/components/till/SupervisionGate';
 import { WristbandLookup } from '@/components/till/WristbandLookup';
 import { SupervisionAdditionPayment } from '@/components/till/SupervisionAdditionPayment';
-import { takeSupervisionAdditionHandoff, type SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
+import { additionFormHeading, takeSupervisionAdditionHandoff, type SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
 import { handoffBand, type BandRead } from '@/lib/bandHandoff';
 import { ChildPickupLookup } from '@/components/till/ChildPickupLookup';
 import { ConsentCapture, ConsentTicksStatus } from '@/components/till/ConsentCapture';
@@ -5002,6 +5002,8 @@ export default function Till() {
               // compare: "Still matches" reuses it, "Take a new one" as before.
               lastPhotos={lastPhotos}
               onPhotoChoice={handlePhotoChoice}
+              // SCRUM-1204 — opened from Add Drop-Off: a parent is leaving, this child stays.
+              {...(additionRef.current ? { heading: additionFormHeading(additionRef.current) } : {})}
               /></div>
             </div>
           )}

@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { SUPERVISION_ADDITION_REFUSALS } from '@oto/shared';
 import type { SupervisionAdditionBand, SupervisionAdditionsRead } from '@/api/history';
+import { apiCheckinToCheckIn, type ApiCheckin } from '@/api/checkin';
+import { checkInButtonLabel } from '@/lib/dropoff';
 import {
   addDropOffBlocked,
   additionBandLine,
+  additionFormHeading,
   initialAdditionBand,
+  lookupAddDropOffRefusal,
   setSupervisionAdditionHandoff,
   takeSupervisionAdditionHandoff,
 } from '@/lib/supervisionAddition';
@@ -74,5 +78,60 @@ describe('the hand-off to the till', () => {
       childName: null, stayHours: 2, tier: 'tourist', memberId: null, customerPhone: null });
     expect(takeSupervisionAdditionHandoff()?.bandId).toBe('b1');
     expect(takeSupervisionAdditionHandoff()).toBeNull();
+  });
+});
+
+describe('the wristband lookup at the till', () => {
+  const supervised = { code: 'SUPERVISION_ADDITION_ALREADY_SUPERVISED', message: SUPERVISION_ADDITION_REFUSALS.alreadySupervised };
+
+  it('refuses a child wristband already under a Drop-Off or Nanny stay, in the chooser\'s words', () => {
+    expect(lookupAddDropOffRefusal(read({ bands: [band({ id: 'k', eligible: false, refusal: supervised })] }), 'k'))
+      .toBe(SUPERVISION_ADDITION_REFUSALS.alreadySupervised);
+  });
+
+  it('opens on a child wristband that can take it', () => {
+    expect(lookupAddDropOffRefusal(read({ bands: [band({ id: 'k' })] }), 'k')).toBeNull();
+  });
+
+  it('refuses another band of the sale only when no child wristband can take one, as History does', () => {
+    const one = read({ bands: [band({ id: 'k', eligible: false, refusal: supervised })] });
+    expect(lookupAddDropOffRefusal(one, null)).toBe(SUPERVISION_ADDITION_REFUSALS.alreadySupervised);
+    const two = read({ bands: [band({ id: 'k', eligible: false, refusal: supervised }), band({ id: 'm' })] });
+    expect(lookupAddDropOffRefusal(two, null)).toBeNull();
+    expect(lookupAddDropOffRefusal(read({ bands: [] }), null)).toBe(SUPERVISION_ADDITION_REFUSALS.noKidBand);
+  });
+
+  it('refuses a sale that cannot take a Drop-Off, and refuses nothing before the read answers', () => {
+    expect(lookupAddDropOffRefusal(read({ open: false, refusal: { code: 'X', message: 'Not a ticket sale.' }, bands: [] }), null))
+      .toBe('Not a ticket sale.');
+    expect(lookupAddDropOffRefusal(null, 'k')).toBeNull();
+  });
+});
+
+describe('the words of an added Drop-Off', () => {
+  it('heads the form for a parent leaving and this child staying', () => {
+    const heading = additionFormHeading({ childName: 'ZZ TEST Child', bandShortCode: 'T1-AAAA' });
+    expect(heading.title).toBe('A parent is leaving, this child stays');
+    expect(heading.subtitle).toContain('ZZ TEST Child stays in the park and keeps wristband T1-AAAA');
+    expect(heading.title).not.toContain('playing alone');
+    expect(additionFormHeading({ childName: null, bandShortCode: 'T1-AAAA' }).subtitle).toMatch(/^This child stays/);
+  });
+
+  it('the booked check-in issues no band for a child who keeps theirs', () => {
+    expect(checkInButtonLabel([{ keepsBand: true }])).toBe('Check in');
+    expect(checkInButtonLabel([{}])).toBe('Check in & issue band');
+    expect(checkInButtonLabel([{}, {}])).toBe('Check in & issue bands');
+    expect(checkInButtonLabel([{ keepsBand: true }, {}])).toBe('Check in & issue band');
+  });
+
+  it('the board carries the mark only on a waiting child', () => {
+    const reg = { guardianName: 'ZZ TEST Guardian', guardianPhone: null, contactChannel: 'whatsapp', createdAt: '2026-12-09T08:00:00.000Z', branchId: 'b' };
+    const stay: ApiCheckin = { id: 'k', registrationId: 'r', childId: null, childName: 'ZZ TEST Child', childAgeYears: 6, dateOfBirth: null,
+      allergies: null, foodRestrictions: null, mayOrderFood: true, foodProvision: null, service: 'drop_off', status: 'registered',
+      scheduledFor: null, bookedMinutes: 120, nannyId: null, checkedInAt: null, saleId: 'c', bandId: 'b1', visitId: null, photoFileId: null,
+      paidAtTill: { saleId: 'c', receiptNumber: 'T1-0001' }, keepsBand: true };
+    expect(apiCheckinToCheckIn(stay, reg).keepsBand).toBe(true);
+    expect(apiCheckinToCheckIn({ ...stay, status: 'in_park' }, reg).keepsBand).toBeUndefined();
+    expect(apiCheckinToCheckIn({ ...stay, keepsBand: undefined }, reg).keepsBand).toBeUndefined();
   });
 });
