@@ -166,6 +166,40 @@ describe('the Arrivals block', () => {
     expect(vi.mocked(toast)).toHaveBeenCalledWith(expect.objectContaining({ title: 'Band not issued' }));
   });
 
+  it('SCRUM-1200: the refusal stays in words under the two buttons until the next press', async () => {
+    const r = block(party());
+    await settle();
+    expect(byTestId(r.result.current, 'party-arrivals-refusal')).toBeNull();
+    postMock.mockRejectedValueOnce(new ApiError(409, 'PARTY_ARRIVAL_NOT_TODAY', 'This party is not on today, so no band can be issued for it'));
+    (byTestId(r.result.current, 'party-arrivals-issue-kid')!.props.onClick as () => void)();
+    await settle();
+    expect(words(byTestId(r.result.current, 'party-arrivals-refusal'))).toBe(
+      'Kids band not issued: This party is not on today, so no band can be issued for it',
+    );
+    // Still there after the toast is gone, while nothing else is pressed.
+    await settle();
+    expect(byTestId(r.result.current, 'party-arrivals-refusal')).not.toBeNull();
+    // The next press clears it, and a band issued leaves none.
+    const answer: PartyArrivalAnswer = {
+      arrivals: view({ adultsArrived: 4 }),
+      arrival: { id: PARTY, kind: 'adult', guestName: 'Guest 4', bandShortCode: null },
+      replayed: false,
+      printJobs: [],
+      notes: [],
+    };
+    postMock.mockResolvedValueOnce(answer);
+    (byTestId(r.result.current, 'party-arrivals-issue-adult')!.props.onClick as () => void)();
+    await settle();
+    expect(byTestId(r.result.current, 'party-arrivals-refusal')).toBeNull();
+    // A refusal of the other kind names it.
+    postMock.mockRejectedValueOnce(new ApiError(409, 'PARTY_ARRIVAL_CANCELLED', 'This party is cancelled, so no band can be issued for it'));
+    (byTestId(r.result.current, 'party-arrivals-issue-adult')!.props.onClick as () => void)();
+    await settle();
+    expect(words(byTestId(r.result.current, 'party-arrivals-refusal'))).toBe(
+      'Adult band not issued: This party is cancelled, so no band can be issued for it',
+    );
+  });
+
   it('a closed party issues no band; the F&B surface and an unlinked branch show no block', async () => {
     const r = block(party({ status: 'completed' }));
     await settle();

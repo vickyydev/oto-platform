@@ -126,7 +126,7 @@ function Choice({ chosen, title, detail, price, onToggle }: { chosen: boolean; t
 }
 
 /** The figures, as the platform priced them. */
-function QuoteSummary({ quote, tabOwedSatang = 0 }: { quote: PartySettleQuote; tabOwedSatang?: number }) {
+export function QuoteSummary({ quote, tabOwedSatang = 0 }: { quote: PartySettleQuote; tabOwedSatang?: number }) {
   const row = (label: string, value: string, strong = false) => (
     <div className={`flex items-center justify-between py-1.5 ${strong ? 'font-semibold' : ''}`}>
       <span className={strong ? '' : 'text-muted-foreground'}>{label}</span>
@@ -627,6 +627,10 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
             <div className="flex justify-between"><span className="text-white/60">Total</span><span className="tabular-nums">{money(quote.totalSatang)}</span></div>
             <div className="flex justify-between"><span className="text-white/60">Deposit paid</span><span className="tabular-nums">−{money(quote.depositSatang)}</span></div>
             <div className="flex justify-between font-black text-2xl pt-2"><span>To pay</span><span className="tabular-nums text-sky-300">{money(quote.balanceSatang)}</span></div>
+            {/* SCRUM-1200 — the host sees the tab too, as staff do. */}
+            {tabOwedSatang > 0 && (
+              <div className="flex justify-between text-base text-white/60 pt-2"><span>Also on the party's tab</span><span className="tabular-nums">{money(tabOwedSatang)}</span></div>
+            )}
           </div>
         )}
       </div>
