@@ -175,11 +175,17 @@ describe('Edit order: Replace an item', () => {
     const replacementId = await paidSale(1, 1);
     expect((await link(sourceId, replacementId)).statusCode).toBe(200);
 
-    // The original's other lines and every band on it are as they were.
+    // The original's other lines and their bands are as they were; SCRUM-1206:
+    // the replaced ticket's bands are switched off with its refund.
     const linesAfter = await ctx.db.select().from(saleLine).where(eq(saleLine.saleId, sourceId)).orderBy(asc(saleLine.lineNo));
     expect(linesAfter.filter((l) => l.cartLineId === cartLines[0])).toEqual(kept);
     const bandsAfter = await bandsOf(sourceId);
-    expect(bandsAfter.map((b) => [b.id, b.status, b.code])).toEqual(bandsBefore.map((b) => [b.id, b.status, b.code]));
+    const replacedIds = new Set(replaced.map((l) => l.id));
+    expect(bandsAfter.map((b) => [b.id, b.status, b.code])).toEqual(
+      bandsBefore.map((b) => [b.id, b.saleLineId && replacedIds.has(b.saleLineId) ? 'revoked' : b.status, b.code]),
+    );
+    expect(bandsAfter.some((b) => b.status === 'active')).toBe(true);
+    expect(bandsAfter.some((b) => b.status === 'revoked')).toBe(true);
     // The replacement has its own bands only.
     expect((await bandsOf(replacementId)).map((b) => b.kind).sort()).toEqual(['adult', 'kid']);
     expect((await read(sourceId)).json().added).toEqual([expect.objectContaining({ saleId: replacementId })]);
