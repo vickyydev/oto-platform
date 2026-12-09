@@ -688,14 +688,26 @@ function NumberStepper({ id, value, onChange }: { id: string; value: string; onC
   const n = guestCountOf(value);
   const known = typeof n === 'number' ? n : 0;
   return (
-    <div className="flex items-center gap-2">
-      <Button type="button" variant="outline" size="icon" className="h-12 w-12 shrink-0" aria-label="One fewer" disabled={known <= 0} onClick={() => onChange(String(Math.max(0, known - 1)))}>
+    // The till's own stepper look (`QuantityStepper`): − outlined, + in the primary colour, the number typed or stepped.
+    <div className="flex items-center gap-1.5">
+      <button
+        type="button"
+        aria-label="One fewer"
+        disabled={known <= 0}
+        onClick={() => onChange(String(Math.max(0, known - 1)))}
+        className="w-12 h-12 shrink-0 rounded-lg border bg-background flex items-center justify-center transition-transform hover:bg-muted active:scale-90 disabled:opacity-30 disabled:pointer-events-none"
+      >
         <Minus className="w-5 h-5" />
-      </Button>
-      <Input id={id} inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} className="h-12 text-center text-lg tabular-nums" />
-      <Button type="button" variant="outline" size="icon" className="h-12 w-12 shrink-0" aria-label="One more" onClick={() => onChange(String(known + 1))}>
+      </button>
+      <Input id={id} inputMode="numeric" value={value} placeholder="0" onChange={(e) => onChange(e.target.value)} className="h-12 text-center text-2xl font-bold tabular-nums" />
+      <button
+        type="button"
+        aria-label="One more"
+        onClick={() => onChange(String(known + 1))}
+        className="w-12 h-12 shrink-0 rounded-lg bg-primary text-primary-foreground flex items-center justify-center transition-transform hover:bg-primary/90 active:scale-90"
+      >
         <Plus className="w-5 h-5" />
-      </Button>
+      </button>
     </div>
   );
 }
