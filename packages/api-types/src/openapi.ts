@@ -15668,6 +15668,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stations/{id}/printing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description This station’s printers as their box last reported them, whether each confirms what it prints, and the station’s print jobs of the last hour (and any still waiting) with whether the box has taken each — the till’s Printing panel */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            printers: {
+                                /** Format: uuid */
+                                deviceId: string;
+                                label: string;
+                                role: string;
+                                kind: string;
+                                reachability: string;
+                                paperStatus: string;
+                                lastError: string | null;
+                                lastSeenAt: string | null;
+                                queued: number;
+                                /** @enum {string} */
+                                family: "band" | "receipt";
+                                confirms: boolean;
+                            }[];
+                            jobs: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                deviceId: string | null;
+                                deviceLabel: string | null;
+                                role: string | null;
+                                /** @enum {string} */
+                                kind: "receipt" | "kitchen_ticket" | "bar_ticket" | "kids_wristband" | "adult_wristband" | "credit_voucher" | "item_voucher" | "booth_voucher" | "test_page";
+                                status: string;
+                                errorCode: string | null;
+                                errorMessage: string | null;
+                                /** Format: uuid */
+                                reprintOf: string | null;
+                                subjectType: string | null;
+                                subjectId: string | null;
+                                attempts: number;
+                                queuedAt: string;
+                                startedAt: string | null;
+                                finishedAt: string | null;
+                                /** @enum {string} */
+                                dispatch: "not_taken" | "taken" | "never_collected" | "cancelled" | "none";
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stations/{id}/printers/{deviceId}/clear-waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Clear the jobs waiting on one of this station’s printers that the box has not taken yet. A job the box already holds (on a printer in a fault) cannot be withdrawn and is counted in `heldByBox`. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    deviceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            cleared: string[];
+                            heldByBox: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/branches/{branchId}/print-jobs": {
         parameters: {
             query?: never;
