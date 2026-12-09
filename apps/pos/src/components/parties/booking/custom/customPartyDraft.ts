@@ -225,9 +225,8 @@ export function customLineLabelOf(l: CustomPartyLine, adultsIncluded: number): s
 
 /** What stops the Build step, in words, or null. */
 export function customDraftProblemOf(d: CustomPartyDraft | null | undefined, opts: { withFood: boolean } = { withFood: true }): string | null {
-  if (!d) return 'Build the party first.';
-  const { kids } = customPartyAdmissionOf(d.lines);
-  if (!kids) return 'Choose the kids’ ticket first.';
+  const kids = d ? customPartyAdmissionOf(d.lines).kids : null;
+  if (!d || !kids) return 'Choose the kids’ ticket first, under Admission.';
   const p = customPartyLinesProblemOf(d.lines, opts);
   if (p) return p.message;
   if (d.lines.some((l) => l.priceBasis === 'agreed' && l.unitSatang === 0)) return 'Type the agreed price, or choose Free as agreed.';

@@ -1,0 +1,219 @@
+// @vitest-environment jsdom
+//
+// SCRUM-1200 — the Custom Party inside the till's booking, in a DOM
+// (CUSTOM_PARTY_CONTRACT §2): the fourth package, "Build the party" with the
+// guest rate, the kids' ticket and counts, a programme at an agreed price, a
+// decoration free as agreed, the running Total in the right-hand panel, the
+// counts read-only on Host and guests, and Save carrying the lines. Every name
+// and figure here is invented test data.
+import * as React from 'react';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PartyBookingBody, PartyBookingPackagesAnswer } from '@oto/shared';
+
+const TODAY = '2099-12-10';
+const BRANCH = '0193f9a0-0000-7000-8000-000000000002';
+const TICKET = '0193f9a0-0000-7000-8000-0000000000f1';
+
+const book = vi.fn(async (_body: PartyBookingBody) => ({ eventId: '0193f9a0-0000-7000-8000-0000000000e1', bookingNumber: 'B-9102', totalSatang: 0 }));
+const packagesAnswer = {
+  date: '2099-12-12',
+  rateMode: 'weekend',
+  packages: [
+    { templateId: 'gold', name: 'ZZ TEST Gold', description: null, priceSatang: 1_200_000, kidsIncluded: 10, adultsIncluded: 10, hours: 3, includedSummary: null, extraChildSatang: null, extraAdultSatang: null },
+    {
+      templateId: 'custom', name: 'ZZ TEST Custom Party', description: null, priceSatang: 0, kidsIncluded: 0, adultsIncluded: 0, hours: 3, includedSummary: null,
+      extraChildSatang: null, extraAdultSatang: null, pricingMode: 'custom',
+      addOns: [{ templateLineId: 'decor-1', label: 'ZZ TEST Decoration', category: 'decoration', unitSatang: 400_000, priceIsFrom: false }],
+    },
+  ],
+} as unknown as PartyBookingPackagesAnswer;
+
+vi.mock('@/branch/BranchContext', () => ({ useBranch: () => ({ branch: { id: 'hkt-central', timezone: 'Asia/Bangkok' } }) }));
+vi.mock('@/auth/OperatorContext', () => ({ useOperator: () => ({ can: () => true }) }));
+vi.mock('@/api/catalogBridge', () => ({ apiBranchIdForSlug: () => BRANCH }));
+vi.mock('@/station/StationContext', () => ({ useStation: () => ({ station: { stationId: 'station-1' } }) }));
+vi.mock('@/api/events', () => ({
+  eventsToday: () => TODAY,
+  useEventCalendar: () => ({ days: [{ date: '2099-12-12', rateMode: 'weekend' }], events: [], loaded: true, error: null }),
+}));
+vi.mock('@/components/parties/booking/bookingApi', () => ({
+  partyBookingApi: { packages: vi.fn(async () => packagesAnswer), book },
+}));
+vi.mock('@/components/parties/booking/BookingConfirmationCard', () => ({
+  BookingConfirmationCard: () => React.createElement('button', { 'data-testid': 'booking-confirmation' }, 'Send confirmation'),
+}));
+vi.mock('@/components/parties/booking/custom/customPartyApi', () => ({
+  customPartyApi: {
+    programmes: vi.fn(async () => ({
+      programmes: [
+        { templateId: 'show-1', name: 'ZZ TEST Magic', category: 'show', unitSatang: 300_000, unit: 'session', priceIsFrom: false, durationMinutes: 45, maxKids: 20, extraChildSatang: null },
+      ],
+    })),
+  },
+}));
+vi.mock('@/store/CatalogStoreContext', () => ({
+  useCatalogStore: () => ({
+    tiers: [
+      { id: 'tourist', name: 'Tourist', isDefault: true, requiresVerification: false, sortOrder: 0 },
+      { id: 'expat', name: 'Expat', isDefault: false, requiresVerification: true, sortOrder: 1 },
+      { id: 'thai', name: 'Thai', isDefault: false, requiresVerification: true, sortOrder: 2 },
+    ],
+    ticketTypes: [
+      {
+        id: TICKET, name: 'ZZ TEST Full Day', durationLabel: 'Full Day', hours: 8,
+        prices: { tourist: { weekday: 720, weekend: 820 }, expat: { weekday: 650, weekend: 750 }, thai: { weekday: 550, weekend: 650 } },
+        adultRules: {
+          tourist: { kind: 'set_price', price: { weekday: 350, weekend: 500 } },
+          expat: { kind: 'set_price', price: { weekday: 350, weekend: 500 } },
+          thai: { kind: 'free_adults', freeAdults: 1, overflow: 'set_price', price: { weekday: 350, weekend: 500 } },
+        },
+      },
+    ],
+    menuItems: [],
+    menuCategories: [],
+    merchItems: [],
+    addOns: [],
+  }),
+}));
+
+const { BirthdaySaleFlow } = await import('@/components/parties/booking/BirthdaySaleFlow');
+const { birthdaySale } = await import('@/components/parties/booking/birthdaySaleStore');
+
+Object.assign(globalThis, { React });
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+(globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
+let host: HTMLDivElement;
+let root: Root;
+beforeEach(() => {
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+  birthdaySale.close();
+  birthdaySale.open(TODAY, 'account-1');
+  book.mockClear();
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  birthdaySale.close();
+});
+
+const draw = () => {
+  const sale = birthdaySale.get();
+  act(() => root.render(sale ? React.createElement(BirthdaySaleFlow, { sale }) : null));
+};
+const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+const press = async (el: Element | null) => {
+  expect(el).not.toBeNull();
+  await act(async () => (el as HTMLElement).click());
+  draw();
+};
+const setValue = async (input: HTMLInputElement | null, value: string) => {
+  expect(input).not.toBeNull();
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
+    input!.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  draw();
+};
+const buttonWith = (text: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.includes(text)) ?? null;
+const lineNamed = (name: string) => [...document.querySelectorAll('[data-testid="custom-line"]')].find((l) => l.textContent?.includes(name)) ?? null;
+const panelTotal = () => byTestId('birthday-panel-total')!.textContent;
+
+describe('the Custom Party in the booking', () => {
+  it('is the fourth choice and opens "Build the party"; a fixed package goes on to Host and guests as before', async () => {
+    draw();
+    await press(byTestId('calendar-day-2099-12-12'));
+    await press(byTestId('birthday-time-16:00'));
+    await press(byTestId('birthday-next'));
+    await settle();
+    draw();
+    // The fixed package: no Build step in the bar, Next goes to Host and guests.
+    await press(buttonWith('ZZ TEST Gold'));
+    expect(byTestId('birthday-steps')!.textContent).not.toContain('Build the party');
+    // The Custom Party: the step bar gains "Build the party", Next opens it.
+    await press(buttonWith('ZZ TEST Custom Party'));
+    expect(byTestId('birthday-steps')!.textContent).toContain('3. Build the party');
+    await press(byTestId('birthday-next'));
+    await settle();
+    draw();
+    expect(byTestId('birthday-build')).not.toBeNull();
+    expect(byTestId('custom-categories')!.textContent).toContain('Food & Drinks');
+    // Nothing chosen yet: Next is held with the reason.
+    await press(byTestId('birthday-next'));
+    expect(byTestId('birthday-build')!.textContent).toContain('Choose the kids’ ticket first, under Admission.');
+  });
+
+  it('builds a Thai party: free adults, an agreed price, a free decoration, Total in the panel, Save with the lines', async () => {
+    draw();
+    await press(byTestId('calendar-day-2099-12-12'));
+    await press(byTestId('birthday-time-16:00'));
+    await press(byTestId('birthday-next'));
+    await settle();
+    draw();
+    await press(buttonWith('ZZ TEST Custom Party'));
+    await press(byTestId('birthday-next'));
+    await settle();
+    draw();
+
+    // The guest rate first, then the kids' ticket and the counts.
+    await press(byTestId('custom-rate-thai'));
+    await press(byTestId('custom-ticket'));
+    await press(host.querySelector('[aria-label="Add one kid"]'));
+    await press(host.querySelector('[aria-label="Add one kid"]'));
+    for (let i = 0; i < 4; i += 1) await press(host.querySelector('[aria-label="Add one adult"]'));
+    // 3 kids at ฿650 (weekend, Thai), 4 adults of whom 3 free, 1 at ฿500.
+    expect(panelTotal()).toBe('฿2450');
+    expect(lineNamed('Adult entry')!.textContent).toContain('3 free with the kids');
+
+    // A programme at an agreed price.
+    await press(byTestId('custom-category-programme'));
+    await settle();
+    draw();
+    await press(buttonWith('ZZ TEST Magic'));
+    await press(lineNamed('ZZ TEST Magic')!.querySelector('[data-testid="custom-line-agreed"]'));
+    await setValue(lineNamed('ZZ TEST Magic')!.querySelector<HTMLInputElement>('[data-testid="custom-line-agreed-price"]'), '2500');
+    expect(lineNamed('ZZ TEST Magic')!.querySelector('[data-testid="custom-line-total"]')!.textContent).toBe('฿2500');
+    expect(panelTotal()).toBe('฿4950');
+
+    // A decoration free as agreed.
+    await press(byTestId('custom-category-decoration'));
+    await press(buttonWith('ZZ TEST Decoration'));
+    expect(panelTotal()).toBe('฿8950');
+    await press(lineNamed('ZZ TEST Decoration')!.querySelector('[data-testid="custom-line-free"]'));
+    expect(panelTotal()).toBe('฿4950');
+    expect(byTestId('custom-credit-note')!.textContent).toContain('Food credit is not applied yet');
+
+    // Host and guests: the counts from the admission, read-only, with Change.
+    await press(byTestId('birthday-next'));
+    expect(byTestId('booking-custom-guests')!.textContent).toContain('3 kids · 4 adults');
+    await setValue(document.getElementById('booking-phone') as HTMLInputElement, '081 234 5678');
+    await press(buttonWith('Each guest pays their own order'));
+    await press(byTestId('birthday-next'));
+    expect(host.textContent).toContain('Balance');
+    expect(host.textContent).toContain('ZZ TEST Magic × 1');
+    await press(byTestId('birthday-save'));
+    await settle();
+    draw();
+    expect(book).toHaveBeenCalledTimes(1);
+    const body = book.mock.calls[0]![0];
+    expect(body.packageTemplateId).toBe('custom');
+    expect(body.kids).toBeUndefined();
+    expect(body.custom!.guestRate).toBe('thai');
+    expect(body.custom!.lines.map((l) => [l.category, l.quantity, l.unitSatang, l.priceBasis])).toEqual([
+      ['admission', 3, 65_000, 'catalogue'],
+      ['admission', 4, 50_000, 'catalogue'],
+      ['programme', 1, 250_000, 'agreed'],
+      ['decoration', 1, 0, 'free'],
+    ]);
+    expect(byTestId('booking-number')!.textContent).toBe('B-9102');
+  });
+});
