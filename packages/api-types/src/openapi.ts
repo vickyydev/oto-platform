@@ -7828,6 +7828,8 @@ export interface paths {
                                 sortOrder: number;
                                 active: boolean;
                                 beoOnly: boolean;
+                                campaignOnly: boolean;
+                                soldVoucherCode: string | null;
                                 translations: {
                                     [key: string]: {
                                         name?: string;
@@ -8078,6 +8080,7 @@ export interface paths {
                         /** Format: uuid */
                         stockShareItemId?: string | null;
                         beoOnly?: boolean;
+                        campaignOnly?: boolean;
                     };
                 };
             };
@@ -8198,6 +8201,7 @@ export interface paths {
                         /** Format: uuid */
                         stockShareItemId?: string | null;
                         beoOnly?: boolean;
+                        campaignOnly?: boolean;
                     };
                 };
             };

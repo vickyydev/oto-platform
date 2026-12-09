@@ -166,6 +166,12 @@ export const MenuItemBodySchema = z.object({
    * new item is not BEO-only); the Console's item form turns it off or on.
    */
   beoOnly: z.boolean().optional(),
+  /**
+   * SCRUM-1203 — sold from the till's Campaigns door, not listed on the Shop
+   * tab (the Golden Ticket gift sale). Absent leaves it as it is (a new item
+   * is listed in the Shop); the Console's shop item form turns it off or on.
+   */
+  campaignOnly: z.boolean().optional(),
 });
 export type MenuItemBody = z.infer<typeof MenuItemBodySchema>;
 

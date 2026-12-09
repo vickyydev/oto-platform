@@ -40,6 +40,7 @@ import {
   presentMenu,
   readMenu,
   setItemModifierGroups,
+  soldVoucherCodes,
 } from '../services/menu';
 import {
   applyMenuImport,
@@ -123,6 +124,14 @@ const MenuResponseSchema = z.object({
     stockItemId: z.string().uuid().nullable(), sortOrder: z.number().int(), active: z.boolean(),
     /** SCRUM-828 — made by the BEO, sold only inside a party. Only in an `includeBeoOnly` read. */
     beoOnly: z.boolean(),
+    /** SCRUM-1203 — sold from the till's Campaigns door, not listed on the Shop tab. */
+    campaignOnly: z.boolean(),
+    /**
+     * SCRUM-1203 — the code of the voucher type a sale of this item mints
+     * (`promo.voucher_sale_item`; the Golden Ticket's is `golden-ticket`), or
+     * null for an item that mints none.
+     */
+    soldVoucherCode: z.string().nullable(),
     translations: MenuReadTranslationsSchema.nullable(), archivedAt: MenuTimestampSchema.nullable(),
     linkedModifierGroupIds: z.array(z.string().uuid()),
     stockLinks: z.array(z.object({ variantId: z.string().nullable(), stockItemId: z.string().uuid() }).passthrough()),
@@ -286,12 +295,16 @@ export async function menuRoutes(app: App): Promise<void> {
       const shares = await sharedStockOf(app.db, req.params.branchId, {
         productIds: menu.products.filter((p) => p.stockItemId !== null).map((p) => p.id),
       });
+      // SCRUM-1203 — the voucher type each item's sale mints, so the till's
+      // Campaigns door finds the Golden Ticket gift sale by that link.
+      const sold = await soldVoucherCodes(app.db, auth.operatorId, menu.products.map((p) => p.id));
       return MenuResponseSchema.parse({
         ...menu,
         products: menu.products.map((p) => ({
           ...p,
           stockLinks: links.get(p.id) ?? [],
           stockShareItemId: shares.get(p.id)?.id ?? null,
+          soldVoucherCode: sold.get(p.id) ?? null,
         })),
       });
     },
@@ -490,6 +503,7 @@ export async function menuRoutes(app: App): Promise<void> {
           sortOrder: body.sortOrder,
           active: body.active,
           beoOnly: body.beoOnly ?? false,
+          campaignOnly: body.campaignOnly ?? false,
         });
         if (body.modifierGroupIds) {
           await setItemModifierGroups(tx, auth.operatorId, id, body.modifierGroupIds);
@@ -600,6 +614,8 @@ export async function menuRoutes(app: App): Promise<void> {
             ...(body.active !== undefined ? { active: body.active } : {}),
             // SCRUM-828 — the Console's "BEO only" switch.
             ...(body.beoOnly !== undefined ? { beoOnly: body.beoOnly } : {}),
+            // SCRUM-1203 — the Console's "Sold from Campaigns" switch.
+            ...(body.campaignOnly !== undefined ? { campaignOnly: body.campaignOnly } : {}),
           })
           .where(eq(product.id, before.id))
           .returning();
