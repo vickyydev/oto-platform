@@ -29135,6 +29135,26 @@
                                     "type": "number",
                                     "minimum": 1,
                                     "maximum": 8
+                                  },
+                                  "liveness": {
+                                    "type": "boolean"
+                                  },
+                                  "livenessQuestion": {
+                                    "type": "string",
+                                    "enum": [
+                                      "model",
+                                      "status"
+                                    ]
+                                  },
+                                  "livenessWaitMs": {
+                                    "type": "integer",
+                                    "minimum": 200,
+                                    "maximum": 10000
+                                  },
+                                  "livenessAfterMs": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 15000
                                   }
                                 },
                                 "additionalProperties": false
@@ -29388,6 +29408,26 @@
                             "type": "number",
                             "minimum": 1,
                             "maximum": 8
+                          },
+                          "liveness": {
+                            "type": "boolean"
+                          },
+                          "livenessQuestion": {
+                            "type": "string",
+                            "enum": [
+                              "model",
+                              "status"
+                            ]
+                          },
+                          "livenessWaitMs": {
+                            "type": "integer",
+                            "minimum": 200,
+                            "maximum": 10000
+                          },
+                          "livenessAfterMs": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 15000
                           }
                         },
                         "additionalProperties": false
@@ -29629,6 +29669,26 @@
                                   "type": "number",
                                   "minimum": 1,
                                   "maximum": 8
+                                },
+                                "liveness": {
+                                  "type": "boolean"
+                                },
+                                "livenessQuestion": {
+                                  "type": "string",
+                                  "enum": [
+                                    "model",
+                                    "status"
+                                  ]
+                                },
+                                "livenessWaitMs": {
+                                  "type": "integer",
+                                  "minimum": 200,
+                                  "maximum": 10000
+                                },
+                                "livenessAfterMs": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 15000
                                 }
                               },
                               "additionalProperties": false
@@ -29855,6 +29915,26 @@
                             "type": "number",
                             "minimum": 1,
                             "maximum": 8
+                          },
+                          "liveness": {
+                            "type": "boolean"
+                          },
+                          "livenessQuestion": {
+                            "type": "string",
+                            "enum": [
+                              "model",
+                              "status"
+                            ]
+                          },
+                          "livenessWaitMs": {
+                            "type": "integer",
+                            "minimum": 200,
+                            "maximum": 10000
+                          },
+                          "livenessAfterMs": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 15000
                           }
                         },
                         "additionalProperties": false
@@ -30091,6 +30171,26 @@
                                   "type": "number",
                                   "minimum": 1,
                                   "maximum": 8
+                                },
+                                "liveness": {
+                                  "type": "boolean"
+                                },
+                                "livenessQuestion": {
+                                  "type": "string",
+                                  "enum": [
+                                    "model",
+                                    "status"
+                                  ]
+                                },
+                                "livenessWaitMs": {
+                                  "type": "integer",
+                                  "minimum": 200,
+                                  "maximum": 10000
+                                },
+                                "livenessAfterMs": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 15000
                                 }
                               },
                               "additionalProperties": false
