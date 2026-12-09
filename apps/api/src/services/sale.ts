@@ -1953,7 +1953,8 @@ export async function priceCart(
         ? {
             serviceFee: {
               label: line.serviceFee.label,
-              // SCRUM-1203 — a Golden Ticket's drop-off is included at ฿0.
+              // SCRUM-1203 — a Golden Ticket's drop-off is included at ฿0: the
+              // Drop-Off or the Nanny Service, whichever the form picked.
               amount: campaign?.goldenOption === 'child_dropoff' ? 0 : line.serviceFee.amountSatang,
             },
           }
@@ -1976,9 +1977,9 @@ export async function priceCart(
     // Priced here, from the catalogue, at this rate mode. Never from the body.
     cartLine.lineTotal = priceCartLine(cartLine, ctx);
     /**
-     * SCRUM-1203 — what a Golden Ticket entry gave away: the same people on the
-     * branch's regular ticket of the same length, at this rate, with the
-     * drop-off fee the till showed. Recorded on the line, never charged.
+     * SCRUM-1203 — what a Golden Ticket entry gave away: the same line on the
+     * branch's regular ticket of the same length, at this rate, with the fee
+     * the till showed, less what was charged. Recorded on the line, never charged.
      */
     const sold = campaign?.goldenOption ? campaignLines.get(line.id) : undefined;
     if (sold && campaign?.goldenOption) {
@@ -2006,11 +2007,15 @@ export async function priceCart(
             tier: lineTier,
             kids: line.kids,
             adults: line.adults,
-            socks: 0,
-            addOns: [],
-            ...(campaign.goldenOption === 'child_dropoff' && line.serviceFee
-              ? { serviceFee: { label: line.serviceFee.label, amount: line.serviceFee.amountSatang } }
+            // The same extras as the line sold, with nothing free: what was
+            // given away is the ticket, its free socks and the included
+            // Drop-Off or Nanny fee the till named; a paid extra is on both sides.
+            socks: cartLine.socks,
+            addOns: cartLine.addOns,
+            ...(cartLine.serviceFee
+              ? { serviceFee: { label: line.serviceFee!.label, amount: line.serviceFee!.amountSatang } }
               : {}),
+            ...(cartLine.foodProvision ? { foodProvision: cartLine.foodProvision } : {}),
             lineTotal: 0,
           },
           ctx,

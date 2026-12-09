@@ -27,12 +27,10 @@ import { branchTradingDate, resolveRateToday, serverTradingDate } from '@/lib/pr
 import { makeDropOffLine, normalizeDropOffFees, resolveDropOffPricing } from '@/lib/dropoff';
 import { resolveGroupRequirements, resolveRequirement, resolveSupervisionOutcome, sortedConfirmations } from '@/lib/supervision';
 import {
-  GOLDEN_NO_NANNY,
   GROUP_SALE_TIER,
   buildCampaignLine,
   buildGoldenLine,
   buildGroupLine,
-  goldenDropOffRefusal,
   goldenGiftItem,
   groupCampaigns,
   isGoldenLine,
@@ -2193,14 +2191,8 @@ export default function Till() {
   const handleCampaignGolden = (group: CampaignGroup, ticket: TicketType, childAgeYears: number | null) => {
     if (!ticket.campaign) return;
     const option = ticket.campaign.goldenOption;
-    if (option === 'child_dropoff') {
-      const refusal = childAgeYears === null ? null
-        : goldenDropOffRefusal(resolveRequirement(childAgeYears, getSupervisionPolicy()));
-      if (refusal) {
-        toast({ title: 'Golden Ticket', description: refusal, variant: 'destructive' });
-        return;
-      }
-    }
+    // A child whose age needs a Nanny goes on: the Drop-Off form gives the
+    // child the Nanny Service, included in the ticket.
     const orderTier = tier ?? getDefaultTier().id;
     const line = buildGoldenLine(ticket, orderTier, campaignLineId());
     const next = [line];
@@ -2996,13 +2988,8 @@ export default function Till() {
       return { ok: true };
     }
 
-    // SCRUM-1203 — Golden Ticket Entry's drop-off never includes a Nanny: a
-    // child whose age needs one is refused before anything is written.
-    const goldenLineIds = new Set(lines.filter((l) => !l.dropOff && isGoldenLine(l)).map((l) => l.id));
-    if (supervised.some(({ slot, service }) => service === 'nanny' && goldenLineIds.has(slot.sourceLineId))) {
-      toast({ title: 'Golden Ticket', description: GOLDEN_NO_NANNY, variant: 'destructive' });
-      return { ok: false, message: GOLDEN_NO_NANNY };
-    }
+    // SCRUM-1203 — a Golden Ticket Entry child on the Nanny Service goes on
+    // as any child does, the Nanny included at ฿0 (`lib/dropoff`).
 
     /**
      * THE PARK, IN THE PLATFORM'S ID (round-1 fix, finding R1). `branch.id`

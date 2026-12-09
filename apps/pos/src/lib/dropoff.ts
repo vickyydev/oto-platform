@@ -163,9 +163,12 @@ export function dropOffServiceFee(
  * nothing extra for it but still counts the child toward the printed bracelets.
  */
 /**
- * SCRUM-1203 — Golden Ticket Entry's "Child + Drop-Off" includes the drop-off at
- * ฿0: the platform prices that line's service fee at zero (`services/sale.ts`
- * priceCart) and refuses a till figure that disagrees, so the till does the same.
+ * SCRUM-1203 — Golden Ticket Entry's "Child + Drop-Off" includes the Drop-Off
+ * service at ฿0: the platform prices that line's service fee at zero
+ * (`services/sale.ts` priceCart) and refuses a till figure that disagrees, so
+ * the till does the same. The supervision is included whichever the form
+ * picks: Drop-Off, or the Nanny Service the child's age needs or the family
+ * chooses.
  */
 function dropOffIncluded(ticket: TicketType): boolean {
   return ticket.campaign?.goldenOption === 'child_dropoff';
@@ -183,7 +186,9 @@ export function makeDropOffLine(args: {
 }): CartLine {
   const { ci, ticket, tier, service, lengthChosen, nannyId, nannyName, pricing } = args;
   const hours = ticket.hours;
-  const serviceFeeTHB = lengthChosen && !dropOffIncluded(ticket) ? dropOffServiceFee(service, hours, pricing) : 0;
+  const regularFeeTHB = lengthChosen ? dropOffServiceFee(service, hours, pricing) : 0;
+  const included = dropOffIncluded(ticket);
+  const serviceFeeTHB = included ? 0 : regularFeeTHB;
   // When the child has prepaid food provision, add its cost to the line total so
   // the Till cart total and the tax engine both see the correct amount. The amount
   // is NOT a credit grant (see buildCreditGrants gotcha) — it's a bare line-level charge.
@@ -214,6 +219,7 @@ export function makeDropOffLine(args: {
       nannyId: service === 'nanny' ? nannyId : undefined,
       nannyName: service === 'nanny' ? nannyName : undefined,
       serviceFeeTHB,
+      ...(included && regularFeeTHB > 0 ? { includedFeeTHB: regularFeeTHB } : {}),
     },
   };
 }
@@ -256,7 +262,9 @@ export function normalizeDropOffFees(
   const feeLines: DropOffFeeLine[] = [];
   for (const l of lines) {
     const d = l.dropOff;
-    if (!d) continue;
+    // SCRUM-1203 — a Golden Ticket child's supervision is included: it never
+    // takes a share of a nanny fee the paying children carry.
+    if (!d || dropOffIncluded(l.ticketType)) continue;
     feeLines.push({
       id: l.id,
       service: d.service,
@@ -274,7 +282,13 @@ export function normalizeDropOffFees(
     if (!d.lengthChosen) {
       return { ...l, lineTotal: 0, dropOff: { ...d, hours, serviceFeeTHB: 0 } };
     }
-    const serviceFeeTHB = dropOffIncluded(l.ticketType) ? 0 : bahtFromSatang(fees.get(l.id) ?? 0);
+    const included = dropOffIncluded(l.ticketType);
+    const serviceFeeTHB = included ? 0 : bahtFromSatang(fees.get(l.id) ?? 0);
+    // What the included service is worth on its own, for the platform's record.
+    const includedFeeTHB = included
+      ? bahtFromSatang(dropOffFees([{ id: l.id, service: d.service, hours, lengthChosen: true, nannyId: d.nannyId ?? null }],
+          pricingInSatang(pricing)).get(l.id) ?? 0)
+      : 0;
     // Preserve any prepaid food amount that was captured at door consent.
     // computeLineTotal only sees the ticket + extras; food provision was added
     // as a separate charge in makeDropOffLine and must survive every fee
@@ -284,7 +298,7 @@ export function normalizeDropOffFees(
       ...l,
       // Price the child's ticket + socks + add-ons + service fee + food provision.
       lineTotal: computeLineTotal({ ...l, serviceFeeTHB }) + foodTHB,
-      dropOff: { ...d, hours, serviceFeeTHB },
+      dropOff: { ...d, hours, serviceFeeTHB, ...(includedFeeTHB > 0 ? { includedFeeTHB } : { includedFeeTHB: undefined }) },
     };
   });
 }

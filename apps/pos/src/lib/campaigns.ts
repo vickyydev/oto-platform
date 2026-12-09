@@ -1,6 +1,6 @@
 import { GOLDEN_TICKET_DEFINITION_CODE, type TicketCampaign } from '@oto/shared';
 import type { CartLine, CustomerTier, MerchItem, TicketType } from '@/types';
-import { computeLineTotal } from '@/lib/pricing';
+import { computeLineTotal, ticketFreebiesOnLine } from '@/lib/pricing';
 
 export { readTicketCampaign } from '@/lib/campaignShape';
 
@@ -171,12 +171,40 @@ export function buildCampaignLine(
 /**
  * GOLDEN TICKET ENTRY'S LINE: "Child + Adult" is one child with one adult;
  * "Child + Drop-Off" is one child and no adult, which is what sends it through
- * the Drop-Off form. The free socks are the package's own freebie; the
- * platform prices it all at zero from the campaign.
+ * the Drop-Off form. The free child socks are the ticket's own free items
+ * (Admin's "Free items in the rate"): the line carries the pairs they make
+ * free, so they are on the sale, the receipt and the stock at ฿0. A ticket
+ * with no free socks set carries none, as before.
  */
 export function buildGoldenLine(ticket: TicketType, orderTier: CustomerTier, id: string): CartLine {
   const option = ticketCampaign(ticket)?.goldenOption ?? 'child_adult';
-  return buildCampaignLine(ticket, orderTier, { kids: 1, adults: option === 'child_adult' ? 1 : 0 }, id, true);
+  const line = buildCampaignLine(ticket, orderTier, { kids: 1, adults: option === 'child_adult' ? 1 : 0 }, id, true);
+  const freeSocks = ticketFreebiesOnLine(ticket, line.tier, { kids: 1, socks: GOLDEN_SOCKS_ASKED, addOns: [] }, 0).freeSocks;
+  if (freeSocks <= 0) return line;
+  const withSocks = { ...line, socks: freeSocks };
+  return { ...withSocks, lineTotal: computeLineTotal(withSocks) };
+}
+
+/** As many pairs as the ticket could make free; the free items cap it. */
+const GOLDEN_SOCKS_ASKED = 50;
+
+/**
+ * THE SUPERVISION ON A GOLDEN TICKET. A child left with us ("Child + Drop-Off")
+ * has the supervision included: Drop-Off, or the Nanny Service when the child's
+ * age needs one (the supervision policy's answer) or the family chooses it in
+ * the Drop-Off form. Both are ฿0 on the ticket; the screen says which first.
+ */
+export const GOLDEN_NANNY_INCLUDED = 'A child this age is looked after by a Nanny: included.';
+
+export function goldenNannyNotice(requirement: 'none' | 'drop_off' | 'nanny' | string): string | null {
+  return requirement === 'nanny' ? GOLDEN_NANNY_INCLUDED : null;
+}
+
+/** What the Golden Ticket is and why nothing is paid, with the gift item's price when the branch has one. */
+export function goldenPaidLine(giftPriceTHB: number | null): string {
+  return giftPriceTHB !== null
+    ? `Golden Ticket (฿${giftPriceTHB.toLocaleString('en-US')}): already paid when it was bought. Nothing to pay now.`
+    : 'Golden Ticket: already paid when it was bought. Nothing to pay now.';
 }
 
 /** The Golden Ticket's two options as the campaign lists them. */
@@ -184,14 +212,6 @@ export function goldenOptions(group: CampaignGroup): { childAdult: TicketType | 
   const find = (option: 'child_adult' | 'child_dropoff') =>
     group.tickets.find((ticket) => ticketCampaign(ticket)?.goldenOption === option) ?? null;
   return { childAdult: find('child_adult'), childDropOff: find('child_dropoff') };
-}
-
-export const GOLDEN_NO_NANNY =
-  'The Golden Ticket does not include Nanny. A child this age needs a Nanny, so sell Child + Adult: the parent stays with the child.';
-
-/** Child + Drop-Off is refused when the child's age needs a Nanny (the policy's answer for that age). */
-export function goldenDropOffRefusal(requirement: 'none' | 'drop_off' | 'nanny' | string): string | null {
-  return requirement === 'nanny' ? GOLDEN_NO_NANNY : null;
 }
 
 /**

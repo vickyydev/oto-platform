@@ -13,7 +13,8 @@ import {
   GROUP_SALE_TIER,
   campaignRoute,
   canAddCampaignTicket,
-  goldenDropOffRefusal,
+  goldenNannyNotice,
+  goldenPaidLine,
   goldenOptions,
   lineTierFor,
   voucherTickNeeded,
@@ -225,15 +226,19 @@ export function GroupSale({ group, onBack, onConfirm }: {
 const AGES = Array.from({ length: 18 }, (_, age) => age);
 
 /**
- * GOLDEN TICKET ENTRY: "Child + Adult" or "Child + Drop-Off", the ticket
- * collected. The drop-off never includes a Nanny: a child whose age needs one
- * is refused here, and Child + Adult offered instead.
+ * GOLDEN TICKET ENTRY: "Child + Adult" or "Child left with us", the ticket
+ * collected. The Golden Ticket was paid for when it was bought, so nothing is
+ * paid for it now. A child left with us has the supervision included: Drop-Off,
+ * or the Nanny Service when the child's age needs one or the family chooses it,
+ * picked in the Drop-Off form that follows.
  */
-export function GoldenEntry({ group, onBack, onConfirm, requirementForAge }: {
+export function GoldenEntry({ group, onBack, onConfirm, requirementForAge, giftPriceTHB = null }: {
   group: CampaignGroup;
   onBack: () => void;
   onConfirm: (ticket: TicketType, childAgeYears: number | null) => void;
   requirementForAge: (age: number) => string;
+  /** The Golden Ticket gift item's price, in baht; null when the branch sells none. */
+  giftPriceTHB?: number | null;
 }) {
   const { childAdult, childDropOff } = goldenOptions(group);
   const [choice, setChoice] = useState<'child_adult' | 'child_dropoff' | null>(
@@ -241,8 +246,8 @@ export function GoldenEntry({ group, onBack, onConfirm, requirementForAge }: {
   const [age, setAge] = useState<number | null>(null);
   const [ticked, setTicked] = useState(false);
   const ticket = choice === 'child_adult' ? childAdult : choice === 'child_dropoff' ? childDropOff : null;
-  const refusal = choice === 'child_dropoff' && age !== null ? goldenDropOffRefusal(requirementForAge(age)) : null;
-  const ready = ticket !== null && ticked && refusal === null && (choice !== 'child_dropoff' || age !== null);
+  const nannyNotice = choice === 'child_dropoff' && age !== null ? goldenNannyNotice(requirementForAge(age)) : null;
+  const ready = ticket !== null && ticked && (choice !== 'child_dropoff' || age !== null);
   const option = (value: 'child_adult' | 'child_dropoff', t: TicketType | null, icon: typeof User, title: string, text: string) => {
     if (!t) return null;
     const Icon = icon;
@@ -264,15 +269,17 @@ export function GoldenEntry({ group, onBack, onConfirm, requirementForAge }: {
   };
   return (
     <div className="flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300" data-testid="campaign-golden">
-      <ScreenHeader title={group.name} text="Full Day for one child with a physical Golden Ticket, at ฿0." onBack={onBack} backLabel="Back to campaigns" />
+      <ScreenHeader title={group.name} text={goldenPaidLine(giftPriceTHB)} onBack={onBack} backLabel="Back to campaigns" />
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-5 pr-1 pb-1">
         <div className="grid grid-cols-2 gap-4">
-          {option('child_adult', childAdult, User, 'Child + Adult', 'One child with one adult, both free')}
-          {option('child_dropoff', childDropOff, HandHeart, 'Child + Drop-Off', 'One child, no adult: the drop-off form, free')}
+          {option('child_adult', childAdult, User, 'Child + Adult', 'One child with one adult, both included')}
+          {option('child_dropoff', childDropOff, HandHeart, 'Child left with us', 'Drop-Off or Nanny included: the form is filled next')}
         </div>
         <ul className="text-sm text-muted-foreground space-y-1" data-testid="golden-includes">
-          <li className="flex items-center gap-2"><Baby className="w-4 h-4" />Free child socks included</li>
-          <li>No Nanny service. More children need their own tickets.</li>
+          <li>Full Day</li>
+          <li>One child with one adult, or one child left with us (Drop-Off or Nanny included, chosen in the form)</li>
+          <li className="flex items-center gap-2"><Baby className="w-4 h-4" />Free child socks</li>
+          <li>More children need their own tickets</li>
         </ul>
         {choice === 'child_dropoff' && (
           <label className="flex items-center justify-between gap-2 text-lg">
@@ -284,12 +291,9 @@ export function GoldenEntry({ group, onBack, onConfirm, requirementForAge }: {
             </select>
           </label>
         )}
-        {refusal && (
-          <div className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 text-amber-600 dark:text-amber-400" role="alert" data-testid="golden-no-nanny">
-            <p>{refusal}</p>
-            {childAdult && (
-              <Button variant="outline" className="mt-3" onClick={() => setChoice('child_adult')}>Sell Child + Adult instead</Button>
-            )}
+        {nannyNotice && (
+          <div className="rounded-xl border border-primary/40 bg-primary/10 p-4 text-primary" role="status" data-testid="golden-nanny-notice">
+            <p>{nannyNotice}</p>
           </div>
         )}
         <CollectedTick label="Golden Ticket collected" checked={ticked} onChange={setTicked} />
@@ -342,8 +346,8 @@ export function GoldenChoice({ title, gift, entry, onBack, onSell, onEntry }: {
       <div className="grid grid-cols-2 gap-4 md:@max-sm/step:grid-cols-1">
         {choice('golden-choice-sell', Gift, 'Sell a Golden Ticket', 'A gift voucher for one child’s full day. Its code prints on the receipt. No phone number, no wristbands.',
           bahtLabel(gift.unitTHB), onSell)}
-        {entry && choice('golden-choice-entry', Ticket, 'Golden Ticket Entry', 'A child brings a physical Golden Ticket: Child + Adult or Child + Drop-Off.',
-          '฿0', onEntry)}
+        {entry && choice('golden-choice-entry', Ticket, 'Golden Ticket Entry', 'A child brings a physical Golden Ticket, already paid for: Child + Adult or a child left with us.',
+          'Already paid', onEntry)}
       </div>
     </div>
   );
@@ -425,6 +429,7 @@ export function CampaignsDoor({ campaigns, onBack, onStandard, onGroupSale, onGo
     }
     if (route === 'golden') {
       return <GoldenEntry group={open} requirementForAge={requirementForAge}
+        giftPriceTHB={goldenGift?.unitTHB ?? null}
         onBack={() => setScreen(gift ? { kind: 'golden-choice', group: open } : { kind: 'list' })}
         onConfirm={(ticket, age) => onGolden(open, ticket, age)} />;
     }

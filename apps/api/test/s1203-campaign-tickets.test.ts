@@ -284,7 +284,7 @@ describe('SCRUM-1203 — the sale rules a campaign adds', () => {
     expect(twoKids.statusCode, twoKids.body).toBe(400);
   });
 
-  it('Golden Ticket "Child + Drop-Off": one child, the drop-off at zero, never Nanny', async () => {
+  it('Golden Ticket "Child + Drop-Off": one child, the Drop-Off or the Nanny included at zero', async () => {
     const golden = await mkPackage(
       'ZZ TEST Golden Child + Drop-Off',
       campaignOf({ name: 'ZZ TEST Golden Ticket Entry', voucherRequired: true, goldenOption: 'child_dropoff' }),
@@ -299,9 +299,13 @@ describe('SCRUM-1203 — the sale rules a campaign adds', () => {
     expect(dropOff.statusCode, dropOff.body).toBe(200);
     expect(Number(dropOff.json().totals.grossSatang)).toBe(0);
     const nanny = await quote({
-      lines: [{ id: newId(), packageId: golden, kids: 1, adults: 0, voucherCollected: true, doorChoice: { service: 'nanny' } }],
+      lines: [{
+        id: newId(), packageId: golden, kids: 1, adults: 0, voucherCollected: true,
+        doorChoice: { service: 'nanny' }, serviceFee: { label: 'Nanny (8h)', amountSatang: 120000 },
+      }],
     });
-    expect(nanny.statusCode, nanny.body).toBe(400);
+    expect(nanny.statusCode, nanny.body).toBe(200);
+    expect(Number(nanny.json().totals.grossSatang)).toBe(0);
     const withAdult = await quote({ lines: [{ id: newId(), packageId: golden, kids: 1, adults: 1, voucherCollected: true }] });
     expect(withAdult.statusCode, withAdult.body).toBe(400);
   });

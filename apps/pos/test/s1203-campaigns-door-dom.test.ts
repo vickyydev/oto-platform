@@ -103,22 +103,22 @@ describe('the Campaigns door', () => {
     expect(h.onStandard).toHaveBeenCalledWith(groups[1]);
   });
 
-  it('Golden Ticket Entry: a Nanny age is refused, Child + Adult offered, and the ticket must be ticked collected', () => {
+  it('Golden Ticket Entry: a Nanny age goes on with the Nanny included, once the ticket is ticked collected', () => {
     const h = setup('nanny');
     press(cardNamed('ZZ TEST Golden'));
+    expect(byTestId('campaign-golden')?.textContent).toContain('already paid when it was bought. Nothing to pay now.');
     press(byTestId('golden-option-child_dropoff'));
     const age = host.querySelector<HTMLSelectElement>('select[aria-label="Child\'s age"]')!;
     act(() => {
       age.value = '3';
       age.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    expect(byTestId('golden-no-nanny')?.textContent).toContain('does not include Nanny');
-    press(byTestId('voucher-collected-tick'));
+    expect(byTestId('golden-nanny-notice')?.textContent).toBe('A child this age is looked after by a Nanny: included.');
+    expect(host.textContent).not.toContain('No Nanny');
     expect((byTestId('golden-confirm') as HTMLButtonElement).disabled).toBe(true);
-    press(buttonNamed('Sell Child + Adult instead'));
-    expect(byTestId('golden-no-nanny')).toBeNull();
+    press(byTestId('voucher-collected-tick'));
     press(byTestId('golden-confirm'));
-    expect(h.onGolden).toHaveBeenCalledWith(groups[2], goldenAdult, null);
+    expect(h.onGolden).toHaveBeenCalledWith(groups[2], goldenDrop, 3);
   });
 
   it('Back returns to the start screen from the list, and to the list from a campaign', () => {

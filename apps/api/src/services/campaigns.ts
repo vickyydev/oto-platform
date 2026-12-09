@@ -20,8 +20,9 @@ import { errors } from '../lib/errors';
  *   - a group sale (`mode: 'group'`): children only, no adult, no phone, no
  *     drop-off registration and no wristbands; the children still count as
  *     guests and the money is still admission;
- *   - a Golden Ticket option: one child with one adult, or one child on drop-off
- *     (never Nanny), the drop-off included at ฿0.
+ *   - a Golden Ticket option: one child with one adult, or one child left with
+ *     us, the supervision included at ฿0: Drop-Off, or the Nanny Service the
+ *     child's age needs or the family chooses.
  */
 
 /** The refusal codes the till names. */
@@ -121,12 +122,8 @@ export function assertCampaignLine(
         cartLineId: line.id,
       });
     }
-    if (line.doorChoice?.service === 'nanny') {
-      throw errors.badRequest(`"${pkg.name}" includes drop-off only, not the Nanny service`, {
-        packageId: pkg.id,
-        cartLineId: line.id,
-      });
-    }
+    // A child left with us may have Drop-Off or the Nanny Service: both are
+    // included at ฿0 (`priceCart`); the park's own nanny rules still apply.
   }
 }
 
