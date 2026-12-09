@@ -2,7 +2,7 @@ import { expect, request, test, type APIRequestContext, type Locator, type Page 
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { bahtText } from '../src/lib/bahtText';
-import { chooseLanguageFirst, walkInByPhone } from './walk-in';
+import { chooseLanguageFirst, showCustomerHalf, walkInByPhone } from './walk-in';
 
 /**
  * SCRUM-859 — THE CUSTOMER'S PAYMENT SCREEN SHOWS THE FULL ORDER.
@@ -490,6 +490,8 @@ async function fnbOrderToQr(page: Page): Promise<Frame | null> {
 
   // Cash: "Amount to pay" with the order's lines, options, note and total beside it.
   await page.getByRole('button', { name: /^Cash / }).click();
+  // SCRUM-1203 — the customer half is drawn only when staff ask for it.
+  await showCustomerHalf(page);
   const customer = customerPayment(page);
   await expect(customer.frame).toBeVisible({ timeout: 15_000 });
   await expect(customer.lines.getByTestId('fnb-display-line')).toHaveCount(1);
@@ -692,6 +694,8 @@ test('a fractional food price remains visible on both counters and the cash rece
     const pickup = page.getByRole('dialog', { name: 'Pick-up Code', exact: true });
     for (const digit of '946') await pickup.getByRole('button', { name: digit, exact: true }).click();
     await pickup.getByRole('button', { name: /Continue to Payment/ }).click();
+    // SCRUM-1203 — the customer half is drawn only when staff ask for it.
+    await showCustomerHalf(page);
     const customer = customerPayment(page);
     await expect(customer.lines.getByText(name, { exact: true })).toBeVisible();
     await expect(customer.summary.getByText('฿55.25', { exact: true })).toBeVisible();
