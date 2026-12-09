@@ -3,6 +3,7 @@ import { band, checkin, sale, saleExtensionBand, saleLine, ticketPackage } from 
 import { bandValidUntil, readGuestLanguage, type BandGateDetails } from '@oto/shared';
 import type { Exec } from './tx';
 import { firstBandEntries } from './band-entry-times';
+import { exitPassesOf } from './band-exit-pass';
 
 type BandRow = typeof band.$inferSelect;
 
@@ -21,6 +22,10 @@ type BandRow = typeof band.$inferSelect;
  * SCRUM-1077 — and the language the guest chose at the till for the band's
  * sale (`pos.sale.guest_language`), null when nobody chose, so the gate shows
  * that guest's messages in it. Wording only: the gate's decision never reads it.
+ *
+ * SCRUM-1205 — and a staff "Allow exit" pass that is still valid and not yet
+ * followed by an exit (`exitPassesOf`), as `exitPassFrom` / `exitPassUntil`.
+ * Only on a band that holds one: every other row is exactly as before.
  */
 export async function withBandGateDetails(
   db: Exec,
@@ -80,6 +85,7 @@ export async function withBandGateDetails(
   const lineOf = new Map(lines.map((l) => [l.id, l]));
   const paidBranch = new Map(sales.filter(s => s.status === 'finalised').map(s => [s.id, s.branchId]));
   const entries = await firstBandEntries(db, rows.map(row => row.id));
+  const passes = await exitPassesOf(db, rows.map(row => row.id));
   const languageOf = new Map(sales.map((s) => [s.id, readGuestLanguage(s.guestLanguage)]));
   const extraOf = new Map<string, number>();
   for (const e of extra) extraOf.set(e.bandId, (extraOf.get(e.bandId) ?? 0) + e.minutes);
@@ -102,6 +108,9 @@ export async function withBandGateDetails(
       ...(line?.stayHours && line.stayHours > 0 ? { playMinutes: line.stayHours * 60 + (extraOf.get(r.id) ?? 0) } : {}),
       validUntil: until ? until.toISOString() : null,
       guestLanguage: r.saleId ? (languageOf.get(r.saleId) ?? null) : null,
+      ...(passes.has(r.id)
+        ? { exitPassFrom: passes.get(r.id)!.from.toISOString(), exitPassUntil: passes.get(r.id)!.until.toISOString() }
+        : {}),
     };
   });
 }

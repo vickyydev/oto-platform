@@ -152,7 +152,8 @@ describe('composeGuestGateScreen', () => {
       for (const lang of GUEST_LANGUAGES) {
         const screen = composeGuestGateScreen(null, key, lang, facts());
         if (screen === null) {
-          expect([key, lang]).toEqual(['OVER_TIME', 'th']);
+          // SCRUM-1205: the exit's own over-time case has no Thai yet either.
+          expect([['OVER_TIME', 'th'], ['OVER_TIME_EXIT', 'th']]).toContainEqual([key, lang]);
           continue;
         }
         expect(screen.trim().length).toBeGreaterThan(0);

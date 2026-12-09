@@ -41,6 +41,15 @@ describe('the built-in wording', () => {
     for (const key of GATE_MESSAGE_LABELS) expect(texts.labels[key].en.length).toBeGreaterThan(0);
     // OVER_TIME had no Thai before; the gate shows the other languages.
     expect(texts.cases.OVER_TIME.th).toBe('');
+    // SCRUM-1205 — the exit's own case after the grace, with its own English,
+    // editable per branch like every case (it is in the list the Console edits).
+    expect(texts.cases.OVER_TIME_EXIT.en).toBe(
+      'Your play time has ended. Please pay for the extra time at the cashier, then scan again.',
+    );
+    expect(texts.cases.OVER_TIME_EXIT.th).toBe('');
+    expect(GATE_MESSAGE_CASE_INFO.OVER_TIME_EXIT.opens).toBe(false);
+    const park = readGateMessagesWire({ languages: ['en'], cases: { OVER_TIME_EXIT: { en: 'Pay, then scan' } } });
+    expect(park && gateMessageLines(park, 'OVER_TIME_EXIT')).toEqual(['Pay, then scan']);
   });
 
   it('is a fresh copy every time', () => {

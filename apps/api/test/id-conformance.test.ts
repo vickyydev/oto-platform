@@ -340,6 +340,11 @@ const PLATFORM_NAMED: Record<string, string> = {
   'POST /sales/:id/extensions': `${ACTION_KEYED} (\`sale_extension_action_unique\`); paid time extensions are online only`,
   // SCRUM-1204: a Drop-Off added to a child already inside is a charge keyed as Add time is.
   'POST /sales/:id/supervision-additions': `${ACTION_KEYED} (\`sale_supervision_addition_action_unique\`); online only, like Add time`,
+  // SCRUM-1205: Allow exit is a band event the platform names, online only;
+  // nothing outside the platform refers to its id, and a replay is the
+  // Idempotency-Key's stored answer.
+  'POST /sales/band-exit-pass':
+    'a staff exit pass on a band, online only: a band event the platform names; one press per Idempotency-Key',
   // SCRUM-772: a hand approval is a tier claim, keyed as the document check is.
   'POST /sales/tier-approvals': `${ACTION_KEYED} (\`sale_tier_claim_action_unique\`)`,
   'POST /sales/tier-claims': `${ACTION_KEYED} (\`sale_tier_claim_action_unique\`)`,

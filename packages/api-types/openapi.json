@@ -3827,6 +3827,7 @@
                 "pos:checkin:update",
                 "pos:checkin:release",
                 "pos:checkin:guardian_manage",
+                "pos:gate:allow_exit",
                 "pos:event:read",
                 "pos:event:attendee_create",
                 "pos:event:pass_sell",
@@ -12025,6 +12026,14 @@
                           "type": "string",
                           "format": "uuid",
                           "nullable": true
+                        },
+                        "validUntil": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "exitGraceUntil": {
+                          "type": "string",
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -12036,11 +12045,85 @@
                         "timed",
                         "entryAt",
                         "bandId",
-                        "saleId"
+                        "saleId",
+                        "validUntil",
+                        "exitGraceUntil"
                       ],
                       "additionalProperties": false
                     }
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sales/band-exit-pass": {
+      "post": {
+        "description": "Allow one exit by the exit gate for a band within ten minutes, whatever its play time, with a reason",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "band": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "branchId",
+                  "band",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "bandId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "passId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "validFrom": {
+                      "type": "string"
+                    },
+                    "validUntil": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "bandId",
+                    "passId",
+                    "validFrom",
+                    "validUntil"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -36080,6 +36163,7 @@
                             "BAND_REVOKED",
                             "ANTI_PASSBACK",
                             "OVER_TIME",
+                            "OVER_TIME_EXIT",
                             "GATE_BUSY",
                             "GATE_NOT_READY"
                           ],
@@ -36393,6 +36477,34 @@
                               "additionalProperties": false
                             },
                             "OVER_TIME": {
+                              "type": "object",
+                              "required": [
+                                "en",
+                                "zh",
+                                "th",
+                                "ru",
+                                "fr"
+                              ],
+                              "properties": {
+                                "en": {
+                                  "type": "string"
+                                },
+                                "zh": {
+                                  "type": "string"
+                                },
+                                "th": {
+                                  "type": "string"
+                                },
+                                "ru": {
+                                  "type": "string"
+                                },
+                                "fr": {
+                                  "type": "string"
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "OVER_TIME_EXIT": {
                               "type": "object",
                               "required": [
                                 "en",
@@ -36787,6 +36899,7 @@
                             "BAND_REVOKED",
                             "ANTI_PASSBACK",
                             "OVER_TIME",
+                            "OVER_TIME_EXIT",
                             "GATE_BUSY",
                             "GATE_NOT_READY"
                           ],
@@ -37100,6 +37213,34 @@
                               "additionalProperties": false
                             },
                             "OVER_TIME": {
+                              "type": "object",
+                              "required": [
+                                "en",
+                                "zh",
+                                "th",
+                                "ru",
+                                "fr"
+                              ],
+                              "properties": {
+                                "en": {
+                                  "type": "string"
+                                },
+                                "zh": {
+                                  "type": "string"
+                                },
+                                "th": {
+                                  "type": "string"
+                                },
+                                "ru": {
+                                  "type": "string"
+                                },
+                                "fr": {
+                                  "type": "string"
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "OVER_TIME_EXIT": {
                               "type": "object",
                               "required": [
                                 "en",
@@ -37525,6 +37666,7 @@
                       "BAND_REVOKED",
                       "ANTI_PASSBACK",
                       "OVER_TIME",
+                      "OVER_TIME_EXIT",
                       "GATE_BUSY",
                       "GATE_NOT_READY"
                     ],
@@ -37893,6 +38035,39 @@
                         "additionalProperties": false
                       },
                       "OVER_TIME": {
+                        "type": "object",
+                        "required": [
+                          "en",
+                          "zh",
+                          "th",
+                          "ru",
+                          "fr"
+                        ],
+                        "properties": {
+                          "en": {
+                            "type": "string",
+                            "maxLength": 400
+                          },
+                          "zh": {
+                            "type": "string",
+                            "maxLength": 400
+                          },
+                          "th": {
+                            "type": "string",
+                            "maxLength": 400
+                          },
+                          "ru": {
+                            "type": "string",
+                            "maxLength": 400
+                          },
+                          "fr": {
+                            "type": "string",
+                            "maxLength": 400
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "OVER_TIME_EXIT": {
                         "type": "object",
                         "required": [
                           "en",
@@ -38371,6 +38546,7 @@
                             "BAND_REVOKED",
                             "ANTI_PASSBACK",
                             "OVER_TIME",
+                            "OVER_TIME_EXIT",
                             "GATE_BUSY",
                             "GATE_NOT_READY"
                           ],
@@ -38684,6 +38860,34 @@
                               "additionalProperties": false
                             },
                             "OVER_TIME": {
+                              "type": "object",
+                              "required": [
+                                "en",
+                                "zh",
+                                "th",
+                                "ru",
+                                "fr"
+                              ],
+                              "properties": {
+                                "en": {
+                                  "type": "string"
+                                },
+                                "zh": {
+                                  "type": "string"
+                                },
+                                "th": {
+                                  "type": "string"
+                                },
+                                "ru": {
+                                  "type": "string"
+                                },
+                                "fr": {
+                                  "type": "string"
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "OVER_TIME_EXIT": {
                               "type": "object",
                               "required": [
                                 "en",
@@ -39078,6 +39282,7 @@
                             "BAND_REVOKED",
                             "ANTI_PASSBACK",
                             "OVER_TIME",
+                            "OVER_TIME_EXIT",
                             "GATE_BUSY",
                             "GATE_NOT_READY"
                           ],
@@ -39391,6 +39596,34 @@
                               "additionalProperties": false
                             },
                             "OVER_TIME": {
+                              "type": "object",
+                              "required": [
+                                "en",
+                                "zh",
+                                "th",
+                                "ru",
+                                "fr"
+                              ],
+                              "properties": {
+                                "en": {
+                                  "type": "string"
+                                },
+                                "zh": {
+                                  "type": "string"
+                                },
+                                "th": {
+                                  "type": "string"
+                                },
+                                "ru": {
+                                  "type": "string"
+                                },
+                                "fr": {
+                                  "type": "string"
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "OVER_TIME_EXIT": {
                               "type": "object",
                               "required": [
                                 "en",

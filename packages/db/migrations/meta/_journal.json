@@ -1037,6 +1037,13 @@
       "when": 1796807562406,
       "tag": "0147_sale_supervision_addition",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1796809562478,
+      "tag": "0148_band_exit_pass",
+      "breakpoints": true
     }
   ]
 }

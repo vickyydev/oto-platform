@@ -1,6 +1,7 @@
 import type { ApiResponse } from '@oto/api-types';
 import { useEffect, useState } from 'react';
-import { api } from '@/api/client';
+import { api, ApiError, idemKey } from '@/api/client';
+import { useOperator } from '@/auth/OperatorContext';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { BandDestination, BandRead } from '@/lib/bandHandoff';
@@ -8,6 +9,71 @@ import { AddDropOffChooser } from '@/components/history/SupervisionAdditions';
 import type { SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
 import { SUPERVISION_ADDITION_REFUSALS } from '@oto/shared';
 import { DropOffPhoto } from './DropOffPhoto';
+import { TouchText } from './TouchText';
+
+/**
+ * SCRUM-1205 — "Allow exit": staff let this adult band out by the exit gate
+ * once within ten minutes, whatever its play time, with a reason. Never the
+ * entrance. Shown only to an account holding `pos:gate:allow_exit`.
+ */
+const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+/** SCRUM-1205 — when the play ends, and what the exit gate does after it. */
+function PlayEnd({ validUntil, exitGraceUntil }: { validUntil: string; exitGraceUntil: string }) {
+  const now = Date.now();
+  if (now <= Date.parse(validUntil)) return <p role="status" data-testid="play-end">Play time ends at {clock(validUntil)}.</p>;
+  if (now <= Date.parse(exitGraceUntil)) {
+    return <p role="status" className="rounded border border-amber-400 p-2" data-testid="play-end">
+      Play time ended at {clock(validUntil)}. The guest can still leave by the exit gate until {clock(exitGraceUntil)}.
+    </p>;
+  }
+  return <p role="status" className="rounded border border-amber-400 p-2" data-testid="play-end">
+    Play time ended at {clock(validUntil)}. The exit gate asks for the extra time to be paid, or staff can allow the exit.
+  </p>;
+}
+
+function AllowExit({ band, branchId }: { band: string; branchId: string }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [key] = useState(() => idemKey());
+  if (done) {
+    return <p role="status" className="rounded border border-emerald-400 p-2" data-testid="allow-exit-done">
+      Exit allowed until {clock(done)}. The guest can scan out once at the exit gate.
+    </p>;
+  }
+  if (!open) {
+    return <Button variant="outline" onClick={() => setOpen(true)} data-testid="allow-exit">Allow exit</Button>;
+  }
+  const submit = async () => {
+    setBusy(true);
+    setFailed(null);
+    try {
+      const result = await api.post<ApiResponse<'/sales/band-exit-pass', 'post'>>('/sales/band-exit-pass',
+        { branchId, band, reason: reason.trim() }, { idempotencyKey: key });
+      setDone(result.validUntil);
+    } catch (error) {
+      setFailed(error instanceof ApiError && error.status < 500 ? error.message
+        : 'Could not allow the exit. Check the connection and try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <div className="w-full space-y-2 rounded border border-amber-400 p-2" data-testid="allow-exit-form">
+    <p className="text-sm">Let this wristband out by the exit gate once in the next 10 minutes, whatever its play time. It does not open the entrance.</p>
+    <TouchText value={reason} onChange={setReason} placeholder="Reason (required)" ariaLabel="Reason for allowing exit"
+      maxLength={300} testId="allow-exit-reason" initiallyOpen />
+    {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
+    <div className="flex flex-wrap gap-2">
+      <Button disabled={busy || !reason.trim()} onClick={() => void submit()} data-testid="allow-exit-confirm">
+        {busy ? 'Allowing...' : 'Allow exit'}
+      </Button>
+      <Button variant="outline" disabled={busy} onClick={() => { setOpen(false); setReason(''); setFailed(null); }}>Cancel</Button>
+    </div>
+  </div>;
+}
 
 export function WristbandLookup({ scan, branchId, onClose, onOpen, offline = false, onAddDropOff }: {
   scan: BandRead; branchId: string; onClose: () => void; onOpen: (target: BandDestination) => void;
@@ -19,6 +85,7 @@ export function WristbandLookup({ scan, branchId, onClose, onOpen, offline = fal
   const [holder, setHolder] = useState<ApiResponse<'/sales/band-holder', 'get'> | null>(null);
   const [error, setError] = useState(false);
   const [addingDropOff, setAddingDropOff] = useState(false);
+  const { can } = useOperator();
   useEffect(() => {
     let current = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -47,6 +114,7 @@ export function WristbandLookup({ scan, branchId, onClose, onOpen, offline = fal
           {holder.entryAt ? `Play started at ${new Date(holder.entryAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
             : 'Awaiting Entrance confirmation from the gate box. The play timer has not started.'}
         </p>}
+        {holder.validUntil && holder.exitGraceUntil && <PlayEnd validUntil={holder.validUntil} exitGraceUntil={holder.exitGraceUntil} />}
         <div className="flex flex-wrap gap-2">
           {holder.status === 'active' && <><Button onClick={() => onOpen('/order-station')}>F&amp;B</Button>
             <Button onClick={() => onOpen('/merch-station')}>Shop</Button></>}
@@ -62,6 +130,7 @@ export function WristbandLookup({ scan, branchId, onClose, onOpen, offline = fal
         {addingDropOff && holder.saleId && <AddDropOffChooser saleId={holder.saleId}
           preselectBandId={holder.kind === 'kid' ? holder.bandId : null}
           offline={offline} onClose={() => setAddingDropOff(false)} {...(onAddDropOff ? { onHandoff: onAddDropOff } : {})} />}
+        {holder.kind === 'adult' && can('pos:gate:allow_exit') && <AllowExit band={scan.code || scan.key} branchId={branchId} />}
       </>}
     </DialogContent>
   </Dialog>;
