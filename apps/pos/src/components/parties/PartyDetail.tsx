@@ -704,6 +704,14 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
             {dashed ? '—' : `฿${bahtText(bill.outstanding)}`}
           </span>
         </div>
+        {/* SCRUM-1200 — the tab's own charges are owed beside the settlement: said, so they are never missed. */}
+        {!dashed && takesSettlement && bill.outstanding > bill.settlementOwed && (
+          <p className="text-xs text-amber-400 mt-2" data-testid="party-bill-tab-owed">
+            {`Of this, ฿${bahtText(bill.settlementOwed)} is the party's settlement and ฿${bahtText(
+              Math.round((bill.outstanding - bill.settlementOwed) * 100) / 100,
+            )} is on the party's tab. Take the tab with Take balance once the settlement is paid.`}
+          </p>
+        )}
         {noQuote ? (
           <p className="text-xs text-muted-foreground mt-2">{noQuote.reason}</p>
         ) : (

@@ -25,6 +25,7 @@ import { PromptPayCustomerScreen } from '@/components/shared/PromptPayCustomerSc
 import type { PartyBooking } from '@/types';
 import { Baby, Check, CheckCircle2, Minus, PartyPopper, Plus, Sparkles, Users, Wallet, X } from 'lucide-react';
 import { bahtText, groupedSatangText } from '@/lib/bahtText';
+import { partyExtraChargesTotal, partyLineItemsTotal, partyPaymentsTotal } from '@/lib/party';
 
 /**
  * SCRUM-804 — "SETTLE PARTY": the party's package rung up as ONE sale from the
@@ -65,18 +66,30 @@ function Stepper({
   onChange,
   min = 0,
   hint,
+  warning,
 }: {
   label: string;
   value: number;
   onChange: (next: number) => void;
   min?: number;
   hint?: string;
+  /** SCRUM-1200: why this row stops the settlement (stock short), at the row itself. */
+  warning?: string | null;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-2xl border border-foreground/10 bg-foreground/5 p-4">
+    <div
+      className={`flex items-center justify-between gap-4 rounded-2xl border p-4 ${
+        warning ? 'border-destructive/60 bg-destructive/10' : 'border-foreground/10 bg-foreground/5'
+      }`}
+    >
       <div className="min-w-0">
         <div className="font-bold">{label}</div>
         {hint && <div className="text-xs text-muted-foreground mt-0.5">{hint}</div>}
+        {warning && (
+          <div className="text-xs font-semibold text-destructive mt-1" role="alert">
+            {warning}
+          </div>
+        )}
       </div>
       <div className="flex items-center gap-3 shrink-0">
         <Button variant="outline" size="icon" className="h-11 w-11" aria-label={`Fewer ${label.toLowerCase()}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>
@@ -113,7 +126,7 @@ function Choice({ chosen, title, detail, price, onToggle }: { chosen: boolean; t
 }
 
 /** The figures, as the platform priced them. */
-function QuoteSummary({ quote }: { quote: PartySettleQuote }) {
+function QuoteSummary({ quote, tabOwedSatang = 0 }: { quote: PartySettleQuote; tabOwedSatang?: number }) {
   const row = (label: string, value: string, strong = false) => (
     <div className={`flex items-center justify-between py-1.5 ${strong ? 'font-semibold' : ''}`}>
       <span className={strong ? '' : 'text-muted-foreground'}>{label}</span>
@@ -152,6 +165,16 @@ function QuoteSummary({ quote }: { quote: PartySettleQuote }) {
         <span className="font-bold">Balance</span>
         <span className="text-3xl font-black tabular-nums text-amber-400">{money(quote.balanceSatang)}</span>
       </div>
+      {/* SCRUM-1200 — what the party's tab already holds is owed too: shown here, never missed. */}
+      {tabOwedSatang > 0 && (
+        <div className="mt-3 rounded-xl bg-amber-500/10 p-3" data-testid="party-settle-tab-owed">
+          {row("Also owed on the party's tab (Add F&B to party)", money(tabOwedSatang))}
+          {row('Owed in all', money(quote.balanceSatang + tabOwedSatang), true)}
+          <p className="text-xs text-muted-foreground mt-1">
+            The tab is not on this receipt. Take it with Take balance on the party page once this balance is paid.
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -177,6 +200,30 @@ function CustomerPaymentPane({ amount, unread = false, qr, method, title }: { am
   );
 }
 
+/** SCRUM-1200 — the words for a bill the platform could not work out just now (never "Internal server error"). */
+export const SETTLE_BILL_NOT_WORKED_OUT = 'The bill could not be worked out just now.';
+/** SCRUM-1200 — the platform priced the cart differently at Confirm: the bill is worked out again. */
+export const SETTLE_BILL_CHANGED = 'The bill changed. Check the new total and press Confirm again.';
+
+/** SCRUM-1200 — one stocked item the form asks more of than the branch holds, in plain words. */
+export function stockShortWords(s: { name: string; requested: number; available: number }): string {
+  return s.available > 0
+    ? `Only ${s.available} ${s.name} in stock, ${s.requested} asked. Lower it to settle.`
+    : `${s.name} is out of stock. Set it to 0 to settle.`;
+}
+
+/**
+ * SCRUM-1200 — what the party's tab already holds beside this settlement: the
+ * charges put on it (Add F&B to party) less the payments taken there. The
+ * settlement sale never carries them; they stay on the tab and are taken with
+ * Take balance once the settlement is paid (`billOfParty`), as the party page
+ * adds them (`partyBillShown`). In satang.
+ */
+export function partyTabOwedSatang(party: PartyBooking): number {
+  const charged = Math.round((partyLineItemsTotal(party) + partyExtraChargesTotal(party)) * 100);
+  return Math.max(0, charged - Math.round(partyPaymentsTotal(party) * 100));
+}
+
 /**
  * The counts the form opens with: the plan's, else the party's, and the
  * package's socks. One rule in @oto/shared, so the quote the OTO App reads
@@ -194,7 +241,17 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
   // Socks follow the children until staff set them by hand.
   const [socksTouched, setSocksTouched] = useState(false);
   const [quote, setQuote] = useState<PartySettleQuote | null>(null);
+  /**
+   * SCRUM-1200 — the form (and the ask) the quote on screen was made for. Confirm
+   * sends a quote's total only for exactly the form now on the screen; while a
+   * newer preview is being worked out, Confirm is off.
+   */
+  const [quoteKey, setQuoteKey] = useState<string | null>(null);
+  /** Bumped to work the bill out again on the same form: Try again, or a total the platform priced differently. */
+  const [requote, setRequote] = useState(0);
   const [previewError, setPreviewError] = useState<string | null>(null);
+  /** The bill could not be worked out just now (no answer, or the platform's fault): Try again is offered. */
+  const [previewRetry, setPreviewRetry] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [saleId, setSaleId] = useState<string | null>(null);
@@ -228,7 +285,9 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
     }
     setSocksTouched(false);
     setQuote(null);
+    setQuoteKey(null);
     setPreviewError(null);
+    setPreviewRetry(false);
     setConfirmError(null);
     setReceipt(null);
     idsRef.current = null;
@@ -239,24 +298,47 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
 
   // The figures, re-priced by the platform whenever the form changes.
   const formKey = JSON.stringify(form);
+  const askKey = JSON.stringify([form, requote]);
   useEffect(() => {
     if (!open || phase !== 'form') return;
     const seq = ++previewSeq.current;
-    const timer = setTimeout(() => {
+    const key = askKey;
+    let retried = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const ask = () => {
       void previewSettlementOnPlatform({ party, form, stationId }).then((outcome) => {
         if (seq !== previewSeq.current) return;
         if (outcome.ok) {
           setQuote(outcome.quote);
+          setQuoteKey(key);
           setPreviewError(null);
-        } else {
-          setQuote(null);
-          setPreviewError(outcome.message);
+          setPreviewRetry(false);
+          return;
         }
+        // SCRUM-1200 — no answer, or the platform's own fault (a 5xx): asked once more by itself
+        // after a second, then said in plain words with Try again. A refusal (409) is its own words.
+        const passing = outcome.status === undefined || outcome.status >= 500;
+        if (passing && !retried) {
+          retried = true;
+          timer = setTimeout(ask, 1000);
+          return;
+        }
+        setQuote(null);
+        setQuoteKey(null);
+        setPreviewError(passing ? SETTLE_BILL_NOT_WORKED_OUT : outcome.message);
+        setPreviewRetry(passing);
       });
-    }, 250);
+    };
+    timer = setTimeout(ask, 250);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, phase, formKey]);
+  }, [open, phase, askKey]);
+  /** The quote on screen was made for exactly this form: only then may Confirm send its total. */
+  const quoteFresh = quote !== null && quoteKey === askKey;
+  const tabOwedSatang = partyTabOwedSatang(party);
+  const stockShort = quoteFresh ? (quote.stockShort ?? []) : [];
+  const socksShort = stockShort.find((s) => s.socks) ?? null;
+  const otherShort = stockShort.filter((s) => !s.socks);
 
   const setKids = (kids: number) =>
     setForm((f) => ({ ...f, kids, ...(socksTouched ? {} : { socksGiven: partySocksIncludedFor(plan.package, kids) }) }));
@@ -306,8 +388,9 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
   // Walk-ups the board already put on the tab: the platform refuses the
   // settlement (PARTY_WALK_UPS_ON_TAB), so the form says so before the press.
   const walkUpsOnTab = quote ? quote.walkUps : 0;
+  const confirmOff = !quoteFresh || confirming || !stationId || walkUpsOnTab > 0 || stockShort.length > 0;
   const confirm = async () => {
-    if (!quote || confirming || !stationId || walkUpsOnTab > 0) return;
+    if (!quote || confirmOff) return;
     const press = JSON.stringify([form, quote.totalSatang]);
     if (!idsRef.current || idsRef.current.press !== press) {
       idsRef.current = { ids: { settlementId: newId(), saleId: newId(), actionId: newId() }, press };
@@ -343,7 +426,11 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
         setPhase('payment');
         return;
       }
-      setConfirmError(outcome.message);
+      // SCRUM-1200 — the platform priced it differently, or stock ran short since the bill was
+      // worked out: the bill is worked out again by itself (Confirm off until it is), so the
+      // screen shows what the platform will charge, and the row that stops it.
+      if (outcome.code === 'SALE_TOTAL_MISMATCH' || outcome.code === 'STOCK_SHORT') setRequote((n) => n + 1);
+      setConfirmError(outcome.code === 'SALE_TOTAL_MISMATCH' ? SETTLE_BILL_CHANGED : outcome.message);
     } finally {
       setConfirming(false);
     }
@@ -408,6 +495,7 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
                 setForm((f) => ({ ...f, socksGiven }));
               }}
               hint={pkg.socksIncluded === 0 ? 'Every pair is sold' : 'Pairs beyond the package are sold'}
+              warning={socksShort ? stockShortWords(socksShort) : null}
             />
           </div>
           {plan.addOns.length > 0 && (
@@ -442,11 +530,29 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
           )}
           <div className="rounded-2xl border border-foreground/10 bg-card/50 p-4">
             {quote ? (
-              <QuoteSummary quote={quote} />
+              <>
+                {/* SCRUM-1200 — the form moved: the figures from before stay in view, faded, until the new bill is in. */}
+                {!quoteFresh && <p className="text-xs text-muted-foreground mb-1">Working the new bill out…</p>}
+                <div className={quoteFresh ? '' : 'opacity-50'}>
+                  <QuoteSummary quote={quote} tabOwedSatang={tabOwedSatang} />
+                </div>
+              </>
             ) : (
-              <p className="text-sm text-muted-foreground">{previewError ?? 'Pricing the party…'}</p>
+              <div className="text-sm text-muted-foreground">
+                <p>{previewError ?? 'Pricing the party…'}</p>
+                {previewRetry && (
+                  <Button variant="outline" size="sm" className="mt-2" onClick={() => setRequote((n) => n + 1)}>
+                    Try again
+                  </Button>
+                )}
+              </div>
             )}
           </div>
+          {otherShort.length > 0 && (
+            <div className="rounded-xl bg-destructive/15 text-destructive p-3 text-sm" role="alert">
+              {otherShort.map((s) => stockShortWords(s)).join(' ')}
+            </div>
+          )}
           {quote && walkUpsOnTab > 0 && (
             <div className="rounded-xl bg-amber-500/15 text-amber-300 p-3 text-sm">
               {walkUpsOnTab} walk-up guest{walkUpsOnTab === 1 ? ' is' : 's are'} already on this party's tab (
@@ -460,8 +566,16 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
         <Button variant="outline" onClick={close}>
           Cancel
         </Button>
-        <Button disabled={!quote || confirming || !stationId || walkUpsOnTab > 0} onClick={() => void confirm()}>
-          {confirming ? 'Settling…' : quote ? `Confirm · ${money(quote.balanceSatang)} to pay` : 'Confirm'}
+        <Button disabled={confirmOff} onClick={() => void confirm()}>
+          {confirming
+            ? 'Settling…'
+            : quote && !quoteFresh
+              ? 'Working the bill out…'
+              : quote
+                ? stockShort.length > 0
+                  ? 'Confirm · not enough stock'
+                  : `Confirm · ${money(quote.balanceSatang)} to pay`
+                : 'Confirm'}
         </Button>
       </div>
     </div>

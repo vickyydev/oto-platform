@@ -544,6 +544,15 @@ export const PartySettleQuoteSchema = z.object({
    * a platform before.
    */
   extras: z.array(PartySettleExtraSchema).optional(),
+  /**
+   * SCRUM-1200 — on the till's preview only: each stocked item the settlement
+   * would take more of than the branch holds (`socks` when it is the Regular
+   * Socks shelf), so Settle party says so at its row and keeps Confirm off.
+   * Absent when nothing runs short, on the OTO App's quote and on a settlement.
+   */
+  stockShort: z
+    .array(z.object({ name: z.string(), requested: z.number().int(), available: z.number().int(), socks: z.boolean() }))
+    .optional(),
 });
 export type PartySettleQuote = z.infer<typeof PartySettleQuoteSchema>;
 

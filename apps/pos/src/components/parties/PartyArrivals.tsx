@@ -39,6 +39,8 @@ export function PartyArrivals({ party, surface }: { party: PartyBooking; surface
   const branchId = apiBranchIdForSlug(party.branchId);
   const [arrivals, setArrivals] = useState<PartyArrivalsView | null>(null);
   const [busy, setBusy] = useState<PartyArrivalKind | null>(null);
+  /** SCRUM-1200 — why the last press issued no band, in words that stay under the buttons until the next press. */
+  const [refusal, setRefusal] = useState<string | null>(null);
   const pending = useRef<Partial<Record<PartyArrivalKind, { arrivalId: string; actionId: string }>>>({});
 
   const load = useCallback(async () => {
@@ -72,6 +74,7 @@ export function PartyArrivals({ party, surface }: { party: PartyBooking; surface
     }
     const ids = pending.current[kind] ?? { arrivalId: newId(), actionId: newId() };
     pending.current[kind] = ids;
+    setRefusal(null);
     setBusy(kind);
     try {
       const answer = await partyArrivalsApi.issue(party.id, {
@@ -93,11 +96,9 @@ export function PartyArrivals({ party, surface }: { party: PartyBooking; surface
       );
     } catch (err) {
       if (settled(err)) delete pending.current[kind];
-      toast({
-        title: 'Band not issued',
-        description: err instanceof Error ? err.message : 'The platform did not answer. Press again to try the same band.',
-        variant: 'destructive',
-      });
+      const words = err instanceof Error ? err.message : 'The platform did not answer. Press again to try the same band.';
+      setRefusal(`${KIND_WORDS[kind]} not issued: ${words}`);
+      toast({ title: 'Band not issued', description: words, variant: 'destructive' });
     } finally {
       setBusy(null);
     }
@@ -134,6 +135,11 @@ export function PartyArrivals({ party, surface }: { party: PartyBooking; surface
           </div>
         ))}
       </div>
+      {refusal && (
+        <p className="mt-3 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-destructive" role="alert" data-testid="party-arrivals-refusal">
+          {refusal}
+        </p>
+      )}
       {shown?.extra && (
         <p className="mt-3 rounded-lg bg-amber-500/10 px-3 py-2 text-sm" data-testid="party-arrivals-extra">
           <span className="font-semibold">{shown.extra}</span>

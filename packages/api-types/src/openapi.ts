@@ -9063,6 +9063,12 @@ export interface paths {
                                     totalSatang: number;
                                     charged: boolean;
                                 }[];
+                                stockShort?: {
+                                    name: string;
+                                    requested: number;
+                                    available: number;
+                                    socks: boolean;
+                                }[];
                             } | null;
                             sale: {
                                 saleId: string;
@@ -30952,6 +30958,12 @@ export interface paths {
                                     totalSatang: number;
                                     charged: boolean;
                                 }[];
+                                stockShort?: {
+                                    name: string;
+                                    requested: number;
+                                    available: number;
+                                    socks: boolean;
+                                }[];
                             };
                         };
                     };
@@ -31066,6 +31078,12 @@ export interface paths {
                                     unitSatang: number | null;
                                     totalSatang: number;
                                     charged: boolean;
+                                }[];
+                                stockShort?: {
+                                    name: string;
+                                    requested: number;
+                                    available: number;
+                                    socks: boolean;
                                 }[];
                             };
                             settlement: {
