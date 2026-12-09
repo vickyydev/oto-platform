@@ -1833,5 +1833,28 @@ describe('SCRUM-1200: a Custom Party is settled from its own prices, with plain 
     expect(lines.filter((l) => l.kind === 'kids').map((l) => [l.label, l.quantity, l.unitSatang])).toEqual([['Child', 3, 65_000]]);
     expect(lines.find((l) => l.kind === 'adults_free')).toMatchObject({ label: 'Adult (free with a child)', quantity: 3, grossSatang: 0 });
     expect(lines.find((l) => l.kind === 'adults_paid')).toMatchObject({ label: 'Adult', quantity: 1, unitSatang: 50_000 });
+
+    // Once the settlement is live, its lines are the bill's: a change is refused and the additional bill takes over.
+    const ticketRef = '0193f9a0-0000-7000-8000-00000000c0f1';
+    const line = (o: Record<string, unknown>) => ({ quantity: 1, unitSatang: 0, priceBasis: 'agreed', catalogueUnitSatang: null, totalSatang: 0, ...o });
+    const refused = await ctx.app.inject({
+      method: 'PUT',
+      url: `/parties/${party}/custom-lines`,
+      payload: {
+        branchId: central,
+        changeId: newId(),
+        guestRate: 'thai',
+        lines: [
+          line({ id: newId(), category: 'admission', audience: 'kids', source: { kind: 'ticket_package', ref: ticketRef }, name: 'ZZ TEST Full Day', quantity: 3 }),
+          line({ id: newId(), category: 'admission', audience: 'adults', source: { kind: 'adult_entry', ref: ticketRef }, name: 'Adult entry', quantity: 4 }),
+        ],
+      },
+      headers: { cookie: reception, 'idempotency-key': newId() },
+    });
+    expect(refused.statusCode, refused.body).toBe(409);
+    expect((refused.json() as { error: { code: string; message: string } }).error).toMatchObject({
+      code: 'PARTY_CUSTOM_LINES_SETTLED',
+      message: "This party's bill is settled. Add anything more on an additional bill.",
+    });
   });
 });
