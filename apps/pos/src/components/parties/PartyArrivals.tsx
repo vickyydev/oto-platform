@@ -64,6 +64,7 @@ export function PartyArrivals({
   surface,
   mayDiscardBands = false,
   mayReprint = false,
+  onBillMoved,
 }: {
   party: PartyBooking;
   surface: 'till' | 'fnb';
@@ -71,6 +72,8 @@ export function PartyArrivals({
   mayDiscardBands?: boolean;
   /** SCRUM-1208 — whether this account may print a band again (`pos:print:reprint`). */
   mayReprint?: boolean;
+  /** SCRUM-1200 — a band discarded may take its charge off the party's tab: the page reads its bill again. */
+  onBillMoved?: () => void;
 }) {
   const { station } = useStation();
   const branchId = apiBranchIdForSlug(party.branchId);
@@ -279,7 +282,7 @@ export function PartyArrivals({
           )}
         </div>
       )}
-      <PartyArrivalBands bands={bands} mayDiscard={mayDiscardBands} onChange={() => void load()} />
+      <PartyArrivalBands bands={bands} mayDiscard={mayDiscardBands} onChange={() => { void load(); onBillMoved?.(); }} />
       <p className="mt-3 text-xs text-muted-foreground">
         {closed
           ? 'This party is closed, so no band can be issued.'
