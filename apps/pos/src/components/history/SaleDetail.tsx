@@ -1541,8 +1541,11 @@ export function SaleDetail(props: SaleDetailProps) {
           {issued}
         </Card>
 
-        {/* Right: money + refunds + actions */}
-        <div className="flex flex-col min-h-0 gap-4">
+        {/* Right: money + refunds + actions. In the two-column layout this column
+            scrolls by itself: its cards (payments, reprints, time added, Drop-Off
+            added, the actions) can be taller than the screen, and the page around
+            it does not scroll. The stacked layout scrolls as a whole, above. */}
+        <div className={`flex flex-col min-h-0 gap-4 ${stacked ? '' : 'overflow-y-auto pr-1 pb-1'}`}>
           <Card className="p-6 shrink-0 bg-card/50 space-y-3">
             <div className="space-y-1 pb-2 border-b text-sm">
               <div className="flex items-center justify-between text-muted-foreground">
