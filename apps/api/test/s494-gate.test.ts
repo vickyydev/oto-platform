@@ -260,9 +260,14 @@ describe('occupancy: a band without Gate access follows its group', () => {
     expect(await count(bkk(day, '11:01'))).toEqual({ adults: 0, kids: 0, total: 0 });
   });
 
-  it('a passage credited to a no-gate band does not make it, or its group, inside', async () => {
+  // SCRUM-1200 (efb406c14), the owner's rule of 9 December: "if the program detects check in or
+  // entrance of any sold wrist band, it should check in that person in park until its checked out".
+  // The no-gate band that passed is now inside itself, counted with the kids as every band without
+  // Gate access is (SCRUM-494, above); it does not make its group inside: the gate adult stays out
+  // and the child on its ticket, who never passed, does not follow it.
+  it('a passage credited to a no-gate band makes it inside, never its group', async () => {
     const day = '2030-03-05';
     await pass(noGateAdult.id, 'entry', bkk(day, '10:00'));
-    expect(await count(bkk(day, '10:01'))).toEqual({ adults: 0, kids: 0, total: 0 });
+    expect(await count(bkk(day, '10:01'))).toEqual({ adults: 0, kids: 1, total: 1 });
   });
 });

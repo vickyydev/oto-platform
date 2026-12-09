@@ -322,6 +322,39 @@
      "width": 186.9,
      "height": 64
     }
+   },
+   {
+    "key": "button|Birthday Sale|1",
+    "box": {
+     "left": 222.9,
+     "top": 680,
+     "right": 385.4,
+     "bottom": 744,
+     "width": 162.5,
+     "height": 64
+    }
+   },
+   {
+    "key": "button|Campaigns1|1",
+    "box": {
+     "left": 397.4,
+     "top": 680,
+     "right": 580.9,
+     "bottom": 744,
+     "width": 183.5,
+     "height": 64
+    }
+   },
+   {
+    "key": "span|1|1",
+    "box": {
+     "left": 534,
+     "top": 700,
+     "right": 555.9,
+     "bottom": 724,
+     "width": 21.9,
+     "height": 24
+    }
    }
   ],
   "confirm@1024x768": [
@@ -1752,6 +1785,39 @@
      "bottom": 776,
      "width": 186.9,
      "height": 64
+    }
+   },
+   {
+    "key": "button|Birthday Sale|1",
+    "box": {
+     "left": 222.9,
+     "top": 712,
+     "right": 385.4,
+     "bottom": 776,
+     "width": 162.5,
+     "height": 64
+    }
+   },
+   {
+    "key": "button|Campaigns1|1",
+    "box": {
+     "left": 397.4,
+     "top": 712,
+     "right": 580.9,
+     "bottom": 776,
+     "width": 183.5,
+     "height": 64
+    }
+   },
+   {
+    "key": "span|1|1",
+    "box": {
+     "left": 534,
+     "top": 732,
+     "right": 555.9,
+     "bottom": 756,
+     "width": 21.9,
+     "height": 24
     }
    }
   ],
@@ -3184,6 +3250,39 @@
      "width": 186.9,
      "height": 64
     }
+   },
+   {
+    "key": "button|Birthday Sale|1",
+    "box": {
+     "left": 222.9,
+     "top": 812,
+     "right": 385.4,
+     "bottom": 876,
+     "width": 162.5,
+     "height": 64
+    }
+   },
+   {
+    "key": "button|Campaigns1|1",
+    "box": {
+     "left": 397.4,
+     "top": 812,
+     "right": 580.9,
+     "bottom": 876,
+     "width": 183.5,
+     "height": 64
+    }
+   },
+   {
+    "key": "span|1|1",
+    "box": {
+     "left": 534,
+     "top": 832,
+     "right": 555.9,
+     "bottom": 856,
+     "width": 21.9,
+     "height": 24
+    }
    }
   ],
   "confirm@1440x900": [
@@ -4615,6 +4714,39 @@
      "width": 186.9,
      "height": 64
     }
+   },
+   {
+    "key": "button|Birthday Sale|1",
+    "box": {
+     "left": 222.9,
+     "top": 962,
+     "right": 385.4,
+     "bottom": 1026,
+     "width": 162.5,
+     "height": 64
+    }
+   },
+   {
+    "key": "button|Campaigns1|1",
+    "box": {
+     "left": 397.4,
+     "top": 962,
+     "right": 580.9,
+     "bottom": 1026,
+     "width": 183.5,
+     "height": 64
+    }
+   },
+   {
+    "key": "span|1|1",
+    "box": {
+     "left": 534,
+     "top": 982,
+     "right": 555.9,
+     "bottom": 1006,
+     "width": 21.9,
+     "height": 24
+    }
    }
   ],
   "confirm@1680x1050": [
@@ -5746,6 +5878,7 @@
    "Proof required — verify now": 2
   },
   "identify@1024x768": {
+   "1": 1,
    "Membership Check": 1,
    "The customer is entering their phone on their display to app": 2,
    "Waiting for the customer…": 1,
@@ -5758,7 +5891,9 @@
    "Flat day entry — no membership needed": 1,
    "No active events": 1,
    "Today's camp sessions and upcoming events appear here.": 1,
-   "Redeem Booking": 1
+   "Redeem Booking": 1,
+   "Birthday Sale": 1,
+   "Campaigns": 1
   },
   "confirm@1024x768": {
    "1": 1,
@@ -5874,6 +6009,7 @@
    "Proof required — verify now": 1
   },
   "identify@1280x800": {
+   "1": 1,
    "Membership Check": 1,
    "The customer is entering their phone on their display to app": 1,
    "Waiting for the customer…": 1,
@@ -5886,7 +6022,9 @@
    "Flat day entry — no membership needed": 1,
    "No active events": 1,
    "Today's camp sessions and upcoming events appear here.": 1,
-   "Redeem Booking": 1
+   "Redeem Booking": 1,
+   "Birthday Sale": 1,
+   "Campaigns": 1
   },
   "confirm@1280x800": {
    "1": 1,
@@ -6002,6 +6140,7 @@
    "Proof required — verify now": 1
   },
   "identify@1440x900": {
+   "1": 1,
    "Membership Check": 1,
    "The customer is entering their phone on their display to app": 1,
    "Waiting for the customer…": 1,
@@ -6014,7 +6153,9 @@
    "Flat day entry — no membership needed": 1,
    "No active events": 1,
    "Today's camp sessions and upcoming events appear here.": 1,
-   "Redeem Booking": 1
+   "Redeem Booking": 1,
+   "Birthday Sale": 1,
+   "Campaigns": 1
   },
   "confirm@1440x900": {
    "1": 1,
@@ -6130,6 +6271,7 @@
    "Proof required — verify now": 1
   },
   "identify@1680x1050": {
+   "1": 1,
    "Membership Check": 1,
    "The customer is entering their phone on their display to app": 1,
    "Waiting for the customer…": 1,
@@ -6142,7 +6284,9 @@
    "Flat day entry — no membership needed": 1,
    "No active events": 1,
    "Today's camp sessions and upcoming events appear here.": 1,
-   "Redeem Booking": 1
+   "Redeem Booking": 1,
+   "Birthday Sale": 1,
+   "Campaigns": 1
   },
   "confirm@1680x1050": {
    "1": 1,
