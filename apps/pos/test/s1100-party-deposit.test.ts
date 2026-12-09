@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EventView, PartyPaymentView, PartyWriteAnswer } from '@oto/shared';
 import { api, ApiError, NetworkError } from '@/api/client';
 import { toOtoEvent } from '@/api/events';
-import { isPartyDepositTender, partyDepositPress, takePartyDepositOnPlatform } from '@/api/parties';
+import { isPartyDepositTender, partyDepositPress, printPartyDepositSlipAgain, takePartyDepositOnPlatform } from '@/api/parties';
 import { computePartyOutstanding, partyPaymentsTotal } from '@/lib/party';
 import type { PartyBooking } from '@/types';
 
@@ -193,5 +193,35 @@ describe('the press and the tenders', () => {
 
   it('a deposit is taken in cash, an "Other" tender (bank transfer) or a card with its slip (SCRUM-1200), never by QR', () => {
     expect(['cash', 'other', 'card', 'qr'].filter(isPartyDepositTender)).toEqual(['cash', 'other', 'card']);
+  });
+});
+
+describe('SCRUM-1200 — the deposit slip, "Print again" on the line of a deposit', () => {
+  it('posts the branch and this till, keyed by the press, and reads what printed', async () => {
+    postMock.mockResolvedValueOnce({ replayed: false, printed: true, printJobId: 'job-1', note: null });
+    const outcome = await printPartyDepositSlipAgain({ party: party(), depositId: 'd1', stationId: TILL, actionId: 'act-slip' });
+    expect(outcome).toEqual({ ok: true, printed: true, note: null });
+    expect(postMock).toHaveBeenCalledWith(
+      `/parties/${PARTY}/deposits/d1/slip`,
+      { branchId: HKT_CENTRAL, stationId: TILL, actionId: 'act-slip' },
+      { idempotencyKey: 'party-deposit-slip:act-slip', headers: { 'x-oto-action-id': 'act-slip' } },
+    );
+  });
+
+  it('a till with no receipt printer says so; no answer may be pressed again; a party not linked sends nothing', async () => {
+    postMock.mockResolvedValueOnce({ replayed: false, printed: false, printJobId: null, note: 'No deposit slip was printed: this till has no receipt printer.' });
+    expect(await printPartyDepositSlipAgain({ party: party(), depositId: 'd1', stationId: TILL, actionId: 'a1' })).toEqual({
+      ok: true,
+      printed: false,
+      note: 'No deposit slip was printed: this till has no receipt printer.',
+    });
+    postMock.mockRejectedValueOnce(new NetworkError('offline'));
+    expect(await printPartyDepositSlipAgain({ party: party(), depositId: 'd1', stationId: TILL, actionId: 'a2' })).toMatchObject({
+      ok: false,
+      retryable: true,
+    });
+    postMock.mockClear();
+    expect((await printPartyDepositSlipAgain({ party: { ...party(), branchId: 'elsewhere' }, depositId: 'd1', stationId: TILL, actionId: 'a3' })).ok).toBe(false);
+    expect(postMock).not.toHaveBeenCalled();
   });
 });

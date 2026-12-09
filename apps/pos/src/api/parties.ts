@@ -356,6 +356,34 @@ export async function takePartyDepositOnPlatform(args: {
   }
 }
 
+/** What came of "Print again" for a deposit's slip, in the till's words. */
+export type PartyDepositSlipOutcome = { ok: true; printed: boolean; note: string | null } | { ok: false; message: string; retryable: boolean };
+
+/**
+ * SCRUM-1200 — "Print again" on the party page's line of a deposit: a copy of
+ * its deposit slip on this till's receipt printer. One press is one action id;
+ * the same id again (an answer lost) prints nothing more.
+ */
+export async function printPartyDepositSlipAgain(args: {
+  party: Pick<PartyBooking, 'id' | 'branchId'>;
+  depositId: string;
+  stationId: string;
+  actionId: string;
+}): Promise<PartyDepositSlipOutcome> {
+  const branchId = apiBranchIdForSlug(args.party.branchId);
+  if (!branchId) return { ok: false, message: EVENTS_NOT_LINKED, retryable: false };
+  try {
+    const answer = await api.post<ApiResponse<'/parties/{id}/deposits/{paymentId}/slip', 'post'>>(
+      `/parties/${encodeURIComponent(args.party.id)}/deposits/${encodeURIComponent(args.depositId)}/slip`,
+      { branchId, stationId: args.stationId, actionId: args.actionId },
+      { idempotencyKey: `party-deposit-slip:${args.actionId}`, headers: { 'x-oto-action-id': args.actionId } },
+    );
+    return { ok: true, printed: answer.printed, note: answer.note };
+  } catch (err) {
+    return failureOf(err);
+  }
+}
+
 /** One press of "Deposit received", told apart from another: its amount, tender, reference, card slip and the deposit shown. */
 export const partyDepositPress = (
   amount: number,

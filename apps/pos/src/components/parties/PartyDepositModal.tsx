@@ -16,8 +16,12 @@ import { isPartyDepositTender, type PartySlip } from '@/api/parties';
 import { getEnabledPaymentMethods, paymentMethodIcon, paymentMethodKind, paymentMethodLabel } from '@/lib/payments';
 import { bahtText } from '@/lib/bahtText';
 
-/** What came of "Deposit received": recorded (with the amount the platform took), or not, and whether the same press may go again. */
-export type PartyDepositConfirmation = { recorded: true; amount: number } | { recorded: false; retry: boolean };
+/**
+ * What came of "Deposit received": recorded (with the amount the platform took,
+ * and SCRUM-1200 why no deposit slip printed, when none did), or not, and
+ * whether the same press may go again.
+ */
+export type PartyDepositConfirmation = { recorded: true; amount: number; slipNote?: string } | { recorded: false; retry: boolean };
 
 interface PartyDepositModalProps {
   open: boolean;
@@ -50,10 +54,12 @@ interface PartyDepositModalProps {
  *
  * Three steps, as the balance screen takes money: the amount and the tender;
  * "Collect it, then press Deposit received" (nothing is recorded before that
- * press); and the deposit as the platform recorded it. Like every other party
- * payment it prints no receipt: the money is on the settlement's receipt as
- * "Deposit (paid in advance)". A press nothing answered stays on the collect
- * step and the same press goes again, never taking the deposit twice.
+ * press); and the deposit as the platform recorded it. SCRUM-1200 — the
+ * platform prints a deposit slip on this till's receipt printer (not a tax
+ * invoice: the money is on the settlement's receipt as "Deposit (paid in
+ * advance)"); a till with no receipt printer says no slip was printed. A press
+ * nothing answered stays on the collect step and the same press goes again,
+ * never taking the deposit twice.
  */
 export function PartyDepositModal({ open, onOpenChange, party, operatorName, deposit, stillToPay, onConfirm }: PartyDepositModalProps) {
   const methods = useMemo(() => getEnabledPaymentMethods().filter((m) => isPartyDepositTender(m.kind)), []);
@@ -65,6 +71,7 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
   const [tid, setTid] = useState('');
   const [frozen, setFrozen] = useState<{ amount: number; method: PartyPaymentMethod; deposit: number; reference: string; slip?: PartySlip } | null>(null);
   const [recorded, setRecorded] = useState(0);
+  const [slipNote, setSlipNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -77,6 +84,7 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
     setTid('');
     setFrozen(null);
     setRecorded(0);
+    setSlipNote(null);
     setBusy(false);
   }, [open]);
 
@@ -115,6 +123,7 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
       const result = await onConfirm(frozen.amount, frozen.method, frozen.deposit, frozen.reference, frozen.slip);
       if (result.recorded) {
         setRecorded(result.amount);
+        setSlipNote(result.slipNote ?? null);
         setStage('done');
       } else if (!result.retry) {
         setStage('form');
@@ -247,6 +256,9 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
                 <span className="tabular-nums">฿{bahtText(deposit)}</span>
               </div>
             </div>
+            <p className="text-xs text-muted-foreground mt-3" data-testid="party-deposit-slip-note">
+              {slipNote ?? 'The deposit slip is printing on this till.'}
+            </p>
           </div>
         )}
 
