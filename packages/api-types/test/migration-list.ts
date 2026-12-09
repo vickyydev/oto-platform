@@ -60,7 +60,9 @@ export const HAND_TYPED: Record<string, number> = {
   'apps/pos/src/api/display.ts': 5,
   'apps/pos/src/api/endOfDay.ts': 6,
   'apps/pos/src/api/events.ts': 7,
-  'apps/pos/src/api/history.ts': 9,
+  // 2026-12-09: SCRUM-1204 (0d872a53e) and the paid-order edit (78c6dba7c) added four calls
+  // typed from @oto/shared's answer types; they move with the file's other sites.
+  'apps/pos/src/api/history.ts': 13,
   'apps/pos/src/api/kioskDesk.ts': 1,
   'apps/pos/src/api/members.ts': 1,
   'apps/pos/src/api/occupancy.ts': 1,
@@ -80,4 +82,14 @@ export const HAND_TYPED: Record<string, number> = {
   'apps/pos/src/lib/displaySession.ts': 1,
   'apps/pos/src/lib/usePaymentStage.ts': 1,
   'apps/pos/src/station/link.ts': 1,
+  // 2026-12-09, SCRUM-1200 / SCRUM-1207 (birthday wave 1 and 2): new calls typed from
+  // @oto/shared's answer types (z.infer of the schemas the routes declare), not from the
+  // generated document: 63994e530, ae34936d5, 0c6deb2f3, 171189017, 7613f0a5d, 66a9fadea,
+  // 39f6050df. Each route describes its answer, so each can move by steps 1-4 above.
+  'apps/pos/src/api/approvals.ts': 2,
+  'apps/pos/src/api/bandDiscard.ts': 1,
+  'apps/pos/src/api/partyArrivals.ts': 2,
+  'apps/pos/src/api/partyGuestOrders.ts': 2,
+  'apps/pos/src/components/parties/booking/bookingApi.ts': 2,
+  'apps/pos/src/components/parties/booking/confirmationApi.ts': 4,
 };

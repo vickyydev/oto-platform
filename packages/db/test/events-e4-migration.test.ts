@@ -86,6 +86,9 @@ describe('the party tab migration — charges, payments and edits', () => {
       [
         'id', 'operator_id', 'branch_id', 'otoapp_event_id', 'additional_bill_id', 'kind', 'items', 'total_satang', 'account_id',
         'station_id', 'box_id', 'action_id', 'charged_at', 'created_at', 'updated_at',
+        // SCRUM-1200 (7b0bdbaba, migration 0149 at the join 2551477b3): the party wristband a counter charge was taken against;
+        // a foreign key to pos.band, indexed by party_charge_band_idx (the check below holds it).
+        'band_id',
       ].sort(),
     );
     expect(await cols('party_payment')).toEqual(

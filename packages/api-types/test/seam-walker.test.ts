@@ -96,6 +96,19 @@ const MACHINE_CALLERS: Array<{ prefix: string; exact?: boolean; except?: string;
     prefix: '/public/parties/deposit/return',
     caller: "the payment gateway's redirect of a family's browser after a party deposit's hosted page (SCRUM-825): a plain page, nothing written",
   },
+  // SCRUM-1207 (a1fd8ae08): the party booking page a guest's SMS link opens. Exact, so the
+  // short form's '/{code}' never swallows another path.
+  {
+    prefix: '/b/{code}',
+    exact: true,
+    caller: "a family's browser opening the party booking link in their SMS (SCRUM-1207): a plain server-rendered page, nothing written",
+  },
+  {
+    prefix: '/{code}',
+    exact: true,
+    caller:
+      "a family's browser opening the same booking page at the root of the link's own host, PARTY_LINK_BASE only (SCRUM-1207): a plain page, nothing written",
+  },
   { prefix: '/health', caller: "the host's health check" },
   {
     prefix: '/admin/apps/oto_app/suite-sign-ins',
@@ -243,7 +256,6 @@ const NOT_YET_CALLED = new Map<string, string>([
   ['GET /product-categories', 'no screen reads the operator category list yet'],
   ['GET /branches/{branchId}/stock/movements', 'no stock movement screen yet'],
   ['GET /branches/{branchId}/print-jobs', 'no print job list screen yet'],
-  ['POST /print-jobs/{id}/reprint', 'no reprint-a-job screen yet'],
   ['PUT /booths/{id}/prize-order', 'the Console reorders prizes some other way today'],
   ['POST /booth-layouts', 'the Console reads booth layouts but does not create one yet'],
   ['PATCH /booth-layouts/{id}', 'the Console reads booth layouts but does not edit one yet'],

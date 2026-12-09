@@ -115,7 +115,9 @@ function tillScreen(): ReactNode {
     case 'tiers-two-line':
       return h(StepCustomerType, { member: twoLineMember, selectedTier: 'expat', onPickTier: noop, onRequestVerify: noop, onShowAllTiers: noop, showAllTiers: true });
     case 'identify':
-      return h(StepIdentify, { phone: '', nickname: '', member: null, onRedeemBooking: noop });
+      // SCRUM-1203: the till offers Campaigns beside Birthday Sale while no number is in, as here;
+      // drawn with a campaign on sale, its widest (the count beside the word).
+      return h(StepIdentify, { phone: '', nickname: '', member: null, onRedeemBooking: noop, onCampaigns: noop, campaignCount: 1 });
     default:
       throw new Error(`no till screen "${screen}"`);
   }
