@@ -6,8 +6,8 @@ import {
   GATE_EXIT_GRACE_MINUTES,
   bandShortCode,
   bandValidUntil,
-  isPartyTicketLine,
   mintBandCode,
+  owesPartyBands,
   newId,
   normaliseBandCode,
   parseBandCode,
@@ -93,13 +93,14 @@ export function planBands(
       kind: line.kind,
       // SCRUM-804 — a party's admission lines owe bands as a ticket line's do,
       // and its adults pass the gate, as a party guest's band at check-in does.
-      ticket: line.ticketPackageId !== null || isPartyTicketLine(line.payload),
+      // SCRUM-1200 (wave 2): not when its guests were banded as they arrived.
+      ticket: line.ticketPackageId !== null || owesPartyBands(line.payload),
       kidCount: line.kidCount,
       adultCount: line.adultCount,
       freeAdultCount: line.freeAdultCount,
       gateAccess: line.ticketPackageId
         ? gateAccess.get(line.ticketPackageId) === true
-        : isPartyTicketLine(line.payload),
+        : owesPartyBands(line.payload),
     })),
   );
 }
@@ -336,45 +337,82 @@ export async function mintEventBands(
   const minted: BandRow[] = [];
   let at = input.now.getTime();
   const mint = async (kind: 'kid' | 'adult'): Promise<BandRow> => {
-    const id = newId();
-    const [row] = await tx
-      .insert(band)
-      .values({
-        id,
-        operatorId: input.operatorId,
-        branchId: input.branchId,
-        saleId: null,
-        eventCheckinId: input.eventCheckinId,
-        saleLineId: null,
-        memberId: input.memberId,
-        childId: kind === 'kid' ? input.childId : null,
-        kind,
-        // The kid band never opens the gate; the parent band does.
-        gateAccess: kind === 'adult',
-        code: mintBandCode(input.stationPrefix, ulidFromUuid(id), key),
-        status: 'active',
-        createdAt: new Date(at),
-        updatedAt: new Date(at),
-      })
-      .returning();
+    const row = await mintOneEventBand(tx, input, key, kind, new Date(at));
     at += 1;
-    if (!row) throw new Error('the band was not written');
-    await tx.insert(bandEvent).values({
-      id: newId(),
-      bandId: row.id,
-      kind: 'minted',
-      stationId: input.stationId,
-      boxId: input.boxId,
-      // The facts of the issue. Never the code: it is a gate credential.
-      detail: { ...input.detail, eventCheckinId: input.eventCheckinId, gateAccess: kind === 'adult' },
-      createdAt: new Date(row.createdAt.getTime()),
-    });
     minted.push(row);
     return row;
   };
   if (!kid) kid = await mint('kid');
   if (input.parentAttending && !parent) parent = await mint('adult');
   return { kid, parent, minted };
+}
+
+/**
+ * SCRUM-1200 (wave 2) — THE ONE BAND A PARTY ARRIVAL ISSUES: a kids band for an
+ * arriving child, an adult band for an arriving adult, on the arrival's own
+ * event check-in. The same band as `mintEventBands` mints, one kind only.
+ * Idempotent: a check-in that already has a band of that kind keeps it.
+ *
+ * @throws `BandKeyMissingError` when there is no key; the caller decides.
+ */
+export async function mintPartyArrivalBand(
+  tx: Tx,
+  input: Omit<MintEventBandsInput, 'parentAttending'>,
+  kind: 'kid' | 'adult',
+): Promise<BandRow> {
+  const key = currentBandKey();
+  if (!key) throw new BandKeyMissingError();
+  if (!input.stationPrefix) throw new Error('the station has no code prefix');
+  const [existing] = await tx
+    .select()
+    .from(band)
+    .where(and(eq(band.eventCheckinId, input.eventCheckinId), eq(band.kind, kind)))
+    .limit(1);
+  if (existing) return existing;
+  return mintOneEventBand(tx, { ...input, parentAttending: kind === 'adult' }, key, kind, input.now);
+}
+
+/** One event band, minted, signed and recorded: the kid band never opens the gate; the adult band does. */
+async function mintOneEventBand(
+  tx: Tx,
+  input: MintEventBandsInput,
+  key: NonNullable<ReturnType<typeof currentBandKey>>,
+  kind: 'kid' | 'adult',
+  at: Date,
+): Promise<BandRow> {
+  const id = newId();
+  const [row] = await tx
+    .insert(band)
+    .values({
+      id,
+      operatorId: input.operatorId,
+      branchId: input.branchId,
+      saleId: null,
+      eventCheckinId: input.eventCheckinId,
+      saleLineId: null,
+      memberId: input.memberId,
+      childId: kind === 'kid' ? input.childId : null,
+      kind,
+      // The kid band never opens the gate; the parent band does.
+      gateAccess: kind === 'adult',
+      code: mintBandCode(input.stationPrefix, ulidFromUuid(id), key),
+      status: 'active',
+      createdAt: new Date(at),
+      updatedAt: new Date(at),
+    })
+    .returning();
+  if (!row) throw new Error('the band was not written');
+  await tx.insert(bandEvent).values({
+    id: newId(),
+    bandId: row.id,
+    kind: 'minted',
+    stationId: input.stationId,
+    boxId: input.boxId,
+    // The facts of the issue. Never the code: it is a gate credential.
+    detail: { ...input.detail, eventCheckinId: input.eventCheckinId, gateAccess: kind === 'adult' },
+    createdAt: new Date(row.createdAt.getTime()),
+  });
+  return row;
 }
 
 /** No key, so no band. The sale still finalises; the answer says why no band printed. */

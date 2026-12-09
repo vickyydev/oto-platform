@@ -347,6 +347,8 @@ function eventView(
                   // SCRUM-804 — the settlement sale, when the till settled the party.
                   settlement: tab.settlement,
                   additionalBills: tab.additionalBills ?? [],
+                  // SCRUM-1200 — guests' own orders, apart from the bill.
+                  ...(tab.guestOrders?.length ? { guestOrders: tab.guestOrders } : {}),
                 }
               : {}),
           }

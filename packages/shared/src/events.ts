@@ -380,8 +380,31 @@ export const PartyChargeViewSchema = z.object({
   chargedBy: z.string().nullable(),
   chargedById: z.string().nullable(),
   chargedAt: z.string(),
+  /** SCRUM-1200 — the party wristband a guest ordered with at the food counter; absent or null otherwise. */
+  bandId: z.string().nullable().optional(),
+  /** SCRUM-1200 — that wristband in words: the wearer's name and the band's short code. */
+  bandLabel: z.string().nullable().optional(),
 });
 export type PartyChargeView = z.infer<typeof PartyChargeViewSchema>;
+
+/**
+ * SCRUM-1200 — a guest's own order during the party: a normal food sale the
+ * guest paid at the counter with their party wristband. Recorded under the
+ * party, never on its bill and never in its settlement: the sale is its own
+ * revenue.
+ */
+export const PartyGuestOrderViewSchema = z.object({
+  id: z.string(),
+  saleId: z.string(),
+  receiptNumber: z.string().nullable(),
+  /** The sale's state in plain words: `paid`, `open` (not paid yet), `voided` or `refunded`. */
+  state: z.enum(['paid', 'open', 'voided', 'refunded']),
+  totalSatang: z.number().int(),
+  bandId: z.string(),
+  bandLabel: z.string().nullable(),
+  orderedAt: z.string(),
+});
+export type PartyGuestOrderView = z.infer<typeof PartyGuestOrderViewSchema>;
 
 /**
  * S2-20 E4 — a payment taken against a party's balance (`PartyPayment`). The
@@ -557,6 +580,8 @@ export const EventPartyViewSchema = z.object({
   bookingNumber: z.string().nullable().optional(),
   /** SCRUM-1200 — the host's answer at booking: who pays for further orders once the deposit is used up. */
   whenDepositUsedUp: z.enum(['guests_pay', 'host_pays']).nullable().optional(),
+  /** SCRUM-1200 — the guests' own orders (paid at the counter), apart from the party bill. */
+  guestOrders: z.array(PartyGuestOrderViewSchema).optional(),
 });
 
 export const EventViewSchema = z.object({

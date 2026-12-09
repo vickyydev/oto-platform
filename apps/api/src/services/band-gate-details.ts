@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
-import { band, checkin, sale, saleExtensionBand, saleLine, ticketPackage } from '@oto/db';
-import { bandValidUntil, readGuestLanguage, type BandGateDetails } from '@oto/shared';
+import { band, branch, checkin, eventCheckin, sale, saleExtensionBand, saleLine, ticketPackage } from '@oto/db';
+import { bandValidUntil, businessDayEndsAt, parseDayStart, readGuestLanguage, type BandGateDetails } from '@oto/shared';
 import type { Exec } from './tx';
 import { firstBandEntries } from './band-entry-times';
 import { exitPassesOf } from './band-exit-pass';
@@ -89,12 +89,13 @@ export async function withBandGateDetails(
   const languageOf = new Map(sales.map((s) => [s.id, readGuestLanguage(s.guestLanguage)]));
   const extraOf = new Map<string, number>();
   for (const e of extra) extraOf.set(e.bandId, (extraOf.get(e.bandId) ?? 0) + e.minutes);
+  const partyDayEnds = await partyBandDayEnds(db, rows);
 
   return rows.map((r) => {
     const line = r.saleLineId ? lineOf.get(r.saleLineId) : undefined;
     const stay = stayByBand.get(r.id);
     const start = r.saleId && line?.saleId === r.saleId ? entries.get(r.id) : undefined;
-    const until = line && start ? bandValidUntil(start, line.stayHours, extraOf.get(r.id)) : null;
+    const until = line && start ? bandValidUntil(start, line.stayHours, extraOf.get(r.id)) : (partyDayEnds.get(r.id) ?? null);
     const stayLabel =
       line?.stayDurationLabel ??
       (line?.stayHours && line.stayHours > 0 ? `${line.stayHours} hours` : null);
@@ -113,4 +114,34 @@ export async function withBandGateDetails(
         : {}),
     };
   });
+}
+
+/**
+ * SCRUM-1200 (wave 2) — A PARTY BAND IS GOOD FOR THE PARTY'S WHOLE DAY, not
+ * for the package's hours: guests go out and come back through the gate with
+ * it. Its end is the end of the business day its check-in is for (the next
+ * day's start on the branch's wall clock), so the gate refuses it after the
+ * party's day (the box's `playTimeEnded`), where before it had no end time.
+ * A camp's or an event's band is left as it was.
+ */
+async function partyBandDayEnds(db: Exec, rows: readonly BandRow[]): Promise<Map<string, Date>> {
+  const checkinIds = [...new Set(rows.flatMap((r) => (r.eventCheckinId && !r.saleId ? [r.eventCheckinId] : [])))];
+  if (checkinIds.length === 0) return new Map();
+  const days = await db
+    .select({
+      id: eventCheckin.id,
+      date: eventCheckin.attendanceDate,
+      timezone: branch.timezone,
+      dayStart: branch.businessDayStart,
+    })
+    .from(eventCheckin)
+    .innerJoin(branch, eq(branch.id, eventCheckin.branchId))
+    .where(and(inArray(eventCheckin.id, checkinIds), eq(eventCheckin.eventType, 'party')));
+  const endOf = new Map(days.map((d) => [d.id, businessDayEndsAt(d.date, d.timezone, parseDayStart(d.dayStart))]));
+  const ends = new Map<string, Date>();
+  for (const r of rows) {
+    const end = r.eventCheckinId ? endOf.get(r.eventCheckinId) : undefined;
+    if (end) ends.set(r.id, end);
+  }
+  return ends;
 }

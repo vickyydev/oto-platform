@@ -18230,6 +18230,14 @@
                                 },
                                 "chargedAt": {
                                   "type": "string"
+                                },
+                                "bandId": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "bandLabel": {
+                                  "type": "string",
+                                  "nullable": true
                                 }
                               },
                               "required": [
@@ -18559,6 +18567,14 @@
                               },
                               "chargedAt": {
                                 "type": "string"
+                              },
+                              "bandId": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "bandLabel": {
+                                "type": "string",
+                                "nullable": true
                               }
                             },
                             "required": [
@@ -67681,6 +67697,14 @@
                                     },
                                     "chargedAt": {
                                       "type": "string"
+                                    },
+                                    "bandId": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "bandLabel": {
+                                      "type": "string",
+                                      "nullable": true
                                     }
                                   },
                                   "required": [
@@ -68121,6 +68145,14 @@
                                           },
                                           "chargedAt": {
                                             "type": "string"
+                                          },
+                                          "bandId": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "bandLabel": {
+                                            "type": "string",
+                                            "nullable": true
                                           }
                                         },
                                         "required": [
@@ -68397,6 +68429,57 @@
                                   "host_pays"
                                 ],
                                 "nullable": true
+                              },
+                              "guestOrders": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "saleId": {
+                                      "type": "string"
+                                    },
+                                    "receiptNumber": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "state": {
+                                      "type": "string",
+                                      "enum": [
+                                        "paid",
+                                        "open",
+                                        "voided",
+                                        "refunded"
+                                      ]
+                                    },
+                                    "totalSatang": {
+                                      "type": "integer"
+                                    },
+                                    "bandId": {
+                                      "type": "string"
+                                    },
+                                    "bandLabel": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "orderedAt": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "saleId",
+                                    "receiptNumber",
+                                    "state",
+                                    "totalSatang",
+                                    "bandId",
+                                    "bandLabel",
+                                    "orderedAt"
+                                  ],
+                                  "additionalProperties": false
+                                }
                               }
                             },
                             "required": [
@@ -68949,6 +69032,14 @@
                                     },
                                     "chargedAt": {
                                       "type": "string"
+                                    },
+                                    "bandId": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "bandLabel": {
+                                      "type": "string",
+                                      "nullable": true
                                     }
                                   },
                                   "required": [
@@ -69389,6 +69480,14 @@
                                           },
                                           "chargedAt": {
                                             "type": "string"
+                                          },
+                                          "bandId": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "bandLabel": {
+                                            "type": "string",
+                                            "nullable": true
                                           }
                                         },
                                         "required": [
@@ -69665,6 +69764,57 @@
                                   "host_pays"
                                 ],
                                 "nullable": true
+                              },
+                              "guestOrders": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "saleId": {
+                                      "type": "string"
+                                    },
+                                    "receiptNumber": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "state": {
+                                      "type": "string",
+                                      "enum": [
+                                        "paid",
+                                        "open",
+                                        "voided",
+                                        "refunded"
+                                      ]
+                                    },
+                                    "totalSatang": {
+                                      "type": "integer"
+                                    },
+                                    "bandId": {
+                                      "type": "string"
+                                    },
+                                    "bandLabel": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "orderedAt": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "saleId",
+                                    "receiptNumber",
+                                    "state",
+                                    "totalSatang",
+                                    "bandId",
+                                    "bandLabel",
+                                    "orderedAt"
+                                  ],
+                                  "additionalProperties": false
+                                }
                               }
                             },
                             "required": [
@@ -70224,6 +70374,14 @@
                                   },
                                   "chargedAt": {
                                     "type": "string"
+                                  },
+                                  "bandId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
                                   }
                                 },
                                 "required": [
@@ -70664,6 +70822,14 @@
                                         },
                                         "chargedAt": {
                                           "type": "string"
+                                        },
+                                        "bandId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "bandLabel": {
+                                          "type": "string",
+                                          "nullable": true
                                         }
                                       },
                                       "required": [
@@ -70940,6 +71106,57 @@
                                 "host_pays"
                               ],
                               "nullable": true
+                            },
+                            "guestOrders": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "saleId": {
+                                    "type": "string"
+                                  },
+                                  "receiptNumber": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "paid",
+                                      "open",
+                                      "voided",
+                                      "refunded"
+                                    ]
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "bandId": {
+                                    "type": "string"
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "orderedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "saleId",
+                                  "receiptNumber",
+                                  "state",
+                                  "totalSatang",
+                                  "bandId",
+                                  "bandLabel",
+                                  "orderedAt"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
@@ -71498,6 +71715,14 @@
                                   },
                                   "chargedAt": {
                                     "type": "string"
+                                  },
+                                  "bandId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
                                   }
                                 },
                                 "required": [
@@ -71938,6 +72163,14 @@
                                         },
                                         "chargedAt": {
                                           "type": "string"
+                                        },
+                                        "bandId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "bandLabel": {
+                                          "type": "string",
+                                          "nullable": true
                                         }
                                       },
                                       "required": [
@@ -72214,6 +72447,57 @@
                                 "host_pays"
                               ],
                               "nullable": true
+                            },
+                            "guestOrders": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "saleId": {
+                                    "type": "string"
+                                  },
+                                  "receiptNumber": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "paid",
+                                      "open",
+                                      "voided",
+                                      "refunded"
+                                    ]
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "bandId": {
+                                    "type": "string"
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "orderedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "saleId",
+                                  "receiptNumber",
+                                  "state",
+                                  "totalSatang",
+                                  "bandId",
+                                  "bandLabel",
+                                  "orderedAt"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
@@ -72873,6 +73157,316 @@
         }
       }
     },
+    "/parties/band": {
+      "get": {
+        "description": "SCRUM-1200 — a wristband scanned at the food counter, resolved to its party at this branch: a party band is a band of one of the party's event check-ins. Answers the party (its booking number, date and times), the band in words and who pays for a guest's order by default, from the host's answer at booking (`whenDepositUsedUp`: `host_pays` or no answer — the host; `guests_pay` — the guest). `not_party` for any other band, which changes nothing; `refused` with plain words for a band no longer active or a party cancelled or completed. Writes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "in": "query",
+            "name": "band",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "not_party"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "refused"
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAND_NOT_ACTIVE",
+                            "PARTY_CANCELLED",
+                            "PARTY_COMPLETED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "eventId": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "code",
+                        "message",
+                        "eventId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "party"
+                          ]
+                        },
+                        "band": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "kid",
+                                "adult"
+                              ]
+                            },
+                            "label": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "label"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "party": {
+                          "type": "object",
+                          "properties": {
+                            "eventId": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "bookingNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "date": {
+                              "type": "string"
+                            },
+                            "startTime": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "endTime": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "whenDepositUsedUp": {
+                              "type": "string",
+                              "enum": [
+                                "guests_pay",
+                                "host_pays"
+                              ],
+                              "nullable": true
+                            },
+                            "payer": {
+                              "type": "string",
+                              "enum": [
+                                "host",
+                                "guest"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "eventId",
+                            "title",
+                            "bookingNumber",
+                            "date",
+                            "startTime",
+                            "endTime",
+                            "whenDepositUsedUp",
+                            "payer"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "band",
+                        "party"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{id}/guest-orders": {
+      "post": {
+        "description": "SCRUM-1200 — record a guest's own food order under the party: a normal food sale the guest pays at the counter with its own receipt, taken against one of the party's wristbands. Never a charge on the party bill and never in its settlement: the sale is its own revenue. The party page lists it under Guests' own orders. The same link id again answers what it made, under x-oto-replay; a sale already recorded under another party is refused. Refused for a party cancelled or completed, or a band not of this party.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "linkId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "saleId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "bandId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "stationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "actionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "branchId",
+                  "linkId",
+                  "saleId",
+                  "bandId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "replayed": {
+                      "type": "boolean"
+                    },
+                    "guestOrder": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "saleId": {
+                          "type": "string"
+                        },
+                        "receiptNumber": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "paid",
+                            "open",
+                            "voided",
+                            "refunded"
+                          ]
+                        },
+                        "totalSatang": {
+                          "type": "integer"
+                        },
+                        "bandId": {
+                          "type": "string"
+                        },
+                        "bandLabel": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "orderedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "saleId",
+                        "receiptNumber",
+                        "state",
+                        "totalSatang",
+                        "bandId",
+                        "bandLabel",
+                        "orderedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "replayed",
+                    "guestOrder"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/parties/{id}": {
       "get": {
         "description": "One of the branch's parties: the OTO App's booking and bill, laid under the edits a till made that the app has not taken yet, with the tab's POS ledgers — the walk-ups, the charges and the payments — the till's edit stamp and the bill (total = base + charges; outstanding = total − deposit − payments, never below zero). 404 for anything that is not one of the branch's parties. SCRUM-804 — with the plan the OTO App published for it (`plan`: the package with its limits and prices, the counts, the add-ons, the entertainment, the set menu, the food times and the deposit, money in satang), or null and the reason (`planStatus`); and its settlement sale (`event.party.settlement`): while the package and its deposit are that sale's, the bill is the tab's own charges and payments. SCRUM-805 — and its kitchen and bar slips on its day (`slips`: the slip time, the station the park names for them, the newest slip per station and every run), null for a party with no plan. SCRUM-906 — and its whole kitchen plan (`kitchenPlan`: every food line, coded or typed, with where it came from, its entered price and whether the till sells it; the bar lines; the cake; the food, bar and slip times), with or without a package, null when the OTO App has none; a party with a kitchen plan and no package has its slips too. SCRUM-1100 (H3, D36 A) — and its programme rows (`programme`: each activity of the BEO's programme not hidden from its timeline, with its time, its name and whether an outside company runs it, timed rows by minute, then the rest), `[]` with none, absent where the OTO App's view does not publish them.",
@@ -73150,6 +73744,14 @@
                                   },
                                   "chargedAt": {
                                     "type": "string"
+                                  },
+                                  "bandId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
                                   }
                                 },
                                 "required": [
@@ -73590,6 +74192,14 @@
                                         },
                                         "chargedAt": {
                                           "type": "string"
+                                        },
+                                        "bandId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "bandLabel": {
+                                          "type": "string",
+                                          "nullable": true
                                         }
                                       },
                                       "required": [
@@ -73866,6 +74476,57 @@
                                 "host_pays"
                               ],
                               "nullable": true
+                            },
+                            "guestOrders": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "saleId": {
+                                    "type": "string"
+                                  },
+                                  "receiptNumber": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "paid",
+                                      "open",
+                                      "voided",
+                                      "refunded"
+                                    ]
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "bandId": {
+                                    "type": "string"
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "orderedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "saleId",
+                                  "receiptNumber",
+                                  "state",
+                                  "totalSatang",
+                                  "bandId",
+                                  "bandLabel",
+                                  "orderedAt"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
@@ -75641,6 +76302,14 @@
                                   },
                                   "chargedAt": {
                                     "type": "string"
+                                  },
+                                  "bandId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
                                   }
                                 },
                                 "required": [
@@ -76081,6 +76750,14 @@
                                         },
                                         "chargedAt": {
                                           "type": "string"
+                                        },
+                                        "bandId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "bandLabel": {
+                                          "type": "string",
+                                          "nullable": true
                                         }
                                       },
                                       "required": [
@@ -76357,6 +77034,57 @@
                                 "host_pays"
                               ],
                               "nullable": true
+                            },
+                            "guestOrders": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "saleId": {
+                                    "type": "string"
+                                  },
+                                  "receiptNumber": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "paid",
+                                      "open",
+                                      "voided",
+                                      "refunded"
+                                    ]
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "bandId": {
+                                    "type": "string"
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "orderedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "saleId",
+                                  "receiptNumber",
+                                  "state",
+                                  "totalSatang",
+                                  "bandId",
+                                  "bandLabel",
+                                  "orderedAt"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
@@ -76683,6 +77411,14 @@
                         },
                         "chargedAt": {
                           "type": "string"
+                        },
+                        "bandId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bandLabel": {
+                          "type": "string",
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -77508,6 +78244,14 @@
                                   },
                                   "chargedAt": {
                                     "type": "string"
+                                  },
+                                  "bandId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
                                   }
                                 },
                                 "required": [
@@ -77948,6 +78692,14 @@
                                         },
                                         "chargedAt": {
                                           "type": "string"
+                                        },
+                                        "bandId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "bandLabel": {
+                                          "type": "string",
+                                          "nullable": true
                                         }
                                       },
                                       "required": [
@@ -78224,6 +78976,57 @@
                                 "host_pays"
                               ],
                               "nullable": true
+                            },
+                            "guestOrders": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "saleId": {
+                                    "type": "string"
+                                  },
+                                  "receiptNumber": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "paid",
+                                      "open",
+                                      "voided",
+                                      "refunded"
+                                    ]
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "bandId": {
+                                    "type": "string"
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "orderedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "saleId",
+                                  "receiptNumber",
+                                  "state",
+                                  "totalSatang",
+                                  "bandId",
+                                  "bandLabel",
+                                  "orderedAt"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
@@ -80567,6 +81370,10 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "bandId": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 },
                 "required": [
@@ -80833,6 +81640,14 @@
                                   },
                                   "chargedAt": {
                                     "type": "string"
+                                  },
+                                  "bandId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
                                   }
                                 },
                                 "required": [
@@ -81273,6 +82088,14 @@
                                         },
                                         "chargedAt": {
                                           "type": "string"
+                                        },
+                                        "bandId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "bandLabel": {
+                                          "type": "string",
+                                          "nullable": true
                                         }
                                       },
                                       "required": [
@@ -81549,6 +82372,57 @@
                                 "host_pays"
                               ],
                               "nullable": true
+                            },
+                            "guestOrders": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "saleId": {
+                                    "type": "string"
+                                  },
+                                  "receiptNumber": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "paid",
+                                      "open",
+                                      "voided",
+                                      "refunded"
+                                    ]
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "bandId": {
+                                    "type": "string"
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "orderedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "saleId",
+                                  "receiptNumber",
+                                  "state",
+                                  "totalSatang",
+                                  "bandId",
+                                  "bandLabel",
+                                  "orderedAt"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
@@ -81875,6 +82749,14 @@
                         },
                         "chargedAt": {
                           "type": "string"
+                        },
+                        "bandId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bandLabel": {
+                          "type": "string",
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -82440,6 +83322,14 @@
                                   },
                                   "chargedAt": {
                                     "type": "string"
+                                  },
+                                  "bandId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
                                   }
                                 },
                                 "required": [
@@ -82880,6 +83770,14 @@
                                         },
                                         "chargedAt": {
                                           "type": "string"
+                                        },
+                                        "bandId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "bandLabel": {
+                                          "type": "string",
+                                          "nullable": true
                                         }
                                       },
                                       "required": [
@@ -83156,6 +84054,57 @@
                                 "host_pays"
                               ],
                               "nullable": true
+                            },
+                            "guestOrders": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "saleId": {
+                                    "type": "string"
+                                  },
+                                  "receiptNumber": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "paid",
+                                      "open",
+                                      "voided",
+                                      "refunded"
+                                    ]
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "bandId": {
+                                    "type": "string"
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "orderedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "saleId",
+                                  "receiptNumber",
+                                  "state",
+                                  "totalSatang",
+                                  "bandId",
+                                  "bandLabel",
+                                  "orderedAt"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
@@ -83482,6 +84431,14 @@
                         },
                         "chargedAt": {
                           "type": "string"
+                        },
+                        "bandId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bandLabel": {
+                          "type": "string",
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -84043,6 +85000,14 @@
                                   },
                                   "chargedAt": {
                                     "type": "string"
+                                  },
+                                  "bandId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
                                   }
                                 },
                                 "required": [
@@ -84483,6 +85448,14 @@
                                         },
                                         "chargedAt": {
                                           "type": "string"
+                                        },
+                                        "bandId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "bandLabel": {
+                                          "type": "string",
+                                          "nullable": true
                                         }
                                       },
                                       "required": [
@@ -84759,6 +85732,57 @@
                                 "host_pays"
                               ],
                               "nullable": true
+                            },
+                            "guestOrders": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "saleId": {
+                                    "type": "string"
+                                  },
+                                  "receiptNumber": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "paid",
+                                      "open",
+                                      "voided",
+                                      "refunded"
+                                    ]
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "bandId": {
+                                    "type": "string"
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "orderedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "saleId",
+                                  "receiptNumber",
+                                  "state",
+                                  "totalSatang",
+                                  "bandId",
+                                  "bandLabel",
+                                  "orderedAt"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
@@ -85085,6 +86109,14 @@
                         },
                         "chargedAt": {
                           "type": "string"
+                        },
+                        "bandId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bandLabel": {
+                          "type": "string",
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -86672,6 +87704,564 @@
                     "bookingNumber",
                     "overlapCount",
                     "replayed"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{id}/arrivals": {
+      "get": {
+        "description": "SCRUM-1200 — the party's arrivals: every live band of the party's event check-ins by kind (a named guest checked in from the roster included), against what was booked (the party's counts, else what its package includes) and what the package includes. Needs pos:event:checkin at the branch.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "arrivals": {
+                      "type": "object",
+                      "properties": {
+                        "eventId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "kidsArrived": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "adultsArrived": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "kidsBooked": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "nullable": true
+                        },
+                        "adultsBooked": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "nullable": true
+                        },
+                        "kidsIncluded": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "nullable": true
+                        },
+                        "adultsIncluded": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "eventId",
+                        "kidsArrived",
+                        "adultsArrived",
+                        "kidsBooked",
+                        "adultsBooked",
+                        "kidsIncluded",
+                        "adultsIncluded"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "arrivals"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "description": "SCRUM-1200 — issue ONE band for ONE arriving party guest, with no name asked: a kids band (never opens the gate) or an adult band (opens it). The guest is added to the party as \"Guest 7\" or \"Adult guest 3\" at no price and checked in for the branch's business date — an event check-in like any party band — and the band prints on the station's band printer. The band is good at the gate for the party's whole day. Guests beyond the package are charged when the party is settled, at the package's extra price; settling a party with arrivals prints no second set of bands. Refused with nothing written: 409 PARTY_ARRIVAL_CANCELLED, PARTY_ARRIVAL_COMPLETED, PARTY_ARRIVAL_NOT_TODAY, PARTY_ARRIVAL_NO_STATION, PARTY_ARRIVAL_NO_PREFIX, PARTY_ARRIVAL_ID_IN_USE; 503 BAND_KEY_MISSING. The same `arrivalId` again answers what it made (x-oto-replay), as does the same Idempotency-Key.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "stationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "kid",
+                      "adult"
+                    ]
+                  },
+                  "arrivalId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "actionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "branchId",
+                  "kind",
+                  "arrivalId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "arrivals": {
+                      "type": "object",
+                      "properties": {
+                        "eventId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "kidsArrived": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "adultsArrived": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "kidsBooked": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "nullable": true
+                        },
+                        "adultsBooked": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "nullable": true
+                        },
+                        "kidsIncluded": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "nullable": true
+                        },
+                        "adultsIncluded": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "eventId",
+                        "kidsArrived",
+                        "adultsArrived",
+                        "kidsBooked",
+                        "adultsBooked",
+                        "kidsIncluded",
+                        "adultsIncluded"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "arrival": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "kid",
+                            "adult"
+                          ]
+                        },
+                        "guestName": {
+                          "type": "string"
+                        },
+                        "bandShortCode": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "guestName",
+                        "bandShortCode"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "replayed": {
+                      "type": "boolean"
+                    },
+                    "printJobs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "stationId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deviceId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deviceLabel": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "subjectType": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "subjectId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "reprintOf": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "reprintReason": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "requestedByName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "errorCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "errorMessage": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "queuedAt": {
+                            "type": "string"
+                          },
+                          "finishedAt": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "role",
+                          "status",
+                          "stationId",
+                          "deviceId",
+                          "deviceLabel",
+                          "subjectType",
+                          "subjectId",
+                          "reprintOf",
+                          "reprintReason",
+                          "requestedByName",
+                          "errorCode",
+                          "errorMessage",
+                          "queuedAt",
+                          "finishedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "arrivals",
+                    "arrival",
+                    "replayed",
+                    "printJobs",
+                    "notes"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{id}/booking-confirmation": {
+      "get": {
+        "description": "SCRUM-1200 — the party's booking confirmation as the till would send it on WhatsApp: the booking's phone, the exact words (English, then Thai: the park, the day and start time, the package, the booking number, the total, what is paid and the balance, and that a booking with nothing paid is not yet confirmed), a fingerprint Send must carry, whether the POS can send it (an open WhatsApp thread of that number inside the 24-hour window on one of the park's connected numbers) with the reason in words when it cannot, and the last confirmation sent. Writes nothing. Needs pos:party:book at the branch.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "phone": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "fingerprint": {
+                      "type": "string"
+                    },
+                    "canSend": {
+                      "type": "boolean"
+                    },
+                    "cannotSend": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "NO_PHONE",
+                            "NO_WHATSAPP_LINE",
+                            "NO_CONVERSATION",
+                            "OUTSIDE_WINDOW"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "lastSent": {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string"
+                        },
+                        "phoneEnding": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "byName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "accepted": {
+                          "type": "boolean"
+                        },
+                        "refusal": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "phoneEnding",
+                        "byName",
+                        "accepted",
+                        "refusal"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "phone",
+                    "text",
+                    "fingerprint",
+                    "canSend",
+                    "cannotSend",
+                    "lastSent"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "description": "SCRUM-1200 — send the party's booking confirmation the till showed, as a staff message in the family's WhatsApp thread through the Inbox's send path. Refused with nothing written: 422 PARTY_CONFIRMATION_NO_PHONE, 409 PARTY_CONFIRMATION_CHANGED (the preview no longer stands), 409 PARTY_CONFIRMATION_NO_WHATSAPP_LINE, PARTY_CONFIRMATION_NO_CONVERSATION or PARTY_CONFIRMATION_OUTSIDE_WINDOW (the POS cannot reach the number; copy the words instead). The answer records when, by whom, the number's last four and whether the channel took it. Needs pos:party:book at the branch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "fingerprint": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "branchId",
+                  "fingerprint"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "messageId": {
+                      "type": "string"
+                    },
+                    "record": {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string"
+                        },
+                        "phoneEnding": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "byName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "accepted": {
+                          "type": "boolean"
+                        },
+                        "refusal": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "phoneEnding",
+                        "byName",
+                        "accepted",
+                        "refusal"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "messageId",
+                    "record"
                   ],
                   "additionalProperties": false
                 }

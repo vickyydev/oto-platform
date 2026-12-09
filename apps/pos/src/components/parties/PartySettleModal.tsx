@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { newId, partySettleFormDefaults, partySocksIncludedFor, type PartyPlan, type PartySettleQuote } from '@oto/shared';
+import { newId, partySettleCountsFromArrivals, partySettleFormDefaults, partySocksIncludedFor, type PartyPlan, type PartySettleQuote } from '@oto/shared';
+import { apiBranchIdForSlug } from '@/api/catalogBridge';
+import { partyArrivalsApi } from '@/api/partyArrivals';
 import { useOperator } from '@/auth/OperatorContext';
 import { ApiError } from '@/api/client';
 import {
@@ -204,11 +206,26 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
   /** The ids one press of Confirm is made under, kept for a retry of that press. */
   const idsRef = useRef<{ ids: PartySettleIds; press: string } | null>(null);
   const previewSeq = useRef(0);
+  // SCRUM-1200 (wave 2): the guests banded as they arrived are the counts; the platform settles with them.
+  const [arrived, setArrived] = useState<{ kids: number; adults: number } | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setSession((s) => s + 1);
     setForm(formOf(party, plan));
+    setArrived(null);
+    const branchId = apiBranchIdForSlug(party.branchId);
+    if (branchId) {
+      void partyArrivalsApi
+        .get(branchId, party.id)
+        .then(({ arrivals }) => {
+          const counts = partySettleCountsFromArrivals({ kids: arrivals.kidsArrived, adults: arrivals.adultsArrived }, plan.package);
+          if (!counts) return;
+          setArrived(counts);
+          setForm((f) => ({ ...f, ...counts, socksGiven: partySocksIncludedFor(plan.package, counts.kids) }));
+        })
+        .catch(() => undefined);
+    }
     setSocksTouched(false);
     setQuote(null);
     setPreviewError(null);
@@ -370,8 +387,19 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
             </p>
           </div>
           <div className="space-y-2">
-            <Stepper label="Children" value={form.kids} min={1} onChange={setKids} hint={`${pkg.kidsIncluded} in the package`} />
-            <Stepper label="Adults" value={form.adults} onChange={(adults) => setForm((f) => ({ ...f, adults }))} hint={`${pkg.adultsIncluded} in the package`} />
+            {arrived ? (
+              <p className="rounded-lg bg-sky-500/10 px-3 py-2 text-sm" data-testid="party-settle-from-arrivals">
+                <span className="font-semibold">
+                  {form.kids} children · {form.adults} adults
+                </span>
+                <span className="text-muted-foreground"> — counted from the bands issued as guests arrived. No bands print again.</span>
+              </p>
+            ) : (
+              <>
+                <Stepper label="Children" value={form.kids} min={1} onChange={setKids} hint={`${pkg.kidsIncluded} in the package`} />
+                <Stepper label="Adults" value={form.adults} onChange={(adults) => setForm((f) => ({ ...f, adults }))} hint={`${pkg.adultsIncluded} in the package`} />
+              </>
+            )}
             <Stepper
               label="Socks given"
               value={form.socksGiven}

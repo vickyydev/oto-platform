@@ -547,6 +547,8 @@ export interface PartySettlementCartLine {
   role: PartyLineRole;
   /** An admission line: its people get bands, its add-ons item vouchers, as a ticket line's do. */
   ticket: boolean;
+  /** SCRUM-1200 (wave 2): its guests were banded as they arrived, so the line owes no band. */
+  bandsIssued?: boolean;
   kids: number;
   kidUnitSatang: number;
   adults: number;
@@ -2478,6 +2480,7 @@ function partyLineOf(line: PricedLine, party: PartySettlementCart): PricedLine {
     settlementId: party.settlementId,
     role,
     ...(source.ticket ? { ticket: true as const } : {}),
+    ...(source.ticket && source.bandsIssued ? { bandsIssued: true as const } : {}),
     ...(addOn?.fnbCreditSatang ? { fnbCreditSatang: addOn.fnbCreditSatang } : {}),
     ...(addOn?.fnbCreditSatang && addOn.creditHolder ? { creditHolder: addOn.creditHolder } : {}),
   };

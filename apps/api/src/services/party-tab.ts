@@ -1,10 +1,13 @@
 import { additionalBillsOf } from "./party-additional-bills";
+import { guestOrdersOf, partyBandLabelOf } from './party-guest-order-read';
 import { receiptsOfBills } from './party-additional-bill-receipt';
 import { partyDepositHistoriesOf, type PartyDepositHistory } from './party-deposit-balance';
 import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import {
   account,
+  band,
   employee,
+  eventCheckin,
   partyAdditionalBill,
   partyCharge,
   partyDepositRequest,
@@ -72,6 +75,8 @@ export interface PartyLedgers {
   /** SCRUM-804 — the party's settlement sale, the one not taken over by a later one; null when none. */
   settlement: PartySettlementView | null;
   additionalBills?: import("@oto/shared").PartyAdditionalBill[];
+  /** SCRUM-1200 — the guests' own paid food sales recorded under the party: never on its bill. */
+  guestOrders?: import('@oto/shared').PartyGuestOrderView[];
 }
 
 /** A settlement's state, from its sale's. */
@@ -115,10 +120,21 @@ export async function partyLedgersOf(
   const ids = [...q.eventIds];
 
   const charges = await db
-    .select({ row: partyCharge, name: employee.name, nickname: employee.nickname })
+    .select({
+      row: partyCharge,
+      name: employee.name,
+      nickname: employee.nickname,
+      // SCRUM-1200 — the party wristband a guest ordered with, in words.
+      bandKind: band.kind,
+      bandCode: band.code,
+      bandChild: eventCheckin.childName,
+      bandParent: eventCheckin.parentName,
+    })
     .from(partyCharge)
     .leftJoin(account, eq(account.id, partyCharge.accountId))
     .leftJoin(employee, eq(employee.id, account.employeeId))
+    .leftJoin(band, eq(band.id, partyCharge.bandId))
+    .leftJoin(eventCheckin, eq(eventCheckin.id, band.eventCheckinId))
     .where(and(eq(partyCharge.branchId, q.branchId), inArray(partyCharge.otoappEventId, ids)))
     .orderBy(asc(partyCharge.chargedAt), asc(partyCharge.id));
   for (const c of charges) {
@@ -131,6 +147,12 @@ export async function partyLedgersOf(
       chargedBy: nameOf(c),
       chargedById: c.row.accountId,
       chargedAt: c.row.chargedAt.toISOString(),
+      ...(c.row.bandId && c.bandKind && c.bandCode
+        ? {
+            bandId: c.row.bandId,
+            bandLabel: partyBandLabelOf({ kind: c.bandKind, code: c.bandCode }, { childName: c.bandChild, parentName: c.bandParent }),
+          }
+        : {}),
     });
   }
 
@@ -276,6 +298,13 @@ export async function partyLedgersOf(
   for (const eventId of ids) {
     const held = out.get(eventId)!;
     held.additionalBills = await additionalBillsOf(db, q.branchId, eventId, held.charges, held.payments, billRows.filter((row) => row.otoappEventId === eventId), receipts);
+  }
+
+  // SCRUM-1200 — the guests' own orders: their own sales, read beside the bill, never in it.
+  const guests = await guestOrdersOf(db, q);
+  for (const [id, orders] of guests) {
+    const entry = out.get(id);
+    if (entry) entry.guestOrders = orders;
   }
 
   return out;

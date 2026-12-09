@@ -227,6 +227,8 @@ export const PartyChargeBodySchema = z.object({
   totalSatang: z.number().int().max(10_000_000_000),
   stationId: z.string().uuid().optional(),
   actionId: z.string().min(1).max(200).optional(),
+  /** SCRUM-1200 — the party wristband a guest ordered with at the food counter (one of this party's bands). */
+  bandId: z.string().uuid().optional(),
 });
 export type PartyChargeBody = z.infer<typeof PartyChargeBodySchema>;
 

@@ -26,6 +26,7 @@ import { useOperator } from '@/auth/OperatorContext';
 import { satangText } from '@/lib/bahtText';
 import type { PartyBooking } from '@/types';
 import { partyBookingApi } from './bookingApi';
+import { BookingConfirmationCard } from './BookingConfirmationCard';
 import {
   bookingBodyOf,
   bookingDraftProblems,
@@ -532,6 +533,7 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
               <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${LABEL_STYLE.pending_deposit}`}>{PARTY_BOOKING_LABEL_WORDS.pending_deposit}</span>{' '}
               until a deposit is paid. Cash, QR or card.
             </p>
+            <BookingConfirmationCard eventId={saved.eventId} branchId={branchId} />
           </div>
         )}
 

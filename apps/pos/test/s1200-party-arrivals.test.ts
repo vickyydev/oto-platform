@@ -1,0 +1,177 @@
+import * as React from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PartyArrivalAnswer, PartyArrivalsView } from '@oto/shared';
+import { api, ApiError } from '@/api/client';
+import { PartyArrivals } from '@/components/parties/PartyArrivals';
+import { toast } from '@/hooks/use-toast';
+import type { PartyBooking } from '@/types';
+import { renderHook } from './support/hooks';
+
+/**
+ * SCRUM-1200 (wave 2, arrivals) — THE ARRIVALS BLOCK ON THE PARTY PAGE.
+ *
+ * "Kids 7 / 10" and "Adults 3 / 4", two buttons that each print ONE band for
+ * ONE guest, the guests beyond the package shown in a light tint, and a press
+ * that kept its ids until it had an answer (a lost answer is the same band
+ * again, never a second one).
+ */
+
+Object.assign(globalThis, { React });
+
+const HKT_CENTRAL = '0190a0a0-0000-7000-8000-00000000b001';
+const PARTY = '0190a0a0-0000-7000-8000-0000000e1200';
+const TILL = '0190a0a0-0000-7000-8000-00000000c001';
+
+vi.mock('react', async (importOriginal) => {
+  const real = await importOriginal<typeof import('react')>();
+  const harness = await import('./support/hooks');
+  const hooks = {
+    useState: harness.useState,
+    useRef: harness.useRef,
+    useMemo: harness.useMemo,
+    useCallback: harness.useCallback,
+    useEffect: harness.useEffect,
+  };
+  return { ...real, ...hooks, default: { ...real, ...hooks } };
+});
+vi.mock('@/api/catalogBridge', () => ({
+  apiBranchIdForSlug: (slug: string) => (slug === 'hkt-central' ? HKT_CENTRAL : null),
+}));
+vi.mock('@/api/client', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/api/client')>();
+  return { ...original, api: { ...original.api, get: vi.fn(), post: vi.fn() } };
+});
+vi.mock('@/lib/lane', () => ({ currentLane: () => 'platform', viaLane: (onPlatform: () => unknown) => onPlatform() }));
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn(), useToast: () => ({ toasts: [], toast: vi.fn(), dismiss: vi.fn() }) }));
+vi.mock('@/station/StationContext', () => ({ useStation: () => ({ station: { stationId: TILL, name: 'ZZ TEST till' } }) }));
+
+const getMock = vi.mocked(api.get);
+const postMock = vi.mocked(api.post);
+
+const view = (over: Partial<PartyArrivalsView> = {}): PartyArrivalsView => ({
+  eventId: PARTY,
+  kidsArrived: 7,
+  adultsArrived: 3,
+  kidsBooked: 10,
+  adultsBooked: 4,
+  kidsIncluded: 10,
+  adultsIncluded: 4,
+  ...over,
+});
+
+const party = (over: Partial<PartyBooking> = {}) =>
+  ({ id: PARTY, branchId: 'hkt-central', status: 'in_progress', ...over }) as unknown as PartyBooking;
+
+// --- Reading the block ----------------------------------------------------------------
+
+interface El {
+  type: unknown;
+  props: Record<string, unknown> & { children?: unknown };
+}
+const isEl = (n: unknown): n is El => !!n && typeof n === 'object' && 'type' in n && 'props' in n;
+function* walk(node: unknown): Generator<El> {
+  if (Array.isArray(node)) {
+    for (const child of node) yield* walk(child);
+    return;
+  }
+  if (!isEl(node)) return;
+  yield node;
+  for (const value of Object.values(node.props)) {
+    if (Array.isArray(value) || isEl(value)) yield* walk(value);
+  }
+}
+const textOf = (node: unknown): string => {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  if (isEl(node)) return ` ${textOf(node.props.children)} `;
+  return '';
+};
+const byTestId = (tree: unknown, id: string): El | null => {
+  for (const el of walk(tree)) if (el.props['data-testid'] === id) return el;
+  return null;
+};
+const words = (el: El | null) => (el ? textOf(el.props.children).replace(/\s+/g, ' ').trim() : '');
+
+async function settle() {
+  for (let i = 0; i < 12; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+const block = (p: PartyBooking, surface: 'till' | 'fnb' = 'till') =>
+  renderHook((props: { party: PartyBooking; surface: 'till' | 'fnb' }) => PartyArrivals(props), { party: p, surface });
+
+beforeEach(() => {
+  getMock.mockReset();
+  postMock.mockReset();
+  vi.mocked(toast).mockReset();
+  getMock.mockResolvedValue({ arrivals: view() });
+});
+
+describe('the Arrivals block', () => {
+  it('reads arrived against booked, with the two buttons', async () => {
+    const r = block(party());
+    await settle();
+    expect(getMock).toHaveBeenCalledWith(`/parties/${PARTY}/arrivals?branchId=${HKT_CENTRAL}`);
+    expect(words(byTestId(r.result.current, 'party-arrivals-kid'))).toBe('Kids 7 / 10');
+    expect(words(byTestId(r.result.current, 'party-arrivals-adult'))).toBe('Adults 3 / 4');
+    expect(words(byTestId(r.result.current, 'party-arrivals-issue-kid'))).toBe('Issue Kids Band');
+    expect(words(byTestId(r.result.current, 'party-arrivals-issue-adult'))).toBe('Issue Adult Band');
+    expect(byTestId(r.result.current, 'party-arrivals-extra')).toBeNull();
+  });
+
+  it('shows the guests beyond the package, to be charged at settlement', async () => {
+    getMock.mockResolvedValue({ arrivals: view({ kidsArrived: 12, adultsArrived: 4 }) });
+    const r = block(party());
+    await settle();
+    expect(words(byTestId(r.result.current, 'party-arrivals-extra'))).toContain('+2 extra kids');
+    expect(words(byTestId(r.result.current, 'party-arrivals-extra'))).toContain('when the party is settled');
+  });
+
+  it('one press sends one band for one guest under ids kept for its retry, and the count rises', async () => {
+    const r = block(party());
+    await settle();
+    const answer: PartyArrivalAnswer = {
+      arrivals: view({ kidsArrived: 8 }),
+      arrival: { id: PARTY, kind: 'kid', guestName: 'Guest 8', bandShortCode: 'T1-ABC123' },
+      replayed: false,
+      printJobs: [],
+      notes: [],
+    };
+    // The first answer is lost on the way back; the second press is the same band.
+    postMock.mockRejectedValueOnce(new Error('Failed to fetch')).mockResolvedValueOnce(answer);
+    (byTestId(r.result.current, 'party-arrivals-issue-kid')!.props.onClick as () => void)();
+    await settle();
+    (byTestId(r.result.current, 'party-arrivals-issue-kid')!.props.onClick as () => void)();
+    await settle();
+    expect(postMock).toHaveBeenCalledTimes(2);
+    const [first, second] = postMock.mock.calls;
+    expect(first![0]).toBe(`/parties/${PARTY}/arrivals`);
+    expect(first![1]).toMatchObject({ branchId: HKT_CENTRAL, stationId: TILL, kind: 'kid' });
+    expect((second![1] as { arrivalId: string }).arrivalId).toBe((first![1] as { arrivalId: string }).arrivalId);
+    expect(second![2]).toMatchObject({ idempotencyKey: `party-arrival:${(first![1] as { arrivalId: string }).arrivalId}` });
+    expect(words(byTestId(r.result.current, 'party-arrivals-kid'))).toBe('Kids 8 / 10');
+    expect(vi.mocked(toast)).toHaveBeenLastCalledWith({ title: 'Kids band printed — Guest 8', description: 'Band T1-ABC123' });
+  });
+
+  it('a refusal in words ends the press: the next press is a new band', async () => {
+    const r = block(party());
+    await settle();
+    postMock.mockRejectedValueOnce(new ApiError(409, 'PARTY_ARRIVAL_NOT_TODAY', 'This party is not on today, so no band can be issued for it'));
+    (byTestId(r.result.current, 'party-arrivals-issue-adult')!.props.onClick as () => void)();
+    await settle();
+    postMock.mockRejectedValueOnce(new ApiError(409, 'PARTY_ARRIVAL_NOT_TODAY', 'again'));
+    (byTestId(r.result.current, 'party-arrivals-issue-adult')!.props.onClick as () => void)();
+    await settle();
+    const [first, second] = postMock.mock.calls;
+    expect((second![1] as { arrivalId: string }).arrivalId).not.toBe((first![1] as { arrivalId: string }).arrivalId);
+    expect(vi.mocked(toast)).toHaveBeenCalledWith(expect.objectContaining({ title: 'Band not issued' }));
+  });
+
+  it('a closed party issues no band; the F&B surface and an unlinked branch show no block', async () => {
+    const r = block(party({ status: 'completed' }));
+    await settle();
+    expect(byTestId(r.result.current, 'party-arrivals-issue-kid')!.props.disabled).toBe(true);
+    expect(byTestId(r.result.current, 'party-arrivals-issue-adult')!.props.disabled).toBe(true);
+    expect(block(party(), 'fnb').result.current).toBeNull();
+    expect(block(party({ branchId: 'elsewhere' } as Partial<PartyBooking>)).result.current).toBeNull();
+  });
+});

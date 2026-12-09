@@ -3,7 +3,7 @@ import { bigint, check, date, index, integer, jsonb, text, timestamp, uniqueInde
 import { idPk, pos, timestamps } from './helpers';
 import { account, branch, operator } from './tenancy';
 import { box, station } from './fleet';
-import { paymentAttempt, sale } from './sales';
+import { band, paymentAttempt, sale } from './sales';
 
 // --- The party tab: what the POS keeps of a party (schema `pos`) -------------
 //
@@ -77,11 +77,18 @@ export const partyCharge = pos.table(
     boxId: uuid('box_id').references(() => box.id, { onDelete: 'restrict' }),
     /** `x-oto-action-id` of the press — the audit row's too. */
     actionId: text('action_id'),
+    /**
+     * SCRUM-1200 — the party wristband a guest's order was taken against at the
+     * food counter (a band of one of this party's event check-ins). Null for a
+     * charge made from the party page.
+     */
+    bandId: uuid('band_id').references(() => band.id, { onDelete: 'restrict' }),
     chargedAt: timestamp('charged_at', { withTimezone: true, mode: 'date' }).notNull(),
     ...timestamps,
   },
   (t) => [
     index('party_charge_operator_idx').on(t.operatorId),
+    index('party_charge_band_idx').on(t.bandId),
     index('party_charge_branch_idx').on(t.branchId, t.chargedAt),
     /** A party's bill reads its charges. */
     index('party_charge_event_idx').on(t.otoappEventId, t.chargedAt),
@@ -210,6 +217,51 @@ export const partyEdit = pos.table(
     check('party_edit_fields_check', sql`jsonb_typeof(${t.fields}) = 'object'`),
     /** Synced means the app answered. */
     check('party_edit_synced_check', sql`${t.syncState} <> 'synced' or ${t.syncedAt} is not null`),
+  ],
+);
+
+/**
+ * SCRUM-1200 — A GUEST'S OWN ORDER DURING A PARTY: a normal food sale the guest
+ * paid at the counter, taken against their party wristband. The sale is its
+ * own revenue (its receipt, its tenders, End of Day's food line); this row only
+ * records it under the party, so the party page lists it apart from the party
+ * bill. It is never a charge on the party's tab and never counted in the
+ * party's settlement. One party per sale.
+ */
+export const partyGuestSale = pos.table(
+  'party_guest_sale',
+  {
+    /** The link's id, minted by the till: the same id again is the same link. */
+    id: idPk(),
+    operatorId: uuid('operator_id')
+      .notNull()
+      .references(() => operator.id, { onDelete: 'restrict' }),
+    branchId: uuid('branch_id')
+      .notNull()
+      .references(() => branch.id, { onDelete: 'restrict' }),
+    /** The OTO App's party. No foreign key: the app's tables are its own (C10). */
+    otoappEventId: uuid('otoapp_event_id').notNull(),
+    saleId: uuid('sale_id')
+      .notNull()
+      .references(() => sale.id, { onDelete: 'restrict' }),
+    /** The party wristband the order was taken against. */
+    bandId: uuid('band_id')
+      .notNull()
+      .references(() => band.id, { onDelete: 'restrict' }),
+    accountId: uuid('account_id').references(() => account.id, { onDelete: 'restrict' }),
+    stationId: uuid('station_id').references(() => station.id, { onDelete: 'restrict' }),
+    actionId: text('action_id'),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('party_guest_sale_sale_unique').on(t.saleId),
+    index('party_guest_sale_operator_idx').on(t.operatorId),
+    index('party_guest_sale_branch_idx').on(t.branchId, t.createdAt),
+    /** A party's page reads its guests' orders. */
+    index('party_guest_sale_event_idx').on(t.otoappEventId, t.createdAt),
+    index('party_guest_sale_band_idx').on(t.bandId),
+    index('party_guest_sale_account_idx').on(t.accountId),
+    index('party_guest_sale_station_idx').on(t.stationId),
   ],
 );
 

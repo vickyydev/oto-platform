@@ -81,10 +81,12 @@ import { PartyBalanceModal } from './PartyBalanceModal';
 import { PartyDepositModal, type PartyDepositConfirmation } from './PartyDepositModal';
 import { useTenderDisplay } from '@/lib/tenderDisplay';
 import { PartyFnbModal } from './PartyFnbModal';
+import { PartyGuestOrders } from './PartyGuestOrders';
 import { PartyTicketModal } from './PartyTicketModal';
 import { PartySettleModal } from './PartySettleModal';
 import { PartyEditForm, type PartyEditPatch } from './PartyEditForm';
 import { PartySlipsCard } from './PartySlipsCard';
+import { BookingConfirmationCard } from './booking/BookingConfirmationCard';
 import { PARTY_ACTIONS_ROW } from './partyLayout';
 import { MessagingPanel, type MessagingContext } from '@/components/shared/MessagingPanel';
 import {
@@ -111,6 +113,7 @@ import {
 } from 'lucide-react';
 import { paymentMethodLabel, paymentMethodIcon, paymentMethodKind } from '@/lib/payments';
 import { bahtText, satangText } from '@/lib/bahtText';
+import { PartyArrivals } from './PartyArrivals';
 
 interface PartyDetailProps {
   party: PartyBooking;
@@ -992,6 +995,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
     surface === 'fnb'
       ? [eventSection, billSection, contactSection, activitySection]
       : [kitchenSection, timelineSection, barSection, slipsSection, activitySection];
+  rightColumn.push(<PartyGuestOrders party={party} />);
 
   if (editing) {
     return (
@@ -1053,6 +1057,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                 <span className="font-semibold">{PARTY_DEPOSIT_RULE_WORDS[party.whenDepositUsedUp]}</span>
               </p>
             )}
+            {party.bookingLabel && <BookingConfirmationCard eventId={party.id} branchId={apiBranchIdForSlug(party.branchId)} />}
             {((party.lastEditedBy && party.lastEditedAt) || party.editSync) && (
               <div className="inline-flex items-center gap-1.5 mt-2 text-xs text-muted-foreground">
                 {party.lastEditedBy && party.lastEditedAt && (
@@ -1195,6 +1200,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
 
       {/* Body */}
       <ScrollArea className="flex-1 -mx-1 px-1">
+        <PartyArrivals party={party} surface={surface} />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pb-2">
           <div className="space-y-4">
             {leftColumn.map((node, i) => (

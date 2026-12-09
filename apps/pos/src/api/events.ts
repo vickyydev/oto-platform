@@ -223,8 +223,19 @@ export function toOtoEvent(v: EventView, branchSlug: string): OtoEvent {
     ...(v.party.bookingNumber ? { bookingNumber: v.party.bookingNumber } : {}),
     ...(v.party.whenDepositUsedUp ? { whenDepositUsedUp: v.party.whenDepositUsedUp } : {}),
     ...bookingLabelOf(v),
+    // SCRUM-1200 (wave 2) — guests' own orders, and which band ordered each party bill order.
+    ...(v.party.guestOrders?.length ? { guestOrders: v.party.guestOrders } : {}),
+    ...bandChargesOf(v),
   };
   return { ...event, ...party };
+}
+
+/** SCRUM-1200 (wave 2) — the party bill's orders a party wristband placed, with the band in words. */
+function bandChargesOf(v: EventView): Pick<PartyBooking, 'bandCharges'> {
+  const rows = (v.party?.charges ?? []).flatMap((c) =>
+    c.bandId && c.bandLabel ? [{ chargeId: c.id, bandLabel: c.bandLabel, chargedAt: c.chargedAt, totalSatang: c.totalSatang }] : [],
+  );
+  return rows.length > 0 ? { bandCharges: rows } : {};
 }
 
 /** SCRUM-1200 — "Pending deposit" / "Confirmed", by the one shared rule (CONTRACT §6). */

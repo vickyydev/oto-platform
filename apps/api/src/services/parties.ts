@@ -1,6 +1,7 @@
 import { billForNewCharge, paymentBillOf } from "./party-additional-bills";
 import { issueAdditionalBillReceipt, type AdditionalBillReceiptOutcome } from './party-additional-bill-receipt';
 import { assertPartyDepositHistory } from './party-deposit-balance';
+import { partyBandOf } from './party-guest-order-read';
 import { and, asc, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import { branch, partyCharge, partyEdit, partyPayment, paymentAttempt, station, type Db } from '@oto/db';
@@ -236,6 +237,11 @@ export async function chargeParty(
   const at = await stationAt(db, actor.operatorId, clock.id, body.stationId);
   const total = Math.max(0, body.totalSatang);
   const actionId = body.actionId ?? null;
+  // SCRUM-1200 — a guest's order taken against their party wristband at the
+  // food counter: the band must be one of this party's, still active.
+  const bandId = body.bandId
+    ? (await partyBandOf(db, { operatorId: actor.operatorId, branchId: clock.id, eventId: event.id, bandId: body.bandId })).id
+    : null;
 
   const done: { raced: typeof partyCharge.$inferSelect | null } = { raced: null };
   await withTx(db, ctx, 'party.charge', async (tx) => {
@@ -262,6 +268,7 @@ export async function chargeParty(
       stationId: at?.id ?? null,
       boxId: at?.boxId ?? null,
       actionId,
+      bandId,
       chargedAt: now,
       createdAt: now,
       updatedAt: now,
@@ -285,6 +292,7 @@ export async function chargeParty(
         items: body.items.length,
         stationId: at?.id ?? null,
         boxId: at?.boxId ?? null,
+        ...(bandId ? { bandId } : {}),
       },
     });
     return undefined;

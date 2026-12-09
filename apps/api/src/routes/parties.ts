@@ -1,8 +1,12 @@
 import { z } from 'zod';
 import type { FastifyRequest } from 'fastify';
 import {
+  PartyBandAnswerSchema,
+  PartyBandQuerySchema,
   PartyChargeBodySchema,
   PartyDepositBodySchema,
+  PartyGuestOrderAnswerSchema,
+  PartyGuestOrderBodySchema,
   PartyDetailWithSlipsAnswerSchema,
   PartyKitchenChoicesAnswerSchema,
   PartyKitchenChoicesQuerySchema,
@@ -27,6 +31,7 @@ import type { App } from '../app';
 import { hasPermission } from '../services/permissions';
 import { chargeParty, getParty, payParty, startPartyTender, updateParty } from '../services/parties';
 import { takePartyDeposit } from '../services/party-counter-deposit';
+import { linkGuestOrder, resolvePartyBand } from '../services/party-guest-orders';
 import { editPartyKitchenPlan, partyDetailWithPlan, partyKitchenChoices } from '../services/party-kitchen-edit';
 import { previewPartySettlement, settleParty } from '../services/party-settlement';
 import { printPartySlipsNow } from '../services/party-slips';
@@ -83,6 +88,58 @@ function actionIdOf(req: FastifyRequest, bodyActionId: string | undefined): stri
 
 export async function partyRoutes(app: App): Promise<void> {
   const deps = (req: FastifyRequest) => ({ db: app.db, directory: app.otoAppDirectory, log: req.log });
+
+  app.get(
+    '/band',
+    {
+      config: { permission: 'pos:event:read', target: { branchId: 'query.branchId' } },
+      schema: {
+        description:
+          "SCRUM-1200 — a wristband scanned at the food counter, resolved to its party at this branch: a party band is " +
+          "a band of one of the party's event check-ins. Answers the party (its booking number, date and times), the " +
+          "band in words and who pays for a guest's order by default, from the host's answer at booking " +
+          '(`whenDepositUsedUp`: `host_pays` or no answer — the host; `guests_pay` — the guest). `not_party` for any ' +
+          'other band, which changes nothing; `refused` with plain words for a band no longer active or a party ' +
+          'cancelled or completed. Writes nothing.',
+        querystring: PartyBandQuerySchema,
+        response: { 200: PartyBandAnswerSchema },
+      },
+    },
+    async (req) => {
+      const auth = req.requireAuth();
+      return resolvePartyBand(app.db, { operatorId: auth.operatorId, branchId: req.query.branchId, band: req.query.band });
+    },
+  );
+
+  app.post(
+    '/:id/guest-orders',
+    {
+      config: {
+        permission: 'pos:sale:create',
+        target: { branchId: 'body.branchId' },
+      },
+      schema: {
+        description:
+          "SCRUM-1200 — record a guest's own food order under the party: a normal food sale the guest pays at the " +
+          "counter with its own receipt, taken against one of the party's wristbands. Never a charge on the party " +
+          "bill and never in its settlement: the sale is its own revenue. The party page lists it under Guests' own " +
+          'orders. The same link id again answers what it made, under x-oto-replay; a sale already recorded under ' +
+          'another party is refused. Refused for a party cancelled or completed, or a band not of this party.',
+        params: PartyParams,
+        body: PartyGuestOrderBodySchema,
+        response: { 200: PartyGuestOrderAnswerSchema },
+      },
+    },
+    async (req, reply) => {
+      const actor = actorOf(req, 'pos:sale:create');
+      const answer = await linkGuestOrder(deps(req), opCtx(req), actor, req.params.id, {
+        ...req.body,
+        actionId: actionIdOf(req, req.body.actionId),
+      });
+      if (answer.replayed) reply.header('x-oto-replay', 'true');
+      return answer;
+    },
+  );
 
   app.get(
     '/:id',

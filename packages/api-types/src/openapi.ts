@@ -8895,6 +8895,8 @@ export interface paths {
                                     chargedBy: string | null;
                                     chargedById: string | null;
                                     chargedAt: string;
+                                    bandId?: string | null;
+                                    bandLabel?: string | null;
                                 }[];
                                 payments: {
                                     additionalBillId?: string | null;
@@ -8966,6 +8968,8 @@ export interface paths {
                                     chargedBy: string | null;
                                     chargedById: string | null;
                                     chargedAt: string;
+                                    bandId?: string | null;
+                                    bandLabel?: string | null;
                                 }[];
                                 payments: {
                                     additionalBillId?: string | null;
@@ -27736,6 +27740,8 @@ export interface paths {
                                         chargedBy: string | null;
                                         chargedById: string | null;
                                         chargedAt: string;
+                                        bandId?: string | null;
+                                        bandLabel?: string | null;
                                     }[];
                                     payments?: {
                                         additionalBillId?: string | null;
@@ -27837,6 +27843,8 @@ export interface paths {
                                             chargedBy: string | null;
                                             chargedById: string | null;
                                             chargedAt: string;
+                                            bandId?: string | null;
+                                            bandLabel?: string | null;
                                         }[];
                                         payments: {
                                             additionalBillId?: string | null;
@@ -27896,6 +27904,17 @@ export interface paths {
                                     bookingNumber?: string | null;
                                     /** @enum {string|null} */
                                     whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
+                                    guestOrders?: {
+                                        id: string;
+                                        saleId: string;
+                                        receiptNumber: string | null;
+                                        /** @enum {string} */
+                                        state: "paid" | "open" | "voided" | "refunded";
+                                        totalSatang: number;
+                                        bandId: string;
+                                        bandLabel: string | null;
+                                        orderedAt: string;
+                                    }[];
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -28044,6 +28063,8 @@ export interface paths {
                                         chargedBy: string | null;
                                         chargedById: string | null;
                                         chargedAt: string;
+                                        bandId?: string | null;
+                                        bandLabel?: string | null;
                                     }[];
                                     payments?: {
                                         additionalBillId?: string | null;
@@ -28145,6 +28166,8 @@ export interface paths {
                                             chargedBy: string | null;
                                             chargedById: string | null;
                                             chargedAt: string;
+                                            bandId?: string | null;
+                                            bandLabel?: string | null;
                                         }[];
                                         payments: {
                                             additionalBillId?: string | null;
@@ -28204,6 +28227,17 @@ export interface paths {
                                     bookingNumber?: string | null;
                                     /** @enum {string|null} */
                                     whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
+                                    guestOrders?: {
+                                        id: string;
+                                        saleId: string;
+                                        receiptNumber: string | null;
+                                        /** @enum {string} */
+                                        state: "paid" | "open" | "voided" | "refunded";
+                                        totalSatang: number;
+                                        bandId: string;
+                                        bandLabel: string | null;
+                                        orderedAt: string;
+                                    }[];
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -28354,6 +28388,8 @@ export interface paths {
                                         chargedBy: string | null;
                                         chargedById: string | null;
                                         chargedAt: string;
+                                        bandId?: string | null;
+                                        bandLabel?: string | null;
                                     }[];
                                     payments?: {
                                         additionalBillId?: string | null;
@@ -28455,6 +28491,8 @@ export interface paths {
                                             chargedBy: string | null;
                                             chargedById: string | null;
                                             chargedAt: string;
+                                            bandId?: string | null;
+                                            bandLabel?: string | null;
                                         }[];
                                         payments: {
                                             additionalBillId?: string | null;
@@ -28514,6 +28552,17 @@ export interface paths {
                                     bookingNumber?: string | null;
                                     /** @enum {string|null} */
                                     whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
+                                    guestOrders?: {
+                                        id: string;
+                                        saleId: string;
+                                        receiptNumber: string | null;
+                                        /** @enum {string} */
+                                        state: "paid" | "open" | "voided" | "refunded";
+                                        totalSatang: number;
+                                        bandId: string;
+                                        bandLabel: string | null;
+                                        orderedAt: string;
+                                    }[];
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -28664,6 +28713,8 @@ export interface paths {
                                         chargedBy: string | null;
                                         chargedById: string | null;
                                         chargedAt: string;
+                                        bandId?: string | null;
+                                        bandLabel?: string | null;
                                     }[];
                                     payments?: {
                                         additionalBillId?: string | null;
@@ -28765,6 +28816,8 @@ export interface paths {
                                             chargedBy: string | null;
                                             chargedById: string | null;
                                             chargedAt: string;
+                                            bandId?: string | null;
+                                            bandLabel?: string | null;
                                         }[];
                                         payments: {
                                             additionalBillId?: string | null;
@@ -28824,6 +28877,17 @@ export interface paths {
                                     bookingNumber?: string | null;
                                     /** @enum {string|null} */
                                     whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
+                                    guestOrders?: {
+                                        id: string;
+                                        saleId: string;
+                                        receiptNumber: string | null;
+                                        /** @enum {string} */
+                                        state: "paid" | "open" | "voided" | "refunded";
+                                        totalSatang: number;
+                                        bandId: string;
+                                        bandLabel: string | null;
+                                        orderedAt: string;
+                                    }[];
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -29013,6 +29077,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/parties/band": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SCRUM-1200 — a wristband scanned at the food counter, resolved to its party at this branch: a party band is a band of one of the party's event check-ins. Answers the party (its booking number, date and times), the band in words and who pays for a guest's order by default, from the host's answer at booking (`whenDepositUsedUp`: `host_pays` or no answer — the host; `guests_pay` — the guest). `not_party` for any other band, which changes nothing; `refused` with plain words for a band no longer active or a party cancelled or completed. Writes nothing. */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                    band: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "not_party";
+                        } | {
+                            /** @enum {string} */
+                            status: "refused";
+                            /** @enum {string} */
+                            code: "BAND_NOT_ACTIVE" | "PARTY_CANCELLED" | "PARTY_COMPLETED";
+                            message: string;
+                            eventId: string | null;
+                        } | {
+                            /** @enum {string} */
+                            status: "party";
+                            band: {
+                                id: string;
+                                /** @enum {string} */
+                                kind: "kid" | "adult";
+                                label: string;
+                            };
+                            party: {
+                                eventId: string;
+                                title: string;
+                                bookingNumber: string | null;
+                                date: string;
+                                startTime: string | null;
+                                endTime: string | null;
+                                /** @enum {string|null} */
+                                whenDepositUsedUp: "guests_pay" | "host_pays" | null;
+                                /** @enum {string} */
+                                payer: "host" | "guest";
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{id}/guest-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description SCRUM-1200 — record a guest's own food order under the party: a normal food sale the guest pays at the counter with its own receipt, taken against one of the party's wristbands. Never a charge on the party bill and never in its settlement: the sale is its own revenue. The party page lists it under Guests' own orders. The same link id again answers what it made, under x-oto-replay; a sale already recorded under another party is refused. Refused for a party cancelled or completed, or a band not of this party. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        branchId: string;
+                        /** Format: uuid */
+                        linkId: string;
+                        /** Format: uuid */
+                        saleId: string;
+                        /** Format: uuid */
+                        bandId: string;
+                        /** Format: uuid */
+                        stationId?: string;
+                        actionId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            replayed: boolean;
+                            guestOrder: {
+                                id: string;
+                                saleId: string;
+                                receiptNumber: string | null;
+                                /** @enum {string} */
+                                state: "paid" | "open" | "voided" | "refunded";
+                                totalSatang: number;
+                                bandId: string;
+                                bandLabel: string | null;
+                                orderedAt: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/parties/{id}": {
         parameters: {
             query?: never;
@@ -29100,6 +29301,8 @@ export interface paths {
                                         chargedBy: string | null;
                                         chargedById: string | null;
                                         chargedAt: string;
+                                        bandId?: string | null;
+                                        bandLabel?: string | null;
                                     }[];
                                     payments?: {
                                         additionalBillId?: string | null;
@@ -29201,6 +29404,8 @@ export interface paths {
                                             chargedBy: string | null;
                                             chargedById: string | null;
                                             chargedAt: string;
+                                            bandId?: string | null;
+                                            bandLabel?: string | null;
                                         }[];
                                         payments: {
                                             additionalBillId?: string | null;
@@ -29260,6 +29465,17 @@ export interface paths {
                                     bookingNumber?: string | null;
                                     /** @enum {string|null} */
                                     whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
+                                    guestOrders?: {
+                                        id: string;
+                                        saleId: string;
+                                        receiptNumber: string | null;
+                                        /** @enum {string} */
+                                        state: "paid" | "open" | "voided" | "refunded";
+                                        totalSatang: number;
+                                        bandId: string;
+                                        bandLabel: string | null;
+                                        orderedAt: string;
+                                    }[];
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -29668,6 +29884,8 @@ export interface paths {
                                         chargedBy: string | null;
                                         chargedById: string | null;
                                         chargedAt: string;
+                                        bandId?: string | null;
+                                        bandLabel?: string | null;
                                     }[];
                                     payments?: {
                                         additionalBillId?: string | null;
@@ -29769,6 +29987,8 @@ export interface paths {
                                             chargedBy: string | null;
                                             chargedById: string | null;
                                             chargedAt: string;
+                                            bandId?: string | null;
+                                            bandLabel?: string | null;
                                         }[];
                                         payments: {
                                             additionalBillId?: string | null;
@@ -29828,6 +30048,17 @@ export interface paths {
                                     bookingNumber?: string | null;
                                     /** @enum {string|null} */
                                     whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
+                                    guestOrders?: {
+                                        id: string;
+                                        saleId: string;
+                                        receiptNumber: string | null;
+                                        /** @enum {string} */
+                                        state: "paid" | "open" | "voided" | "refunded";
+                                        totalSatang: number;
+                                        bandId: string;
+                                        bandLabel: string | null;
+                                        orderedAt: string;
+                                    }[];
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -29892,6 +30123,8 @@ export interface paths {
                                 chargedBy: string | null;
                                 chargedById: string | null;
                                 chargedAt: string;
+                                bandId?: string | null;
+                                bandLabel?: string | null;
                             };
                             payment?: {
                                 additionalBillId?: string | null;
@@ -30135,6 +30368,8 @@ export interface paths {
                                         chargedBy: string | null;
                                         chargedById: string | null;
                                         chargedAt: string;
+                                        bandId?: string | null;
+                                        bandLabel?: string | null;
                                     }[];
                                     payments?: {
                                         additionalBillId?: string | null;
@@ -30236,6 +30471,8 @@ export interface paths {
                                             chargedBy: string | null;
                                             chargedById: string | null;
                                             chargedAt: string;
+                                            bandId?: string | null;
+                                            bandLabel?: string | null;
                                         }[];
                                         payments: {
                                             additionalBillId?: string | null;
@@ -30295,6 +30532,17 @@ export interface paths {
                                     bookingNumber?: string | null;
                                     /** @enum {string|null} */
                                     whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
+                                    guestOrders?: {
+                                        id: string;
+                                        saleId: string;
+                                        receiptNumber: string | null;
+                                        /** @enum {string} */
+                                        state: "paid" | "open" | "voided" | "refunded";
+                                        totalSatang: number;
+                                        bandId: string;
+                                        bandLabel: string | null;
+                                        orderedAt: string;
+                                    }[];
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -30893,6 +31141,8 @@ export interface paths {
                         /** Format: uuid */
                         stationId?: string;
                         actionId?: string;
+                        /** Format: uuid */
+                        bandId?: string;
                     };
                 };
             };
@@ -30961,6 +31211,8 @@ export interface paths {
                                         chargedBy: string | null;
                                         chargedById: string | null;
                                         chargedAt: string;
+                                        bandId?: string | null;
+                                        bandLabel?: string | null;
                                     }[];
                                     payments?: {
                                         additionalBillId?: string | null;
@@ -31062,6 +31314,8 @@ export interface paths {
                                             chargedBy: string | null;
                                             chargedById: string | null;
                                             chargedAt: string;
+                                            bandId?: string | null;
+                                            bandLabel?: string | null;
                                         }[];
                                         payments: {
                                             additionalBillId?: string | null;
@@ -31121,6 +31375,17 @@ export interface paths {
                                     bookingNumber?: string | null;
                                     /** @enum {string|null} */
                                     whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
+                                    guestOrders?: {
+                                        id: string;
+                                        saleId: string;
+                                        receiptNumber: string | null;
+                                        /** @enum {string} */
+                                        state: "paid" | "open" | "voided" | "refunded";
+                                        totalSatang: number;
+                                        bandId: string;
+                                        bandLabel: string | null;
+                                        orderedAt: string;
+                                    }[];
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -31185,6 +31450,8 @@ export interface paths {
                                 chargedBy: string | null;
                                 chargedById: string | null;
                                 chargedAt: string;
+                                bandId?: string | null;
+                                bandLabel?: string | null;
                             };
                             payment?: {
                                 additionalBillId?: string | null;
@@ -31351,6 +31618,8 @@ export interface paths {
                                         chargedBy: string | null;
                                         chargedById: string | null;
                                         chargedAt: string;
+                                        bandId?: string | null;
+                                        bandLabel?: string | null;
                                     }[];
                                     payments?: {
                                         additionalBillId?: string | null;
@@ -31452,6 +31721,8 @@ export interface paths {
                                             chargedBy: string | null;
                                             chargedById: string | null;
                                             chargedAt: string;
+                                            bandId?: string | null;
+                                            bandLabel?: string | null;
                                         }[];
                                         payments: {
                                             additionalBillId?: string | null;
@@ -31511,6 +31782,17 @@ export interface paths {
                                     bookingNumber?: string | null;
                                     /** @enum {string|null} */
                                     whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
+                                    guestOrders?: {
+                                        id: string;
+                                        saleId: string;
+                                        receiptNumber: string | null;
+                                        /** @enum {string} */
+                                        state: "paid" | "open" | "voided" | "refunded";
+                                        totalSatang: number;
+                                        bandId: string;
+                                        bandLabel: string | null;
+                                        orderedAt: string;
+                                    }[];
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -31575,6 +31857,8 @@ export interface paths {
                                 chargedBy: string | null;
                                 chargedById: string | null;
                                 chargedAt: string;
+                                bandId?: string | null;
+                                bandLabel?: string | null;
                             };
                             payment?: {
                                 additionalBillId?: string | null;
@@ -31739,6 +32023,8 @@ export interface paths {
                                         chargedBy: string | null;
                                         chargedById: string | null;
                                         chargedAt: string;
+                                        bandId?: string | null;
+                                        bandLabel?: string | null;
                                     }[];
                                     payments?: {
                                         additionalBillId?: string | null;
@@ -31840,6 +32126,8 @@ export interface paths {
                                             chargedBy: string | null;
                                             chargedById: string | null;
                                             chargedAt: string;
+                                            bandId?: string | null;
+                                            bandLabel?: string | null;
                                         }[];
                                         payments: {
                                             additionalBillId?: string | null;
@@ -31899,6 +32187,17 @@ export interface paths {
                                     bookingNumber?: string | null;
                                     /** @enum {string|null} */
                                     whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
+                                    guestOrders?: {
+                                        id: string;
+                                        saleId: string;
+                                        receiptNumber: string | null;
+                                        /** @enum {string} */
+                                        state: "paid" | "open" | "voided" | "refunded";
+                                        totalSatang: number;
+                                        bandId: string;
+                                        bandLabel: string | null;
+                                        orderedAt: string;
+                                    }[];
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -31963,6 +32262,8 @@ export interface paths {
                                 chargedBy: string | null;
                                 chargedById: string | null;
                                 chargedAt: string;
+                                bandId?: string | null;
+                                bandLabel?: string | null;
                             };
                             payment?: {
                                 additionalBillId?: string | null;
@@ -32551,6 +32852,230 @@ export interface paths {
                             bookingNumber: string | null;
                             overlapCount: number;
                             replayed: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{id}/arrivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SCRUM-1200 — the party's arrivals: every live band of the party's event check-ins by kind (a named guest checked in from the roster included), against what was booked (the party's counts, else what its package includes) and what the package includes. Needs pos:event:checkin at the branch. */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            arrivals: {
+                                /** Format: uuid */
+                                eventId: string;
+                                kidsArrived: number;
+                                adultsArrived: number;
+                                kidsBooked: number | null;
+                                adultsBooked: number | null;
+                                kidsIncluded: number | null;
+                                adultsIncluded: number | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** @description SCRUM-1200 — issue ONE band for ONE arriving party guest, with no name asked: a kids band (never opens the gate) or an adult band (opens it). The guest is added to the party as "Guest 7" or "Adult guest 3" at no price and checked in for the branch's business date — an event check-in like any party band — and the band prints on the station's band printer. The band is good at the gate for the party's whole day. Guests beyond the package are charged when the party is settled, at the package's extra price; settling a party with arrivals prints no second set of bands. Refused with nothing written: 409 PARTY_ARRIVAL_CANCELLED, PARTY_ARRIVAL_COMPLETED, PARTY_ARRIVAL_NOT_TODAY, PARTY_ARRIVAL_NO_STATION, PARTY_ARRIVAL_NO_PREFIX, PARTY_ARRIVAL_ID_IN_USE; 503 BAND_KEY_MISSING. The same `arrivalId` again answers what it made (x-oto-replay), as does the same Idempotency-Key. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        branchId: string;
+                        /** Format: uuid */
+                        stationId?: string;
+                        /** @enum {string} */
+                        kind: "kid" | "adult";
+                        /** Format: uuid */
+                        arrivalId: string;
+                        actionId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            arrivals: {
+                                /** Format: uuid */
+                                eventId: string;
+                                kidsArrived: number;
+                                adultsArrived: number;
+                                kidsBooked: number | null;
+                                adultsBooked: number | null;
+                                kidsIncluded: number | null;
+                                adultsIncluded: number | null;
+                            };
+                            arrival: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "kid" | "adult";
+                                guestName: string;
+                                bandShortCode: string | null;
+                            };
+                            replayed: boolean;
+                            printJobs: {
+                                id: string;
+                                kind: string;
+                                role: string | null;
+                                status: string;
+                                stationId: string | null;
+                                deviceId: string | null;
+                                deviceLabel: string | null;
+                                subjectType: string | null;
+                                subjectId: string | null;
+                                reprintOf: string | null;
+                                reprintReason: string | null;
+                                requestedByName: string | null;
+                                errorCode: string | null;
+                                errorMessage: string | null;
+                                queuedAt: string;
+                                finishedAt: string | null;
+                            }[];
+                            notes: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{id}/booking-confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SCRUM-1200 — the party's booking confirmation as the till would send it on WhatsApp: the booking's phone, the exact words (English, then Thai: the park, the day and start time, the package, the booking number, the total, what is paid and the balance, and that a booking with nothing paid is not yet confirmed), a fingerprint Send must carry, whether the POS can send it (an open WhatsApp thread of that number inside the 24-hour window on one of the park's connected numbers) with the reason in words when it cannot, and the last confirmation sent. Writes nothing. Needs pos:party:book at the branch. */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            eventId: string;
+                            phone: string | null;
+                            text: string;
+                            fingerprint: string;
+                            canSend: boolean;
+                            cannotSend: {
+                                /** @enum {string} */
+                                code: "NO_PHONE" | "NO_WHATSAPP_LINE" | "NO_CONVERSATION" | "OUTSIDE_WINDOW";
+                                message: string;
+                            } | null;
+                            lastSent: {
+                                at: string;
+                                phoneEnding: string | null;
+                                byName: string | null;
+                                accepted: boolean;
+                                refusal: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** @description SCRUM-1200 — send the party's booking confirmation the till showed, as a staff message in the family's WhatsApp thread through the Inbox's send path. Refused with nothing written: 422 PARTY_CONFIRMATION_NO_PHONE, 409 PARTY_CONFIRMATION_CHANGED (the preview no longer stands), 409 PARTY_CONFIRMATION_NO_WHATSAPP_LINE, PARTY_CONFIRMATION_NO_CONVERSATION or PARTY_CONFIRMATION_OUTSIDE_WINDOW (the POS cannot reach the number; copy the words instead). The answer records when, by whom, the number's last four and whether the channel took it. Needs pos:party:book at the branch. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        branchId: string;
+                        fingerprint: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            eventId: string;
+                            messageId: string;
+                            record: {
+                                at: string;
+                                phoneEnding: string | null;
+                                byName: string | null;
+                                accepted: boolean;
+                                refusal: string | null;
+                            };
                         };
                     };
                 };
