@@ -1497,6 +1497,10 @@ export interface PartyBooking {
   whenDepositUsedUp?: 'guests_pay' | 'host_pays';
   /** SCRUM-1200 — "Pending deposit" or "Confirmed", derived (`partyBookingLabelOf`); absent when it has none. */
   bookingLabel?: 'pending_deposit' | 'confirmed';
+  /** SCRUM-1200 (wave 2) — the guests' own paid food sales, recorded under the party, never on its bill. */
+  guestOrders?: import('@oto/shared').PartyGuestOrderView[];
+  /** SCRUM-1200 (wave 2) — the party bill's orders taken against a party wristband, with the band in words. */
+  bandCharges?: { chargeId: string; bandLabel: string; chargedAt: string; totalSatang: number }[];
   // Named guest list (populated for parties that have pre-registered attendees).
   // The Events module owns these; the POS reads them for check-in only.
   attendees?: EventAttendee[];

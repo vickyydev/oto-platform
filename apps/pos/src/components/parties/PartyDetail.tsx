@@ -80,6 +80,7 @@ import { PartyBalanceModal } from './PartyBalanceModal';
 import { PartyDepositModal, type PartyDepositConfirmation } from './PartyDepositModal';
 import { useTenderDisplay } from '@/lib/tenderDisplay';
 import { PartyFnbModal } from './PartyFnbModal';
+import { PartyGuestOrders } from './PartyGuestOrders';
 import { PartyTicketModal } from './PartyTicketModal';
 import { PartySettleModal } from './PartySettleModal';
 import { PartyEditForm, type PartyEditPatch } from './PartyEditForm';
@@ -989,6 +990,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
     surface === 'fnb'
       ? [eventSection, billSection, contactSection, activitySection]
       : [kitchenSection, timelineSection, barSection, slipsSection, activitySection];
+  rightColumn.push(<PartyGuestOrders party={party} />);
 
   if (editing) {
     return (

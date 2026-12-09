@@ -22,7 +22,9 @@ import { benefitsApi } from '@/api/benefits';
 import { INVENTORY_DEFAULT_VARIANT_ID } from '@/types';
 import { inventoryFor, refreshSellableStock, stockIsServerBacked } from '@/api/stock';
 import { VariantPickerModal, type PickableVariant } from '@/components/shared/VariantPickerModal';
-import { hasModifiers, modifierSignature } from '@/lib/fnb';
+import { describeModifiers, hasModifiers, modifierSignature } from '@/lib/fnb';
+import { PartyOrderBanner, partyBandOf, usePartyOrder } from '@/components/fnb/PartyOrderBanner';
+import { chargeOrderToParty, linkGuestOrderToParty } from '@/api/partyGuestOrders';
 import { fnbLineTotal } from '@/lib/cartWire';
 import { validateItemPromoCode } from '@/lib/itemPromo';
 import { useItemCartQuote } from '@/lib/cartQuote';
@@ -322,6 +324,14 @@ export default function OrderStation() {
     };
   }, [branch.id, station?.stationId, operator, pickupCode, pickupClaimId, wristband, foodOverride]);
   const foodRecovery = useRecalledFoodPayment(orderIdentity?.branchId, orderIdentity?.stationId, operator?.id);
+  /**
+   * SCRUM-1200 — a party wristband on this order: who pays by the host's
+   * choice at booking (switchable for this order), the party bill or the
+   * counter.
+   */
+  const partyBranchId = apiBranchIdForSlug(branch.id);
+  const partyOrder = usePartyOrder(partyBranchId, wristband?.code ?? null);
+  const [partyCharging, setPartyCharging] = useState(false);
 
   /**
    * THE PRICE THE PLATFORM QUOTES FOR THIS ORDER. Every figure the order panel,
@@ -1026,6 +1036,58 @@ export default function OrderStation() {
     setStage('order');
   };
 
+  /**
+   * SCRUM-1200 — a code no tab knows may still be a party wristband (a parent's
+   * band carries no wallet and no stay): it opens its own tab, with no credit.
+   */
+  const loadUnknownCode = async (code: string) => {
+    const hit = await partyBandOf(partyBranchId, code);
+    if (staffLocked.current) return;
+    if (!hit) {
+      toast({ title: `No tab found for "${code}"`, description: 'Try another code or continue as guest.', variant: 'destructive' });
+      return;
+    }
+    loadBand({ id: hit.band.id, code, customerNickname: hit.band.label, creditBalanceTHB: 0, gateAccess: false });
+  };
+
+  /**
+   * SCRUM-1200 — the host pays: the order goes on the party bill by the party
+   * page's own path, with the band that ordered. Nothing is paid here.
+   */
+  const chargeToParty = async () => {
+    const hit = partyOrder.party;
+    if (!hit || !partyBranchId || partyCharging || lines.length === 0) return;
+    setPartyCharging(true);
+    const outcome = await chargeOrderToParty({
+      branchId: partyBranchId,
+      eventId: hit.party.eventId,
+      bandId: hit.band.id,
+      items: displayLines.map((l) => {
+        const mods = describeModifiers(l.menuItem, l.selectedModifiers);
+        return { name: mods.length > 0 ? `${l.menuItem.name} (${mods.join(', ')})` : l.menuItem.name, qty: l.qty, lineTotal: l.lineTotal };
+      }),
+      total,
+      stationId: station?.stationId ?? null,
+      ids: partyOrder.chargeIds(),
+    });
+    setPartyCharging(false);
+    if (outcome.ok) {
+      partyOrder.forgetChargeIds();
+      toast({
+        title: `Added to the party bill${hit.party.bookingNumber ? ` · ${hit.party.bookingNumber}` : ''}`,
+        description: 'Nothing was paid here. No kitchen ticket prints for party bill orders.',
+      });
+      resetOrder();
+      return;
+    }
+    if (!outcome.retryable) partyOrder.forgetChargeIds();
+    toast({
+      title: outcome.retryable ? 'Charge not confirmed' : 'Not added to the party bill',
+      description: outcome.retryable ? `${outcome.message}. Press Charge again: it is never charged twice.` : outcome.message,
+      variant: 'destructive',
+    });
+  };
+
   const resetOrder = () => {
     if (staffLocked.current) return;
     foodRecovery.clear();
@@ -1265,6 +1327,21 @@ export default function OrderStation() {
     completedSaleRef.current = written.id;
     const payment = fnbPaymentResult(settlements);
     setPlatformSale(written);
+    // SCRUM-1200 — the guest paid their own order: record it under the party.
+    const guestOf = partyOrder.party;
+    if (guestOf && partyOrder.payer === 'guest' && partyBranchId) {
+      void linkGuestOrderToParty({
+        branchId: partyBranchId,
+        eventId: guestOf.party.eventId,
+        bandId: guestOf.band.id,
+        saleId: written.id,
+        stationId: station.stationId,
+      }).then((linked) => {
+        if (!linked.ok) {
+          toast({ title: 'Paid, but not recorded under the party', description: linked.message, variant: 'destructive' });
+        }
+      });
+    }
 
     /**
      * S2-10b — THE VOUCHER IS USED UP: an order closed under the id the voucher
@@ -1471,6 +1548,7 @@ export default function OrderStation() {
             <ScanWristband
               onLoadTab={(wb) => loadBand(wb)}
               onGuest={() => loadBand(null)}
+              onUnknownCode={(code) => void loadUnknownCode(code)}
               scanned={tabScan.scanned}
               onScannedTaken={tabScan.taken}
             />
@@ -1482,6 +1560,7 @@ export default function OrderStation() {
             <div className="flex-1 min-w-0 flex flex-col p-6 border-r bg-card/20">
               {/* Staff-only safety banners — persist for the whole session. Never
                   rendered on the customer display. */}
+              <PartyOrderBanner state={partyOrder} />
               <FoodSafetyBanner wristband={wristband} />
               {wristband?.mayOrderFood === false && (
                 <div className="mb-4 shrink-0 rounded-xl border border-amber-500/50 bg-amber-500/15 px-4 py-3 text-amber-900 dark:text-amber-100">
@@ -1604,7 +1683,7 @@ export default function OrderStation() {
                 onChangeQty={handleChangeQty}
                 onEditLine={handleEditLine}
                 onClear={() => void clearOrder()}
-                onCheckout={() => setShowPickupModal(true)}
+                onCheckout={() => (partyOrder.chargesToParty ? void chargeToParty() : setShowPickupModal(true))}
                 onSwitchTab={() => void cancelOrder()}
                 onAddManualDiscount={() => setShowDiscountModal(true)}
                 onRemoveManualDiscount={handleRemoveManualDiscount}
