@@ -75,6 +75,11 @@ interface PartyEditFormProps {
    * shown read-only here and change in Change lines, with the free adults and the total.
    */
   customParty?: boolean;
+  /**
+   * The package's name as the party's plan names it (the platform's own read); null when the page has
+   * no plan. With it the name is shown read-only: the package is chosen at booking, never typed here.
+   */
+  planPackageName?: string | null;
 }
 
 const newId = (prefix: string) => `${prefix}-${Math.random().toString(36).substring(2, 9)}`;
@@ -182,6 +187,7 @@ export function PartyEditForm({
   kitchenChoices = null,
   mayEditMoney = false,
   customParty = false,
+  planPackageName = null,
 }: PartyEditFormProps) {
   // SCRUM-907 — the kitchen plan as the form opened on it: its draft, its sections and what Save
   // sends all stand on this one read, so a read of the page landing while the form is open never
@@ -430,20 +436,28 @@ export function PartyEditForm({
             <Section icon={ReceiptText} title="Party bill">
               <Grid2>
                 <Field label="Package name">
-                  <Input
-                    value={draft.packageName ?? ''}
-                    onChange={(e) => set('packageName', e.target.value || undefined)}
-                  />
+                  {customParty || planPackageName ? (
+                    // SCRUM-1200 — the package chosen at booking, as the plan names it; a Custom Party is its lines.
+                    <Input value={customParty ? 'Custom Party' : planPackageName ?? ''} readOnly disabled data-testid="party-edit-package-name" />
+                  ) : (
+                    <Input
+                      value={draft.packageName ?? ''}
+                      onChange={(e) => set('packageName', e.target.value || undefined)}
+                    />
+                  )}
                 </Field>
-                <Field label="Base price (฿)">
-                  <Input
-                    type="number"
-                    value={draft.basePrice}
-                    readOnly={!mayEditMoney}
-                    disabled={!mayEditMoney}
-                    onChange={(e) => mayEditMoney && set('basePrice', Number(e.target.value) || 0)}
-                  />
-                </Field>
+                {/* A Custom Party has no base price: its bill is its lines, changed in Change lines. */}
+                {!customParty && (
+                  <Field label="Base price (฿)">
+                    <Input
+                      type="number"
+                      value={draft.basePrice}
+                      readOnly={!mayEditMoney}
+                      disabled={!mayEditMoney}
+                      onChange={(e) => mayEditMoney && set('basePrice', Number(e.target.value) || 0)}
+                    />
+                  </Field>
+                )}
               </Grid2>
               <Grid2>
                 <Field label="Deposit paid (฿)">
@@ -466,6 +480,11 @@ export function PartyEditForm({
                 </Field>
               </Grid2>
               {!mayEditMoney && <p className="text-sm text-muted-foreground">{PARTY_MONEY_READ_ONLY}</p>}
+              {customParty ? (
+                <p className="text-sm text-muted-foreground" data-testid="party-edit-bill-custom">
+                  This party&apos;s lines and their prices change in Change lines on the party page.
+                </p>
+              ) : (
               <div>
                 <span className="text-sm text-muted-foreground">Add-on line items</span>
                 <div className="mt-1 space-y-2">
@@ -507,6 +526,7 @@ export function PartyEditForm({
                   </Button>
                 </div>
               </div>
+              )}
             </Section>
 
             {/* Kitchen — SCRUM-907: the BEO's plan when the till read it, else the prototype's own lists. */}

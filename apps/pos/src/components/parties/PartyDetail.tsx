@@ -1091,6 +1091,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
         kitchenChoices={kitchenChoices}
         mayEditMoney={mayEditMoney}
         customParty={customParty}
+        planPackageName={plan?.package.name || null}
       />
     );
   }
