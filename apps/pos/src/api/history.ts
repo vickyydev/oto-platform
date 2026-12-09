@@ -353,6 +353,11 @@ export interface ApiIssuedVoucher {
   status: string;
   issuedAt: string;
   expiresAt: string | null;
+  /**
+   * SCRUM-1203 — used up by the very sale that sold it (sell and enter now).
+   * Absent on a deployment older than that.
+   */
+  usedOnIssuingSale?: boolean;
 }
 
 /** Where a sale's refunds leave it (`refundStatusOf` in `@oto/shared`). */
