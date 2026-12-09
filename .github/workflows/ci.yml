@@ -1031,6 +1031,12 @@ jobs:
       - name: The app's inbox birthday booking checks
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/directory-inbox-event.check.ts
+      # SCRUM-1200: a birthday party booked at a till (migration 0074) — Upcoming, the package
+      # applied, a booking number, the phone required, a fourth party at one time refused
+      # without an approval, a replay one party; the packages a till offers; the derived label.
+      - name: The app's POS birthday booking checks
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/directory-party-booking.check.ts
       # SCRUM-823: the inbox telling a person in the bell (migration 0046) —
       # only a notifications:write key; an inbox_handover row for a user of the
       # key's park group; another park group's user is not found; a login in

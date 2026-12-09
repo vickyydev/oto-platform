@@ -505,6 +505,13 @@
       "when": 1796716800001,
       "tag": "0073_beo_supporting_hosts",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796716800002,
+      "tag": "0074_core_events_pos_booking",
+      "breakpoints": true
     }
   ]
 }
