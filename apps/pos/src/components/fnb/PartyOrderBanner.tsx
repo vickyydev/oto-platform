@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { PartyPopper, Ban } from 'lucide-react';
 import { PARTY_ORDER_PAYER_WORDS, newId, type PartyBandAnswer, type PartyOrderPayer } from '@oto/shared';
 import { resolvePartyBand } from '@/api/partyGuestOrders';
+import type { Wristband } from '@/types';
 
 /**
  * SCRUM-1200 (wave 2) — A PARTY WRISTBAND AT THE FOOD COUNTER.
@@ -11,7 +12,8 @@ import { resolvePartyBand } from '@/api/partyGuestOrders';
  * at booking); staff may switch this one order the other way before it is
  * placed. A band of no party changes nothing; a band no longer active or a
  * party cancelled or completed is shown in plain words and the order is an
- * ordinary one.
+ * ordinary one. At the shop (`hostPays: false`) there is no switch: the guest
+ * pays there and the sale is linked to the party.
  */
 
 type PartyHit = Extract<PartyBandAnswer, { status: 'party' }>;
@@ -30,12 +32,22 @@ export interface PartyOrderState {
   chargeIds: () => { id: string; actionId: string };
   /** A definite answer: the next press is a new one. */
   forgetChargeIds: () => void;
+  /**
+   * Whether this station can put an order on the party bill. The shop cannot:
+   * a charge on the bill moves no stock, so a shop order is always the
+   * guest's own paid sale, linked to the party.
+   */
+  hostPaysHere: boolean;
 }
 
-/** The party behind the band on the order, by its code. Null code: no band, nothing looked up. */
-export function usePartyOrder(branchId: string | null, code: string | null): PartyOrderState {
+/**
+ * The party behind the band on the order, by its code. Null code: no band,
+ * nothing looked up. `hostPays: false` (the shop): every order is the guest's.
+ */
+export function usePartyOrder(branchId: string | null, code: string | null, opts: { hostPays?: boolean } = {}): PartyOrderState {
+  const hostPaysHere = opts.hostPays ?? true;
   const [answer, setAnswer] = useState<PartyBandAnswer | null>(null);
-  const [payer, setPayer] = useState<PartyOrderPayer>('host');
+  const [payer, setPayer] = useState<PartyOrderPayer>(hostPaysHere ? 'host' : 'guest');
   const ids = useRef<{ id: string; actionId: string } | null>(null);
 
   useEffect(() => {
@@ -47,14 +59,14 @@ export function usePartyOrder(branchId: string | null, code: string | null): Par
       .then((found) => {
         if (!current) return;
         setAnswer(found);
-        if (found.status === 'party') setPayer(found.party.payer);
+        if (found.status === 'party') setPayer(hostPaysHere ? found.party.payer : 'guest');
       })
       // A lookup that could not be made leaves the order an ordinary one.
       .catch(() => undefined);
     return () => {
       current = false;
     };
-  }, [branchId, code]);
+  }, [branchId, code, hostPaysHere]);
 
   const party = answer?.status === 'party' ? answer : null;
   const chargeIds = useCallback(() => {
@@ -69,9 +81,10 @@ export function usePartyOrder(branchId: string | null, code: string | null): Par
     refusal: answer?.status === 'refused' ? answer : null,
     payer,
     setPayer,
-    chargesToParty: party !== null && payer === 'host',
+    chargesToParty: hostPaysHere && party !== null && payer === 'host',
     chargeIds,
     forgetChargeIds,
+    hostPaysHere,
   };
 }
 
@@ -84,6 +97,16 @@ export async function partyBandOf(branchId: string | null, code: string): Promis
   } catch {
     return null;
   }
+}
+
+/**
+ * A party wristband no tab knows, opened as its own tab with no credit (the
+ * shop's `findPartyBand`): the band's id and code, worded by its label. Null
+ * for any other code.
+ */
+export async function partyBandTab(branchId: string | null, code: string): Promise<Wristband | null> {
+  const hit = await partyBandOf(branchId, code);
+  return hit ? { id: hit.band.id, code, customerNickname: hit.band.label, creditBalanceTHB: 0, gateAccess: false } : null;
 }
 
 const time = (t: string | null) => (t ? t.slice(0, 5) : '');
@@ -122,7 +145,12 @@ export function PartyOrderBanner({ state }: { state: PartyOrderState }) {
             <span className="text-muted-foreground"> · {hit.band.label}</span>
           </div>
           <div className="text-sm font-semibold">{PARTY_ORDER_PAYER_WORDS[p.payer]}</div>
-          <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Who pays for this order">
+          {!state.hostPaysHere && (
+            <div data-testid="party-order-shop-note" className="text-xs text-muted-foreground">
+              At the shop the guest pays here, and the sale is recorded under the party. Shop items the host pays for go on the party bill from the party page.
+            </div>
+          )}
+          {state.hostPaysHere && <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Who pays for this order">
             <span className="text-xs text-muted-foreground">This order:</span>
             {options.map((o) => (
               <button
@@ -145,7 +173,7 @@ export function PartyOrderBanner({ state }: { state: PartyOrderState }) {
                 Changed for this order only
               </span>
             )}
-          </div>
+          </div>}
           {state.chargesToParty && (
             <div className="text-xs text-muted-foreground">
               Nothing is paid here: the order goes on the party bill. The kitchen and bar tickets print as for any food order.
