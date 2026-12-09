@@ -17,7 +17,8 @@
 //   - a fourth party overlapping three is refused party_slot_needs_approval
 //     with the three named (a cancelled one does not count, a later one is
 //     free); an approval covers it only when approvalCoversPartySlot says so
-//     (both branches through a stub; the shipped function says no);
+//     (both branches through a stub; the shipped function, which reads
+//     approval_requests, does not recognise an unknown request);
 //   - the packages: active, this park group's, for any park or this one, with
 //     the day-price fallbacks; a park the app has no branch for is refused;
 //   - the derived label (shared/partyBookingLabel.ts) and the Staff BEO's POS booking line.
@@ -300,7 +301,20 @@ try {
   });
 
   await check("approvalStubBothBranches", async () => {
-    assert.equal(await approvalCoversPartySlot(null as never, null as never), false, "the shipped function says no");
+    const probe = await pool.connect();
+    try {
+      const unknown = {
+        tenantId: tenants.park,
+        branchId: appBranches.park,
+        approvalRequestId: randomUUID(),
+        eventDate: DAY,
+        startTime: "14:00",
+        eventId: randomUUID(),
+      };
+      assert.equal(await approvalCoversPartySlot(probe, unknown), false, "the shipped function: an unknown request covers nothing");
+    } finally {
+      probe.release();
+    }
     const asked: unknown[] = [];
     const refused = booking({ startTime: "15:30", approvalRequestId: randomUUID() });
     const no = await createPartyBooking(pool, tenants.park, refused as PartyBookingInput, {

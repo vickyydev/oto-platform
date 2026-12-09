@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError, NetworkError } from '@/api/client';
+import { ApprovalRequestDialog } from '@/components/approvals/ApprovalRequestDialog';
 import { apiBranchIdForSlug } from '@/api/catalogBridge';
 import { eventsToday, useEventsForDate } from '@/api/events';
 import { useBranch } from '@/branch/BranchContext';
@@ -120,6 +121,12 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ eventId: string; bookingNumber: string | null } | null>(null);
   const [approvalAsk, setApprovalAsk] = useState<PartySlotApprovalAsk | null>(null);
+  // The approval dialog shown over the flow; closing it keeps the request waiting.
+  const [approvalOpen, setApprovalOpen] = useState(false);
+  // A manager's approval for this slot, kept so a Save that fails for another reason is pressed again with it.
+  const [approvedRequestId, setApprovedRequestId] = useState<string | null>(null);
+  // A manager refused this slot: the note, shown until another time is chosen.
+  const [approvalRefusal, setApprovalRefusal] = useState<{ note: string | null } | null>(null);
 
   // A fresh booking, with a fresh id, every time the flow opens.
   useEffect(() => {
@@ -133,12 +140,20 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
     setSaveError(null);
     setSaved(null);
     setApprovalAsk(null);
+    setApprovalOpen(false);
+    setApprovedRequestId(null);
+    setApprovalRefusal(null);
   }, [open]);
 
   const set = <K extends keyof BookingDraft>(key: K, value: BookingDraft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
     // Another date, time or package is another slot: an approval asked for the old one no longer applies.
-    if (key === 'date' || key === 'startTime' || key === 'packageTemplateId') setApprovalAsk(null);
+    if (key === 'date' || key === 'startTime' || key === 'packageTemplateId') {
+      setApprovalAsk(null);
+      setApprovalOpen(false);
+      setApprovedRequestId(null);
+      setApprovalRefusal(null);
+    }
   };
 
   // The parties already booked that day, as the Events tab reads them.
@@ -192,16 +207,18 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
   };
 
   /**
-   * JOIN POINT (SCRUM-1200, CONTRACT §3.7 and §4.4): a fourth party at the same
-   * time needs a manager's approval. The joining step renders
-   * `<ApprovalRequestDialog open={approvalAsk !== null} … />` from `approvalAsk`
+   * SCRUM-1200 (CONTRACT §3.7 and §4.4): a fourth party at the same time needs a
+   * manager's approval. `ApprovalRequestDialog` opens from `approvalAsk`
    * (requestType `party_fourth_at_time`, subject `{ type: 'party_slot', label:
-   * approvalAsk.subjectLabel }`, payload `approvalAsk.payload`) and calls
-   * `saveBooking(requestId)` from its `onApproved`, which saves again under the
-   * same id with the approval.
+   * approvalAsk.subjectLabel }`, payload `approvalAsk.payload`). Approved, the
+   * booking is saved again under the same id with the approval; refused, staff
+   * read the manager's note and choose another time.
    */
   const askManagerApproval = (overlap: PartySlotOverlap | null) => {
     const count = overlap?.overlapCount ?? overlapping.length;
+    setApprovedRequestId(null);
+    setApprovalRefusal(null);
+    setApprovalOpen(true);
     setApprovalAsk({
       subjectLabel: `${fmtDate(draft.date)}, ${draft.startTime}${endTime ? ` to ${endTime}` : ''}${pkg ? `, ${pkg.name}` : ''}`,
       explanation: `${count} parties are already booked at this time. A manager must approve a fourth. Say why it is needed.`,
@@ -224,6 +241,8 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
       const answer = await partyBookingApi.book(bookingBodyOf(draft, branchId, approvalRequestId));
       setSaved({ eventId: answer.eventId, bookingNumber: answer.bookingNumber });
       setApprovalAsk(null);
+      setApprovalOpen(false);
+      setApprovedRequestId(null);
       setStep('saved');
     } catch (err) {
       if (err instanceof ApiError && err.code === PARTY_BOOKING_REFUSALS.slotNeedsApproval.code) {
@@ -237,6 +256,20 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
     } finally {
       setSaving(false);
     }
+  };
+
+  const approvalGiven = (requestId: string) => {
+    setApprovalOpen(false);
+    setApprovedRequestId(requestId);
+    void saveBooking(requestId);
+  };
+
+  const approvalRefused = (note: string | null) => {
+    setApprovalOpen(false);
+    setApprovalAsk(null);
+    setApprovedRequestId(null);
+    setApprovalRefusal({ note });
+    setStep('when');
   };
 
   const finish = (takeDeposit: boolean) => {
@@ -318,6 +351,7 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
                 {problemOf('startTime') && <p className="text-xs text-destructive">{problemOf('startTime')}</p>}
               </div>
             </div>
+            {approvalRefusal && <ApprovalRefusedNote note={approvalRefusal.note} />}
             <DayParties parties={dayParties} loaded={dayLoaded} date={draft.date} overlappingIds={new Set(overlapping.map((p) => p.id))} />
             {slotFull && <SlotWarning />}
           </div>
@@ -468,8 +502,14 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
               <span className={`rounded-full px-2 py-0.5 font-bold ${LABEL_STYLE.pending_deposit}`}>{PARTY_BOOKING_LABEL_WORDS.pending_deposit}</span>{' '}
               until a deposit is paid.
             </p>
-            {slotFull && !approvalAsk && <SlotWarning />}
-            {approvalAsk && (
+            {approvalRefusal && <ApprovalRefusedNote note={approvalRefusal.note} />}
+            {slotFull && !approvalAsk && !approvedRequestId && !approvalRefusal && <SlotWarning />}
+            {approvedRequestId && (
+              <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm" data-testid="booking-approved">
+                <p className="font-semibold flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500" /> A manager approved this booking</p>
+              </div>
+            )}
+            {approvalAsk && !approvedRequestId && (
               <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm space-y-1" data-testid="booking-needs-approval">
                 <p className="font-semibold flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-amber-500" /> A manager must approve this booking</p>
                 <p className="text-muted-foreground">{approvalAsk.explanation}</p>
@@ -517,12 +557,21 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
           {step === 'summary' && (
             <>
               <Button variant="outline" className="gap-2" disabled={saving} onClick={() => setStep('details')}><ArrowLeft className="w-4 h-4" /> Back</Button>
-              {slotFull && !approvalAsk ? (
+              {approvedRequestId ? (
+                <Button className="gap-2" disabled={saving || !branchId || !mayBook} onClick={() => void saveBooking(approvedRequestId)}>
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                  {saving ? 'Saving…' : 'Save booking'}
+                </Button>
+              ) : approvalAsk ? (
+                <Button className="gap-2" onClick={() => setApprovalOpen(true)} data-testid="booking-approval-open">
+                  <ShieldAlert className="w-4 h-4" /> Manager approval
+                </Button>
+              ) : slotFull ? (
                 <Button className="gap-2" onClick={() => askManagerApproval(null)}>
                   <ShieldAlert className="w-4 h-4" /> Ask a manager to approve
                 </Button>
               ) : (
-                <Button className="gap-2" disabled={saving || !branchId || !mayBook || approvalAsk !== null} onClick={() => void saveBooking()}>
+                <Button className="gap-2" disabled={saving || !branchId || !mayBook} onClick={() => void saveBooking()}>
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                   {saving ? 'Saving…' : 'Save booking'}
                 </Button>
@@ -536,8 +585,32 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
             </>
           )}
         </DialogFooter>
+
+        {approvalAsk && branchId && (
+          <ApprovalRequestDialog
+            open={approvalOpen}
+            branchId={branchId}
+            requestType="party_fourth_at_time"
+            subject={{ type: 'party_slot', id: null, label: approvalAsk.subjectLabel }}
+            payload={approvalAsk.payload as unknown as Record<string, unknown>}
+            explanation={approvalAsk.explanation}
+            onApproved={approvalGiven}
+            onRefused={approvalRefused}
+            onClose={() => setApprovalOpen(false)}
+          />
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ApprovalRefusedNote({ note }: { note: string | null }) {
+  return (
+    <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm space-y-1" data-testid="booking-approval-refused">
+      <p className="font-semibold flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-red-500" /> A manager refused a fourth party at this time</p>
+      {note && <p className="whitespace-pre-wrap break-words">{note}</p>}
+      <p className="text-muted-foreground">Choose another time.</p>
+    </div>
   );
 }
 

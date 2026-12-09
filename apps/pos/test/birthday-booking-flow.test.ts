@@ -148,10 +148,18 @@ describe('where the flow opens', () => {
     expect(events).toContain('<BirthdayBookingFlow');
   });
 
-  it('asks the one required question with its two answers and leaves the approval join point named', () => {
+  it('asks the one required question with its two answers and asks a manager for a fourth party', () => {
     const flow = read('../src/components/parties/booking/BirthdayBookingFlow.tsx');
     expect(flow).toContain('PARTY_DEPOSIT_RULE_QUESTION');
     expect(flow).toContain('askManagerApproval');
     expect(flow).toContain('Take deposit now');
+    // The approval dialog opens over the flow; approved, the booking is saved again with the request's id.
+    expect(flow).toContain('<ApprovalRequestDialog');
+    expect(flow).toContain('requestType="party_fourth_at_time"');
+    expect(flow).toContain('onApproved={approvalGiven}');
+    expect(flow).toContain('void saveBooking(requestId)');
+    // Refused, the manager's note is shown and staff go back to choose another time.
+    expect(flow).toContain('onRefused={approvalRefused}');
+    expect(flow).toContain('Choose another time.');
   });
 });

@@ -27714,6 +27714,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -28019,6 +28022,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -28326,6 +28332,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -28633,6 +28642,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -29066,6 +29078,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -29631,6 +29646,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -30095,6 +30113,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -30918,6 +30939,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -31305,6 +31329,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -31690,6 +31717,9 @@ export interface paths {
                                             };
                                         } | null;
                                     }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    whenDepositUsedUp?: "guests_pay" | "host_pays" | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -32214,6 +32244,139 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/booking/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SCRUM-1200 — the OTO App's active birthday packages for this branch, each priced for the date asked about: the weekend price on a Saturday, a Sunday or a branch holiday, else the weekday price (the rule the party settlement uses). Money in satang. 409 PARTY_BRANCH_NOT_MAPPED when the branch has no OTO App branch; 503 PARTY_BOOKING_UNAVAILABLE when the OTO App did not answer. Needs pos:party:book at the branch. */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            date: string;
+                            /** @enum {string} */
+                            rateMode: "weekday" | "weekend";
+                            packages: {
+                                templateId: string;
+                                name: string;
+                                description: string | null;
+                                includedSummary: string | null;
+                                kidsIncluded: number | null;
+                                adultsIncluded: number | null;
+                                hours: number | null;
+                                priceSatang: number;
+                                extraChildSatang: number | null;
+                                extraAdultSatang: number | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description SCRUM-1200 — book a birthday party at the till. The party is made in the OTO App (its Events calendar and BEO) with one of its birthday packages, a booking number, the status the app uses for an upcoming party, the host's phone (required; normalised to E.164, default region TH) and the host's answer to "When the deposit is used up, who pays for further orders?" (`guests_pay` or `host_pays`). No money is taken here: the deposit is taken afterwards through POST /parties/:id/deposits. Refused in words with nothing made: 422 PARTY_BOOKING_PHONE (a phone that cannot be read), 409 PARTY_SLOT_NEEDS_APPROVAL (three parties already overlap that time; `details` carries the overlap, and the booking goes again with a manager's `approvalRequestId`), 404 PARTY_PACKAGE_NOT_FOUND, 409 PARTY_BRANCH_NOT_MAPPED, 409 PARTY_BOOKING_ID_IN_USE, 503 PARTY_BOOKING_UNAVAILABLE. The same id again answers what it made, under x-oto-replay. Needs pos:party:book at the branch. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        branchId: string;
+                        eventDate: string;
+                        startTime: string;
+                        /** Format: uuid */
+                        packageTemplateId: string;
+                        contactPhone: string;
+                        hostName?: string;
+                        childName?: string;
+                        kids?: number;
+                        adults?: number;
+                        note?: string;
+                        /** @enum {string} */
+                        whenDepositUsedUp: "guests_pay" | "host_pays";
+                        /** Format: uuid */
+                        approvalRequestId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            eventId: string;
+                            bookingNumber: string | null;
+                            overlapCount: number;
+                            replayed: boolean;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            eventId: string;
+                            bookingNumber: string | null;
+                            overlapCount: number;
+                            replayed: boolean;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

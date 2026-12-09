@@ -1,15 +1,16 @@
 import type { PoolClient } from "pg";
+import { takeApprovalForPartySlot } from "./approvalRequestDecisions";
 
 /**
  * SCRUM-1200 (birthday booking at the POS): whether a manager's approval lets
- * a party take a time three others already overlap (CONTRACT.md 3.1).
+ * a party take a time three others already overlap (CONTRACT.md 3.1, 4.1).
  *
- * WAVE 1 STUB: it answers false for every request, so a fourth party at the
- * same time is always refused `party_slot_needs_approval`. The joining step
- * wires it to the approval requests (CONTRACT.md 4.1): approved, the same
- * tenant and branch, `request_type = 'party_fourth_at_time'`, the payload's
- * eventDate and startTime equal, not yet used; and it then marks the request
- * used by this event, inside the booking's own transaction.
+ * It reads `approval_requests`: the request must be approved, of the same
+ * tenant and app branch, `request_type = 'party_fourth_at_time'`, with the
+ * payload's eventDate and startTime the booking's, and not yet used by another
+ * booking. When it covers, it marks the request used by this event inside the
+ * booking's own transaction, so one approval covers one booking; the same
+ * booking again (a replay of its create) is still covered.
  *
  * The booking service takes it as a parameter (`createPartyBooking`'s
  * `covers` option), so a check can stand a stub in for it and drive both
@@ -28,6 +29,6 @@ export interface PartySlotApprovalQuery {
 
 export type ApprovalCoversPartySlot = (tx: PoolClient, query: PartySlotApprovalQuery) => Promise<boolean>;
 
-export async function approvalCoversPartySlot(_tx: PoolClient, _query: PartySlotApprovalQuery): Promise<boolean> {
-  return false;
+export async function approvalCoversPartySlot(tx: PoolClient, query: PartySlotApprovalQuery): Promise<boolean> {
+  return takeApprovalForPartySlot(tx, query);
 }
