@@ -1,3 +1,6 @@
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { and, asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { branch, sale, saleLine, station, ticketPackage } from '@oto/db';
@@ -22,6 +25,7 @@ let branchId: string;
 let stationId: string;
 let today: string;
 let regularId: string;
+const execFileAsync = promisify(execFile);
 
 const flat = (satang: number) => ({ weekday: satang, weekend: satang });
 const shiftDay = (iso: string, days: number): string => {
@@ -277,6 +281,43 @@ describe('SCRUM-1203 — the sale rules a campaign adds', () => {
     expect(nanny.statusCode, nanny.body).toBe(400);
     const withAdult = await quote({ lines: [{ id: newId(), packageId: golden, kids: 1, adults: 1, voucherCollected: true }] });
     expect(withAdult.statusCode, withAdult.body).toBe(400);
+  });
+
+  it('the set-up script creates the five campaigns once, never invents a price, and is safe to run twice', async () => {
+    const url = (ctx.db as unknown as { $client: { options: { connectionString: string } } }).$client.options.connectionString;
+    const script = fileURLToPath(new URL('../../../tools/data/campaign-tickets-setup.mjs', import.meta.url));
+    const run = (extra: string[]) =>
+      execFileAsync(process.execPath, [script, '--branch', CENTRAL_BRANCH_CODE, '--school', '250', '--thai-voucher', '200', ...extra], {
+        env: { ...process.env, DATABASE_URL: url },
+      });
+    const names = [
+      'School Admission Ticket', 'International Admission Ticket', 'Emirates 1 Hour', 'Emirates 2 Hours',
+      'Emirates Full Day', 'Thai Kid Voucher 2 Hours', 'Golden Ticket Child + Adult', 'Golden Ticket Child + Drop-Off',
+    ];
+    const rowsOf = async () =>
+      (await ctx.db.select().from(ticketPackage).where(eq(ticketPackage.branchId, branchId)))
+        .filter((r) => names.includes(r.name) && r.archivedAt === null);
+
+    const dry = await run([]);
+    expect(dry.stdout).toContain('DRY RUN');
+    expect(await rowsOf()).toHaveLength(0);
+
+    await run(['--apply']);
+    await run(['--apply']);
+    const rows = await rowsOf();
+    expect(rows).toHaveLength(names.length);
+    const byName = new Map(rows.map((r) => [r.name, r]));
+    expect(byName.get('School Admission Ticket')).toMatchObject({ active: true, campaign: { mode: 'group' } });
+    expect((byName.get('School Admission Ticket')!.prices as Record<string, { weekday: number }>).tourist!.weekday).toBe(25000);
+    // No price given: created switched off, with no price at all.
+    expect(byName.get('International Admission Ticket')).toMatchObject({ active: false, prices: {} });
+    expect(byName.get('Emirates 1 Hour')).toMatchObject({ active: false, campaign: { name: 'Emirates Campaign', validUntil: '2026-12-31' } });
+    expect(byName.get('Thai Kid Voucher 2 Hours')).toMatchObject({
+      active: true,
+      campaign: { voucherRequired: true, fixedTier: 'thai' },
+    });
+    expect(byName.get('Golden Ticket Child + Drop-Off')).toMatchObject({ active: true, campaign: { goldenOption: 'child_dropoff' } });
+    expect((byName.get('Golden Ticket Child + Adult')!.prices as Record<string, { weekday: number }>).tourist!.weekday).toBe(0);
   });
 
   it('a regular ticket sells exactly as before: its own rate, bands owed, no campaign on the line', async () => {
