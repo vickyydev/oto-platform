@@ -183,6 +183,18 @@ describe('adding Drop-Off to a child already inside', () => {
     expect(await stayOf(f.checkinId)).toMatchObject({ status: 'in_park', checkedInAt: at });
   });
 
+  it('a form cancelled while its charge waits is not paid for', async () => {
+    const source = await admission();
+    const f = await form();
+    const made = await add(source.id, source.kid.id, f);
+    expect(made.statusCode, made.body).toBe(200);
+    await ctx.db.update(checkin).set({ status: 'cancelled', cancelledAt: new Date() }).where(eq(checkin.id, f.checkinId));
+    const closed = await finalise(made.json().sale.id as string);
+    expect(closed.statusCode).toBe(409);
+    expect(closed.json().error.code).toBe('SUPERVISION_ADDITION_STAY_TAKEN');
+    expect(await ctx.db.select().from(band).where(eq(band.id, source.kid.id))).toEqual([expect.objectContaining({ status: 'active' })]);
+  });
+
   it('a replayed press answers with the same charge', async () => {
     const source = await admission();
     const f = await form();

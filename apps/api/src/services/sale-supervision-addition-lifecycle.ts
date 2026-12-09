@@ -145,6 +145,15 @@ export async function assertSupervisionAdditionCollectable(tx: Tx, chargeSaleId:
   if (source?.status !== 'finalised') throw errors.conflict('SUPERVISION_ADDITION_SOURCE_UNAVAILABLE', SUPERVISION_ADDITION_REFUSALS.notTicketSale);
   const [worn] = await tx.select({ status: band.status }).from(band).where(eq(band.id, addition.bandId)).limit(1);
   if (worn?.status !== 'active') throw errors.conflict('SUPERVISION_ADDITION_BAND_INACTIVE', SUPERVISION_ADDITION_REFUSALS.bandInactive);
+  // The form's stay is still waiting for this charge, and no other stay took the band meanwhile.
+  const [stay] = await tx.select({ status: checkin.status, saleId: checkin.saleId, bandId: checkin.bandId, childName: checkin.childName })
+    .from(checkin).where(eq(checkin.id, addition.checkinId)).limit(1);
+  if (!stay || stay.status !== 'registered' || stay.saleId || stay.bandId) {
+    throw errors.conflict('SUPERVISION_ADDITION_STAY_TAKEN', `${stay?.childName ?? 'This child'}'s Drop-Off form is no longer waiting for this charge. Void the charge and take the form again.`);
+  }
+  const [other] = await tx.select({ id: checkin.id }).from(checkin)
+    .where(and(eq(checkin.bandId, addition.bandId), inArray(checkin.status, [...ACTIVE_STAYS]))).limit(1);
+  if (other) throw errors.conflict('SUPERVISION_ADDITION_ALREADY_SUPERVISED', SUPERVISION_ADDITION_REFUSALS.alreadySupervised);
 }
 
 /**

@@ -158,7 +158,8 @@ export async function extensionHoldsClose(tx: Tx, chargeSaleId: string): Promise
     return false;
   } catch (err) {
     if (err instanceof AppError && (err.code === 'EXTENSION_BAND_UNAVAILABLE' || err.code === 'EXTENSION_SOURCE_CHANGED'
-      || err.code === 'SUPERVISION_ADDITION_BAND_INACTIVE' || err.code === 'SUPERVISION_ADDITION_SOURCE_UNAVAILABLE')) return true;
+      || err.code === 'SUPERVISION_ADDITION_BAND_INACTIVE' || err.code === 'SUPERVISION_ADDITION_SOURCE_UNAVAILABLE'
+      || err.code === 'SUPERVISION_ADDITION_STAY_TAKEN' || err.code === 'SUPERVISION_ADDITION_ALREADY_SUPERVISED')) return true;
     throw err;
   }
 }
