@@ -374,6 +374,9 @@ try {
       extraAdultWeekdaySatang: null,
       extraAdultWeekendSatang: null,
       sortOrder: 1,
+      // SCRUM-1200 (CUSTOM_PARTY_CONTRACT.md 7.1): a fixed package, with no add-on lines.
+      pricingMode: "fixed",
+      addOns: [],
     });
     const second = await packages(coreBranches.second);
     assert.deepEqual(second.body.packages.map((p: { name: string }) => p.name), ["ZZ TEST Any park", "ZZ TEST Second park"]);
