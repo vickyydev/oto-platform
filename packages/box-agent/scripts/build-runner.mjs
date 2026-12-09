@@ -181,10 +181,15 @@ if (existsSync(piKit)) {
    * `core.autocrlf` hands these files over with CRLF, and bash on the Pi reads
    * `$'\r'` as part of every command.
    */
-  for (const name of readdirSync(join(OUT, 'pi'))) {
-    const file = join(OUT, 'pi', name);
-    writeFileSync(file, readFileSync(file, 'utf8').replace(/\r\n/g, '\n'));
-  }
+  const unixLineEndings = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const file = join(dir, entry.name);
+      // A folder of the kit (the USB printer link's files) is walked, not read as a file.
+      if (entry.isDirectory()) unixLineEndings(file);
+      else writeFileSync(file, readFileSync(file, 'utf8').replace(/\r\n/g, '\n'));
+    }
+  };
+  unixLineEndings(join(OUT, 'pi'));
 }
 const guide = join(ROOT, 'docs', 'ops', 'PI_BOOTH.md');
 if (existsSync(guide)) cpSync(guide, join(OUT, 'PI_BOOTH.md'));
