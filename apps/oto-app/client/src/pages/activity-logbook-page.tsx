@@ -66,6 +66,7 @@ const activityTypeLabels: Record<string, string> = {
   fix_report_deleted: "Fix Report Deleted",
   beo_ai_fill: "BEO AI Fill",
   beo_kitchen_plan_till_edit: "BEO Kitchen Plan (Till)",
+  beo_custom_party_lines_change: "Custom Party Lines (Till)",
   beo_part_saved: "BEO Part Saved",
   beo_plan_moved: "BEO Plan Moved",
   beo_programme_changed: "BEO Programme Changed",
@@ -81,6 +82,7 @@ const activityTypeLabels: Record<string, string> = {
 const activityTypeColors: Record<string, string> = {
   beo_ai_fill: "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200",
   beo_kitchen_plan_till_edit: "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200",
+  beo_custom_party_lines_change: "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200",
   beo_part_saved: "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200",
   beo_plan_moved: "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200",
   beo_programme_changed: "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200",
