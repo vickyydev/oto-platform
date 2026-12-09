@@ -69,7 +69,7 @@ function sampleFacts(key: GateMessageCase): GateScreenFacts {
     ticketLabel: '2 Hours Play',
     timezone: 'Asia/Bangkok',
     now: SAMPLE_NOW,
-    validUntil: SAMPLE_NOW + (key === 'OVER_TIME' ? -20 : 80) * 60_000,
+    validUntil: SAMPLE_NOW + (key === 'OVER_TIME' || key === 'OVER_TIME_EXIT' ? -20 : 80) * 60_000,
     creditSatang: 35_000,
   };
 }

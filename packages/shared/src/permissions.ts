@@ -257,6 +257,12 @@ export const PERMISSIONS = [
   'pos:checkin:update',
   'pos:checkin:release',
   'pos:checkin:guardian_manage',
+  /**
+   * SCRUM-1205 — "Allow exit" on a scanned band: a pass that lets that band
+   * out by the exit gate once, within ten minutes, whatever its play time.
+   * Never the entrance. Reception, branch managers and the administrators.
+   */
+  'pos:gate:allow_exit',
   // POS — events, camps and parties, read from the OTO App (S2-20)
   /**
    * The day's events and their rosters: the header Events tab, the Check-in
@@ -593,6 +599,8 @@ export const ROLE_BUNDLES: Record<SystemRole, Permission[]> = {
     'pos:checkin:update',
     'pos:checkin:release',
     'pos:checkin:guardian_manage',
+    // SCRUM-1205 — Allow exit on a band at the till.
+    'pos:gate:allow_exit',
     // S2-20 E2 — walk-ups and event passes at the door (plan §10), and the
     // branch's walk-up prices on the Admin Events panel.
     'pos:event:attendee_create',
@@ -658,6 +666,8 @@ export const ROLE_BUNDLES: Record<SystemRole, Permission[]> = {
     'pos:checkin:update',
     'pos:checkin:release',
     'pos:checkin:guardian_manage',
+    // SCRUM-1205 — Allow exit on a band at the till.
+    'pos:gate:allow_exit',
     // S2-20 E2 — the prototype lets any signed-in staff member add a walk-up or
     // sell an event pass, and reception holds the counter's events (plan §10).
     'pos:event:attendee_create',

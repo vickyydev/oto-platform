@@ -28,8 +28,13 @@
  *     entry, and the count never goes below zero. A revoked band is let out
  *     too — the refunded guest walking out is exactly who holds one;
  *   - except (owner's list of 24 November, SCRUM-68): a band whose end time is
- *     KNOWN and has passed is refused in either direction and sent to the
- *     cashier (`playTimeEnded`); an end not known refuses nothing;
+ *     KNOWN and has passed is refused at the entry and sent to the cashier
+ *     (`playTimeEnded`); an end not known refuses nothing;
+ *   - at the exit (SCRUM-1205, the test day's rules) the guest has a grace of
+ *     `GATE_EXIT_GRACE_MINUTES` after the end; after it the exit is refused
+ *     with its own reason, `OVER_TIME_EXIT` (pay the extra time, then scan
+ *     again). A staff "Allow exit" pass on the band (`exitPassValid`) lets it
+ *     out once within its window whatever its time; it never opens the entrance;
  *   - a band this box has never heard of, with no platform to ask, is refused
  *     "please see reception" (OD-A5). Online, the host refreshes its band copy
  *     first and asks again, and a band still unknown is `BAND_NOT_FOUND`.
@@ -37,6 +42,7 @@
 
 import {
   GATE_EVENT_TYPE,
+  GATE_EXIT_GRACE_MINUTES,
   isBandCodeShape,
   verifyBandCode,
   type GateAlarm,
@@ -70,6 +76,12 @@ export interface BandDetails {
    * (`composeGuestGateScreen` in `@oto/shared`, through `host.ts`).
    */
   guestLanguage?: GuestLanguage;
+  /**
+   * SCRUM-1205 — a staff "Allow exit" pass, epoch ms: when it was given and
+   * until when it is valid. Both present or the band holds no pass.
+   */
+  exitPassFrom?: number;
+  exitPassUntil?: number;
 }
 
 /**
@@ -109,6 +121,11 @@ export interface GateDecisionInput {
    * band is refused on time.
    */
   now?: number;
+  /**
+   * SCRUM-1205 — the `exitPassFrom` of the pass this box last let the band out
+   * on, so one pass opens the exit once. Absent, no pass counts as used.
+   */
+  exitPassUsed?: (bandId: string) => number | undefined;
 }
 
 /**
@@ -116,7 +133,7 @@ export interface GateDecisionInput {
  * `OVER_TIME`, which the journal's closed reason list does not hold and which
  * is therefore journalled as its nearest reason (`journalReason`).
  */
-export type GateRefusal = GateDenyReason | 'OVER_TIME';
+export type GateRefusal = GateDenyReason | 'OVER_TIME' | 'OVER_TIME_EXIT';
 
 /**
  * SCRUM-68 — minutes past a band's "valid until" before the gate refuses it
@@ -139,13 +156,42 @@ export function playTimeEnded(validUntil: number | undefined, now: number | unde
 }
 
 /**
+ * SCRUM-1205 — whether the exit grace after a band's KNOWN end has run out.
+ * Inside the grace the guest still leaves normally. As `playTimeEnded`, an
+ * end that is not known refuses nothing.
+ */
+export function exitGraceEnded(validUntil: number | undefined, now: number | undefined): boolean {
+  if (validUntil === undefined || now === undefined) return false;
+  if (!Number.isFinite(validUntil) || !Number.isFinite(now)) return false;
+  return now > validUntil + GATE_EXIT_GRACE_MINUTES * 60_000;
+}
+
+/**
+ * SCRUM-1205 — whether a band's "Allow exit" pass lets it out now: given, not
+ * past its end, and not the pass this box has already let the band out on.
+ * Missing data is no pass: the exit is then decided as without one.
+ */
+export function exitPassValid(
+  details: BandDetails | undefined,
+  now: number | undefined,
+  used: number | undefined,
+): boolean {
+  const from = details?.exitPassFrom;
+  const until = details?.exitPassUntil;
+  if (from === undefined || until === undefined || now === undefined) return false;
+  if (!Number.isFinite(from) || !Number.isFinite(until) || !Number.isFinite(now)) return false;
+  if (now > until) return false;
+  return used !== from;
+}
+
+/**
  * The reason a refusal is journalled under. The event schema's reason list is
  * closed and the platform validates it, so `OVER_TIME` travels as its nearest
  * existing reason, `NO_GATE_ACCESS` (the band's right to operate the gate has
  * run out), until the platform knows it. The box log names it plainly.
  */
 export function journalReason(reason: GateRefusal): GateDenyReason {
-  return reason === 'OVER_TIME' ? 'NO_GATE_ACCESS' : reason;
+  return reason === 'OVER_TIME' || reason === 'OVER_TIME_EXIT' ? 'NO_GATE_ACCESS' : reason;
 }
 
 export type GateDecision =
@@ -159,6 +205,11 @@ export type GateDecision =
       exitWithoutEntry: boolean;
       /** Let out on a revoked band. Only ever on an exit. */
       revoked: boolean;
+      /**
+       * SCRUM-1205 — let out on the staff pass given at this time (epoch ms):
+       * the exit opened only because of it. The host marks the pass used.
+       */
+      exitPassFrom?: number;
       message: string;
     }
   | {
@@ -188,6 +239,8 @@ export const GATE_MESSAGES = {
   KID_BAND: 'Adult band please. Kids enter with their adult / กรุณาใช้สายรัดผู้ใหญ่',
   // TRANSLATE: new English, no Thai yet (SCRUM-68, owner's list of 24 November).
   OVER_TIME: 'Your play time has ended. Please see the cashier.',
+  // TRANSLATE: new English, no Thai yet (SCRUM-1205), as OVER_TIME.
+  OVER_TIME_EXIT: 'Your play time has ended. Please pay for the extra time at the cashier, then scan again.',
   NO_GATE_ACCESS: 'Band not valid, see reception / สายรัดข้อมือใช้ไม่ได้ กรุณาติดต่อเคาน์เตอร์',
   ANTI_PASSBACK: 'Already entered / สายรัดนี้เข้าแล้ว',
   GATE_BUSY: 'Please wait / กรุณารอสักครู่',
@@ -247,15 +300,24 @@ export function decideGate(input: GateDecisionInput): GateDecision {
     };
   }
 
-  // Exit: always (OD-A4) — except a band whose known play time has ended,
-  // which is sent to the cashier (owner's list of 24 November, SCRUM-68).
-  if (timeEnded) return deny('OVER_TIME', bandId);
+  // Exit: always (OD-A4) — except a band whose known play time ended more
+  // than the grace ago (SCRUM-68, SCRUM-1205), which is sent to pay for the
+  // extra time, unless staff gave it an exit pass that is still valid.
+  // The pass is spent only when it made the difference: after the grace.
+  let exitPassFrom: number | undefined;
+  if (timeEnded && known.state === 'active' && exitGraceEnded(known.details?.validUntil, input.now)) {
+    if (!exitPassValid(known.details, input.now, input.exitPassUsed?.(bandId))) {
+      return deny('OVER_TIME_EXIT', bandId);
+    }
+    exitPassFrom = known.details?.exitPassFrom;
+  }
   return {
     open: true,
     bandId,
     direction: 'exit',
     exitWithoutEntry: !input.inside(bandId),
     revoked: known.state === 'revoked',
+    ...(exitPassFrom !== undefined ? { exitPassFrom } : {}),
     message: GATE_MESSAGES.goodbye,
   };
 }

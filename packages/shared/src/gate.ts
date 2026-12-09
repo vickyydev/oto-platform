@@ -114,4 +114,24 @@ export interface BandGateDetails {
    * the gate's decision never reads it.
    */
   guestLanguage?: GuestLanguage | null;
+  /**
+   * SCRUM-1205 — a staff "Allow exit" pass on this band, ISO: when it was
+   * given and until when it lets the band out whatever its time. Absent or
+   * null when the band holds no pass that is still valid. One exit only: the
+   * platform stops sending a pass once an exit is recorded after it, and a box
+   * remembers the pass it has let a band out on. The pass never opens the
+   * entrance. An older box ignores both fields.
+   */
+  exitPassFrom?: string | null;
+  exitPassUntil?: string | null;
 }
+
+/**
+ * SCRUM-1205 — minutes after a band's play time ends during which its guest
+ * may still leave by the exit. Entry is refused from the end itself, as
+ * before. One number, read by the gate box (`decideGate`) and the platform.
+ */
+export const GATE_EXIT_GRACE_MINUTES = 15;
+
+/** SCRUM-1205 — how long a staff "Allow exit" pass lets a band out, from when it is given. */
+export const GATE_EXIT_PASS_MINUTES = 10;

@@ -111,6 +111,7 @@ export const PERMISSION_WORDS: Record<Permission, string> = {
   'pos:checkin:update': 'Manage supervision stays, care notes, confirmations and parent contact records.',
   'pos:checkin:release': 'Release a supervised child through the approved collection checks.',
   'pos:checkin:guardian_manage': 'Manage the guardians authorised to collect a supervised child.',
+  'pos:gate:allow_exit': 'Let one wristband out by the exit gate once within ten minutes, whatever its play time, with a reason.',
   'pos:event:read': 'Read events and rosters, including child allergy notes and parent phone numbers.',
   'pos:event:attendee_create': 'Add a child to a free event or a party tab without taking payment at the door.',
   'pos:event:pass_sell': 'Sell a paid camp or event pass and add the child to its roster.',
