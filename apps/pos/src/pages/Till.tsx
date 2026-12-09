@@ -2392,8 +2392,8 @@ export default function Till() {
     const places = new Map<string, { lineId: string; ordinal: number }>();
     for (const l of only?.lines ?? lines) {
       if (l.dropOff) continue;
-      // SCRUM-1203 — a group admission's children are never on the form.
-      if (isGroupLine(l)) continue;
+      // SCRUM-1203 — a group admission's children are never on the form (`lib/campaigns` isGroupLine).
+      if (l.ticketType.campaign?.mode === 'group') continue;
       if (only && l.id !== only.lineId) continue;
       // One place per kid, the full drop-off safety flow for each (the place
       // itself, and why, is `lib/editDetails` emptyGatePlace: SCRUM-1020's
@@ -3798,10 +3798,12 @@ export default function Till() {
     // Mint the sale's remaining gate bands (persons without a credit wallet:
     // plain adults get their ticket's gate access, non-drop-off kids get a
     // no-gate band). Drop-off children's bands are minted at check-in instead.
-    issueWalkInBands(newSale);
+    // SCRUM-1203 — a group admission's children (School, International) get no band.
+    const bandLines = lines.filter((l) => !isGroupLine(l));
+    issueWalkInBands(bandLines.length === lines.length ? newSale : { ...newSale, lines: bandLines });
     // Non-drop-off kids get their bracelet printed now; drop-off children's bands
     // wait for the per-registration check-in choice below.
-    const nonDropOffKids = lines
+    const nonDropOffKids = bandLines
       .filter((l) => !l.dropOff)
       .reduce((s, l) => s + l.kids, 0);
     // S2-11 — the platform printed this sale when it closed it (the receipt,
@@ -4087,6 +4089,20 @@ export default function Till() {
     if (!cancelled.ok) { setCancelRefusal(cancelled.message); return; }
     if (cancelled.voided) saleWriter.reset();
     setPendingPaymentMethod(null);
+    // SCRUM-1203 — a campaign sale has no details step behind payment: a group
+    // sale goes back to the campaigns, any other to its tickets.
+    if (campaign) {
+      if (campaign.mode === 'group' && !campaign.golden) {
+        setLines([]);
+        setCampaign(null);
+        setTier(null);
+        setDoor('campaigns');
+        setStep(1);
+      } else {
+        setStep(3);
+      }
+      return;
+    }
     // SCRUM-762 — a number already given is shown on the details screen, not asked again.
     setInputPhoneKept(customerPhone.trim().length > 0);
     setStep(4);
@@ -4619,7 +4635,7 @@ export default function Till() {
           {/* SCRUM-1203 — the reception start screen's three doors, and the Campaigns list. */}
           {step === 1 && door === 'start' && (
             <ReceptionDoors
-              onParkAdmission={() => setDoor('admission')}
+              onParkAdmission={() => { setCampaign(null); setDoor('admission'); }}
               onCampaigns={() => setDoor('campaigns')}
               campaignCount={campaignsToday.length}
               kioskDesk={
@@ -4880,7 +4896,13 @@ export default function Till() {
                 <StepConfirmation
                   sale={shownResult}
                   onNewSale={resetSale}
-                  note={voucherUsed ? <VoucherUsedNote held={voucherUsed} /> : undefined}
+                  note={voucherUsed ? <VoucherUsedNote held={voucherUsed} />
+                    // SCRUM-1203 — the physical voucher or Golden Ticket staff collected goes with the receipt.
+                    : lines.some((l) => l.voucherCollected) ? (
+                      <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm" data-testid="attach-collected-voucher">
+                        Attach the collected voucher to the receipt, for accounting.
+                      </p>
+                    ) : undefined}
                   boxIssue={boxSaleIssue(shownResult.id)}
                   issue={saleIssue}
                   checkedIn={checkedInBands.saleId === shownResult.id ? checkedInBands.bands : undefined}

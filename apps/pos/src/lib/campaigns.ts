@@ -155,7 +155,8 @@ export function buildCampaignLine(
     ticketType: ticket,
     tier: lineTierFor(ticket, orderTier),
     kids: counts.kids,
-    adults: counts.adults,
+    // A group ticket never carries an adult, wherever it is picked from.
+    adults: ticketCampaign(ticket)?.mode === 'group' ? 0 : counts.adults,
     socks: 0,
     addOns: [],
   };
