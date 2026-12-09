@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PartyArrivalAnswer, PartyArrivalsView } from '@oto/shared';
 import { api, ApiError } from '@/api/client';
 import { PartyArrivals } from '@/components/parties/PartyArrivals';
+import { PartyArrivalBands } from '@/components/parties/PartyArrivalBands';
 import { toast } from '@/hooks/use-toast';
 import type { PartyBooking } from '@/types';
 import { renderHook } from './support/hooks';
@@ -149,7 +150,7 @@ describe('the Arrivals block', () => {
     expect((second![1] as { arrivalId: string }).arrivalId).toBe((first![1] as { arrivalId: string }).arrivalId);
     expect(second![2]).toMatchObject({ idempotencyKey: `party-arrival:${(first![1] as { arrivalId: string }).arrivalId}` });
     expect(words(byTestId(r.result.current, 'party-arrivals-kid'))).toBe('Kids 8 / 10');
-    expect(vi.mocked(toast)).toHaveBeenLastCalledWith({ title: 'Kids band printed — Guest 8', description: 'Band T1-ABC123' });
+    expect(vi.mocked(toast)).toHaveBeenLastCalledWith({ title: 'Kids band sent to the printer — Guest 8', description: 'Band T1-ABC123' });
   });
 
   it('a refusal in words ends the press: the next press is a new band', async () => {
@@ -207,5 +208,108 @@ describe('the Arrivals block', () => {
     expect(byTestId(r.result.current, 'party-arrivals-issue-adult')!.props.disabled).toBe(true);
     expect(block(party(), 'fnb').result.current).toBeNull();
     expect(block(party({ branchId: 'elsewhere' } as Partial<PartyBooking>)).result.current).toBeNull();
+  });
+});
+
+describe('SCRUM-1208 — the band just issued', () => {
+  const bandJob = {
+    id: '0190a0a0-0000-7000-8000-0000000f1208',
+    kind: 'kids_wristband',
+    role: 'kids_band',
+    status: 'queued',
+    stationId: TILL,
+    deviceId: null,
+    deviceLabel: null,
+    subjectType: 'band',
+    subjectId: null,
+    reprintOf: null,
+    reprintReason: null,
+    requestedByName: null,
+    errorCode: null,
+    errorMessage: null,
+    queuedAt: '2026-12-09T12:00:00.000Z',
+    finishedAt: null,
+  };
+  const issued = (printJobs: PartyArrivalAnswer['printJobs']): PartyArrivalAnswer => ({
+    arrivals: view({ kidsArrived: 8 }),
+    arrival: { id: PARTY, kind: 'kid', guestName: 'Guest 8', bandShortCode: 'T1-ABC123' },
+    replayed: false,
+    printJobs,
+    notes: [],
+  });
+  const withReprint = (p: PartyBooking) =>
+    renderHook((props: { party: PartyBooking; surface: 'till' | 'fnb'; mayReprint: boolean }) => PartyArrivals(props), {
+      party: p,
+      surface: 'till',
+      mayReprint: true,
+    });
+
+  it('says the band was sent to the printer, and "Print again" sends its job again', async () => {
+    getMock.mockImplementation(async (path: string) =>
+      path === `/stations/${TILL}/printing` ? { printers: [], jobs: [] } : { arrivals: view() },
+    );
+    const r = withReprint(party());
+    await settle();
+    expect(byTestId(r.result.current, 'party-arrivals-print-again')).toBeNull();
+    postMock.mockResolvedValueOnce(issued([bandJob]));
+    (byTestId(r.result.current, 'party-arrivals-issue-kid')!.props.onClick as () => void)();
+    await settle();
+    expect(words(byTestId(r.result.current, 'party-arrivals-last-band'))).toContain('sent to the printer, not confirmed');
+    expect(words(byTestId(r.result.current, 'party-arrivals-print-again'))).toBe('Band did not come out? Print again');
+    postMock.mockResolvedValueOnce({ job: { id: 'copy' } });
+    (byTestId(r.result.current, 'party-arrivals-print-again')!.props.onClick as () => void)();
+    await settle();
+    expect(postMock).toHaveBeenLastCalledWith(
+      `/print-jobs/${bandJob.id}/reprint`,
+      { reason: expect.stringContaining('Band did not come out') },
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    );
+    expect(vi.mocked(toast)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: 'Kids band sent to the printer again — Guest 8' }),
+    );
+  });
+
+  it('a band discarded since its press is not offered "Print again"', async () => {
+    const r = withReprint(party());
+    await settle();
+    postMock.mockResolvedValueOnce(issued([bandJob]));
+    (byTestId(r.result.current, 'party-arrivals-issue-kid')!.props.onClick as () => void)();
+    await settle();
+    expect(byTestId(r.result.current, 'party-arrivals-print-again')).not.toBeNull();
+    getMock.mockResolvedValue({
+      arrivals: view({ kidsArrived: 8 }),
+      bands: [
+        {
+          id: '0190a0a0-0000-7000-8000-0000000b1208',
+          kind: 'kid',
+          shortCode: 'T1-ABC123',
+          guestName: 'Guest 8',
+          status: 'revoked',
+          createdAt: '2026-12-09T12:00:00.000Z',
+          discarded: null,
+        },
+      ],
+    });
+    const list = [...walk(r.result.current)].find((el) => el.type === PartyArrivalBands);
+    (list!.props.onChange as () => void)();
+    await settle();
+    expect(byTestId(r.result.current, 'party-arrivals-last-band')).toBeNull();
+  });
+
+  it('a band that went to no printer offers no "Print again"; without the permission there is none', async () => {
+    const r = withReprint(party());
+    await settle();
+    postMock.mockResolvedValueOnce(issued([{ ...bandJob, status: 'skipped' }]));
+    (byTestId(r.result.current, 'party-arrivals-issue-kid')!.props.onClick as () => void)();
+    await settle();
+    expect(byTestId(r.result.current, 'party-arrivals-last-band')).toBeNull();
+
+    const plain = block(party());
+    await settle();
+    postMock.mockResolvedValueOnce(issued([bandJob]));
+    (byTestId(plain.result.current, 'party-arrivals-issue-kid')!.props.onClick as () => void)();
+    await settle();
+    expect(byTestId(plain.result.current, 'party-arrivals-last-band')).not.toBeNull();
+    expect(byTestId(plain.result.current, 'party-arrivals-print-again')).toBeNull();
   });
 });

@@ -128,7 +128,7 @@ function announceEventPassCheckins(redeemed: BookingRedeemResult): void {
   if (checkedIn.length > 0) {
     toast({
       title: 'Event passes checked in',
-      description: `${checkedIn.length} attendee(s) checked into their event — bracelets printed.`,
+      description: `${checkedIn.length} attendee(s) checked into their event — bracelets sent to the printer.`,
     });
   }
   for (const p of passes) {

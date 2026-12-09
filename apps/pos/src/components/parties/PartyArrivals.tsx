@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Baby, Loader2, User, Users } from 'lucide-react';
+import { Baby, Loader2, RotateCcw, User, Users } from 'lucide-react';
 import {
   newId,
   partyArrivalsDisplay,
@@ -13,9 +13,11 @@ import { ApiError } from '@/api/client';
 import { apiBranchIdForSlug } from '@/api/catalogBridge';
 import { partyWriteBlocker } from '@/api/parties';
 import { partyArrivalsApi } from '@/api/partyArrivals';
+import { printApi } from '@/api/platform';
 import { toast } from '@/hooks/use-toast';
 import { useStation } from '@/station/StationContext';
 import { PartyArrivalBands } from './PartyArrivalBands';
+import { useReprintGuard } from '@/components/printing/ReprintGuard';
 import type { PartyBooking } from '@/types';
 
 /**
@@ -32,6 +34,23 @@ import type { PartyBooking } from '@/types';
 
 const KIND_WORDS: Record<PartyArrivalKind, string> = { kid: 'Kids band', adult: 'Adult band' };
 
+/** The station role a party band prints on when its job does not name one. */
+const BAND_ROLE: Record<PartyArrivalKind, string> = { kid: 'kids_band', adult: 'adult_band' };
+
+/**
+ * SCRUM-1208 — the band the last press issued and the job that printed it, so
+ * "Band did not come out? Print again" can send that job again. A band printer
+ * cannot confirm what it prints, so the block says the band was sent to the
+ * printer, never that it was printed.
+ */
+interface IssuedBand {
+  kind: PartyArrivalKind;
+  guestName: string;
+  shortCode: string | null;
+  jobId: string;
+  role: string;
+}
+
 /** Whether a failed press is settled (a refusal in words) or may have reached the platform. */
 const settled = (err: unknown) => err instanceof ApiError && err.status < 500 && err.code !== 'IDEMPOTENCY_IN_FLIGHT';
 
@@ -40,11 +59,14 @@ export function PartyArrivals({
   party,
   surface,
   mayDiscardBands = false,
+  mayReprint = false,
 }: {
   party: PartyBooking;
   surface: 'till' | 'fnb';
   /** SCRUM-1200 — whether this account may discard a band (`pos:band:discard`). */
   mayDiscardBands?: boolean;
+  /** SCRUM-1208 — whether this account may print a band again (`pos:print:reprint`). */
+  mayReprint?: boolean;
 }) {
   const { station } = useStation();
   const branchId = apiBranchIdForSlug(party.branchId);
@@ -54,6 +76,9 @@ export function PartyArrivals({
   /** SCRUM-1200 — why the last press issued no band, in words that stay under the buttons until the next press. */
   const [refusal, setRefusal] = useState<string | null>(null);
   const pending = useRef<Partial<Record<PartyArrivalKind, { arrivalId: string; actionId: string }>>>({});
+  const [lastBand, setLastBand] = useState<IssuedBand | null>(null);
+  const [reprinting, setReprinting] = useState(false);
+  const { guard, dialog } = useReprintGuard(station?.stationId ?? null);
 
   const load = useCallback(async () => {
     if (!branchId || surface === 'fnb') return;
@@ -79,6 +104,7 @@ export function PartyArrivals({
   useEffect(() => {
     setArrivals(null);
     setBands([]);
+    setLastBand(null);
     void load();
   }, [load]);
 
@@ -111,13 +137,25 @@ export function PartyArrivals({
       });
       delete pending.current[kind];
       setArrivals(answer.arrivals);
+      const bandJob = answer.printJobs.find((j) => j.kind === 'kids_wristband' || j.kind === 'adult_wristband');
+      setLastBand(
+        bandJob && (bandJob.status === 'queued' || bandJob.status === 'printed')
+          ? {
+              kind,
+              guestName: answer.arrival.guestName,
+              shortCode: answer.arrival.bandShortCode ?? null,
+              jobId: bandJob.id,
+              role: bandJob.role ?? BAND_ROLE[kind],
+            }
+          : null,
+      );
       // The new band joins the list, newest first; the counts are the answer's.
       void loadBands();
       toast(
         answer.notes.length > 0
           ? { title: `${KIND_WORDS[kind]} issued — ${answer.arrival.guestName}`, description: answer.notes.join(' ') }
           : {
-              title: `${KIND_WORDS[kind]} printed — ${answer.arrival.guestName}`,
+              title: `${KIND_WORDS[kind]} sent to the printer — ${answer.arrival.guestName}`,
               ...(answer.arrival.bandShortCode ? { description: `Band ${answer.arrival.bandShortCode}` } : {}),
             },
       );
@@ -130,6 +168,31 @@ export function PartyArrivals({
       setBusy(null);
     }
   };
+
+  /** A band discarded since its press is not printed again: a copy would open nothing at the gate. */
+  const lastBandGone =
+    lastBand?.shortCode != null && bands.some((b) => b.shortCode === lastBand.shortCode && b.status !== 'active');
+
+  const printAgain = (band: IssuedBand) =>
+    guard([band.role], () => {
+      setReprinting(true);
+      void printApi
+        .reprintJob(band.jobId, 'Band did not come out — printed again from the party page')
+        .then(() =>
+          toast({
+            title: `${KIND_WORDS[band.kind]} sent to the printer again — ${band.guestName}`,
+            description: 'Not confirmed yet: check it came out. Printing in the header shows what the printer did.',
+          }),
+        )
+        .catch((err: unknown) =>
+          toast({
+            title: 'Band not sent again',
+            description: err instanceof Error ? err.message : 'It could not be sent again.',
+            variant: 'destructive',
+          }),
+        )
+        .finally(() => setReprinting(false));
+    });
 
   return (
     <Card className="p-5 bg-card/50 mb-4" data-testid="party-arrivals">
@@ -173,12 +236,35 @@ export function PartyArrivals({
           <span className="text-muted-foreground"> · charged at the package's extra price when the party is settled</span>
         </p>
       )}
+      {lastBand && !lastBandGone && (
+        <div className="mt-3 rounded-lg border px-3 py-2 space-y-2" data-testid="party-arrivals-last-band">
+          <div className="text-sm">
+            <span className="font-semibold">{KIND_WORDS[lastBand.kind]}</span>
+            {lastBand.shortCode ? <span className="font-mono"> {lastBand.shortCode}</span> : null}
+            <span className="text-muted-foreground"> · {lastBand.guestName} · sent to the printer, not confirmed</span>
+          </div>
+          {mayReprint && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full gap-2"
+              disabled={reprinting || busy !== null}
+              onClick={() => void printAgain(lastBand)}
+              data-testid="party-arrivals-print-again"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Band did not come out? Print again
+            </Button>
+          )}
+        </div>
+      )}
       <PartyArrivalBands bands={bands} mayDiscard={mayDiscardBands} onChange={() => void load()} />
       <p className="mt-3 text-xs text-muted-foreground">
         {closed
           ? 'This party is closed, so no band can be issued.'
           : 'One press prints one band for one guest. The band works at the gate for the whole party day.'}
       </p>
+      {dialog}
     </Card>
   );
 }

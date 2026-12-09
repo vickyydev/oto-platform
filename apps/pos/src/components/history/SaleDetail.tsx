@@ -61,6 +61,7 @@ import { RECENT_SALE_MS } from '@/lib/tillVoucher';
 import { dispatchPlatformPrinting } from '@/lib/printRouting';
 import { NO_ADDRESS_CODE, PRINT_KIND_LABEL } from '@/lib/salePrinting';
 import { ROLES_OF_REPRINT, jobStateOf } from '@/lib/printingState';
+import { reprintsAwaitingPrinter } from '@/lib/salePrintStatus';
 import { useReprintGuard } from '@/components/printing/ReprintGuard';
 import { useStation } from '@/station/StationContext';
 import {
@@ -638,6 +639,9 @@ export function RefundHistory({ refunds, fmt }: { refunds: readonly ApiRefund[];
   );
 }
 
+/** SCRUM-1208 — how often the reprint list reads the sale again while a copy is pending. */
+export const REPRINT_REFRESH_MS = 4_000;
+
 /**
  * The prototype's "Reprint history" card, from the platform's print jobs: a
  * reprint is a job whose `reprintOf` names the job it copies. What, when,
@@ -650,11 +654,14 @@ export function ReprintHistory({
   bands,
   madeBy,
   fmt,
+  onRefresh,
 }: {
   jobs: readonly ApiSalePrintJob[];
   bands: readonly ApiSaleBand[];
   madeBy: Readonly<Record<string, string>>;
   fmt: (iso: string) => string;
+  /** SCRUM-1208 — read the sale again now; the list also does so by itself while a copy is pending. */
+  onRefresh?: () => void;
 }) {
   const reprints = jobs.filter((j) => j.reprintOf !== null).reverse();
   if (reprints.length === 0) return null;
@@ -679,8 +686,13 @@ export function ReprintHistory({
   };
   return (
     <Card className="p-4 shrink-0 bg-card/50" data-testid="reprint-history">
-      <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">
-        Reprint history
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Reprint history</div>
+        {onRefresh && (
+          <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={onRefresh} data-testid="reprint-history-refresh">
+            Refresh
+          </Button>
+        )}
       </div>
       <div className="space-y-2">
         {reprints.map((job) => {
@@ -878,6 +890,19 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
       .then((next) => setDetail((current) => current?.sale.id === next.sale.id ? next : current))
       .catch(() => undefined);
   }, [txn.id]);
+
+  /**
+   * SCRUM-1208 — the reprint list reads the sale again by itself while one of
+   * its copies is Waiting or was just Sent, not confirmed, so "Waiting" turns
+   * to what the box reported without leaving the sale. It stops when nothing
+   * is pending, and when the sale is closed on screen (the effect's cleanup).
+   */
+  const reprintsPending = reprintsAwaitingPrinter(detail?.printJobs ?? [], Date.now());
+  useEffect(() => {
+    if (!reprintsPending) return;
+    const timer = setInterval(refresh, REPRINT_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [reprintsPending, refresh]);
 
   const sale = txn.ledger;
   const fmt = (iso: string) =>
@@ -1463,7 +1488,8 @@ export function SaleDetail(props: SaleDetailProps) {
       <div className="shrink-0 mt-4 rounded-xl border bg-background/40 p-4" data-testid="bracelets-printed">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">
           <Users className="w-4 h-4" />
-          Bracelets printed
+          {/* SCRUM-1208 — a band printer cannot confirm what it prints. */}
+          Bracelets sent to the printer
         </div>
         <div className="flex items-end justify-between gap-3">
           <span className="text-4xl font-black tabular-nums leading-none">{bands.length}</span>
@@ -1682,6 +1708,7 @@ export function SaleDetail(props: SaleDetailProps) {
             bands={detail?.bands ?? []}
             madeBy={madeBy}
             fmt={fmt}
+            onRefresh={refresh}
           />
           <SaleBandDiscards bands={detail?.bands ?? []} fmt={fmt} onChange={refresh} />
 
