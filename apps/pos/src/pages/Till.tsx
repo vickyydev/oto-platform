@@ -2,7 +2,8 @@ import { isNannyOnShift, useLiveNannyRoster } from '@/lib/nannyRoster';
 import { clearTicketGateDraft, readTicketGateDraft, writeTicketGateDraft } from '@/lib/ticketGateDraft';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { formatStoredPhone } from '@/lib/phoneUtils';
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazyScreen } from '@/pwa/lazyScreen';
 import { useLocation } from 'wouter';
 import { CustomerTier, CartLine, CheckIn, ContactChannel, Discount, ManualDiscount, MerchItem, Sale, SaleQuotedPricing, TicketType, Member, TierVerification, DropOffServiceType, SelectedAddOn } from '@/types';
 import type { DiscountComponentOption } from '@/components/shared/ManualDiscountModal';
@@ -46,7 +47,11 @@ import { birthdaySale, useBirthdaySale } from '@/components/parties/booking/birt
 import { useBirthdayDisplay } from '@/components/parties/booking/useBirthdayDisplay';
 
 // SCRUM-1200 — the birthday booking, drawn inside the till; loaded on the first Birthday Sale press.
-const BirthdaySaleFlow = lazy(() => import('@/components/parties/booking/BirthdaySaleFlow').then((m) => ({ default: m.BirthdaySaleFlow })));
+// A load that fails (its file gone after a new version) says so with Reload, never a blank till.
+const BirthdaySaleFlow = lazyScreen(
+  () => import('@/components/parties/booking/BirthdaySaleFlow').then((m) => ({ default: m.BirthdaySaleFlow })),
+  { surface: 'birthday-booking', onBack: () => birthdaySale.close() },
+);
 import { CampaignsDoor } from '@/components/till/campaigns/CampaignsDoor';
 import { gateChildPatch, saveGateChildren, type HeldWriteKey } from '@/lib/gateChildren';
 import { confirmHeldVisit } from '@/lib/visitChildren';

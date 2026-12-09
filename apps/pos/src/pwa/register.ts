@@ -152,6 +152,12 @@ async function start(): Promise<void> {
     reportFailure('register_failed', err);
     return;
   }
+  // A browser that blocks service workers answers the register with nothing
+  // rather than a refusal: there is no worker to watch, as on one without them.
+  if (!registration) {
+    setState({ supported: false });
+    return;
+  }
 
   setState({ registered: true });
   watch(registration);
