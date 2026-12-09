@@ -561,7 +561,10 @@ fi
 # at its next start). The box's watchdog (oto-box-watchdog.sh) is the second
 # line: it brings the profile up again when its cable has carrier and no
 # address for over a minute. --printer-direct's own link above is untouched.
-if [ "$PRINTER_DIRECT" -eq 0 ] && command -v nmcli >/dev/null && nmcli connection show printer-link >/dev/null 2>&1; then
+if [ "$PRINTER_DIRECT" -eq 0 ] && command -v nmcli >/dev/null && nmcli connection show printer-link >/dev/null 2>&1 \
+  && [ "$(nmcli -g ipv4.method connection show printer-link 2>/dev/null || true)" = "auto" ]; then
+  # Only a profile that asks for its address (DHCP): a fixed-address link made
+  # by an earlier --printer-direct run is left exactly as it is.
   PRINTER_LINK_IFACE="$(nmcli -g connection.interface-name connection show printer-link 2>/dev/null || true)"
   if nmcli connection modify printer-link connection.autoconnect yes connection.autoconnect-retries 0 ipv4.dhcp-timeout "$PRINTER_LINK_DHCP_TIMEOUT"; then
     if [ -n "$PRINTER_LINK_IFACE" ]; then

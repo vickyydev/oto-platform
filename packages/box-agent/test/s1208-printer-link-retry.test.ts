@@ -55,6 +55,8 @@ interface Box {
   profileIface: string | null;
   /** `nmcli -g GENERAL.STATE connection show printer-link`. */
   state?: string;
+  /** `nmcli -g ipv4.method connection show printer-link`; absent: auto (DHCP). */
+  method?: string;
   /** Whether `nmcli connection modify` is refused. */
   modifyRefused?: boolean;
   /** `ip -4 -o addr show dev X scope global` output. */
@@ -83,6 +85,7 @@ function standIns(box: Box) {
           'case "$args" in',
           `  *"-g connection.interface-name connection show printer-link"*) echo "${box.profileIface}"; exit 0 ;;`,
           `  *"-g GENERAL.STATE connection show printer-link"*) echo "${box.state ?? ''}"; exit 0 ;;`,
+          `  *"-g ipv4.method connection show printer-link"*) echo "${box.method ?? 'auto'}"; exit 0 ;;`,
           '  *"connection show printer-link"*) exit 0 ;;',
           `  *"connection modify printer-link"*) exit ${box.modifyRefused ? 1 : 0} ;;`,
           '  *"connection up printer-link"*) exit 0 ;;',
@@ -162,7 +165,7 @@ test('the installer sets printer-link to keep asking, whichever interface carrie
       /nmcli connection modify printer-link connection\.autoconnect yes connection\.autoconnect-retries 0 ipv4\.dhcp-timeout 60\n/,
     );
     assert.equal(run.calls.match(/modify/g)?.length, 1, 'one profile changed, only these three properties');
-    assert.doesNotMatch(run.calls, /wifi|connection up|connection add|ipv4\.method|ipv4\.addresses/);
+    assert.doesNotMatch(run.calls, /wifi|connection up|connection add|modify[^\n]*(ipv4\.method|ipv4\.addresses)/);
     assert.match(run.stdout, new RegExp(`printer-link on ${iface} keeps asking for an address`));
   }
 });
@@ -176,6 +179,13 @@ test('the installer leaves a box with no printer-link profile, and the --printer
   const direct = runInstallerBlock({ profileIface: 'eth0' }, 1);
   assert.equal(direct.status, 0, direct.stderr);
   assert.equal(direct.calls, '', 'the direct path asks nmcli nothing here');
+});
+
+test('a fixed-address printer-link (an earlier --printer-direct run) is left exactly as it is', () => {
+  const run = runInstallerBlock({ profileIface: 'eth0', method: 'manual' });
+  assert.equal(run.status, 0, run.stderr);
+  assert.doesNotMatch(run.calls, /modify/);
+  assert.match(run.stdout, /NOTE: on the router path$/m);
 });
 
 test('a refusal or a profile bound to no interface is said, and the install goes on', () => {
