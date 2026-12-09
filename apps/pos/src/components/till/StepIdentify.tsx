@@ -8,6 +8,7 @@ import { Member, OtoEvent } from '@/types';
 import { resolveAutoTier, tierLabel } from '@/lib/membership';
 import { formatStoredPhone } from '@/lib/phoneUtils';
 import { EventPassCard } from '@/components/till/EventPassCard';
+import { BirthdaySaleDoor } from '@/components/parties/booking/BirthdaySaleDoor';
 import { Smartphone, User, Loader2, IdCard, QrCode, Ticket, BadgeCheck, Baby, Monitor } from 'lucide-react';
 
 interface StepIdentifyProps {
@@ -207,6 +208,8 @@ export function StepIdentify({
             Redeem Booking
           </Button>
         )}
+        {/* SCRUM-1200 — book a birthday party; the phone is asked inside, before Save, not first. */}
+        <BirthdaySaleDoor />
         {onShowCustomerScreen && (
           <Button variant="outline" size="lg" className="h-16 px-8 flex items-center gap-2" onClick={onShowCustomerScreen}>
             <Monitor className="w-5 h-5" />

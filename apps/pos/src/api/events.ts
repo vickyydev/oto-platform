@@ -20,7 +20,7 @@ import type { ApiResponse } from '@oto/api-types';
 // puts the party tab on the platform (`api/parties.ts`).
 
 import { useEffect, useRef, useState } from 'react';
-import { BRIDGE_EVENT_INTENTS, EVENT_CHECKIN_REFUSALS, eventRosterStats, newId, type BridgeEventsDayAnswer, type EventAttendeeCreateBody, type EventAttendeeInput, type EventAttendeeView, type EventAttendeeWriteAnswer, type EventCheckinAnswer, type EventCheckinBody, type EventCheckinView, type EventCheckoutBody, type EventDayAnswer, type EventDropInPricing, type EventPartyWalkUpCharge, type EventPassOpenBody, type EventPassSellBody, type EventPassesAnswer, type EventReprintBody, type EventView, type EventsCacheItem, type PartyChargeView, type PartyKitchenPlan, type PartyPaymentView, partySettlementLive } from '@oto/shared';
+import { BRIDGE_EVENT_INTENTS, EVENT_CHECKIN_REFUSALS, eventRosterStats, newId, type BridgeEventsDayAnswer, type EventAttendeeCreateBody, type EventAttendeeInput, type EventAttendeeView, type EventAttendeeWriteAnswer, type EventCheckinAnswer, type EventCheckinBody, type EventCheckinView, type EventCheckoutBody, type EventDayAnswer, type EventDropInPricing, type EventPartyWalkUpCharge, type EventPassOpenBody, type EventPassSellBody, type EventPassesAnswer, type EventReprintBody, type EventView, type EventsCacheItem, type PartyChargeView, type PartyKitchenPlan, type PartyPaymentView, partyBookingLabelOf, partySettlementLive } from '@oto/shared';
 import type { NewEventAttendeeInput } from '@/mockApi';
 import type { EventAttendee, EventAttendeeCheckin, OtoEvent, PartyBooking, PartyExtraCharge, PartyPayment } from '@/types';
 import { branchTradingDate, resolveRateToday, serverTradingDate } from '@/lib/pricingMode';
@@ -219,8 +219,22 @@ export function toOtoEvent(v: EventView, branchSlug: string): OtoEvent {
       : {}),
     ...(v.party.editSync ? { editSync: { state: v.party.editSync.state, error: v.party.editSync.error } } : {}),
     ...(v.party.settlement ? { settlement: v.party.settlement } : {}),
+    // SCRUM-1200 — a party booked at the POS: its booking number, the host's answer, and the derived label.
+    ...(v.party.bookingNumber ? { bookingNumber: v.party.bookingNumber } : {}),
+    ...(v.party.whenDepositUsedUp ? { whenDepositUsedUp: v.party.whenDepositUsedUp } : {}),
+    ...bookingLabelOf(v),
   };
   return { ...event, ...party };
+}
+
+/** SCRUM-1200 — "Pending deposit" / "Confirmed", by the one shared rule (CONTRACT §6). */
+function bookingLabelOf(v: EventView): Pick<PartyBooking, 'bookingLabel'> {
+  const label = partyBookingLabelOf({
+    appEventType: v.appEventType,
+    appStatus: v.appStatus,
+    depositSatang: v.party?.depositSatang ?? null,
+  });
+  return label ? { bookingLabel: label } : {};
 }
 
 /**

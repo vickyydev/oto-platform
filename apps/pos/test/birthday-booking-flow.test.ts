@@ -1,0 +1,157 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { PARTY_DEPOSIT_RULE_QUESTION, type PartyBookingPackage } from '@oto/shared';
+import {
+  bookingBodyOf,
+  bookingDraftProblems,
+  bookingEndTimeOf,
+  bookingSummaryOf,
+  needsManagerApproval,
+  newBookingDraft,
+  overlappingPartiesOf,
+  partySpanOf,
+  type BookingDraft,
+} from '@/components/parties/booking/bookingDraft';
+
+/**
+ * SCRUM-1200 — the till's birthday booking: what stops Save, the body it
+ * sends, the summary, and the fourth-party warning (CONTRACT §3.7).
+ */
+
+const TODAY = '2099-12-10';
+const ID = '0193f9a0-0000-7000-8000-000000000001';
+const BRANCH = '0193f9a0-0000-7000-8000-000000000002';
+const PACKAGE = '0193f9a0-0000-7000-8000-000000000003';
+
+const complete = (o: Partial<BookingDraft> = {}): BookingDraft => ({
+  ...newBookingDraft(ID, '2099-12-20'),
+  startTime: '14:00',
+  packageTemplateId: PACKAGE,
+  phone: '081 234 5678',
+  whenDepositUsedUp: 'guests_pay',
+  ...o,
+});
+const fields = (d: BookingDraft) => bookingDraftProblems(d, TODAY).map((p) => p.field);
+
+describe('what stops Save', () => {
+  it('a complete booking has no problem', () => {
+    expect(bookingDraftProblems(complete(), TODAY)).toEqual([]);
+  });
+
+  it('a new booking asks for the time, the package, the phone and the host answer, with no default answer', () => {
+    const fresh = newBookingDraft(ID, TODAY);
+    expect(fresh.whenDepositUsedUp).toBeNull();
+    expect(fields(fresh)).toEqual(['startTime', 'package', 'phone', 'whenDepositUsedUp']);
+  });
+
+  it('requires one phone number, readable as a phone', () => {
+    expect(fields(complete({ phone: '   ' }))).toEqual(['phone']);
+    expect(fields(complete({ phone: '12' }))).toEqual(['phone']);
+    expect(fields(complete({ phone: '+44 7700 900123' }))).toEqual([]);
+    expect(fields(complete({ phone: '0812345678' }))).toEqual([]);
+  });
+
+  it('asks the host the deposit question in its own words', () => {
+    const problem = bookingDraftProblems(complete({ whenDepositUsedUp: null }), TODAY)[0]!;
+    expect(problem.field).toBe('whenDepositUsedUp');
+    expect(problem.message).toContain(PARTY_DEPOSIT_RULE_QUESTION);
+  });
+
+  it('refuses a past date and a counts that are not whole numbers', () => {
+    expect(fields(complete({ date: '2099-12-09' }))).toEqual(['date']);
+    expect(fields(complete({ kidsText: '3.5', adultsText: 'many' }))).toEqual(['kids', 'adults']);
+    expect(fields(complete({ kidsText: '', adultsText: '0' }))).toEqual([]);
+  });
+});
+
+describe('the body Save sends', () => {
+  it('sends what was given, the phone as typed, and leaves out what was not', () => {
+    const body = bookingBodyOf(complete({ hostName: ' ZZ TEST Host ', kidsText: '12', note: '  ' }), BRANCH);
+    expect(body).toEqual({
+      id: ID,
+      branchId: BRANCH,
+      eventDate: '2099-12-20',
+      startTime: '14:00',
+      packageTemplateId: PACKAGE,
+      contactPhone: '081 234 5678',
+      whenDepositUsedUp: 'guests_pay',
+      hostName: 'ZZ TEST Host',
+      kids: 12,
+    });
+  });
+
+  it('carries a manager approval under the same id', () => {
+    const approval = '0193f9a0-0000-7000-8000-0000000000aa';
+    expect(bookingBodyOf(complete(), BRANCH, approval)).toMatchObject({ id: ID, approvalRequestId: approval });
+  });
+});
+
+describe('the summary', () => {
+  const pkg: PartyBookingPackage = {
+    templateId: PACKAGE,
+    name: 'ZZ TEST Birthday Package',
+    description: null,
+    includedSummary: null,
+    kidsIncluded: 10,
+    adultsIncluded: 10,
+    hours: 2,
+    priceSatang: 1_690_000,
+    extraChildSatang: null,
+    extraAdultSatang: null,
+  };
+
+  it('is the package at the date price, nothing paid, the balance the total', () => {
+    expect(bookingSummaryOf(pkg)).toEqual({
+      lines: [{ label: 'ZZ TEST Birthday Package', amountSatang: 1_690_000 }],
+      totalSatang: 1_690_000,
+      paidSatang: 0,
+      balanceSatang: 1_690_000,
+    });
+    expect(bookingSummaryOf(null).totalSatang).toBe(0);
+  });
+});
+
+describe('parties at the same time', () => {
+  const day = [
+    { id: 'a', startTime: '13:00', endTime: '15:00', status: 'upcoming' },
+    { id: 'b', startTime: '14:30', endTime: '', status: 'upcoming' },
+    { id: 'c', startTime: '15:00', endTime: '17:00', status: 'upcoming' },
+    { id: 'd', startTime: '14:00', endTime: '16:00', status: 'cancelled' },
+    { id: 'e', startTime: '16:00', endTime: '18:00', status: 'upcoming' },
+  ];
+
+  it('runs a party with no end time for two hours', () => {
+    expect(partySpanOf('14:30', '')).toEqual([870, 990]);
+    expect(bookingEndTimeOf('14:00', null)).toBe('16:00');
+    expect(bookingEndTimeOf('14:00', 3)).toBe('17:00');
+  });
+
+  it('counts the overlapping parties, never a cancelled one, and ends meeting is not overlapping', () => {
+    const overlap = overlappingPartiesOf(day, '14:00', '16:00').map((p) => p.id);
+    expect(overlap).toEqual(['a', 'b', 'c']);
+    expect(needsManagerApproval(overlap.length)).toBe(true);
+    const later = overlappingPartiesOf(day, '17:00', '19:00').map((p) => p.id);
+    expect(later).toEqual(['e']);
+    expect(needsManagerApproval(later.length)).toBe(false);
+  });
+});
+
+describe('where the flow opens', () => {
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+  it('has the Birthday Sale door beside Redeem Booking, and New booking on the Events tab', () => {
+    const identify = read('../src/components/till/StepIdentify.tsx');
+    expect(identify.indexOf('Redeem Booking')).toBeLessThan(identify.indexOf('<BirthdaySaleDoor />'));
+    expect(read('../src/components/parties/booking/BirthdaySaleDoor.tsx')).toContain('Birthday Sale');
+    const events = read('../src/pages/Events.tsx');
+    expect(events).toContain('New booking');
+    expect(events).toContain('<BirthdayBookingFlow');
+  });
+
+  it('asks the one required question with its two answers and leaves the approval join point named', () => {
+    const flow = read('../src/components/parties/booking/BirthdayBookingFlow.tsx');
+    expect(flow).toContain('PARTY_DEPOSIT_RULE_QUESTION');
+    expect(flow).toContain('askManagerApproval');
+    expect(flow).toContain('Take deposit now');
+  });
+});

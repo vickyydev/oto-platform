@@ -1491,6 +1491,12 @@ export interface PartyBooking {
   id: string;
   branchId: string;
   status: PartyStatus;
+  /** SCRUM-1200 — the OTO App's booking number (`B-1001`), for a party booked at the POS. */
+  bookingNumber?: string;
+  /** SCRUM-1200 — the host's answer at booking: who pays for further orders once the deposit is used up. */
+  whenDepositUsedUp?: 'guests_pay' | 'host_pays';
+  /** SCRUM-1200 — "Pending deposit" or "Confirmed", derived (`partyBookingLabelOf`); absent when it has none. */
+  bookingLabel?: 'pending_deposit' | 'confirmed';
   // Named guest list (populated for parties that have pre-registered attendees).
   // The Events module owns these; the POS reads them for check-in only.
   attendees?: EventAttendee[];

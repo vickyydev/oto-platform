@@ -107,6 +107,11 @@ export type DirectoryOutcome<T> =
       message: string;
       /** False only for a refusal the app chose; a retry of it gets the same answer. */
       retryable: boolean;
+      /**
+       * SCRUM-1200 — what the app said with its refusal (`details`), when it
+       * said anything: a fourth party at the same time carries the overlap.
+       */
+      details?: unknown;
     };
 
 /**
@@ -306,6 +311,72 @@ export interface DirectoryApprovalRequestReadAnswer {
   request: DirectoryApprovalRequest;
 }
 
+/**
+ * SCRUM-1200 — a birthday party booked at the POS, as the app's directory takes
+ * it (`POST /api/directory/party-bookings`, CONTRACT §3.1): the id the api
+ * minted (a retry is a replay there), the PLATFORM branch, the date, the time,
+ * one of the app's birthday packages, the phone in E.164 and the host's answer.
+ */
+export interface DirectoryPartyBookingBody {
+  id: string;
+  coreBranchId: string;
+  eventDate: string;
+  startTime: string;
+  packageTemplateId: string;
+  contactPhone: string;
+  hostName?: string;
+  childName?: string;
+  kids?: number;
+  adults?: number;
+  note?: string;
+  whenDepositUsedUp: 'guests_pay' | 'host_pays';
+  createdByName: string;
+  approvalRequestId?: string;
+}
+
+/** What the app answers a booking with (CONTRACT §3.1). */
+export interface DirectoryPartyBookingAnswer {
+  event: {
+    id: string;
+    bookingNumber: string | null;
+    branchId: string;
+    coreBranchId: string;
+    status: string;
+    statusName: string;
+    eventDate: string;
+    startTime: string;
+    endTime: string | null;
+    packageTemplateId: string;
+    packageName: string;
+    whenDepositUsedUp: 'guests_pay' | 'host_pays';
+    createdAt: string;
+  };
+  overlapCount: number;
+  replayed: boolean;
+}
+
+/** SCRUM-1200 — one of the app's birthday packages (`GET /api/directory/birthday-packages`, CONTRACT §3.2). Satang. */
+export interface DirectoryBirthdayPackage {
+  templateId: string;
+  name: string;
+  description: string | null;
+  includedSummary: string | null;
+  kidsIncluded: number | null;
+  adultsIncluded: number | null;
+  hours: number | null;
+  priceWeekdaySatang: number;
+  priceWeekendSatang: number;
+  extraChildWeekdaySatang: number | null;
+  extraChildWeekendSatang: number | null;
+  extraAdultWeekdaySatang: number | null;
+  extraAdultWeekendSatang: number | null;
+  sortOrder: number;
+}
+
+export interface DirectoryBirthdayPackagesAnswer {
+  packages: DirectoryBirthdayPackage[];
+}
+
 export interface OtoAppDirectory {
   /** Whether this deployment has a directory to call at all. */
   readonly configured: boolean;
@@ -358,6 +429,18 @@ export interface OtoAppDirectory {
   createApprovalRequest?(body: DirectoryApprovalRequestBody): Promise<DirectoryOutcome<DirectoryApprovalRequestCreateAnswer>>;
   /** What came of one: `GET /api/directory/approval-requests/:id`. */
   readApprovalRequest?(id: string): Promise<DirectoryOutcome<DirectoryApprovalRequestReadAnswer>>;
+  // --- SCRUM-1200 (TILL): a birthday party booked at the POS ---
+  /**
+   * The app's active birthday packages for the app branch mapped to this
+   * platform branch: `GET /api/directory/birthday-packages?coreBranchId=`.
+   * Optional so a directory built before it (a test's stub) still types.
+   */
+  listBirthdayPackages?(coreBranchId: string): Promise<DirectoryOutcome<DirectoryBirthdayPackagesAnswer>>;
+  /**
+   * Make the party in the app: `POST /api/directory/party-bookings`. The body
+   * carries the party's own id, so a retry is a replay in the app.
+   */
+  createPartyBooking?(body: DirectoryPartyBookingBody): Promise<DirectoryOutcome<DirectoryPartyBookingAnswer>>;
 }
 
 /** Said when this deployment has no directory: the write waits, it is not lost. */
@@ -368,8 +451,12 @@ export const DIRECTORY_UNREACHABLE = 'OTOAPP_DIRECTORY_UNREACHABLE';
 const MAX_MESSAGE = 300;
 
 /** The app answers `{ error, message }`; anything else is said as its status. */
-function refusalOf(status: number, payload: unknown): { code: string; message: string } {
-  const body = (payload && typeof payload === 'object' ? payload : {}) as { error?: unknown; message?: unknown };
+function refusalOf(status: number, payload: unknown): { code: string; message: string; details?: unknown } {
+  const body = (payload && typeof payload === 'object' ? payload : {}) as {
+    error?: unknown;
+    message?: unknown;
+    details?: unknown;
+  };
   const raw = typeof body.error === 'string' && body.error.trim() ? body.error.trim() : `HTTP_${status}`;
   // The app's codes are snake_case words ("event_not_found") or short phrases
   // ("Validation error"); either becomes one upper-case token.
@@ -378,7 +465,8 @@ function refusalOf(status: number, payload: unknown): { code: string; message: s
     typeof body.message === 'string' && body.message.trim()
       ? body.message.trim().slice(0, MAX_MESSAGE)
       : `The OTO App answered ${status}`;
-  return { code, message };
+  // SCRUM-1200 — the app's own `details`, kept as said (a fourth party's overlap).
+  return body.details === undefined ? { code, message } : { code, message, details: body.details };
 }
 
 // --- S2-17b round 3: the app's night work, run by this platform -------------
@@ -793,6 +881,28 @@ export function buildOtoAppDirectory(
         },
         'The OTO App answered without the approval request',
         'This deployment has no OTO App directory configured, so the approval request cannot be read',
+      );
+    },
+    // --- SCRUM-1200 (TILL): a birthday party booked at the POS ---
+    listBirthdayPackages(coreBranchId) {
+      return get(
+        `/api/directory/birthday-packages?coreBranchId=${encodeURIComponent(coreBranchId)}`,
+        (answer): answer is DirectoryBirthdayPackagesAnswer =>
+          Array.isArray((answer as Partial<DirectoryBirthdayPackagesAnswer> | null)?.packages),
+        "The OTO App answered without the birthday packages",
+        'This deployment has no OTO App directory configured, so the birthday packages cannot be read',
+      );
+    },
+    createPartyBooking(body) {
+      return post(
+        '/api/directory/party-bookings',
+        body,
+        (answer): answer is DirectoryPartyBookingAnswer => {
+          const event = (answer as Partial<DirectoryPartyBookingAnswer> | null)?.event;
+          return !!event?.id && event.id.toLowerCase() === body.id.toLowerCase();
+        },
+        'The OTO App answered without the party',
+        'This deployment has no OTO App directory configured, so the party was not booked',
       );
     },
   };

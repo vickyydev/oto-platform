@@ -1,5 +1,13 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { PARTY_DEPOSIT_EDIT_PERMISSION, newId, type PartyKitchenChange, type PartyKitchenChoicesAnswer } from '@oto/shared';
+import {
+  PARTY_BOOKING_LABEL_WORDS,
+  PARTY_DEPOSIT_EDIT_PERMISSION,
+  PARTY_DEPOSIT_RULE_QUESTION,
+  PARTY_DEPOSIT_RULE_WORDS,
+  newId,
+  type PartyKitchenChange,
+  type PartyKitchenChoicesAnswer,
+} from '@oto/shared';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -109,7 +117,17 @@ interface PartyDetailProps {
   surface: 'till' | 'fnb';
   onBack: () => void;
   onChanged: () => void;
+  /** SCRUM-1200 — "Take deposit now" after a booking: open the deposit window once it can be taken. */
+  startWithDeposit?: boolean;
+  /** Told once the deposit window was opened for `startWithDeposit`. */
+  onDepositStarted?: () => void;
 }
+
+/** SCRUM-1200 — the derived booking label: amber while no deposit is paid. */
+const BOOKING_LABEL_STYLE = {
+  pending_deposit: 'bg-amber-500/15 text-amber-500',
+  confirmed: 'bg-emerald-500/15 text-emerald-500',
+} as const;
 
 const STATUS_STYLE: Record<PartyBooking['status'], string> = {
   upcoming: 'bg-sky-500/15 text-sky-400',
@@ -173,7 +191,7 @@ type WriteKey = 'payment' | 'fnb' | 'ticket' | 'edit' | 'kitchen' | 'deposit';
 const listOf = (items: string[]) =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 
-export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyDetailProps) {
+export function PartyDetail({ party: shown, surface, onBack, onChanged, startWithDeposit, onDepositStarted }: PartyDetailProps) {
   const { operator, locked: operatorLocked, can } = useOperator();
   const { station } = useStation();
   const linkedDisplay = useTenderDisplay(station?.stationId ?? null, !operatorLocked);
@@ -583,6 +601,14 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
   const depositNeedsPrice = mayTakeDeposit && depositOff && noQuote !== null;
   // SCRUM-1139 — Take balance with nothing it may take, on a party with no price.
   const cannotSettle = noQuote !== null && (unpriced !== null || bill.outstanding <= 0);
+  // SCRUM-1200 — a booking's "Take deposit now": the deposit window opens once the price is read.
+  useEffect(() => {
+    if (!startWithDeposit || !mayTakeDeposit || depositOff) return;
+    onDepositStarted?.();
+    openUnlessBlocked(() => setShowDeposit(true), true);
+    // Once per hand-off: the host clears `startWithDeposit` through onDepositStarted.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startWithDeposit, mayTakeDeposit, depositOff]);
   const confirmCancelSettlement = async () => {
     if (!cancelling || cancelling.busy || !settlement || settlement.state !== 'open') return;
     const reason = cancelling.reason.trim();
@@ -1002,12 +1028,31 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
               >
                 {PARTY_STATUS_LABELS[party.status]}
               </span>
+              {party.bookingLabel && (
+                <span
+                  className={`text-xs font-bold uppercase tracking-wide rounded-full px-2.5 py-1 ${BOOKING_LABEL_STYLE[party.bookingLabel]}`}
+                  data-testid="party-booking-label"
+                >
+                  {PARTY_BOOKING_LABEL_WORDS[party.bookingLabel]}
+                </span>
+              )}
+              {party.bookingNumber && (
+                <span className="text-sm font-semibold text-muted-foreground tabular-nums" data-testid="party-booking-number">
+                  Booking {party.bookingNumber}
+                </span>
+              )}
             </div>
             <p className="text-muted-foreground mt-1">
               {party.childName}
               {party.kidAge ? ` · turning ${party.kidAge}` : ''} · {party.startTime}–{party.endTime} ·{' '}
               {party.location}
             </p>
+            {party.whenDepositUsedUp && (
+              <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-1 text-sm" data-testid="party-deposit-rule">
+                <span className="text-muted-foreground">{PARTY_DEPOSIT_RULE_QUESTION}</span>
+                <span className="font-semibold">{PARTY_DEPOSIT_RULE_WORDS[party.whenDepositUsedUp]}</span>
+              </p>
+            )}
             {((party.lastEditedBy && party.lastEditedAt) || party.editSync) && (
               <div className="inline-flex items-center gap-1.5 mt-2 text-xs text-muted-foreground">
                 {party.lastEditedBy && party.lastEditedAt && (
