@@ -17,7 +17,7 @@ import { autoSendRegistrationContact } from './checkin';
 import { audit } from './audit';
 import { mirrorNotice } from './inbox/mirror';
 import { raiseAlert } from './ops';
-import { buildNoticeSender, buildSmsSender } from './sms';
+import { buildGuestNoticeSender, buildSmsSender } from './sms';
 import { bookingChange, recordChange } from './sync';
 import { withTx, type Exec, type Tx } from './tx';
 
@@ -254,8 +254,9 @@ export async function afterBookingPaid(
       await withTx(db, { actorAccountId: null, operatorId: row.operatorId, branchId: row.branchId }, 'booking.contact', async (tx) => {
         const [reg] = await tx.select().from(registration).where(eq(registration.id, payload.registrationId as string)).limit(1);
         // The check-in notice's sender (SCRUM-593): the names never reach the log on a deployment.
+        // SCRUM-1207 — the guest sender: unset, that same console line.
         if (reg) await autoSendRegistrationContact(tx, { accountId: null, operatorId: row.operatorId }, reg,
-          buildNoticeSender(log as unknown as Logger));
+          buildGuestNoticeSender(log as unknown as Logger));
       });
     } catch (err) { log.warn({ err, bookingId: row.id }, 'the registration contact could not be sent'); }
   }
@@ -279,7 +280,10 @@ async function sendBookingConfirmation(db: Db, log: FastifyBaseLogger, row: Book
   const payload = (row.payload ?? {}) as { phone?: unknown; parentName?: unknown; contactChannel?: unknown };
   const phone = typeof payload.phone === 'string' ? payload.phone : null;
   if (!phone) return;
-  const sender = buildSmsSender({ adapter: 'console' }, log as unknown as Logger);
+  // SCRUM-1207 — a real text when guest texts are switched on; otherwise the
+  // console line exactly as before.
+  const guest = buildGuestNoticeSender(log as unknown as Logger);
+  const sender = guest.switchedOn ? guest : buildSmsSender({ adapter: 'console' }, log as unknown as Logger);
   const body = `OTO Park: booking ${row.reference} for ${row.bookingDate} is paid. Show the QR on your confirmation page at reception.`;
   const sentAt = new Date();
   try {

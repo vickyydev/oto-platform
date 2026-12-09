@@ -1,10 +1,13 @@
 import type { FastifyRequest } from 'fastify';
+import type { Logger } from 'pino';
 import { z } from 'zod';
 import {
   PartyConfirmationPreviewSchema,
   PartyConfirmationQuerySchema,
   PartyConfirmationSendAnswerSchema,
   PartyConfirmationSendBodySchema,
+  PartySmsPreviewSchema,
+  PartySmsSendAnswerSchema,
 } from '@oto/shared';
 import type { App } from '../app';
 import {
@@ -12,6 +15,7 @@ import {
   sendPartyConfirmation,
   type PartyConfirmationActor,
 } from '../services/party-booking-confirmation';
+import { partyLinkBaseOf, preparePartySms, sendPartySms, type PartySmsDeps } from '../services/party-booking-sms';
 import { opCtx } from '../services/tx';
 
 /**
@@ -32,6 +36,9 @@ function actorOf(req: FastifyRequest): PartyConfirmationActor {
 }
 
 export async function partyBookingConfirmationRoutes(app: App): Promise<void> {
+  const linkBase = partyLinkBaseOf(app.env.PARTY_LINK_BASE);
+  const smsDeps = (req: FastifyRequest): PartySmsDeps => ({ db: app.db, linkBase, log: req.log as unknown as Logger });
+
   app.get(
     '/:id/booking-confirmation',
     {
@@ -76,5 +83,53 @@ export async function partyBookingConfirmationRoutes(app: App): Promise<void> {
         actorOf(req),
         { branchId: req.body.branchId, eventId: req.params.id, fingerprint: req.body.fingerprint },
       ),
+  );
+
+  /**
+   * SCRUM-1207 — THE SAME CONFIRMATION BY SMS: one plain text of at most 160
+   * characters with the booking's short link, through the guest sender.
+   */
+  app.post(
+    '/:id/booking-confirmation/sms/prepare',
+    {
+      config: { permission: 'pos:party:book', target: { branchId: 'body.branchId' } },
+      schema: {
+        description:
+          "SCRUM-1207 — the party's booking confirmation as ONE SMS (English, plain GSM characters, at most 160 " +
+          "characters with the link): the booking's phone, the exact words, the booking's short link (issued here " +
+          'once per party when PARTY_LINK_BASE is set; it stops opening seven days after the party), a fingerprint ' +
+          'Send must carry, whether the POS can send it (SMS_NOT_SWITCHED_ON when guest texts are off) and the last ' +
+          'SMS confirmation sent. Sends nothing. Needs pos:party:book at the branch.',
+        params: Params,
+        body: PartyConfirmationQuerySchema,
+        response: { 200: PartySmsPreviewSchema },
+      },
+    },
+    async (req) =>
+      preparePartySms(smsDeps(req), opCtx(req), actorOf(req), { branchId: req.body.branchId, eventId: req.params.id }),
+  );
+
+  app.post(
+    '/:id/booking-confirmation/sms',
+    {
+      config: { permission: 'pos:party:book', target: { branchId: 'body.branchId' } },
+      schema: {
+        description:
+          "SCRUM-1207 — send the party's booking confirmation by SMS, the words the window showed (by the " +
+          'fingerprint). Refused with nothing written: 422 PARTY_CONFIRMATION_NO_PHONE, 409 ' +
+          'PARTY_CONFIRMATION_CHANGED, 409 PARTY_CONFIRMATION_SMS_NOT_SWITCHED_ON. The send is recorded on the party ' +
+          "(who, when, the number's last four, the provider's message id and whether the provider took it); a " +
+          'provider refusal answers accepted: false. Needs pos:party:book at the branch.',
+        params: Params,
+        body: PartyConfirmationSendBodySchema,
+        response: { 200: PartySmsSendAnswerSchema },
+      },
+    },
+    async (req) =>
+      sendPartySms(smsDeps(req), opCtx(req), actorOf(req), {
+        branchId: req.body.branchId,
+        eventId: req.params.id,
+        fingerprint: req.body.fingerprint,
+      }),
   );
 }

@@ -55,7 +55,7 @@ import type { BoxAuth } from './box';
 import { boxPrepaidFiled } from './band-food';
 import { autoSendRegistrationContact, boardOf, supervisionConfigOf } from './checkin';
 import { childOfMember } from './family';
-import { buildNoticeSender } from './sms';
+import { buildGuestNoticeSender } from './sms';
 import type { FileStorage } from './files';
 import { raiseAlert } from './ops';
 import { loadChildIncludedCredit } from './wallet';
@@ -331,7 +331,7 @@ async function applyCheckinCreated(
   await autoSendRegistrationContact(tx, { accountId: actorOf(event), operatorId, sourceEventId: event.envelope.eventId }, {
     id: payload.registrationId, branchId, guardianName: payload.guardianName.trim(), guardianPhone,
     contactChannel: payload.contactChannel,
-  }, scope.log ? buildNoticeSender(scope.log as unknown as Logger) : null);
+  }, scope.log ? buildGuestNoticeSender(scope.log as unknown as Logger) : null);
   return { entityType: 'registration', entityId: payload.registrationId };
 }
 

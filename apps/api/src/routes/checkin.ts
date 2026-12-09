@@ -47,7 +47,7 @@ import {
 } from '../services/checkin';
 import { lastChildPhoto } from '../services/photo-reuse';
 import { liveNannyRosters } from '../services/live-nanny-roster';
-import { buildNoticeSender, type SmsSender } from '../services/sms';
+import { buildGuestNoticeSender, type SmsSender } from '../services/sms';
 import { opCtx, withTx } from '../services/tx';
 
 /**
@@ -409,9 +409,13 @@ const NannyViewSchema = z.object({ id: z.string().uuid(), name: z.string(), onSh
  * writing the recipient hashed and — outside local development — only the
  * notice's length and digest, never the guardian's or the children's names
  * (SCRUM-593). The Inbox mirror still carries the full text.
+ *
+ * SCRUM-1207 — the guest sender: unset, exactly that console line, answering
+ * `not_switched_on`; with GUEST_SMS_SENDER set, a real text whose outcome
+ * the answer carries.
  */
 function noticeMessenger(req: FastifyRequest): SmsSender {
-  return buildNoticeSender(req.log as unknown as Logger);
+  return buildGuestNoticeSender(req.log as unknown as Logger);
 }
 
 async function boardRoutes(app: App): Promise<void> {

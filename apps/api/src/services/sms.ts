@@ -168,6 +168,191 @@ export function buildNoticeSender(log: Logger, mode: NoticeLogMode = noticeLogMo
   return consoleSender(log, mode);
 }
 
+// --- The guest SMS sender (SCRUM-1207) -------------------------------------------
+
+/**
+ * What became of one guest text, told honestly to the caller (SCRUM-1207):
+ *  - `sent`: the provider accepted it; its message id is kept.
+ *  - `not_switched_on`: guest texts are not switched on for this deployment
+ *    (GUEST_SMS_SENDER absent or `console`), so the notice went to the log
+ *    only, exactly as it always has. Nothing left the system.
+ *  - `refused`: the provider did not take it; its error code when it gave one.
+ */
+export type GuestSmsResult =
+  | { outcome: 'sent'; providerMessageId: string | null }
+  | { outcome: 'not_switched_on' }
+  | { outcome: 'refused'; errorCode: string | null; status: number | null };
+
+/**
+ * A notice sender that also answers what became of the text. `send` keeps the
+ * `SmsSender` contract the existing callers rely on (resolve, or throw an
+ * AppError when nothing went out); `deliver` is the honest answer.
+ */
+export interface GuestSmsSender extends SmsSender {
+  /** True only when a real provider is behind it. */
+  readonly switchedOn: boolean;
+  deliver(phone: string, message: string): Promise<GuestSmsResult>;
+}
+
+export const GUEST_SMS_SENDERS = ['console', 'twilio'] as const;
+
+export interface GuestSmsConfig {
+  /** GUEST_SMS_SENDER: absent or `console` = today's console line; `twilio` = real texts. */
+  sender?: string;
+  /** GUEST_SMS_FROM: the sender name, number (E.164) or Messaging Service SID ("MG…"). */
+  from?: string;
+  twilioAccountSid?: string;
+  twilioAuthToken?: string;
+  twilioApiKeySid?: string;
+  twilioApiKeySecret?: string;
+  /** Tests hand in a stub; never a real provider in a test. */
+  fetch?: typeof fetch;
+}
+
+/** Only the code of a provider refusal is read: Twilio's message text quotes the recipient. */
+async function providerErrorCode(res: Response): Promise<string | null> {
+  try {
+    const body = (await res.json()) as { code?: unknown };
+    return typeof body.code === 'number' || typeof body.code === 'string' ? String(body.code) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Twilio's ordinary message create (Programmable Messaging, not Verify): the
+ * text is sent as it is. ONE attempt: a guest notice that the provider did
+ * not take is reported to staff as not sent, and they decide whether to press
+ * Resend; a retry here could text a family twice.
+ */
+function twilioGuestSender(
+  accountSid: string,
+  basic: { user: string; password: string },
+  from: string,
+  log: Logger,
+  fetchImpl: typeof fetch,
+): GuestSmsSender {
+  const auth = 'Basic ' + Buffer.from(`${basic.user}:${basic.password}`).toString('base64');
+  const url = `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`;
+  const deliver = async (phone: string, message: string): Promise<GuestSmsResult> => {
+    const to = phoneHash(phone);
+    const params = new URLSearchParams({ To: phone, Body: message });
+    params.set(from.startsWith('MG') ? 'MessagingServiceSid' : 'From', from);
+    let res: Response;
+    try {
+      res = await fetchImpl(url, {
+        method: 'POST',
+        headers: { authorization: auth, 'content-type': 'application/x-www-form-urlencoded' },
+        body: params.toString(),
+        signal: AbortSignal.timeout(TWILIO_TIMEOUT_MS),
+      });
+    } catch (err) {
+      // Never log `err`: it carries the request, and the request the number.
+      const timedOut = isTimeout(err);
+      log.error({ sms: { to, guest: true, timedOut } }, `Guest SMS to ${to} did not reach the provider`);
+      return { outcome: 'refused', errorCode: timedOut ? 'TIMEOUT' : 'NO_CONNECTION', status: null };
+    }
+    if (res.ok) {
+      let sid: string | null = null;
+      try {
+        const body = (await res.json()) as { sid?: unknown };
+        sid = typeof body.sid === 'string' ? body.sid : null;
+      } catch {
+        sid = null;
+      }
+      log.info({ sms: { to, guest: true, providerMessageId: sid } }, `Guest SMS to ${to} accepted by Twilio`);
+      return { outcome: 'sent', providerMessageId: sid };
+    }
+    const errorCode = await providerErrorCode(res);
+    log.error(
+      { sms: { to, guest: true, status: res.status, errorCode } },
+      `Guest SMS to ${to} refused by Twilio (${errorCode ?? res.status})`,
+    );
+    return { outcome: 'refused', errorCode, status: res.status };
+  };
+  return {
+    switchedOn: true,
+    deliver,
+    async send(phone, message) {
+      const result = await deliver(phone, message);
+      if (result.outcome === 'refused') throw deliveryFailed(result.status ?? undefined);
+    },
+  };
+}
+
+/** Today's console line, answering honestly that nothing left the system. */
+function consoleGuestSender(log: Logger, mode: NoticeLogMode): GuestSmsSender {
+  const inner = consoleSender(log, mode);
+  return {
+    switchedOn: false,
+    async deliver(phone, message) {
+      await inner.send(phone, message);
+      return { outcome: 'not_switched_on' };
+    },
+    send: (phone, message) => inner.send(phone, message),
+  };
+}
+
+/**
+ * Build the guest sender from its settings. Absent or `console` is EXACTLY
+ * the notice sender of today (`buildNoticeSender`): one log line, the number
+ * hashed, nothing delivered. A half-configured `twilio` throws at boot, as
+ * `buildSmsSender` does, rather than at the first family.
+ */
+export function buildGuestSmsSender(cfg: GuestSmsConfig, log: Logger, mode: NoticeLogMode = noticeLogMode): GuestSmsSender {
+  const choice = cfg.sender?.trim() || 'console';
+  if (choice === 'console') return consoleGuestSender(log, mode);
+  if (choice !== 'twilio') {
+    throw new Error(`Unknown GUEST_SMS_SENDER "${choice}". Known senders: ${GUEST_SMS_SENDERS.join(', ')}.`);
+  }
+  const { twilioAccountSid: accountSid, twilioAuthToken: token, twilioApiKeySid: keySid, twilioApiKeySecret: keySecret, from } = cfg;
+  if (accountSid) {
+    const wrong = wrongSidShape('TWILIO_ACCOUNT_SID', accountSid);
+    if (wrong) throw new Error(`GUEST_SMS_SENDER=twilio but ${wrong}.`);
+  }
+  let basic: { user: string; password: string } | null = null;
+  if (keySid && keySecret) basic = { user: keySid, password: keySecret };
+  else if (!keySid && !keySecret && accountSid && token) basic = { user: accountSid, password: token };
+  if (!accountSid || !from || !basic) {
+    const missing = [
+      accountSid ? null : 'TWILIO_ACCOUNT_SID',
+      basic ? null : 'TWILIO_API_KEY_SID + TWILIO_API_KEY_SECRET (or TWILIO_AUTH_TOKEN)',
+      from ? null : 'GUEST_SMS_FROM',
+    ].filter((name): name is string => name !== null);
+    throw new Error(
+      `GUEST_SMS_SENDER=twilio but ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not set. ` +
+        'Set them, or leave GUEST_SMS_SENDER unset to keep guest notices in the log only.',
+    );
+  }
+  return twilioGuestSender(accountSid, basic, from, log, cfg.fetch ?? fetch);
+}
+
+/** The deployment's guest SMS settings, set once by `buildApp` (the notice log mode's reasoning). */
+let guestSmsConfig: GuestSmsConfig = {};
+
+export function configureGuestSms(cfg: GuestSmsConfig): void {
+  guestSmsConfig = cfg;
+}
+
+/**
+ * The sender every guest notice goes through (the check-in connection check,
+ * its Resend, the party booking confirmation by SMS). Unset, it is the console
+ * notice sender of today.
+ */
+export function buildGuestNoticeSender(log: Logger, mode: NoticeLogMode = noticeLogMode): GuestSmsSender {
+  return buildGuestSmsSender(guestSmsConfig, log, mode);
+}
+
+/** Whether guest texts are switched on for this deployment. */
+export function guestSmsSwitchedOn(): boolean {
+  return (guestSmsConfig.sender?.trim() || 'console') !== 'console';
+}
+
+/** A sender that may carry the honest answer; an older stub (`SmsSender`) does not. */
+export function isGuestSmsSender(sender: SmsSender | null | undefined): sender is GuestSmsSender {
+  return !!sender && typeof (sender as Partial<GuestSmsSender>).deliver === 'function';
+}
+
 /** Attempts in total, the first one included. */
 const TWILIO_ATTEMPTS = 3;
 
