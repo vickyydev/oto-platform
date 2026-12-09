@@ -92,7 +92,7 @@ vi.mock('@/lib/lane', () => ({
 }));
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn(), useToast: () => ({ toasts: [], toast: vi.fn(), dismiss: vi.fn() }) }));
 vi.mock('@/auth/OperatorContext', () => ({
-  useOperator: () => ({ operator: { id: 'acc-som', name: 'Som (Reception)' } }),
+  useOperator: () => ({ operator: { id: 'acc-som', name: 'Som (Reception)' }, locked: false, can: () => true }),
 }));
 vi.mock('@/station/StationContext', () => ({
   useStation: () => ({ station: { stationId: TILL, name: 'Till 1' } }),
