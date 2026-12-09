@@ -416,6 +416,8 @@ describe('route guards (S2-01b)', () => {
       'POST /payments/manual',
       'POST /print-jobs/:id/reprint',
       'POST /sales',
+      // SCRUM-1204: Edit order records a sale added to a cloud order; online only, as Add time is.
+      'POST /sales/:id/additions',
       'POST /sales/:id/benefit/preview',
       // SCRUM-495: extra time is a new charge against a cloud admission and
       // its bracelets, online only like the refund that corrects a sale; the
@@ -433,8 +435,6 @@ describe('route guards (S2-01b)', () => {
       'POST /sales/:id/resume',
       // SCRUM-1204: Drop-Off added to a child already inside is a charge against a cloud admission, as Add time is.
       'POST /sales/:id/supervision-additions',
-      // SCRUM-1204: Edit order records a sale added to a cloud order; online only, as Add time is.
-      'POST /sales/:id/additions',
       'POST /sales/:id/void',
       'POST /sales/:id/vouchers',
       'POST /sales/food-pickups/claim',
