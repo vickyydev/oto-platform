@@ -1,4 +1,4 @@
-import type { PrintKind, SaleReprintKind } from '@oto/shared';
+import { PRINTED_ON_BOX, type PrintKind, type SaleReprintKind } from '@oto/shared';
 
 /**
  * SCRUM-1208 — WHAT A PRINTER AND A PRINT JOB ARE DOING, IN WORDS.
@@ -135,6 +135,9 @@ const ERROR_WORDS: Record<string, string> = {
   COMMAND_EXPIRED: 'the box never collected it',
 };
 
+/** A late first print the box refused because it had printed the sale itself while offline. */
+export const PRINTED_ON_BOX_WORDS = 'at the counter while offline';
+
 function view(state: JobState, reason: string): JobStateView {
   const label = JOB_STATE_LABEL[state];
   return { state, label, reason, text: reason ? `${label} — ${reason}` : label };
@@ -190,6 +193,12 @@ export function jobStateOf(job: PrintJobLike, printer?: PrinterLike): JobStateVi
         (job.errorCode && ERROR_WORDS[job.errorCode]) || job.errorMessage || 'the printer refused it',
       );
     case 'skipped':
+      // The box had already printed this sale from its own queue while offline.
+      if (job.errorCode === PRINTED_ON_BOX) {
+        return confirms(job, printer)
+          ? view('printed', PRINTED_ON_BOX_WORDS)
+          : view('sent_unconfirmed', `${PRINTED_ON_BOX_WORDS} — check it came out`);
+      }
       if (job.errorCode === 'CLEARED_AT_TILL') return view('not_printed', 'cleared at the till');
       if (job.errorCode === 'DEVICE_NO_ADDRESS') return view('not_printed', 'this printer has no address');
       if (job.errorCode === 'DEVICE_GONE') return view('not_printed', ERROR_WORDS.DEVICE_GONE!);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { missedPrepJobs } from '@oto/shared';
 import { jobStateOf, type PrintJobLike } from '@/lib/printingState';
 import { platformPrintOutcome } from '@/lib/salePrinting';
 import type { ApiSalePrintJob } from '@/api/history';
@@ -57,5 +58,36 @@ describe('SCRUM-1208 — a job whose command expired before the box collected it
     ]);
     expect(outcome.notPrinted).toEqual(['Kitchen ticket not printed — the box never collected it']);
     expect(outcome.sent).toEqual([]);
+  });
+});
+
+describe('SCRUM-1208 — a prep ticket the box printed itself while offline, or one cleared at the till', () => {
+  const printedOnBox = saleJob({
+    status: 'skipped',
+    deviceId: null,
+    errorCode: 'PRINTED_ON_BOX',
+    errorMessage: 'This sale was already printed at the counter while it was offline, so this late print was refused',
+  });
+  const cleared = saleJob({ id: 'job-2', kind: 'bar_ticket', role: 'bar', status: 'skipped', errorCode: 'CLEARED_AT_TILL' });
+
+  it('is not offered for sending again when the box printed it', () => {
+    expect(missedPrepJobs([printedOnBox])).toEqual([]);
+    // Cleared at the till is still missed: nothing printed it.
+    expect(missedPrepJobs([printedOnBox, cleared]).map((j) => j.id)).toEqual(['job-2']);
+  });
+
+  it('is never called "no kitchen printer at this station"', () => {
+    const outcome = platformPrintOutcome([printedOnBox, cleared]);
+    expect(outcome.notPrinted).toEqual(['Bar ticket not printed — cleared at the till']);
+  });
+
+  it('reads as printed at the counter while offline, not as no printer here', () => {
+    expect(jobStateOf(job({ status: 'skipped', deviceId: null, errorCode: 'PRINTED_ON_BOX' })).text).toBe(
+      'Printed — at the counter while offline',
+    );
+    expect(
+      jobStateOf(job({ status: 'skipped', kind: 'kids_wristband', role: 'kids_band', errorCode: 'PRINTED_ON_BOX' })).state,
+    ).toBe('sent_unconfirmed');
+    expect(jobStateOf(job({ status: 'skipped', errorCode: 'CLEARED_AT_TILL' })).text).toBe('Not printed — cleared at the till');
   });
 });
