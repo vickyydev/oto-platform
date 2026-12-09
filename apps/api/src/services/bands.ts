@@ -17,7 +17,7 @@ import {
   type BandDiscardView,
 } from '@oto/shared';
 import { firstBandEntries } from './band-entry-times';
-import { isGroupCampaignLine } from './campaigns';
+import { readCampaign } from './campaigns';
 import type { Exec, Tx } from './tx';
 
 /**
@@ -96,9 +96,10 @@ export function planBands(
       // SCRUM-804 — a party's admission lines owe bands as a ticket line's do,
       // and its adults pass the gate, as a party guest's band at check-in does.
       // SCRUM-1200 (wave 2): not when its guests were banded as they arrived.
-      // SCRUM-1203 — a group sale's children (a school or an international
-      // group, sold by number) are admitted without wristbands.
-      ticket: (line.ticketPackageId !== null || owesPartyBands(line.payload)) && !isGroupCampaignLine(line.payload),
+      // SCRUM-1203 — a group sale (a school or an international group, sold by
+      // number) owes one kids band per child and one adult band per
+      // accompanying adult, as any ticket line does.
+      ticket: line.ticketPackageId !== null || owesPartyBands(line.payload),
       kidCount: line.kidCount,
       adultCount: line.adultCount,
       freeAdultCount: line.freeAdultCount,
@@ -122,10 +123,47 @@ export async function packageGateAccess(
   const ids = [...new Set(lines.map((l) => l.ticketPackageId).filter((id): id is string => !!id))];
   if (ids.length === 0) return new Map();
   const rows = await db
-    .select({ id: ticketPackage.id, gateAccess: ticketPackage.gateAccess })
+    .select({
+      id: ticketPackage.id,
+      gateAccess: ticketPackage.gateAccess,
+      branchId: ticketPackage.branchId,
+      hours: ticketPackage.hours,
+      campaign: ticketPackage.campaign,
+    })
     .from(ticketPackage)
     .where(inArray(ticketPackage.id, ids));
-  return new Map(rows.map((r) => [r.id, r.gateAccess]));
+  const access = new Map(rows.map((r) => [r.id, r.gateAccess]));
+  for (const r of rows) {
+    if (!r.gateAccess && readCampaign(r.campaign)?.mode === 'group') {
+      access.set(r.id, await regularTicketGateAccess(db, r.branchId, r.hours));
+    }
+  }
+  return access;
+}
+
+/**
+ * SCRUM-1203 — the Gate access of the branch's regular ticket of the same
+ * length: the one a group ticket's bands take, as the other campaign tickets
+ * copy theirs (`tools/data/campaign-tickets-setup.mjs`), and the same ticket a
+ * Golden Ticket's forgone value is read from (`priceCart`). Off when the branch
+ * sells no regular ticket of that length.
+ */
+async function regularTicketGateAccess(db: Exec, branchId: string, hours: number): Promise<boolean> {
+  const [regular] = await db
+    .select({ gateAccess: ticketPackage.gateAccess })
+    .from(ticketPackage)
+    .where(
+      and(
+        eq(ticketPackage.branchId, branchId),
+        eq(ticketPackage.hours, hours),
+        eq(ticketPackage.active, true),
+        isNull(ticketPackage.archivedAt),
+        isNull(ticketPackage.campaign),
+      ),
+    )
+    .orderBy(asc(ticketPackage.createdAt))
+    .limit(1);
+  return regular?.gateAccess === true;
 }
 /** The children a sale's visit named, in the order reception confirmed them. */
 async function visitChildrenOf(db: Exec, visitId: string | null): Promise<string[]> {

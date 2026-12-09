@@ -74,6 +74,7 @@ import {
   EVENT_PASS_DURATION_LABEL,
   PROTOTYPE_BAHT_ROUNDING,
   priceCartLine,
+  groupAdultRules,
   saleRefundStatusOf,
   refundableSatang,
   splitLedgerUnitMoney,
@@ -1943,7 +1944,12 @@ export async function priceCart(
       id: line.id,
       packageId: pkg.id,
       // SCRUM-768 — with the free items Admin set on the ticket for chosen tiers.
-      package: { prices, adultRules: pkg.adultRules as never, freebies: readTicketFreebies(pkg.freebies) },
+      // SCRUM-1203 — a group's adults are its accompanying adults, at ฿0.
+      package: {
+        prices,
+        adultRules: campaign?.mode === 'group' ? groupAdultRules(Object.keys(prices)) : (pkg.adultRules as never),
+        freebies: readTicketFreebies(pkg.freebies),
+      },
       tier: lineTier,
       kids: line.kids,
       adults: line.adults,
@@ -2472,8 +2478,9 @@ export async function priceCart(
   // SCRUM-804 — a party's lines say what each is for, in the receipt's words.
   const partied = party ? passed.map((line) => partyLineOf(line, party)) : passed;
   // SCRUM-1203 — a campaign line's units say which campaign sold them: a group
-  // sale's owe no band (`planBands`), and a voucher's print the reminder to
-  // attach it (`lineNote`, `@oto/shared` sale-print).
+  // sale's bands take the gate access of its regular ticket of the same length
+  // (`packageGateAccess`), and a voucher's print the reminder to attach it
+  // (`lineNote`, `@oto/shared` sale-print).
   const lines = campaignLines.size > 0
     ? partied.map((line) => {
         const sold = line.cartLineId ? campaignLines.get(line.cartLineId) : undefined;

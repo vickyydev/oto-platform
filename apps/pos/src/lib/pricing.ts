@@ -9,7 +9,7 @@ import type { SupportedLang } from '@/i18n/types';
 import { getAddOns } from '@/store/catalogStore';
 import { socksAddOnOf } from '@/api/menu';
 import { RateMode, resolveRate, todayRateMode } from '@/lib/pricingMode';
-import { resolveLineFreebies, splitVariantBreakdown, type LineFreebies } from '@oto/shared';
+import { groupAdultRules, resolveLineFreebies, splitVariantBreakdown, type LineFreebies } from '@oto/shared';
 
 const SOCKS_ID = 'a-socks';
 
@@ -196,7 +196,9 @@ export function resolveAdultLine(
   mode: RateMode = todayRateMode().mode,
 ): ResolvedAdultLine {
   const kidPrice = priceForTier(ticket, tier, mode);
-  const rule = ticket.adultRules?.[tier];
+  // SCRUM-1203 — a group admission's adults are its accompanying adults,
+  // included at ฿0, as the platform prices them (`groupAdultRules`).
+  const rule = ticket.campaign?.mode === 'group' ? groupAdultRules([tier])[tier] : ticket.adultRules?.[tier];
   if (!rule || rule.kind === 'same_as_kid') {
     return { freeCount: 0, paidCount: adults, paidUnit: kidPrice, total: adults * kidPrice };
   }

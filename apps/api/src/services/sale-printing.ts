@@ -1078,13 +1078,23 @@ export async function reprintSale(
     }
   } else {
     const kind = input.kind === 'kids_bands' ? 'kid' : 'adult';
+    // SCRUM-1203 — one press at a time per sale, so a double press or a second
+    // till issuing a band-less sale's bands mints them once: the later press
+    // waits here, then finds them and only reprints.
+    await tx.select({ id: sale.id }).from(sale).where(eq(sale.id, saleRow.id)).for('update');
     let bands = await tx
       .select()
       .from(band)
       .where(and(eq(band.saleId, saleRow.id), eq(band.kind, kind)))
       .orderBy(asc(band.createdAt), asc(band.id));
-    if (bands.length === 0 && lines.some((l) => l.ticketPackageId !== null || owesPartyBands(l.payload))) {
-      // A sale finalised with no band key: issue what it owes now.
+    if (
+      bands.length === 0 &&
+      // A refunded sale's bands stay off: nothing is issued for it.
+      saleRow.status === 'finalised' &&
+      lines.some((l) => l.ticketPackageId !== null || owesPartyBands(l.payload))
+    ) {
+      // A sale finalised with no band key, or a group sale made before group
+      // sales were banded (SCRUM-1203): issue what it owes now.
       const minted = await mintSaleBands(tx, saleRow, stationRow.codePrefix ?? '', {
         stationId: stationRow.id,
         boxId: stationRow.boxId,

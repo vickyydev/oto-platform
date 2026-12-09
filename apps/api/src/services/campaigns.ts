@@ -17,8 +17,11 @@ import { errors } from '../lib/errors';
  *   - its voucher: a package that needs a physical voucher is sold only when
  *     the till says reception collected it (`VOUCHER_NOT_COLLECTED`);
  *   - its rate: `fixedTier` prices the line at that rate whatever the order's;
- *   - a group sale (`mode: 'group'`): children only, no adult, no phone, no
- *     drop-off registration and no wristbands; the children still count as
+ *   - a group sale (`mode: 'group'`): sold by the number of children, with its
+ *     accompanying adults included at ฿0, no phone and no drop-off
+ *     registration; one kids wristband per child and one adult wristband per
+ *     accompanying adult, with the gate access of the branch's regular ticket
+ *     of the same length (`packageGateAccess`); the children still count as
  *     guests and the money is still admission;
  *   - a Golden Ticket option: one child with one adult, or one child on drop-off
  *     (never Nanny), the drop-off included at ฿0.
@@ -51,7 +54,7 @@ export function ticketOnSale(
   return pkg.active && pkg.archivedAt === null && campaignInDates(readCampaign(pkg.campaign), businessDate);
 }
 
-/** Group sale lines owe no wristband (read off the sale line's payload). */
+/** A group sale's line (read off the sale line's payload). */
 export function isGroupCampaignLine(payload: unknown): boolean {
   if (!payload || typeof payload !== 'object') return false;
   const campaign = (payload as { campaign?: { mode?: unknown } }).campaign;
@@ -95,8 +98,9 @@ export function assertCampaignLine(
     );
   }
   if (campaign.mode === 'group') {
-    if (line.adults !== 0 || line.kids < 1) {
-      throw errors.badRequest(`"${pkg.name}" is a group ticket: enter the number of children only`, {
+    // Its adults are the group's accompanying adults, included at ฿0 (`groupAdultRules`).
+    if (line.adults < 0 || line.kids < 1) {
+      throw errors.badRequest(`"${pkg.name}" is a group ticket: enter the number of children`, {
         packageId: pkg.id,
         cartLineId: line.id,
       });

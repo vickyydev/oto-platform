@@ -35,7 +35,6 @@ import {
   goldenDropOffRefusal,
   groupCampaigns,
   isGoldenLine,
-  isGroupLine,
   lineTierFor,
   regularTickets,
   unaccompaniedKids,
@@ -2184,11 +2183,11 @@ export default function Till() {
       setStep(2);
     }
   };
-  const handleCampaignGroupSale = (group: CampaignGroup, ticket: TicketType, kids: number, voucherCollected: boolean) => {
+  const handleCampaignGroupSale = (group: CampaignGroup, ticket: TicketType, kids: number, voucherCollected: boolean, adults = 0) => {
     if (!ticket.campaign) return;
     setCampaign(group);
     setTier(GROUP_SALE_TIER);
-    setLines([buildGroupLine(ticket, kids, campaignLineId(), voucherCollected)]);
+    setLines([buildGroupLine(ticket, kids, campaignLineId(), voucherCollected, adults)]);
     setActiveLineId(null);
     setSupervisionResolved(false);
     setStep(5);
@@ -2414,11 +2413,12 @@ export default function Till() {
     setLines(prev => {
       const next = prev.flatMap(l => {
         if (l.id !== id) return [l];
-        // SCRUM-1203 — a group admission has no adult; Golden Ticket Entry is
-        // one child (and one adult) whatever is pressed. Other lines as before.
+        // SCRUM-1203 — a group admission's adults are its accompanying adults,
+        // at ฿0; Golden Ticket Entry is one child (and one adult) whatever is
+        // pressed. Other lines as before.
         const fixedPeople = !l.dropOff && isGoldenLine(l)
           ? { kids: l.kids, adults: l.adults }
-          : isGroupLine(l) ? { adults: 0 } : {};
+          : {};
         const merged = { ...l, ...updates, ...fixedPeople };
         // A line with no participants is invalid — drop it.
         if (merged.kids + merged.adults === 0) return [];
@@ -3920,8 +3920,9 @@ export default function Till() {
     // Mint the sale's remaining gate bands (persons without a credit wallet:
     // plain adults get their ticket's gate access, non-drop-off kids get a
     // no-gate band). Drop-off children's bands are minted at check-in instead.
-    // SCRUM-1203 — a group admission's children (School, International) get no band.
-    const bandLines = lines.filter((l) => !isGroupLine(l));
+    // SCRUM-1203 — a group admission's children and accompanying adults
+    // (School, International) get their bands like any ticket's.
+    const bandLines = lines;
     issueWalkInBands(bandLines.length === lines.length ? newSale : { ...newSale, lines: bandLines });
     // Non-drop-off kids get their bracelet printed now; drop-off children's bands
     // wait for the per-registration check-in choice below.

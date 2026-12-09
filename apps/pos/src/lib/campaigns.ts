@@ -99,7 +99,10 @@ export function lineTierFor(ticket: TicketType, orderTier: CustomerTier): Custom
   return ticketCampaign(ticket)?.fixedTier ?? orderTier;
 }
 
-/** A group admission line: children counted, no adult, no bands, no child form. */
+/**
+ * A group admission line: children counted, its accompanying adults at ฿0, no
+ * child form; one band per child and per accompanying adult.
+ */
 export function isGroupLine(line: Pick<CartLine, 'ticketType'>): boolean {
   return ticketCampaign(line.ticketType)?.mode === 'group';
 }
@@ -124,14 +127,21 @@ export const GROUP_SALE_TIER: CustomerTier = 'tourist';
 
 /**
  * A GROUP SALE'S LINE (School, International): the number of children on the
- * ticket and nobody else, at the ticket's fixed rate or tourist.
+ * ticket, at the ticket's fixed rate or tourist, and the accompanying adults
+ * who bring them, included at ฿0 (`resolveAdultLine`).
  */
-export function buildGroupLine(ticket: TicketType, kids: number, id: string, voucherCollected = false): CartLine {
+export function buildGroupLine(
+  ticket: TicketType,
+  kids: number,
+  id: string,
+  voucherCollected = false,
+  accompanyingAdults = 0,
+): CartLine {
   const base = {
     ticketType: ticket,
     tier: lineTierFor(ticket, GROUP_SALE_TIER),
     kids: Math.max(1, Math.floor(kids)),
-    adults: 0,
+    adults: Math.max(0, Math.floor(accompanyingAdults)),
     socks: 0,
     addOns: [],
   };
@@ -155,7 +165,7 @@ export function buildCampaignLine(
     ticketType: ticket,
     tier: lineTierFor(ticket, orderTier),
     kids: counts.kids,
-    // A group ticket never carries an adult, wherever it is picked from.
+    // A group ticket's adults are set on its own screen only (`buildGroupLine`).
     adults: ticketCampaign(ticket)?.mode === 'group' ? 0 : counts.adults,
     socks: 0,
     addOns: [],

@@ -21,6 +21,7 @@ import { resolveRate, todayRateMode, type RateMode } from '@/lib/pricingMode';
 import {
   computeTicketCartTotals,
   findStaleLines,
+  groupAdultRules,
   itemCartLine,
   itemCategoryWalk,
   itemLineTotal,
@@ -208,7 +209,11 @@ export function packagePricingShape(ticket: TicketType): PackagePricingShape {
   }
   return {
     prices,
-    adultRules: Object.keys(adultRules).length > 0 ? adultRules : null,
+    // SCRUM-1203 — a group admission's accompanying adults at ฿0, as the platform prices them.
+    adultRules:
+      ticket.campaign?.mode === 'group'
+        ? groupAdultRules(Object.keys(prices))
+        : Object.keys(adultRules).length > 0 ? adultRules : null,
     // SCRUM-768 — Admin's free items in the rate, priced by the same engine.
     ...(ticket.freebies && ticket.freebies.length > 0 ? { freebies: ticket.freebies } : {}),
   };

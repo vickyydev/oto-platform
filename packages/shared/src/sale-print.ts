@@ -466,7 +466,9 @@ function lineNote(line: SalePrintLine): string | undefined {
   // price per child, under the ticket's name.
   const group = line.kind === 'kids' && line.payload?.campaign?.mode === 'group' && line.quantity > 0
     ? [`${line.quantity} ${line.quantity === 1 ? 'child' : 'children'} × ${formatTHB(Math.round(line.grossSatang / line.quantity))} per child`]
-    : [];
+    : line.kind === 'adults_free' && line.payload?.campaign?.mode === 'group' && line.quantity > 0
+      ? [`${line.quantity} accompanying ${line.quantity === 1 ? 'adult' : 'adults'}, included`]
+      : [];
   const parts = [...(note ? [note] : []), ...codes, ...band, ...group, ...voucher];
   return parts.length > 0 ? parts.join('\n  ') : undefined;
 }
