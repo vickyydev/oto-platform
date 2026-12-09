@@ -59,6 +59,7 @@ import { computeSidebarBadges } from "./sidebar-badges";
 import { isHexCalendarColor, isOtherEventColor } from "@shared/event-colors";
 import { refuseStartTime } from "@shared/eventStartTime";
 import { pickTodayChecklistRun } from "@shared/checklist-today-run";
+import { basicWarningLetterHtml, letterTypeWord, warningDetailsSchema, warningLetterFacts, warningParagraphHtml, WARNING_PARAGRAPH_FIELDS, type WarningLetterFacts } from "@shared/warning-letter";
 
 // Format date as dd-mm-yyyy
 function formatDateDDMMYYYY(dateStr: string | null | undefined): string {
@@ -8941,6 +8942,8 @@ OTO Company Limited`,
         letterType: z.enum(["resignation", "termination", "warning"]),
         templateId: z.string().uuid().optional(),
         language: z.enum(["en", "th"]).optional(),
+        // SCRUM-1199: what the Issue Warning window asked, for the letter's Warning fields.
+        warning: warningDetailsSchema.optional(),
       });
       
       const validationResult = letterSchema.safeParse(req.body);
@@ -8958,7 +8961,20 @@ OTO Company Limited`,
         return res.status(404).json({ message: "Employee not found" });
       }
 
-      const offboarding = await storage.getEmployeeOffboarding(employeeId);
+      // SCRUM-1199: a warning is not a leaving letter. It carries no offboarding,
+      // so its signing page shows no last working day and no leaving reason.
+      const isWarning = validatedData.letterType === "warning";
+      const offboarding = isWarning ? undefined : await storage.getEmployeeOffboarding(employeeId);
+
+      // SCRUM-1199: the template's Warning fields, from the window's answers.
+      // The letter's number counts the warning letters this employee already has.
+      let warningFacts: WarningLetterFacts | null = null;
+      if (isWarning && validatedData.warning) {
+        const earlier = (await storage.getEmployeeLetters(employeeId)).filter((l) => l.letterType === "warning").length;
+        warningFacts = warningLetterFacts(validatedData.warning, getLocalDateString(new Date(), "Asia/Bangkok"), earlier);
+      }
+      const letterBranch = employee.branchId ? await storage.getBranch(employee.branchId) : null;
+      const letterMergeData = employee.defaultMergeData as Record<string, any> || {};
       
       // Generate signing token
       const crypto = await import("crypto");
@@ -8992,6 +9008,11 @@ OTO Company Limited`,
           // Build merge data from employee profile
           const branch = employee.branchId ? await storage.getBranch(employee.branchId) : null;
           const mergeDataJson = employee.defaultMergeData as Record<string, any> || {};
+          const terminationData = buildTerminationData(offboarding ? {
+            lastWorkingDay: offboarding.lastWorkingDay ? formatDateDDMMYYYY(offboarding.lastWorkingDay.toString()) : "",
+            terminationReason: offboarding.reasonText || offboarding.reasonCode || "",
+            terminationReasonCode: offboarding.reasonCode || "",
+          } : {});
           const letterData: Record<string, any> = {
             employee: {
               full_name: boldValue(employee.fullName || ""),
@@ -9010,14 +9031,42 @@ OTO Company Limited`,
             company: {
               name: boldValue(branch?.name || ""),
             },
-            ...buildTerminationData(offboarding ? {
-              lastWorkingDay: offboarding.lastWorkingDay ? formatDateDDMMYYYY(offboarding.lastWorkingDay.toString()) : "",
-              terminationReason: offboarding.reasonText || offboarding.reasonCode || "",
-              terminationReasonCode: offboarding.reasonCode || "",
-            } : {}),
+            // SCRUM-1199: the fields the template editor offers under Branch,
+            // Document, Termination and Warning, under the names it offers them
+            // by. The letter used to fill none of these: the Termination values
+            // sat at the top level only (kept below for templates written that way).
+            branch: {
+              name: boldValue(branch?.name || ""),
+              address: boldValue(branch?.address || ""),
+            },
+            document: {
+              todays_date: boldValue(formatDateDDMMYYYY(new Date().toISOString())),
+            },
+            today: boldValue(formatDateDDMMYYYY(new Date().toISOString())),
+            termination: terminationData,
+            warning: warningFacts
+              ? Object.fromEntries(Object.entries(warningFacts).map(([key, value]) => [
+                  key,
+                  WARNING_PARAGRAPH_FIELDS.includes(key as keyof WarningLetterFacts)
+                    ? new Handlebars.SafeString(warningParagraphHtml(value))
+                    : boldValue(value),
+                ]))
+              : buildWarningData(),
+            ...terminationData,
           };
           templateSnapshotHtml = compileTemplate(rawHtml, letterData);
         }
+      }
+
+      // SCRUM-1199: a warning made without a template gets the basic letter the
+      // window promises, from the same facts, so the signing page shows the
+      // warning and the signed PDF is made from it.
+      if (!templateSnapshotHtml && warningFacts) {
+        templateSnapshotHtml = basicWarningLetterHtml(warningFacts, {
+          employeeName: employee.fullName || "",
+          positionTitle: letterMergeData.positionTitle || "",
+          branchName: letterBranch?.name || "",
+        });
       }
 
       // Create letter
@@ -9036,6 +9085,9 @@ OTO Company Limited`,
           reasonText: offboarding?.reasonText,
           lastWorkingDay: offboarding?.lastWorkingDay,
           createdAt: new Date().toISOString(),
+          // SCRUM-1199: the warning as the window recorded it. Internal notes are
+          // not kept here: the signing page hands this record to the employee.
+          ...(isWarning && validatedData.warning ? { warning: validatedData.warning } : {}),
         },
         createdBy: userId,
       });
@@ -9215,7 +9267,7 @@ OTO Company Limited`,
         branchId: letter.branchId || undefined,
         employeeId: letter.employeeId,
         activityType: "offboarding_letter_signed",
-        summaryText: `${letter.letterType === "resignation" ? "Resignation" : "Termination"} letter signed by ${getEmployeeDisplayName(employee)}`,
+        summaryText: `${letterTypeWord(letter.letterType)} letter signed by ${getEmployeeDisplayName(employee)}`,
       });
 
       res.json(updatedLetter);

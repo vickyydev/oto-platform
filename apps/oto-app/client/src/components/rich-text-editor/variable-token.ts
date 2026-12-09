@@ -187,6 +187,8 @@ export function getVariableLabel(variable: string): string {
     'warning.warning_count': 'Warning: Warning Count (1st/2nd/Final)',
     'warning.disciplinary_action': 'Warning: Disciplinary Action Details',
     'warning.expiry_date': 'Warning: Expiry Date (1 Year)',
+    'warning.reason': 'Warning: Reason',
+    'warning.expected_improvement': 'Warning: Expected Improvement',
     'branch.name': 'Branch: Name',
     'branch.address': 'Branch: Address',
     'branch.logo_url': 'Branch: Logo',
@@ -261,6 +263,8 @@ export const variableGroups = [
       { variable: 'warning.warning_count', label: 'Warning Count (1st/2nd/Final)' },
       { variable: 'warning.disciplinary_action', label: 'Disciplinary Action Details' },
       { variable: 'warning.expiry_date', label: 'Expiry Date (1 Year from Violation)' },
+      { variable: 'warning.reason', label: 'Reason' },
+      { variable: 'warning.expected_improvement', label: 'Expected Improvement' },
     ],
   },
   {
