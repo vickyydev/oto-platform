@@ -32500,6 +32500,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/parties/{id}/arrivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SCRUM-1200 — the party's arrivals: every live band of the party's event check-ins by kind (a named guest checked in from the roster included), against what was booked (the party's counts, else what its package includes) and what the package includes. Needs pos:event:checkin at the branch. */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            arrivals: {
+                                /** Format: uuid */
+                                eventId: string;
+                                kidsArrived: number;
+                                adultsArrived: number;
+                                kidsBooked: number | null;
+                                adultsBooked: number | null;
+                                kidsIncluded: number | null;
+                                adultsIncluded: number | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** @description SCRUM-1200 — issue ONE band for ONE arriving party guest, with no name asked: a kids band (never opens the gate) or an adult band (opens it). The guest is added to the party as "Guest 7" or "Adult guest 3" at no price and checked in for the branch's business date — an event check-in like any party band — and the band prints on the station's band printer. The band is good at the gate for the party's whole day. Guests beyond the package are charged when the party is settled, at the package's extra price; settling a party with arrivals prints no second set of bands. Refused with nothing written: 409 PARTY_ARRIVAL_CANCELLED, PARTY_ARRIVAL_COMPLETED, PARTY_ARRIVAL_NOT_TODAY, PARTY_ARRIVAL_NO_STATION, PARTY_ARRIVAL_NO_PREFIX, PARTY_ARRIVAL_ID_IN_USE; 503 BAND_KEY_MISSING. The same `arrivalId` again answers what it made (x-oto-replay), as does the same Idempotency-Key. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        branchId: string;
+                        /** Format: uuid */
+                        stationId?: string;
+                        /** @enum {string} */
+                        kind: "kid" | "adult";
+                        /** Format: uuid */
+                        arrivalId: string;
+                        actionId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            arrivals: {
+                                /** Format: uuid */
+                                eventId: string;
+                                kidsArrived: number;
+                                adultsArrived: number;
+                                kidsBooked: number | null;
+                                adultsBooked: number | null;
+                                kidsIncluded: number | null;
+                                adultsIncluded: number | null;
+                            };
+                            arrival: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "kid" | "adult";
+                                guestName: string;
+                                bandShortCode: string | null;
+                            };
+                            replayed: boolean;
+                            printJobs: {
+                                id: string;
+                                kind: string;
+                                role: string | null;
+                                status: string;
+                                stationId: string | null;
+                                deviceId: string | null;
+                                deviceLabel: string | null;
+                                subjectType: string | null;
+                                subjectId: string | null;
+                                reprintOf: string | null;
+                                reprintReason: string | null;
+                                requestedByName: string | null;
+                                errorCode: string | null;
+                                errorMessage: string | null;
+                                queuedAt: string;
+                                finishedAt: string | null;
+                            }[];
+                            notes: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/branches/{branchId}/end-of-day/{date}/payment-access": {
         parameters: {
             query?: never;

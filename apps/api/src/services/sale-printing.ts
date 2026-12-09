@@ -38,6 +38,7 @@ import {
   groupPrepTickets,
   missedPrepJobs,
   isPartyTicketLine,
+  owesPartyBands,
   newId,
   reprintRootOf,
   salePrintDocumentOf,
@@ -502,7 +503,8 @@ export async function routeSalePrinting(
       }
 
       // SCRUM-804 — a party's admission lines owe bands as a ticket line does.
-      const ticketLines = lines.filter((l) => l.ticketPackageId !== null || isPartyTicketLine(l.payload));
+      // SCRUM-1200 (wave 2): a party line whose guests were banded on arrival owes none.
+      const ticketLines = lines.filter((l) => l.ticketPackageId !== null || owesPartyBands(l.payload));
       let bandRows: (typeof band.$inferSelect)[] = [];
       if (ticketLines.length > 0) {
         try {
@@ -1081,7 +1083,7 @@ export async function reprintSale(
       .from(band)
       .where(and(eq(band.saleId, saleRow.id), eq(band.kind, kind)))
       .orderBy(asc(band.createdAt), asc(band.id));
-    if (bands.length === 0 && lines.some((l) => l.ticketPackageId !== null || isPartyTicketLine(l.payload))) {
+    if (bands.length === 0 && lines.some((l) => l.ticketPackageId !== null || owesPartyBands(l.payload))) {
       // A sale finalised with no band key: issue what it owes now.
       const minted = await mintSaleBands(tx, saleRow, stationRow.codePrefix ?? '', {
         stationId: stationRow.id,

@@ -16,6 +16,7 @@ import {
   PARTY_PACKAGE_COMPONENT,
   PARTY_SETTLE_REFUSALS,
   composePartySettlement,
+  partySettleCountsFromArrivals,
   deriveId,
   getRateModeForDate,
   isPartyMenuCode,
@@ -43,6 +44,7 @@ import { linksOfEvents } from './event-writes';
 import { resolveItemTaxCategories } from './menu';
 import { eventPackagesNotGranted, type SeamEvent } from './otoapp-events';
 import { readPartyPlan } from './party-plan';
+import { partyArrivalCountsOf } from './party-arrivals';
 import type { OtoAppDirectory } from './otoapp-directory';
 import { branchClockOf, partyOf, pushPartyEdit, stationAt } from './parties';
 import { depositWithFacts, lockParty, partyLedgersOf, partySettlementStateOf, waitingDepositFactsOf } from './party-tab';
@@ -333,6 +335,11 @@ interface BuiltSettlement {
   extras: (PartySettleExtra & { componentKey?: string; cartLineId?: string })[];
   /** SCRUM-1100 (H4): the BEO lines each charged kitchen or bar line covers, by its component key. */
   beoSources: Map<string, BeoLineSource[]>;
+  /**
+   * SCRUM-1200 (wave 2): the counts the party is settled with: the guests banded as they arrived (never fewer
+   * than the package includes), else the counts staff confirmed. `banded`: arrivals exist, so no band prints.
+   */
+  counts: { kids: number; adults: number; banded: boolean };
 }
 
 function refuse(result: { code: string; message: string; details?: Record<string, unknown> }): never {
@@ -355,6 +362,12 @@ async function buildSettlement(
   settlementId: string,
 ): Promise<BuiltSettlement> {
   const rateMode = await rateModeOf(db, branchId, plan.partyDate);
+  // SCRUM-1200 (wave 2) — guests banded as they arrived ARE the party's counts: each extra one is charged at the
+  // package's extra price, and none of them is banded again at the close. The till's own extras were counted from
+  // its counts, so they are not compared here; the total it showed still is.
+  const fromArrivals = partySettleCountsFromArrivals(await partyArrivalCountsOf(db, event.id), plan.package);
+  if (fromArrivals) body = { ...body, ...fromArrivals, extraChildren: undefined, extraAdults: undefined };
+  const banded = fromArrivals !== null;
   const composed = composePartySettlement(plan, body, rateMode);
   if (!composed.ok) refuse(composed);
   const c = composed.composition;
@@ -440,6 +453,7 @@ async function buildSettlement(
       id: lineId('guests'),
       role: 'guests',
       ticket: true,
+      ...(banded ? { bandsIssued: true } : {}),
       kids: c.packageKids,
       adults: c.packageAdults + c.extraAdults,
       adultsFree: c.packageAdults,
@@ -456,6 +470,7 @@ async function buildSettlement(
       id: lineId('extra-children'),
       role: 'extra_children',
       ticket: true,
+      ...(banded ? { bandsIssued: true } : {}),
       kids: c.extraChildren,
       kidUnitSatang: c.extraChildUnitSatang,
       socks: freeOnExtras,
@@ -504,6 +519,7 @@ async function buildSettlement(
     socksProductId,
     extras: namedExtras,
     beoSources: new Map(partyMenu.map((m) => [m.id, m.beoLines])),
+    counts: { kids: body.kids, adults: body.adults, banded },
   };
 }
 
@@ -933,8 +949,8 @@ export async function settleParty(
         branchId,
         otoappEventId: event.id,
         saleId: committed.sale.id,
-        kids: body.kids,
-        adults: body.adults,
+        kids: built.counts.kids,
+        adults: built.counts.adults,
         socksGiven: body.socksGiven,
         tier: body.tier ?? null,
         rateMode: built.composition.rateMode,
@@ -972,8 +988,9 @@ export async function settleParty(
         packageTemplateId: currentPlan.package.templateId,
         partyDate: currentPlan.partyDate,
         rateMode: built.composition.rateMode,
-        kids: body.kids,
-        adults: body.adults,
+        kids: built.counts.kids,
+        adults: built.counts.adults,
+        ...(built.counts.banded ? { countedFromArrivals: true } : {}),
         extraChildren: built.composition.extraChildren,
         extraAdults: built.composition.extraAdults,
         socksGiven: body.socksGiven,

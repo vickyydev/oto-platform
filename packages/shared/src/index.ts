@@ -79,6 +79,8 @@ export * from './party-deposit';
 export * from './party-booking';
 // SCRUM-1200: guests' orders during a party, by the host's choice (wave 2).
 export * from './party-guest-orders';
+// SCRUM-1200 (wave 2): one band per arriving party guest, counted.
+export * from './party-arrivals';
 // SCRUM-1116: what a send to a family says, and to whom, before it is sent.
 export * from './party-send-preview';
 export * from './event-checkin';
