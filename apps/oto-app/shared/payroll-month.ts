@@ -105,6 +105,7 @@ export interface MonthEndView {
   audit: RunAuditEntryView[];
   people: PayrollPersonRef[];
   excluded: ExcludedPersonView[]; notes: string[];
+  canPrepare?: boolean;
   canManage: boolean;
   /** GM confirmation (payroll.confirm) and the Owner's lock, reopen and paid (payroll.lock). */
   canConfirm: boolean; canLock: boolean;

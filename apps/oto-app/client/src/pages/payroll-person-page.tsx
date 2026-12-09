@@ -238,7 +238,7 @@ function ProfileEditor({ view, setup }: { view: PayrollProfileView; setup: Payro
 
       <Section title="Dated cost allocation" description="Each version has a home (registered) branch and lines that must total 100%."
         action={<Button type="button" size="sm" variant="outline" onClick={addVersion} disabled={!branchIds.length}><Plus className="mr-1.5 h-4 w-4" />Add version</Button>}>
-        {!branchIds.length && <p className="text-xs text-muted-foreground">No branch has payroll details yet. Add them in <Link href="/payroll/setup" className="underline">Payroll setup</Link>.</p>}
+        {!branchIds.length && <p className="text-xs text-muted-foreground">To save this profile, a payroll administrator or designated accountant must add the paying company and link the branch in <Link href="/payroll/setup" className="underline">Payroll setup</Link>.</p>}
         <div className="grid items-end gap-3 rounded-lg bg-muted/50 p-3 sm:grid-cols-[200px_1fr]">
           <Field label="Preview as of"><Input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} /></Field>
           <div className="text-xs">{active ? <>

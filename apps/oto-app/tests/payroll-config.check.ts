@@ -49,7 +49,7 @@ const run = randomBytes(3).toString("hex");
 const SESSION_SECRET = randomBytes(24).toString("hex");
 const SALARY = 31_567;
 
-const roles = ["global_admin", "admin", "operator_admin", "manager", "staff"] as const;
+const roles = ["global_admin", "admin", "operator_admin", "manager", "staff", "accountant"] as const;
 type Role = typeof roles[number];
 interface Group { label: string; tenant: string; branch: string; accounts: Record<Role, { id: string; email: string }>; worker: string; partTimer: string; cookies: Record<Role, string> }
 
@@ -117,7 +117,7 @@ async function serve(env: Record<string, string>): Promise<string> {
 }
 
 try {
-  const origin = await serve({ OTOAPP_LEGACY_LOGIN: "true" });
+  const origin = await serve({ OTOAPP_LEGACY_LOGIN: "true", OTO_PAYROLL_PREPARER: JSON.stringify([A.tenant, A.accounts.accountant.id]) });
   for (const g of [A, B]) {
     for (const role of roles) {
       const login = await fetch(`${origin}/api/login`, {
@@ -375,6 +375,37 @@ try {
   assert.match(del.body.message, /payroll record/);
   assert.equal(await count("select count(*) n from employees where id = $1", [A.worker]), 1);
   passed += 4;
+
+  // A named accountant can prepare a draft. Another accountant retains profile-only access.
+  const setup = await call(A, "accountant", "GET", "/api/payroll/setup");
+  assert.deepEqual([setup.status, setup.body.canPrepare, setup.body.canManage], [200, true, false]);
+  const peer = await call(B, "accountant", "GET", "/api/payroll/setup");
+  assert.deepEqual([peer.status, peer.body.canPrepare, peer.body.canManage], [200, false, false]);
+  assert.equal((await call(B, "accountant", "POST", "/api/payroll/setup/entities", {})).status, 403);
+  const payer = await entityFor(A, "accountant", "ZZ TEST payroll preparation");
+  assert.equal((await call(A, "accountant", "PATCH", `/api/payroll/setup/entities/${payer.id}`,
+    { name: "ZZ TEST payroll company", country: "TH", reason })).status, 200);
+  assert.equal((await call(A, "accountant", "POST", `/api/payroll/setup/branches/${A.branch}/details`,
+    { ...details(entityA.id, accountA.body.id), effectiveFrom: "2026-11-01" })).status, 200);
+  const profilePath = `/api/payroll/profiles/${A.worker}`;
+  assert.equal((await call(A, "accountant", "PUT", profilePath,
+    { profile: again.body.profile, revision: again.body.revision, reason })).status, 200);
+  const readback = await call(A, "accountant", "GET", profilePath);
+  assert.equal(readback.body.profile.allocations[0].lines[0].costCentre, A.branch);
+  const monthPath = `/api/payroll/month-end/${entityA.id}/2026-11`;
+  assert.equal((await call(A, "accountant", "POST", monthPath + "/run", { reason })).status, 200);
+  const month = await call(A, "accountant", "GET", monthPath);
+  assert.deepEqual([month.body.canPrepare, month.body.canManage, month.body.canConfirm, month.body.canLock], [true, false, false, false]);
+  const preview = await call(A, "accountant", "GET", monthPath + "/preview");
+  assert.equal(preview.status, 200);
+  const paidWorker = preview.body.result?.people.find((person: { id: string }) => person.id === A.worker);
+  assert.ok(paidWorker?.costs.some((cost: { costCentre: string; totalCost: number }) => cost.costCentre === A.branch && cost.totalCost > 0));
+  for (const action of ["confirm", "lock", "reopen", "paid"]) {
+    assert.equal((await call(A, "accountant", "POST", monthPath + "/" + action, { reason })).status, 403);
+  }
+  assert.equal((await call(A, "accountant", "POST", "/api/payroll/setup/accounts", {})).status, 403);
+  assert.equal((await call(A, "accountant", "PATCH", `/api/payroll/setup/entities/${entityB.id}`, { reason })).status, 404);
+  passed += 16;
 
   console.log(`payroll-config.check: ${passed} checks passed`);
 } finally {
