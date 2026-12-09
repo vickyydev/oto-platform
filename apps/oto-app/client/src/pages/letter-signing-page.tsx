@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, FileSignature, CheckCircle, AlertCircle, Calendar, User, Building2, MapPin } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import SignaturePad from "@/components/signature-pad";
+import { letterTypeWord } from "@shared/warning-letter";
 
 const otoTheme = {
   bgInk: '#1a1625',
@@ -23,7 +24,7 @@ const otoTheme = {
 interface LetterData {
   letter: {
     id: string;
-    letterType: "resignation" | "termination";
+    letterType: "resignation" | "termination" | "warning";
     status: string;
     renderedHtmlSnapshot: string;
     metadataJson: {
@@ -191,7 +192,10 @@ export default function LetterSigningPage() {
     );
   }
 
-  const letterType = letterData?.letter.letterType === "resignation" ? "Resignation" : "Termination";
+  // SCRUM-1199: a warning letter is its own kind. The page used to head every
+  // letter that was not a resignation "Termination Letter".
+  const letterType = letterTypeWord(letterData?.letter.letterType);
+  const isWarning = letterData?.letter.letterType === "warning";
   const lastWorkingDay = letterData?.offboarding?.lastWorkingDay || letterData?.letter.metadataJson?.lastWorkingDay;
 
   return (
@@ -223,7 +227,7 @@ export default function LetterSigningPage() {
             {letterData?.branch?.address && (
               <InfoRow icon={MapPin} label="Branch Address" value={letterData.branch.address} />
             )}
-            {lastWorkingDay && (
+            {lastWorkingDay && !isWarning && (
               <InfoRow icon={Calendar} label="Last Working Day" value={formatDateDDMMYYYY(lastWorkingDay)} />
             )}
           </div>
@@ -238,6 +242,12 @@ export default function LetterSigningPage() {
                 style={{ backgroundColor: otoTheme.surfacePaper, color: '#1f2937' }}
                 dangerouslySetInnerHTML={{ __html: letterData.letter.renderedHtmlSnapshot }}
               />
+            ) : isWarning ? (
+              <div className="rounded-lg p-4" style={{ backgroundColor: otoTheme.surfacePaper }}>
+                <p className="text-gray-600">
+                  This is a formal warning for <strong>{letterData?.employee?.fullName}</strong>. Ask your manager for its details before you sign.
+                </p>
+              </div>
             ) : (
               <div className="rounded-lg p-4" style={{ backgroundColor: otoTheme.surfacePaper }}>
                 <p className="text-gray-600 mb-4">
@@ -291,9 +301,19 @@ export default function LetterSigningPage() {
               className="text-sm cursor-pointer leading-relaxed"
               style={{ color: otoTheme.textPrimary }}
             >
-              I, <strong>{letterData?.employee?.fullName}</strong>, acknowledge that I have read and understand 
-              this {letterType.toLowerCase()} letter. I confirm that the information is accurate and I am signing 
-              this document voluntarily.
+              {isWarning ? (
+                <>
+                  I, <strong>{letterData?.employee?.fullName}</strong>, acknowledge that I have received and read
+                  this warning letter. My signature confirms receipt of this document and does not necessarily
+                  indicate agreement with its contents.
+                </>
+              ) : (
+                <>
+                  I, <strong>{letterData?.employee?.fullName}</strong>, acknowledge that I have read and understand
+                  this {letterType.toLowerCase()} letter. I confirm that the information is accurate and I am signing
+                  this document voluntarily.
+                </>
+              )}
             </label>
           </div>
 
