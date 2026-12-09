@@ -286,6 +286,24 @@ describe('preview, then Send, through the Inbox send path (simulator)', () => {
     expect(fresh.text).toContain('Paid: ฿2,000');
   });
 
+  it('a cancelled party: the preview and Send are both refused, as by SMS, and nothing is sent or written', async () => {
+    const phone = await familyWrites();
+    const eventId = await booking({ phone });
+    const before = await okPreview(eventId);
+    await ctx.db.execute(sql`update otoapp.core_events set status = 'cancelled' where id = ${eventId}`);
+    const shown = await preview(eventId);
+    expect(shown.statusCode, shown.body).toBe(409);
+    expect(shown.json().error.code).toBe('PARTY_CONFIRMATION_CANCELLED');
+    const res = await send(eventId, before.fingerprint);
+    expect(res.statusCode, res.body).toBe(409);
+    expect(res.json().error).toMatchObject({
+      code: 'PARTY_CONFIRMATION_CANCELLED',
+      message: 'This party is cancelled, so its booking confirmation cannot be sent.',
+    });
+    expect(await staffLines(phone)).toHaveLength(0);
+    expect(await sendsRecorded(eventId)).toBe(0);
+  });
+
   it('a party with no phone: the preview says so, and Send is refused', async () => {
     const eventId = await booking({ phone: null });
     const p = await okPreview(eventId);

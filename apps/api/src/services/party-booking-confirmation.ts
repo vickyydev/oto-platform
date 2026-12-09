@@ -8,6 +8,7 @@ import {
   handleEndingOf,
   newId,
   normalizePhone,
+  otoEventStatusOf,
   partyBookingConfirmationText,
   partySettleFormDefaults,
   partySettlementLive,
@@ -211,6 +212,10 @@ async function prepare(
   if (!park) throw errors.notFound('Branch not found');
   const { party, totalSatang, paidSatang, balanceSatang } = await partyConfirmationMoneyOf(db, q);
   if (party.archived) throw errors.notFound('Party not found');
+  // SCRUM-1200 — a cancelled party is never told it is confirmed, on WhatsApp as by SMS.
+  if (otoEventStatusOf(party.status) === 'cancelled') {
+    throw errors.conflict('PARTY_CONFIRMATION_CANCELLED', 'This party is cancelled, so its booking confirmation cannot be sent.');
+  }
   const plan = await getEventPackage(db, { branchId: q.branchId, eventId: party.id }).catch(() => null);
   const text = partyBookingConfirmationText({
     parkName: park.name,
