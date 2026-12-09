@@ -89144,6 +89144,45 @@
                           "extraAdultSatang": {
                             "type": "integer",
                             "nullable": true
+                          },
+                          "pricingMode": {
+                            "type": "string",
+                            "enum": [
+                              "fixed",
+                              "custom"
+                            ]
+                          },
+                          "addOns": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "templateLineId": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "category": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "unitSatang": {
+                                  "type": "integer"
+                                },
+                                "priceIsFrom": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "templateLineId",
+                                "label",
+                                "category",
+                                "unitSatang",
+                                "priceIsFrom"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": [
@@ -89242,6 +89281,135 @@
                   "approvalRequestId": {
                     "type": "string",
                     "format": "uuid"
+                  },
+                  "custom": {
+                    "type": "object",
+                    "properties": {
+                      "guestRate": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "lines": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "category": {
+                              "type": "string",
+                              "enum": [
+                                "admission",
+                                "programme",
+                                "decoration",
+                                "food",
+                                "reservation",
+                                "shop",
+                                "other"
+                              ]
+                            },
+                            "audience": {
+                              "type": "string",
+                              "enum": [
+                                "kids",
+                                "adults"
+                              ]
+                            },
+                            "source": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ticket_package",
+                                    "adult_entry",
+                                    "entertainment_template",
+                                    "package_line_template",
+                                    "menu_product",
+                                    "shop_product",
+                                    "typed"
+                                  ]
+                                },
+                                "ref": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200,
+                                  "nullable": true
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "ref"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "quantity": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "unitSatang": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 20000000
+                            },
+                            "priceBasis": {
+                              "type": "string",
+                              "enum": [
+                                "catalogue",
+                                "agreed",
+                                "free"
+                              ]
+                            },
+                            "catalogueUnitSatang": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "nullable": true
+                            },
+                            "totalSatang": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "note": {
+                              "type": "string",
+                              "maxLength": 500,
+                              "nullable": true
+                            },
+                            "priceSetByName": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "category",
+                            "source",
+                            "name",
+                            "quantity",
+                            "unitSatang",
+                            "priceBasis",
+                            "catalogueUnitSatang",
+                            "totalSatang"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 2,
+                        "maxItems": 300
+                      }
+                    },
+                    "required": [
+                      "guestRate",
+                      "lines"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -89278,6 +89446,9 @@
                     },
                     "replayed": {
                       "type": "boolean"
+                    },
+                    "totalSatang": {
+                      "type": "integer"
                     }
                   },
                   "required": [
@@ -89310,6 +89481,9 @@
                     },
                     "replayed": {
                       "type": "boolean"
+                    },
+                    "totalSatang": {
+                      "type": "integer"
                     }
                   },
                   "required": [
@@ -89317,6 +89491,635 @@
                     "bookingNumber",
                     "overlapCount",
                     "replayed"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/booking/programmes": {
+      "get": {
+        "description": "SCRUM-1200 — the OTO App's programmes (games, shows, workshops) a Custom Party can add, with each one's price in satang; a programme priced \"from\" (`priceIsFrom`) has its price typed as agreed. 503 PARTY_BOOKING_UNAVAILABLE when the OTO App did not answer. Needs pos:party:book at the branch.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "branchId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "programmes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "templateId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "unitSatang": {
+                            "type": "integer"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "priceIsFrom": {
+                            "type": "boolean"
+                          },
+                          "durationMinutes": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "maxKids": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "extraChildSatang": {
+                            "type": "integer",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "templateId",
+                          "name",
+                          "category",
+                          "unitSatang",
+                          "unit",
+                          "priceIsFrom",
+                          "durationMinutes",
+                          "maxKids",
+                          "extraChildSatang"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "programmes"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{id}/custom-lines": {
+      "get": {
+        "description": "SCRUM-1200 — a Custom Party's lines as booked or changed since: admission, programmes, decoration, reservations, shop, typed lines and the food and drinks the booking added, each with its price basis (price list, agreed, free as agreed) and who set an agreed price; the Total, whether the bill is settled, and the food credit that would count once the accountant confirms it (shown, never charged). 404 PARTY_NOT_CUSTOM for any other party. Needs pos:event:read at the branch.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "guestRate": {
+                      "type": "string"
+                    },
+                    "rateMode": {
+                      "type": "string",
+                      "enum": [
+                        "weekday",
+                        "weekend"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "admission",
+                              "programme",
+                              "decoration",
+                              "food",
+                              "reservation",
+                              "shop",
+                              "other"
+                            ]
+                          },
+                          "audience": {
+                            "type": "string",
+                            "enum": [
+                              "kids",
+                              "adults"
+                            ]
+                          },
+                          "source": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "ticket_package",
+                                  "adult_entry",
+                                  "entertainment_template",
+                                  "package_line_template",
+                                  "menu_product",
+                                  "shop_product",
+                                  "typed"
+                                ]
+                              },
+                              "ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "ref"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 10000
+                          },
+                          "unitSatang": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20000000
+                          },
+                          "priceBasis": {
+                            "type": "string",
+                            "enum": [
+                              "catalogue",
+                              "agreed",
+                              "free"
+                            ]
+                          },
+                          "catalogueUnitSatang": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "nullable": true
+                          },
+                          "totalSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 500,
+                            "nullable": true
+                          },
+                          "priceSetByName": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "category",
+                          "source",
+                          "name",
+                          "quantity",
+                          "unitSatang",
+                          "priceBasis",
+                          "catalogueUnitSatang",
+                          "totalSatang"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "adultsIncluded": {
+                      "type": "integer"
+                    },
+                    "totalSatang": {
+                      "type": "integer"
+                    },
+                    "settled": {
+                      "type": "boolean"
+                    },
+                    "creditPreview": {
+                      "type": "object",
+                      "properties": {
+                        "adultsSatang": {
+                          "type": "integer"
+                        },
+                        "reservationsSatang": {
+                          "type": "integer"
+                        },
+                        "eatAndPlaySatang": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "adultsSatang",
+                        "reservationsSatang",
+                        "eatAndPlaySatang"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "guestRate",
+                    "rateMode",
+                    "lines",
+                    "adultsIncluded",
+                    "totalSatang",
+                    "settled",
+                    "creditPreview"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "description": "SCRUM-1200 — change a Custom Party's lines until its bill is settled: the body is the party's whole set of lines except food and drinks (those change through the kitchen plan); a line left out is removed. Price-list lines are priced again for the stored rate and refused with 409 CUSTOM_PARTY_PRICE_CHANGED when the till's figure differs; agreed prices are kept and record who set them. 409 PARTY_CUSTOM_LINES_SETTLED once the settlement is live (an additional bill takes over); 422 CUSTOM_PARTY_LINE_INVALID naming the line. Idempotent by changeId. One audit row (party.custom_lines.change) with the lines before and after. Needs pos:party:book at the branch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "changeId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "guestRate": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "category": {
+                          "type": "string",
+                          "enum": [
+                            "admission",
+                            "programme",
+                            "decoration",
+                            "food",
+                            "reservation",
+                            "shop",
+                            "other"
+                          ]
+                        },
+                        "audience": {
+                          "type": "string",
+                          "enum": [
+                            "kids",
+                            "adults"
+                          ]
+                        },
+                        "source": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "ticket_package",
+                                "adult_entry",
+                                "entertainment_template",
+                                "package_line_template",
+                                "menu_product",
+                                "shop_product",
+                                "typed"
+                              ]
+                            },
+                            "ref": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200,
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "ref"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000
+                        },
+                        "unitSatang": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 20000000
+                        },
+                        "priceBasis": {
+                          "type": "string",
+                          "enum": [
+                            "catalogue",
+                            "agreed",
+                            "free"
+                          ]
+                        },
+                        "catalogueUnitSatang": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "nullable": true
+                        },
+                        "totalSatang": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "note": {
+                          "type": "string",
+                          "maxLength": 500,
+                          "nullable": true
+                        },
+                        "priceSetByName": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "category",
+                        "source",
+                        "name",
+                        "quantity",
+                        "unitSatang",
+                        "priceBasis",
+                        "catalogueUnitSatang",
+                        "totalSatang"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 2,
+                    "maxItems": 300
+                  }
+                },
+                "required": [
+                  "branchId",
+                  "changeId",
+                  "guestRate",
+                  "lines"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "guestRate": {
+                      "type": "string"
+                    },
+                    "rateMode": {
+                      "type": "string",
+                      "enum": [
+                        "weekday",
+                        "weekend"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "admission",
+                              "programme",
+                              "decoration",
+                              "food",
+                              "reservation",
+                              "shop",
+                              "other"
+                            ]
+                          },
+                          "audience": {
+                            "type": "string",
+                            "enum": [
+                              "kids",
+                              "adults"
+                            ]
+                          },
+                          "source": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "ticket_package",
+                                  "adult_entry",
+                                  "entertainment_template",
+                                  "package_line_template",
+                                  "menu_product",
+                                  "shop_product",
+                                  "typed"
+                                ]
+                              },
+                              "ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "ref"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 10000
+                          },
+                          "unitSatang": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20000000
+                          },
+                          "priceBasis": {
+                            "type": "string",
+                            "enum": [
+                              "catalogue",
+                              "agreed",
+                              "free"
+                            ]
+                          },
+                          "catalogueUnitSatang": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "nullable": true
+                          },
+                          "totalSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 500,
+                            "nullable": true
+                          },
+                          "priceSetByName": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "category",
+                          "source",
+                          "name",
+                          "quantity",
+                          "unitSatang",
+                          "priceBasis",
+                          "catalogueUnitSatang",
+                          "totalSatang"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "adultsIncluded": {
+                      "type": "integer"
+                    },
+                    "totalSatang": {
+                      "type": "integer"
+                    },
+                    "settled": {
+                      "type": "boolean"
+                    },
+                    "creditPreview": {
+                      "type": "object",
+                      "properties": {
+                        "adultsSatang": {
+                          "type": "integer"
+                        },
+                        "reservationsSatang": {
+                          "type": "integer"
+                        },
+                        "eatAndPlaySatang": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "adultsSatang",
+                        "reservationsSatang",
+                        "eatAndPlaySatang"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "guestRate",
+                    "rateMode",
+                    "lines",
+                    "adultsIncluded",
+                    "totalSatang",
+                    "settled",
+                    "creditPreview"
                   ],
                   "additionalProperties": false
                 }

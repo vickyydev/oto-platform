@@ -33348,6 +33348,15 @@ export interface paths {
                                 priceSatang: number;
                                 extraChildSatang: number | null;
                                 extraAdultSatang: number | null;
+                                /** @enum {string} */
+                                pricingMode?: "fixed" | "custom";
+                                addOns?: {
+                                    templateLineId: string;
+                                    label: string;
+                                    category: string | null;
+                                    unitSatang: number;
+                                    priceIsFrom: boolean;
+                                }[];
                             }[];
                         };
                     };
@@ -33400,6 +33409,31 @@ export interface paths {
                         guestOrdersPaidBy: "guests_pay" | "host_pays";
                         /** Format: uuid */
                         approvalRequestId?: string;
+                        custom?: {
+                            guestRate: string;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                category: "admission" | "programme" | "decoration" | "food" | "reservation" | "shop" | "other";
+                                /** @enum {string} */
+                                audience?: "kids" | "adults";
+                                source: {
+                                    /** @enum {string} */
+                                    kind: "ticket_package" | "adult_entry" | "entertainment_template" | "package_line_template" | "menu_product" | "shop_product" | "typed";
+                                    ref: string | null;
+                                };
+                                name: string;
+                                quantity: number;
+                                unitSatang: number;
+                                /** @enum {string} */
+                                priceBasis: "catalogue" | "agreed" | "free";
+                                catalogueUnitSatang: number | null;
+                                totalSatang: number;
+                                note?: string | null;
+                                priceSetByName?: string | null;
+                            }[];
+                        };
                     };
                 };
             };
@@ -33415,6 +33449,7 @@ export interface paths {
                             bookingNumber: string | null;
                             overlapCount: number;
                             replayed: boolean;
+                            totalSatang?: number;
                         };
                     };
                 };
@@ -33429,11 +33464,226 @@ export interface paths {
                             bookingNumber: string | null;
                             overlapCount: number;
                             replayed: boolean;
+                            totalSatang?: number;
                         };
                     };
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/booking/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SCRUM-1200 — the OTO App's programmes (games, shows, workshops) a Custom Party can add, with each one's price in satang; a programme priced "from" (`priceIsFrom`) has its price typed as agreed. 503 PARTY_BOOKING_UNAVAILABLE when the OTO App did not answer. Needs pos:party:book at the branch. */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            programmes: {
+                                templateId: string;
+                                name: string;
+                                category: string | null;
+                                unitSatang: number;
+                                unit: string | null;
+                                priceIsFrom: boolean;
+                                durationMinutes: number | null;
+                                maxKids: number | null;
+                                extraChildSatang: number | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{id}/custom-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SCRUM-1200 — a Custom Party's lines as booked or changed since: admission, programmes, decoration, reservations, shop, typed lines and the food and drinks the booking added, each with its price basis (price list, agreed, free as agreed) and who set an agreed price; the Total, whether the bill is settled, and the food credit that would count once the accountant confirms it (shown, never charged). 404 PARTY_NOT_CUSTOM for any other party. Needs pos:event:read at the branch. */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            eventId: string;
+                            guestRate: string;
+                            /** @enum {string} */
+                            rateMode: "weekday" | "weekend";
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                category: "admission" | "programme" | "decoration" | "food" | "reservation" | "shop" | "other";
+                                /** @enum {string} */
+                                audience?: "kids" | "adults";
+                                source: {
+                                    /** @enum {string} */
+                                    kind: "ticket_package" | "adult_entry" | "entertainment_template" | "package_line_template" | "menu_product" | "shop_product" | "typed";
+                                    ref: string | null;
+                                };
+                                name: string;
+                                quantity: number;
+                                unitSatang: number;
+                                /** @enum {string} */
+                                priceBasis: "catalogue" | "agreed" | "free";
+                                catalogueUnitSatang: number | null;
+                                totalSatang: number;
+                                note?: string | null;
+                                priceSetByName?: string | null;
+                            }[];
+                            adultsIncluded: number;
+                            totalSatang: number;
+                            settled: boolean;
+                            creditPreview: {
+                                adultsSatang: number;
+                                reservationsSatang: number;
+                                eatAndPlaySatang: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /** @description SCRUM-1200 — change a Custom Party's lines until its bill is settled: the body is the party's whole set of lines except food and drinks (those change through the kitchen plan); a line left out is removed. Price-list lines are priced again for the stored rate and refused with 409 CUSTOM_PARTY_PRICE_CHANGED when the till's figure differs; agreed prices are kept and record who set them. 409 PARTY_CUSTOM_LINES_SETTLED once the settlement is live (an additional bill takes over); 422 CUSTOM_PARTY_LINE_INVALID naming the line. Idempotent by changeId. One audit row (party.custom_lines.change) with the lines before and after. Needs pos:party:book at the branch. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        branchId: string;
+                        /** Format: uuid */
+                        changeId: string;
+                        guestRate: string;
+                        lines: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            category: "admission" | "programme" | "decoration" | "food" | "reservation" | "shop" | "other";
+                            /** @enum {string} */
+                            audience?: "kids" | "adults";
+                            source: {
+                                /** @enum {string} */
+                                kind: "ticket_package" | "adult_entry" | "entertainment_template" | "package_line_template" | "menu_product" | "shop_product" | "typed";
+                                ref: string | null;
+                            };
+                            name: string;
+                            quantity: number;
+                            unitSatang: number;
+                            /** @enum {string} */
+                            priceBasis: "catalogue" | "agreed" | "free";
+                            catalogueUnitSatang: number | null;
+                            totalSatang: number;
+                            note?: string | null;
+                            priceSetByName?: string | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            eventId: string;
+                            guestRate: string;
+                            /** @enum {string} */
+                            rateMode: "weekday" | "weekend";
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                category: "admission" | "programme" | "decoration" | "food" | "reservation" | "shop" | "other";
+                                /** @enum {string} */
+                                audience?: "kids" | "adults";
+                                source: {
+                                    /** @enum {string} */
+                                    kind: "ticket_package" | "adult_entry" | "entertainment_template" | "package_line_template" | "menu_product" | "shop_product" | "typed";
+                                    ref: string | null;
+                                };
+                                name: string;
+                                quantity: number;
+                                unitSatang: number;
+                                /** @enum {string} */
+                                priceBasis: "catalogue" | "agreed" | "free";
+                                catalogueUnitSatang: number | null;
+                                totalSatang: number;
+                                note?: string | null;
+                                priceSetByName?: string | null;
+                            }[];
+                            adultsIncluded: number;
+                            totalSatang: number;
+                            settled: boolean;
+                            creditPreview: {
+                                adultsSatang: number;
+                                reservationsSatang: number;
+                                eatAndPlaySatang: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

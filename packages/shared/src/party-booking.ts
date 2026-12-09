@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CustomPartyBuildSchema } from './custom-party';
 
 /**
  * SCRUM-1200 — A BIRTHDAY PARTY BOOKED AT THE POS (plan
@@ -87,8 +88,26 @@ export const PartyBookingPackageSchema = z.object({
   extraChildSatang: z.number().int().nullable(),
   /** Per adult beyond the included ones, on that date's rate; null when the package has none. */
   extraAdultSatang: z.number().int().nullable(),
+  /** SCRUM-1200 (Custom Party, CUSTOM_PARTY_CONTRACT §7.1): `custom` for the package whose lines are built per party. */
+  pricingMode: z.enum(['fixed', 'custom']).optional(),
+  /** The package's add-on lines (decoration, reservations) a Custom Party can add, satang. */
+  addOns: z
+    .array(
+      z.object({
+        templateLineId: z.string(),
+        label: z.string(),
+        category: z.string().nullable(),
+        unitSatang: z.number().int(),
+        priceIsFrom: z.boolean(),
+      }),
+    )
+    .optional(),
 });
 export type PartyBookingPackage = z.infer<typeof PartyBookingPackageSchema>;
+
+/** A package is the Custom Party only by its pricing mode, never by its name. Absent reads as fixed. */
+export const isCustomPartyPackage = (p: Pick<PartyBookingPackage, 'pricingMode'> | null | undefined): boolean =>
+  p?.pricingMode === 'custom';
 
 export const PartyBookingPackagesAnswerSchema = z.object({
   date: IsoDate,
@@ -115,6 +134,8 @@ export const PartyBookingBodySchema = z
     guestOrdersPaidBy: z.enum(PARTY_DEPOSIT_RULES),
     /** A manager's approval of a fourth party at the same time (CONTRACT §4). */
     approvalRequestId: z.string().uuid().optional(),
+    /** SCRUM-1200 — a Custom Party's guest rate and lines (CUSTOM_PARTY_CONTRACT §7.2); only with the Custom Party package. */
+    custom: CustomPartyBuildSchema.optional(),
   })
   .strict();
 export type PartyBookingBody = z.infer<typeof PartyBookingBodySchema>;
@@ -126,6 +147,8 @@ export const PartyBookingAnswerSchema = z.object({
   /** The other parties overlapping this one when it was made. */
   overlapCount: z.number().int(),
   replayed: z.boolean(),
+  /** SCRUM-1200 — a Custom Party's lines' total, as the api priced them; absent for a fixed package. */
+  totalSatang: z.number().int().optional(),
 });
 export type PartyBookingAnswer = z.infer<typeof PartyBookingAnswerSchema>;
 

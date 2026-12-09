@@ -81,6 +81,7 @@ export * from './party-billing';
 export * from './party-deposit';
 // SCRUM-1200: a birthday party booked at the POS, and its derived label.
 export * from './party-booking';
+export * from './custom-party';
 // SCRUM-1200: guests' orders during a party, by the host's choice (wave 2).
 export * from './party-guest-orders';
 // SCRUM-1200 (wave 2): one band per arriving party guest, counted.

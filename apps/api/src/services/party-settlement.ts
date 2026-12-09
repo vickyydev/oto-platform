@@ -425,6 +425,9 @@ async function buildSettlement(
   const freeOnGuests = c.packageKids > 0 ? c.freeSocks : 0;
   const freeOnExtras = c.packageKids > 0 ? 0 : c.freeSocks;
   const blank = { kids: 0, kidUnitSatang: 0, adults: 0, adultsFree: 0, adultUnitSatang: 0, socks: 0, freeSocks: 0 };
+  // SCRUM-1200 — the Custom Party (CUSTOM_PARTY_CONTRACT §5.4): a package with no kids included and a ฿0 price
+  // (no fixed package matches) names its admission plainly. Words only: no line, amount or rule changes.
+  const customWords = c.packageKids === 0 && c.packageSatang === 0;
   const lines: PartySettlementCartLine[] = [
     {
       ...blank,
@@ -463,7 +466,9 @@ async function buildSettlement(
       socks: freeOnGuests,
       freeSocks: freeOnGuests,
       addOns: voucherOnly.map(addOnOf),
-      labels: { kids: 'Children (in the package)', adultsFree: 'Adults (in the package)', adultsPaid: 'Extra adult' },
+      labels: customWords
+        ? { kids: 'Child', adultsFree: 'Adult (free with a child)', adultsPaid: 'Adult' }
+        : { kids: 'Children (in the package)', adultsFree: 'Adults (in the package)', adultsPaid: 'Extra adult' },
     },
   ];
   if (c.extraChildren > 0) {
@@ -478,7 +483,7 @@ async function buildSettlement(
       socks: freeOnExtras,
       freeSocks: freeOnExtras,
       addOns: [],
-      labels: { kids: 'Extra child' },
+      labels: customWords ? { kids: 'Child' } : { kids: 'Extra child' },
     });
   }
   if (c.paidSocks > 0) {

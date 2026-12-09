@@ -3,6 +3,7 @@ import {
   PARTY_DEPOSIT_RULE_QUESTION,
   PARTY_SLOT_LIMIT,
   normalizePhone,
+  type CustomPartyBuild,
   type PartyBookingBody,
   type PartyBookingPackage,
   type PartyDepositRule,
@@ -98,7 +99,7 @@ export function bookingDraftProblems(d: BookingDraft, today: string): BookingPro
 }
 
 /** The api's body for Save. Call only once `bookingDraftProblems` is empty. */
-export function bookingBodyOf(d: BookingDraft, branchId: string, approvalRequestId?: string): PartyBookingBody {
+export function bookingBodyOf(d: BookingDraft, branchId: string, approvalRequestId?: string, custom?: CustomPartyBuild | null): PartyBookingBody {
   const kids = guestCountOf(d.kidsText);
   const adults = guestCountOf(d.adultsText);
   const text = (v: string) => (v.trim() ? v.trim() : undefined);
@@ -120,6 +121,12 @@ export function bookingBodyOf(d: BookingDraft, branchId: string, approvalRequest
   if (typeof adults === 'number') body.adults = adults;
   if (note) body.note = note;
   if (approvalRequestId) body.approvalRequestId = approvalRequestId;
+  // SCRUM-1200 — a Custom Party's lines; its counts are the admission lines' quantities.
+  if (custom) {
+    body.custom = custom;
+    delete body.kids;
+    delete body.adults;
+  }
   return body;
 }
 
@@ -135,8 +142,13 @@ export interface BookingSummary {
  * (CONTRACT §3.7); nothing is paid at booking, so the balance is the total.
  * Guests beyond the package's included ones are not priced here.
  */
-export function bookingSummaryOf(pkg: PartyBookingPackage | null, paidSatang = 0): BookingSummary {
-  const lines = pkg ? [{ label: pkg.name, amountSatang: pkg.priceSatang }] : [];
+export function bookingSummaryOf(
+  pkg: PartyBookingPackage | null,
+  paidSatang = 0,
+  /** SCRUM-1200 — a Custom Party's lines as its summary names them (`customSummaryLinesOf`): they are the total. */
+  customLines?: readonly { label: string; amountSatang: number }[] | null,
+): BookingSummary {
+  const lines = customLines ? customLines.map((l) => ({ ...l })) : pkg ? [{ label: pkg.name, amountSatang: pkg.priceSatang }] : [];
   const totalSatang = lines.reduce((sum, l) => sum + l.amountSatang, 0);
   return { lines, totalSatang, paidSatang, balanceSatang: Math.max(0, totalSatang - paidSatang) };
 }

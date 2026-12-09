@@ -67,6 +67,7 @@ import { eventPricingRoutes } from './routes/event-pricing';
 import { partyRoutes } from './routes/parties';
 import { approvalRequestRoutes } from './routes/approval-requests';
 import { partyBookingRoutes } from './routes/party-bookings';
+import { customPartyRoutes } from './routes/custom-party';
 import { partyArrivalRoutes } from './routes/party-arrivals';
 import { partyBookingConfirmationRoutes } from './routes/party-booking-confirmation';
 import { bandDiscardRoutes } from './routes/band-discard';
@@ -610,6 +611,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<App> {
   await app.register(approvalRequestRoutes, { prefix: '/approval-requests' });
   // SCRUM-1200 — a birthday party booked at the POS, made in the OTO App.
   await app.register(partyBookingRoutes, { prefix: '/parties' });
+  // SCRUM-1200 — the Custom Party: its programmes, and its lines read and changed until the bill is settled.
+  await app.register(customPartyRoutes, { prefix: '/parties' });
   // SCRUM-1200 (wave 2) — one band per arriving party guest, counted.
   await app.register(partyArrivalRoutes, { prefix: '/parties' });
   await app.register(partyBookingConfirmationRoutes, { prefix: '/parties' });

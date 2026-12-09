@@ -1,0 +1,397 @@
+import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { auditLog, product, ticketPackage } from '@oto/db';
+import {
+  customPartyAdultRuleOf,
+  customPartyKidUnitOf,
+  newId,
+  type CustomPartyLine,
+  type CustomPartyLinesAnswer,
+  type PackagePricingShape,
+  type PartyBookingAnswer,
+  type PartyBookingPackagesAnswer,
+  type PartyBookingProgrammesAnswer,
+} from '@oto/shared';
+import type {
+  DirectoryBirthdayPackagesAnswer,
+  DirectoryCustomPartyBuild,
+  DirectoryCustomPartyLinesChangeBody,
+  DirectoryOutcome,
+  DirectoryPartyBookingBody,
+  OtoAppDirectory,
+} from '../src/services/otoapp-directory';
+import { CENTRAL_BRANCH_CODE, RECEPTION, branchIdByCode, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
+
+/**
+ * SCRUM-1200 — THE CUSTOM PARTY, the api's half (CUSTOM_PARTY_CONTRACT §3, §5.3, §7).
+ *
+ * The OTO App's directory is a double that answers as the contract's doors do:
+ * it lists a fixed package and the Custom Party package (with its add-ons),
+ * the programmes, takes a booking with its priced build and keeps it, and
+ * reads and changes a booked Custom Party's lines.
+ */
+
+let ctx: TestContext;
+let central: string;
+let reception: string;
+const appTenant = newId();
+const appCentral = newId();
+
+const FIXED_ID = newId();
+const CUSTOM_ID = newId();
+const DECOR_CLASSIC = newId();
+const ADULT_TABLE = newId();
+const MAGIC_SHOW = newId();
+const FROM_SHOW = newId();
+
+const bookingCalls: DirectoryPartyBookingBody[] = [];
+const changeCalls: DirectoryCustomPartyLinesChangeBody[] = [];
+const made = new Map<string, DirectoryPartyBookingBody>();
+const stored = new Map<string, DirectoryCustomPartyBuild>();
+
+const pkgRow = (o: Partial<DirectoryBirthdayPackagesAnswer['packages'][number]>) => ({
+  templateId: FIXED_ID,
+  name: 'ZZ TEST Classic',
+  description: null,
+  includedSummary: null,
+  kidsIncluded: 10,
+  adultsIncluded: 10,
+  hours: 3,
+  priceWeekdaySatang: 1_490_000,
+  priceWeekendSatang: 1_690_000,
+  extraChildWeekdaySatang: 45_000,
+  extraChildWeekendSatang: null,
+  extraAdultWeekdaySatang: null,
+  extraAdultWeekendSatang: null,
+  sortOrder: 0,
+  ...o,
+});
+
+const directory: OtoAppDirectory = {
+  configured: true,
+  async checkinAttendee() {
+    return { ok: false as const, status: null, code: 'OTOAPP_DIRECTORY_UNREACHABLE', message: 'not used here', retryable: true as const };
+  },
+  async addAttendee() {
+    return { ok: false as const, status: null, code: 'OTOAPP_DIRECTORY_UNREACHABLE', message: 'not used here', retryable: true as const };
+  },
+  async listBirthdayPackages(): Promise<DirectoryOutcome<DirectoryBirthdayPackagesAnswer>> {
+    return {
+      ok: true,
+      status: 200,
+      body: {
+        packages: [
+          pkgRow({}),
+          pkgRow({
+            templateId: CUSTOM_ID,
+            name: 'Custom Party',
+            kidsIncluded: 0,
+            adultsIncluded: 0,
+            priceWeekdaySatang: 0,
+            priceWeekendSatang: 0,
+            extraChildWeekdaySatang: null,
+            sortOrder: 3,
+            pricingMode: 'custom',
+            addOns: [
+              { templateLineId: DECOR_CLASSIC, label: 'Decoration Classic', category: 'decoration', unitSatang: 400_000, priceIsFrom: false },
+              { templateLineId: ADULT_TABLE, label: 'Adult Table', category: 'reservation', unitSatang: 500_000, priceIsFrom: false },
+            ],
+          }),
+        ],
+      },
+    };
+  },
+  async listEntertainmentOptions() {
+    return {
+      ok: true as const,
+      status: 200,
+      body: {
+        options: [
+          { templateId: MAGIC_SHOW, name: 'ZZ TEST Magic show', category: 'show', unitSatang: 300_000, unit: 'session', priceIsFrom: false, durationMinutes: 45, maxKids: 20, extraChildSatang: null },
+          { templateId: FROM_SHOW, name: 'ZZ TEST Science show', category: 'show', unitSatang: 250_000, unit: 'session', priceIsFrom: true, durationMinutes: 45, maxKids: 20, extraChildSatang: null },
+        ],
+      },
+    };
+  },
+  async createPartyBooking(body) {
+    bookingCalls.push(body);
+    const replayed = made.has(body.id);
+    if (!replayed) {
+      made.set(body.id, body);
+      if (body.custom) stored.set(body.id, body.custom);
+    }
+    return {
+      ok: true as const,
+      status: replayed ? 200 : 201,
+      body: {
+        event: {
+          id: body.id,
+          bookingNumber: 'B-2001',
+          branchId: appCentral,
+          coreBranchId: body.coreBranchId,
+          status: 'upcoming',
+          statusName: 'Upcoming',
+          eventDate: body.eventDate,
+          startTime: body.startTime,
+          endTime: '14:00',
+          packageTemplateId: body.packageTemplateId,
+          packageName: body.custom ? 'Custom Party' : 'ZZ TEST Classic',
+          guestOrdersPaidBy: body.guestOrdersPaidBy,
+          createdAt: new Date().toISOString(),
+        },
+        overlapCount: 0,
+        replayed,
+      },
+    };
+  },
+  async readCustomPartyLines(eventId) {
+    const c = stored.get(eventId);
+    if (!c) return { ok: false as const, status: 404, code: 'OTOAPP_NOT_CUSTOM_PARTY', message: 'not a custom party', retryable: false };
+    return { ok: true as const, status: 200, body: { custom: c } };
+  },
+  async changeCustomPartyLines(eventId, body) {
+    changeCalls.push(body);
+    const was = stored.get(eventId);
+    if (!was) return { ok: false as const, status: 404, code: 'OTOAPP_NOT_CUSTOM_PARTY', message: 'not a custom party', retryable: false };
+    stored.set(eventId, { ...body.custom, food: was.food });
+    return { ok: true as const, status: 200, body: { custom: stored.get(eventId)! } };
+  },
+};
+
+let fullDay: { id: string; shape: PackagePricingShape };
+let menuItem: { id: string; code: string; name: string; priceSatang: number };
+
+async function call<T>(method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown) {
+  const res = await ctx.app.inject({
+    method,
+    url,
+    ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
+    headers: { cookie: reception, 'idempotency-key': newId() },
+  });
+  return { status: res.statusCode, body: res.json() as T & { error?: { code: string; message: string; details?: Record<string, unknown> } } };
+}
+
+/** 2099-12-19 is a Saturday: the weekend rate. */
+const SATURDAY = '2099-12-19';
+
+function admission(rate: string, kids: number, adults: number): CustomPartyLine[] {
+  const kid = customPartyKidUnitOf(fullDay.shape, rate, 'weekend');
+  const adult = customPartyAdultRuleOf(fullDay.shape, rate, 'weekend').unitSatang;
+  return [
+    { id: newId(), category: 'admission', audience: 'kids', source: { kind: 'ticket_package', ref: fullDay.id }, name: 'Full Day Pass', quantity: kids, unitSatang: kid, priceBasis: 'catalogue', catalogueUnitSatang: kid, totalSatang: kids * kid },
+    { id: newId(), category: 'admission', audience: 'adults', source: { kind: 'adult_entry', ref: fullDay.id }, name: 'Adult entry', quantity: adults, unitSatang: adult, priceBasis: 'catalogue', catalogueUnitSatang: adult, totalSatang: adults * adult },
+  ];
+}
+
+const extras = (): CustomPartyLine[] => [
+  { id: newId(), category: 'programme', source: { kind: 'entertainment_template', ref: MAGIC_SHOW }, name: 'ZZ TEST Magic show', quantity: 1, unitSatang: 250_000, priceBasis: 'agreed', catalogueUnitSatang: 300_000, totalSatang: 250_000 },
+  { id: newId(), category: 'decoration', source: { kind: 'package_line_template', ref: DECOR_CLASSIC }, name: 'Decoration Classic', quantity: 1, unitSatang: 0, priceBasis: 'free', catalogueUnitSatang: 400_000, totalSatang: 0 },
+  { id: newId(), category: 'reservation', source: { kind: 'package_line_template', ref: ADULT_TABLE }, name: 'Adult Table', quantity: 1, unitSatang: 500_000, priceBasis: 'catalogue', catalogueUnitSatang: 500_000, totalSatang: 500_000 },
+  { id: newId(), category: 'food', source: { kind: 'menu_product', ref: menuItem.id }, name: menuItem.name, quantity: 2, unitSatang: menuItem.priceSatang, priceBasis: 'catalogue', catalogueUnitSatang: menuItem.priceSatang, totalSatang: 2 * menuItem.priceSatang },
+  { id: newId(), category: 'other', source: { kind: 'typed', ref: null }, name: 'ZZ TEST Pinata', quantity: 1, unitSatang: 80_000, priceBasis: 'agreed', catalogueUnitSatang: null, totalSatang: 80_000 },
+];
+
+const bookingBody = (o: Record<string, unknown> = {}) => ({
+  id: newId(),
+  branchId: central,
+  eventDate: SATURDAY,
+  startTime: '11:00',
+  packageTemplateId: CUSTOM_ID,
+  contactPhone: '081 234 5678',
+  hostName: 'ZZ TEST Host',
+  childName: 'ZZ TEST Child',
+  guestOrdersPaidBy: 'host_pays',
+  ...o,
+});
+
+beforeAll(async () => {
+  ctx = await createTestContext({ otoapp: true });
+  central = await branchIdByCode(ctx.db, CENTRAL_BRANCH_CODE);
+  reception = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
+  const [t] = await ctx.db
+    .select({ id: ticketPackage.id, prices: ticketPackage.prices, adultRules: ticketPackage.adultRules })
+    .from(ticketPackage)
+    .where(and(eq(ticketPackage.branchId, central), eq(ticketPackage.name, 'Full Day Pass'), isNull(ticketPackage.archivedAt)));
+  fullDay = { id: t!.id, shape: { prices: t!.prices as PackagePricingShape['prices'], adultRules: t!.adultRules as PackagePricingShape['adultRules'] } };
+  const [m] = await ctx.db
+    .select({ id: product.id, code: product.code, name: product.name, priceSatang: product.priceSatang, weekend: product.priceWeekendSatang })
+    .from(product)
+    .where(and(eq(product.kind, 'menu'), isNotNull(product.code), isNull(product.priceWeekendSatang), isNull(product.archivedAt)))
+    .limit(1);
+  menuItem = { id: m!.id, code: m!.code!, name: m!.name, priceSatang: m!.priceSatang };
+  await ctx.db.execute(sql`insert into otoapp.tenants (id, name, slug) values (${appTenant}, 'OTO', 'oto-1200-custom')`);
+  await ctx.db.execute(sql`
+    insert into otoapp.branches (id, tenant_id, name, address, core_branch_id)
+    values (${appCentral}, ${appTenant}, 'ZZ TEST Branch', 'ZZ TEST', ${central})`);
+  (ctx.app as unknown as { otoAppDirectory: OtoAppDirectory }).otoAppDirectory = directory;
+}, 300_000);
+
+afterAll(async () => {
+  await ctx?.close();
+  await teardownAll();
+});
+
+beforeEach(() => {
+  bookingCalls.length = 0;
+  changeCalls.length = 0;
+});
+
+describe('the Custom Party in the package list and the programmes', () => {
+  it('lists the Custom Party package with its add-ons and the fixed one as fixed', async () => {
+    const { status, body } = await call<PartyBookingPackagesAnswer>('GET', `/parties/booking/packages?branchId=${central}&date=${SATURDAY}`);
+    expect(status).toBe(200);
+    expect(body.packages[0]).toMatchObject({ templateId: FIXED_ID, pricingMode: 'fixed', addOns: [], priceSatang: 1_690_000 });
+    expect(body.packages[1]).toMatchObject({ templateId: CUSTOM_ID, pricingMode: 'custom', priceSatang: 0 });
+    expect(body.packages[1]!.addOns).toHaveLength(2);
+  });
+
+  it('serves the programmes', async () => {
+    const { status, body } = await call<PartyBookingProgrammesAnswer>('GET', `/parties/booking/programmes?branchId=${central}`);
+    expect(status).toBe(200);
+    expect(body.programmes.map((p) => p.name)).toEqual(['ZZ TEST Magic show', 'ZZ TEST Science show']);
+  });
+});
+
+describe('POST /parties/bookings with a Custom Party', () => {
+  it('prices a Thai party of 10 kids and 15 adults on a Saturday: 10 adults free, the build reaches the app, one audit row', async () => {
+    const lines = [...admission('thai', 10, 15), ...extras()];
+    const body = bookingBody({ kids: 99, adults: 99, custom: { guestRate: 'thai', lines } });
+    const res = await call<PartyBookingAnswer>('POST', '/parties/bookings', body);
+    expect(res.status).toBe(201);
+    const sent = bookingCalls[0]!;
+    expect(sent.kids).toBe(10);
+    expect(sent.adults).toBe(15);
+    const c = sent.custom!;
+    expect(c.rateMode).toBe('weekend');
+    expect(c.adults).toMatchObject({ quantity: 15, freePerKid: 1, included: 10, unitSatang: 50_000 });
+    expect(c.kids).toMatchObject({ ticketPackageId: fullDay.id, quantity: 10 });
+    expect(c.programmes).toEqual([expect.objectContaining({ templateId: MAGIC_SHOW, unitSatang: 250_000, priceBasis: 'agreed', catalogueUnitSatang: 300_000, priceSetByName: expect.any(String) })]);
+    expect(c.items.map((i) => [i.label, i.unitSatang, i.priceBasis])).toEqual([
+      ['Decoration Classic', 0, 'free'],
+      ['Adult Table', 500_000, 'catalogue'],
+      ['ZZ TEST Pinata', 80_000, 'agreed'],
+    ]);
+    expect(c.food).toEqual([expect.objectContaining({ productCode: menuItem.code, quantity: 2, unitSatang: menuItem.priceSatang })]);
+    const kid = customPartyKidUnitOf(fullDay.shape, 'thai', 'weekend');
+    const expected = 10 * kid + 5 * 50_000 + 250_000 + 0 + 500_000 + 2 * menuItem.priceSatang + 80_000;
+    expect(res.body.totalSatang).toBe(expected);
+
+    const audits = await ctx.db.select().from(auditLog).where(and(eq(auditLog.action, 'party.booking.create'), eq(auditLog.entityId, body.id)));
+    expect(audits).toHaveLength(1);
+    expect((audits[0]!.after as { custom: { totalSatang: number } }).custom.totalSatang).toBe(expected);
+
+    // The same Save again is a replay: nothing new in the app, nothing new here.
+    const again = await call<PartyBookingAnswer>('POST', '/parties/bookings', body);
+    expect(again.status).toBe(200);
+    expect(again.body.replayed).toBe(true);
+    expect(await ctx.db.select().from(auditLog).where(and(eq(auditLog.action, 'party.booking.create'), eq(auditLog.entityId, body.id)))).toHaveLength(1);
+  });
+
+  it('a Tourist party has no free adult', async () => {
+    const res = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ custom: { guestRate: 'tourist', lines: admission('tourist', 4, 3) } }));
+    expect(res.status).toBe(201);
+    expect(bookingCalls[0]!.custom!.adults.included).toBe(0);
+  });
+
+  it('refuses a price-list line whose price has changed, with the price list figure', async () => {
+    const lines = admission('thai', 2, 2);
+    lines[0] = { ...lines[0]!, unitSatang: lines[0]!.unitSatang + 100 };
+    const res = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ custom: { guestRate: 'thai', lines } }));
+    expect(res.status).toBe(409);
+    expect(res.body.error?.code).toBe('CUSTOM_PARTY_PRICE_CHANGED');
+    expect(res.body.error?.details).toMatchObject({ lineId: lines[0]!.id, unitSatang: customPartyKidUnitOf(fullDay.shape, 'thai', 'weekend') });
+    expect(bookingCalls).toHaveLength(0);
+  });
+
+  it('refuses a build sent with a fixed package, and a "from" programme left at the price list', async () => {
+    const fixed = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ packageTemplateId: FIXED_ID, custom: { guestRate: 'thai', lines: admission('thai', 2, 2) } }));
+    expect(fixed.status).toBe(422);
+    expect(fixed.body.error?.code).toBe('PARTY_CUSTOM_BUILD_NOT_CUSTOM');
+    const from = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({
+      custom: {
+        guestRate: 'thai',
+        lines: [...admission('thai', 2, 2), { id: newId(), category: 'programme', source: { kind: 'entertainment_template', ref: FROM_SHOW }, name: 'ZZ TEST Science show', quantity: 1, unitSatang: 250_000, priceBasis: 'catalogue', catalogueUnitSatang: 250_000, totalSatang: 250_000 }],
+      },
+    }));
+    expect(from.status).toBe(422);
+    expect(from.body.error?.code).toBe('CUSTOM_PARTY_LINE_INVALID');
+    expect(bookingCalls).toHaveLength(0);
+  });
+
+  it('a fixed package books exactly as before: no build, no total', async () => {
+    const res = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ packageTemplateId: FIXED_ID, kids: 12, adults: 8 }));
+    expect(res.status).toBe(201);
+    expect(res.body.totalSatang).toBeUndefined();
+    expect(bookingCalls[0]!.custom).toBeUndefined();
+    expect(bookingCalls[0]).toMatchObject({ kids: 12, adults: 8 });
+  });
+});
+
+describe('a booked Custom Party: its lines read and changed', () => {
+  const eventId = newId();
+
+  beforeAll(async () => {
+    const res = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ id: eventId, custom: { guestRate: 'thai', lines: [...admission('thai', 6, 8), ...extras()] } }));
+    expect(res.status).toBe(201);
+    await ctx.db.execute(sql`
+      insert into otoapp.core_events (
+        id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
+        total_value, prepayment_amount, child_name, parent_name, num_children, num_adults, status, created_at, updated_at)
+      values (
+        ${eventId}, ${appTenant}, ${appCentral}, 'birthday', 'ZZ TEST Custom Party', ${SATURDAY}, '11:00', '14:00',
+        0, 0, 'ZZ TEST Child', 'ZZ TEST Host', 6, 8, 'upcoming',
+        (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour')`);
+  });
+
+  it('reads the lines with the free adults, the total and the food credit preview', async () => {
+    const { status, body } = await call<CustomPartyLinesAnswer>('GET', `/parties/${eventId}/custom-lines?branchId=${central}`);
+    expect(status).toBe(200);
+    expect(body.settled).toBe(false);
+    expect(body.adultsIncluded).toBe(6);
+    expect(body.lines.find((l) => l.audience === 'adults')!.totalSatang).toBe(2 * 50_000);
+    expect(body.lines.some((l) => l.category === 'food')).toBe(true);
+    expect(body.creditPreview).toEqual({ adultsSatang: 100_000, reservationsSatang: 500_000, eatAndPlaySatang: 0 });
+  });
+
+  it('changes the lines: a removed line goes, an agreed price is kept with who set it, one audit row', async () => {
+    const read = await call<CustomPartyLinesAnswer>('GET', `/parties/${eventId}/custom-lines?branchId=${central}`);
+    const keep = read.body.lines.filter((l) => l.category !== 'food' && l.category !== 'decoration');
+    const kids = keep.find((l) => l.audience === 'kids')!;
+    const changed = keep.map((l) => (l.id === kids.id ? { ...l, quantity: 8 } : l));
+    const changeId = newId();
+    const res = await call<CustomPartyLinesAnswer>('PUT', `/parties/${eventId}/custom-lines`, { branchId: central, changeId, guestRate: 'thai', lines: changed });
+    expect(res.status).toBe(200);
+    expect(res.body.lines.some((l) => l.category === 'decoration')).toBe(false);
+    expect(res.body.adultsIncluded).toBe(8);
+    expect(changeCalls[0]!.custom.kids.quantity).toBe(8);
+    expect(changeCalls[0]!.custom).not.toHaveProperty('food');
+    const show = res.body.lines.find((l) => l.category === 'programme')!;
+    expect(show).toMatchObject({ priceBasis: 'agreed', unitSatang: 250_000 });
+    expect(show.priceSetByName).toBeTruthy();
+    const audits = await ctx.db.select().from(auditLog).where(and(eq(auditLog.action, 'party.custom_lines.change'), eq(auditLog.entityId, eventId)));
+    expect(audits).toHaveLength(1);
+    expect((audits[0]!.before as { lines: unknown[] }).lines.length).toBeGreaterThan((audits[0]!.after as { lines: unknown[] }).lines.length);
+  });
+
+  it('refuses food lines on a change: they change through the kitchen plan', async () => {
+    const read = await call<CustomPartyLinesAnswer>('GET', `/parties/${eventId}/custom-lines?branchId=${central}`);
+    const res = await call<CustomPartyLinesAnswer>('PUT', `/parties/${eventId}/custom-lines`, { branchId: central, changeId: newId(), guestRate: 'thai', lines: read.body.lines });
+    expect(res.status).toBe(422);
+    expect(res.body.error?.code).toBe('CUSTOM_PARTY_LINE_INVALID');
+  });
+
+  it('a party that is not a Custom Party is answered PARTY_NOT_CUSTOM', async () => {
+    const other = newId();
+    await ctx.db.execute(sql`
+      insert into otoapp.core_events (
+        id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
+        total_value, prepayment_amount, child_name, parent_name, num_children, num_adults, status, created_at, updated_at)
+      values (
+        ${other}, ${appTenant}, ${appCentral}, 'birthday', 'ZZ TEST Classic', ${SATURDAY}, '11:00', '14:00',
+        0, 0, 'ZZ TEST Child', 'ZZ TEST Host', 6, 8, 'upcoming',
+        (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour')`);
+    const res = await call<CustomPartyLinesAnswer>('GET', `/parties/${other}/custom-lines?branchId=${central}`);
+    expect(res.status).toBe(404);
+    expect(res.body.error?.code).toBe('PARTY_NOT_CUSTOM');
+  });
+});
