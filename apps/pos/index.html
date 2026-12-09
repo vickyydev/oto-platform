@@ -26,6 +26,21 @@
     <meta name="theme-color" content="#0f1729" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Oto Till" />
+    <!-- SCRUM-1203: the staff screens' look as this device keeps it
+         (src/lib/themePref.ts, same key), painted before the first frame so a
+         reload never flashes the other one. Customer pages draw their own. -->
+    <script>
+      (function () {
+        try {
+          if (/\/(display|kiosk)(\/|$)/.test(location.pathname)) return;
+          var pref = localStorage.getItem('oto.pos.staffTheme');
+          if (pref !== 'light' && pref !== 'dark' && pref !== 'system') return;
+          var dark = pref === 'dark' || (pref === 'system' && !!window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', dark);
+          document.documentElement.classList.toggle('light', !dark);
+        } catch (e) { /* the app paints it a moment later */ }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -96,13 +96,13 @@ describe('a box that keeps a display look (SCRUM-929)', () => {
     hook.unmount();
   });
 
-  it('takes a display the box never told as dark while one is watching, so the first press changes it', async () => {
+  it('takes a display the box never told as light while one is watching, so the first press changes it (SCRUM-1203)', async () => {
     const hook = renderHook(() => useTicketDisplay('station', ticketState(), vi.fn()));
     await settle();
-    expect(customerDisplayTheme.get()).toBe('dark');
+    expect(customerDisplayTheme.get()).toBe('light');
     customerDisplayTheme.choose(customerDisplayTheme.get() === 'dark' ? 'light' : 'dark');
     await vi.advanceTimersByTimeAsync(50);
-    expect(published().at(-1)!.theme).toBe('light');
+    expect(published().at(-1)!.theme).toBe('dark');
     hook.unmount();
   });
 
