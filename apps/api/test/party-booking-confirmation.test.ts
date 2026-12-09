@@ -52,11 +52,11 @@ let numberSeq = 1200;
 
 const preview = (eventId: string) =>
   ctx.app.inject({ method: 'GET', url: `/parties/${eventId}/booking-confirmation?branchId=${central}`, headers: { cookie: reception } });
-const send = (eventId: string, fingerprint: string) =>
+const send = (eventId: string, fingerprint: string, key: string = newId()) =>
   ctx.app.inject({
     method: 'POST',
     url: `/parties/${eventId}/booking-confirmation`,
-    headers: { cookie: reception, 'idempotency-key': newId() },
+    headers: { cookie: reception, 'idempotency-key': key },
     payload: { branchId: central, fingerprint },
   });
 
@@ -191,10 +191,17 @@ describe('preview, then Send, through the Inbox send path (simulator)', () => {
     expect(await staffLines(phone)).toHaveLength(0);
     expect(await sendsRecorded(eventId)).toBe(0);
 
-    const res = await send(eventId, before.fingerprint);
+    const press = newId();
+    const res = await send(eventId, before.fingerprint, press);
     expect(res.statusCode, res.body).toBe(200);
     const answer = PartyConfirmationSendAnswerSchema.parse(res.json());
     expect(answer.record).toMatchObject({ phoneEnding: phone.slice(-4), accepted: true, refusal: null });
+    expect(res.body).not.toContain(phone);
+
+    // The same press again (a lost answer) is the same answer, and no second line.
+    const replay = await send(eventId, before.fingerprint, press);
+    expect(replay.statusCode, replay.body).toBe(200);
+    expect(replay.json()).toEqual(res.json());
 
     const lines = await staffLines(phone);
     expect(lines).toHaveLength(1);

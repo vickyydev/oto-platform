@@ -256,7 +256,9 @@ export async function sendPartyConfirmation(
   q: { branchId: string; eventId: string; fingerprint: string },
   now: Date = new Date(),
 ): Promise<PartyConfirmationSendAnswer> {
-  const committed = await withTx(deps.db, { ...ctx, branchId: q.branchId }, PARTY_CONFIRMATION_ACTION, async (tx) => {
+  // The answer is read back after the send, so the route's onSend stores it, never this transaction's value
+  // (which names the full number).
+  const committed = await withTx(deps.db, { ...ctx, idempotency: undefined, branchId: q.branchId }, PARTY_CONFIRMATION_ACTION, async (tx) => {
     const p = await prepare(tx, deps.channels, { operatorId: actor.operatorId, branchId: q.branchId, eventId: q.eventId, now });
     if (p.cannotSend === 'NO_PHONE' || !p.phone) {
       throw new AppError(422, 'PARTY_CONFIRMATION_NO_PHONE', PARTY_CONFIRMATION_CANNOT_SEND_WORDS.NO_PHONE);
