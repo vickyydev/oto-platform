@@ -1,0 +1,293 @@
+import { and, asc, eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { branch, sale, saleLine, station, ticketPackage } from '@oto/db';
+import { businessDate, newId, parseDayStart, type TicketCampaign } from '@oto/shared';
+import { ADMIN, CENTRAL_BRANCH_CODE, RECEPTION, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
+import { planBands } from '../src/services/bands';
+import { saleFactsOf } from '../src/services/analytics-rollup';
+import { TICKET_NOT_ON_SALE, VOUCHER_NOT_COLLECTED } from '../src/services/campaigns';
+
+/**
+ * SCRUM-1203 — CAMPAIGN TICKETS at the platform: the catalogue the till reads,
+ * and the sale rules a campaign adds (dates, voucher, fixed rate, group sale,
+ * the two Golden Ticket options). A regular ticket is priced and sold exactly
+ * as before.
+ */
+
+let ctx: TestContext;
+let till: string;
+let admin: string;
+let operatorId: string;
+let branchId: string;
+let stationId: string;
+let today: string;
+let regularId: string;
+
+const flat = (satang: number) => ({ weekday: satang, weekend: satang });
+const shiftDay = (iso: string, days: number): string => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
+const campaignOf = (over: Partial<TicketCampaign> = {}): TicketCampaign => ({
+  name: 'ZZ TEST Campaign',
+  mode: 'standard',
+  validFrom: null,
+  validUntil: null,
+  voucherRequired: false,
+  fixedTier: null,
+  goldenOption: null,
+  ...over,
+});
+
+async function mkPackage(
+  name: string,
+  campaign: TicketCampaign | null,
+  over: Partial<typeof ticketPackage.$inferInsert> = {},
+): Promise<string> {
+  const id = newId();
+  await ctx.db.insert(ticketPackage).values({
+    id,
+    operatorId,
+    branchId,
+    name,
+    durationLabel: '2 Hours',
+    hours: 2,
+    prices: { tourist: flat(30000), expat: flat(30000), thai: flat(30000) },
+    gateAccess: false,
+    active: true,
+    campaign,
+    ...over,
+  });
+  return id;
+}
+
+const quote = (payload: Record<string, unknown>) =>
+  ctx.app.inject({ method: 'POST', url: '/sales/quote', headers: { cookie: till }, payload: { stationId, ...payload } });
+const commit = (payload: Record<string, unknown>) =>
+  ctx.app.inject({ method: 'POST', url: '/sales', headers: { cookie: till }, payload: { stationId, ...payload } });
+const finalise = (saleId: string) =>
+  ctx.app.inject({ method: 'POST', url: `/sales/${saleId}/finalise`, headers: { cookie: till } });
+
+async function linesOf(saleId: string) {
+  return ctx.db.select().from(saleLine).where(eq(saleLine.saleId, saleId)).orderBy(asc(saleLine.lineNo));
+}
+
+beforeAll(async () => {
+  ctx = await createTestContext();
+  till = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
+  admin = await signInAs(ctx.app, ADMIN.phone, ADMIN.password);
+  const [hkt] = await ctx.db.select().from(branch).where(eq(branch.code, CENTRAL_BRANCH_CODE)).limit(1);
+  branchId = hkt!.id;
+  operatorId = hkt!.operatorId;
+  today = businessDate(new Date(), hkt!.timezone, parseDayStart(hkt!.businessDayStart));
+  const [t1] = await ctx.db
+    .select()
+    .from(station)
+    .where(and(eq(station.branchId, branchId), eq(station.codePrefix, 'T1')))
+    .limit(1);
+  stationId = t1!.id;
+  const [regular] = await ctx.db
+    .select()
+    .from(ticketPackage)
+    .where(and(eq(ticketPackage.branchId, branchId), eq(ticketPackage.name, '2 Hours Play')))
+    .limit(1);
+  regularId = regular!.id;
+}, 180_000);
+
+afterAll(async () => {
+  await ctx.close();
+  await teardownAll();
+});
+
+describe('SCRUM-1203 — the catalogue the till reads', () => {
+  it('offers only switched-on tickets inside their dates; Admin still lists them all', async () => {
+    const inDates = await mkPackage('ZZ TEST Emirates 1 Hour', campaignOf({ name: 'ZZ TEST Emirates', validUntil: shiftDay(today, 30) }));
+    const ended = await mkPackage('ZZ TEST Ended', campaignOf({ name: 'ZZ TEST Ended', validUntil: shiftDay(today, -1) }));
+    const future = await mkPackage('ZZ TEST Future', campaignOf({ name: 'ZZ TEST Future', validFrom: shiftDay(today, 1) }));
+    const lastDay = await mkPackage('ZZ TEST Last Day', campaignOf({ name: 'ZZ TEST Last Day', validFrom: today, validUntil: today }));
+    const off = await mkPackage('ZZ TEST Switched Off', null, { active: false });
+
+    const tillRead = await ctx.app.inject({
+      method: 'GET',
+      url: `/branches/${branchId}/ticket-packages?includeSupervision=1`,
+      headers: { cookie: till },
+    });
+    expect(tillRead.statusCode, tillRead.body).toBe(200);
+    const offered = tillRead.json().packages as { id: string; campaign: TicketCampaign | null }[];
+    const ids = offered.map((p) => p.id);
+    expect(ids).toContain(inDates);
+    expect(ids).toContain(lastDay);
+    expect(ids).toContain(regularId);
+    expect(ids).not.toContain(ended);
+    expect(ids).not.toContain(future);
+    expect(ids).not.toContain(off);
+    expect(offered.find((p) => p.id === inDates)!.campaign).toMatchObject({ name: 'ZZ TEST Emirates', mode: 'standard' });
+    expect(offered.find((p) => p.id === regularId)!.campaign).toBeNull();
+
+    const adminRead = await ctx.app.inject({ method: 'GET', url: `/branches/${branchId}/ticket-packages`, headers: { cookie: admin } });
+    expect(adminRead.statusCode, adminRead.body).toBe(200);
+    const listed = (adminRead.json().packages as { id: string }[]).map((p) => p.id);
+    for (const id of [inDates, ended, future, off]) expect(listed).toContain(id);
+  });
+
+  it('Admin writes a campaign and switches a ticket off; a campaign ending before it starts is refused', async () => {
+    const created = await ctx.app.inject({
+      method: 'POST',
+      url: `/branches/${branchId}/ticket-packages`,
+      headers: { cookie: admin },
+      payload: {
+        name: 'ZZ TEST School Admission',
+        durationLabel: 'Full Day',
+        hours: 8,
+        prices: { tourist: flat(25000) },
+        campaign: campaignOf({ name: 'ZZ TEST School Admission', mode: 'group', validUntil: '2026-12-31' }),
+      },
+    });
+    expect(created.statusCode, created.body).toBe(200);
+    const id = created.json().id as string;
+    const off = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/branches/${branchId}/ticket-packages/${id}`,
+      headers: { cookie: admin },
+      payload: { active: false },
+    });
+    expect(off.statusCode, off.body).toBe(200);
+    const [row] = await ctx.db.select().from(ticketPackage).where(eq(ticketPackage.id, id));
+    expect(row!.active).toBe(false);
+    expect(row!.campaign).toMatchObject({ mode: 'group', validUntil: '2026-12-31' });
+
+    const backwards = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/branches/${branchId}/ticket-packages/${id}`,
+      headers: { cookie: admin },
+      payload: { campaign: campaignOf({ validFrom: '2026-12-31', validUntil: '2026-12-01' }) },
+    });
+    expect(backwards.statusCode, backwards.body).toBe(400);
+  });
+});
+
+describe('SCRUM-1203 — the sale rules a campaign adds', () => {
+  it('refuses a campaign ticket outside its dates, and a switched-off ticket as before', async () => {
+    const ended = await mkPackage('ZZ TEST Ended Sale', campaignOf({ name: 'ZZ TEST Ended Sale', validUntil: shiftDay(today, -1) }));
+    const res = await quote({ lines: [{ id: newId(), packageId: ended, kids: 1, adults: 1 }] });
+    expect(res.statusCode, res.body).toBe(409);
+    expect(res.json().error.code).toBe(TICKET_NOT_ON_SALE);
+
+    const off = await mkPackage('ZZ TEST Off Sale', null, { active: false });
+    const refused = await quote({ lines: [{ id: newId(), packageId: off, kids: 1, adults: 1 }] });
+    expect(refused.statusCode, refused.body).toBe(400);
+    expect(refused.json().error.message).toContain('no longer available');
+  });
+
+  it('sells a group by number of children: no phone, no adult, no registration, no bands, counted as guests', async () => {
+    const group = await mkPackage(
+      'ZZ TEST International Admission',
+      campaignOf({ name: 'ZZ TEST International Admission', mode: 'group' }),
+      { prices: { tourist: flat(20000) } },
+    );
+    const saleId = newId();
+    const rung = await commit({ id: saleId, tier: 'tourist', lines: [{ id: newId(), packageId: group, kids: 12, adults: 0 }] });
+    expect(rung.statusCode, rung.body).toBe(200);
+    const lines = await linesOf(saleId);
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.every((l) => l.ticketPackageId === group)).toBe(true);
+    expect(lines[0]!.kidCount).toBe(12);
+    expect((lines[0]!.payload as { campaign?: { mode: string } }).campaign?.mode).toBe('group');
+    expect(planBands(lines)).toEqual([]);
+
+    const closed = await finalise(saleId);
+    expect(closed.statusCode, closed.body).toBe(200);
+    const [row] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    expect(row!.status).toBe('finalised');
+    expect(row!.grossSatang).toBe(12 * 20000);
+    expect(row!.customerPhone).toBeNull();
+    const facts = (await saleFactsOf(ctx.db, branchId, row!.businessDate)).find((f) => f.saleId === saleId);
+    expect(facts).toMatchObject({ kids: 12, adults: 0 });
+
+    const withAdult = await quote({ tier: 'tourist', lines: [{ id: newId(), packageId: group, kids: 3, adults: 1 }] });
+    expect(withAdult.statusCode, withAdult.body).toBe(400);
+  });
+
+  it('refuses a voucher ticket until the voucher is collected, and prices it at its fixed rate', async () => {
+    const voucher = await mkPackage(
+      'ZZ TEST Thai Kid Voucher',
+      campaignOf({ name: 'ZZ TEST Thai Kid Voucher', voucherRequired: true, fixedTier: 'thai' }),
+      {
+        prices: { thai: flat(20000), tourist: flat(45000) },
+        adultRules: { thai: { kind: 'free_adults', freeAdults: 1, overflow: 'same_as_kid' } },
+      },
+    );
+    const line = { id: newId(), packageId: voucher, kids: 1, adults: 1 };
+    const refused = await quote({ lines: [line] });
+    expect(refused.statusCode, refused.body).toBe(409);
+    expect(refused.json().error.code).toBe(VOUCHER_NOT_COLLECTED);
+
+    const saleId = newId();
+    const rung = await commit({ id: saleId, lines: [{ ...line, voucherCollected: true }] });
+    expect(rung.statusCode, rung.body).toBe(200);
+    const [row] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    // The order's rate is the default (tourist); the line is priced at Thai.
+    expect(row!.grossSatang).toBe(20000);
+    const lines = await linesOf(saleId);
+    const kidsRow = lines.find((l) => l.kind === 'kids')!;
+    expect(kidsRow.payload).toMatchObject({ campaign: { voucherRequired: true, voucherCollected: true, fixedTier: 'thai' } });
+  });
+
+  it('Golden Ticket "Child + Adult": one child and one adult at zero, nothing else', async () => {
+    const golden = await mkPackage(
+      'ZZ TEST Golden Child + Adult',
+      campaignOf({ name: 'ZZ TEST Golden Ticket Entry', voucherRequired: true, goldenOption: 'child_adult' }),
+      {
+        hours: 8,
+        durationLabel: 'Full Day',
+        prices: { tourist: flat(0), expat: flat(0), thai: flat(0) },
+        adultRules: {
+          tourist: { kind: 'free_adults', freeAdults: 1, overflow: 'same_as_kid' },
+          expat: { kind: 'free_adults', freeAdults: 1, overflow: 'same_as_kid' },
+          thai: { kind: 'free_adults', freeAdults: 1, overflow: 'same_as_kid' },
+        },
+      },
+    );
+    const ok = await quote({ lines: [{ id: newId(), packageId: golden, kids: 1, adults: 1, voucherCollected: true }] });
+    expect(ok.statusCode, ok.body).toBe(200);
+    expect(Number(ok.json().totals.grossSatang)).toBe(0);
+    const twoKids = await quote({ lines: [{ id: newId(), packageId: golden, kids: 2, adults: 1, voucherCollected: true }] });
+    expect(twoKids.statusCode, twoKids.body).toBe(400);
+  });
+
+  it('Golden Ticket "Child + Drop-Off": one child, the drop-off at zero, never Nanny', async () => {
+    const golden = await mkPackage(
+      'ZZ TEST Golden Child + Drop-Off',
+      campaignOf({ name: 'ZZ TEST Golden Ticket Entry', voucherRequired: true, goldenOption: 'child_dropoff' }),
+      { hours: 8, durationLabel: 'Full Day', prices: { tourist: flat(0), expat: flat(0), thai: flat(0) } },
+    );
+    const dropOff = await quote({
+      lines: [{
+        id: newId(), packageId: golden, kids: 1, adults: 0, voucherCollected: true,
+        doorChoice: { service: 'drop_off' }, serviceFee: { label: 'Drop-off', amountSatang: 50000 },
+      }],
+    });
+    expect(dropOff.statusCode, dropOff.body).toBe(200);
+    expect(Number(dropOff.json().totals.grossSatang)).toBe(0);
+    const nanny = await quote({
+      lines: [{ id: newId(), packageId: golden, kids: 1, adults: 0, voucherCollected: true, doorChoice: { service: 'nanny' } }],
+    });
+    expect(nanny.statusCode, nanny.body).toBe(400);
+    const withAdult = await quote({ lines: [{ id: newId(), packageId: golden, kids: 1, adults: 1, voucherCollected: true }] });
+    expect(withAdult.statusCode, withAdult.body).toBe(400);
+  });
+
+  it('a regular ticket sells exactly as before: its own rate, bands owed, no campaign on the line', async () => {
+    const saleId = newId();
+    const rung = await commit({ id: saleId, lines: [{ id: newId(), packageId: regularId, kids: 1, adults: 1 }] });
+    expect(rung.statusCode, rung.body).toBe(200);
+    const lines = await linesOf(saleId);
+    expect(lines.every((l) => !(l.payload as { campaign?: unknown } | null)?.campaign)).toBe(true);
+    expect(planBands(lines).map((b) => b.kind).sort()).toEqual(['adult', 'kid']);
+    // Still refused for a child alone with no registration (SCRUM-478).
+    const alone = await commit({ id: newId(), lines: [{ id: newId(), packageId: regularId, kids: 1, adults: 0 }] });
+    expect(alone.statusCode, alone.body).toBe(409);
+  });
+});
