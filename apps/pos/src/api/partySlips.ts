@@ -65,6 +65,18 @@ export async function printPartySlipsOnPlatform(args: {
   }
 }
 
+/**
+ * SCRUM-1200 — what staff must do when the branch names no till for its party
+ * slips. The setting is the branch's "Party slips printer station" in the
+ * Console (`core.branch.party_slips_station_id`); the slips then print on that
+ * till's kitchen and bar printers. Said once under the rows of the block.
+ */
+export const PARTY_SLIPS_NO_STATION =
+  "No till is set to print this branch's party slips. Set it in the Console: Branches, this branch, Party slips printer station.";
+
+/** A slip not printed because the branch names no till for its party slips: the row's short words. */
+export const PARTY_SLIP_NO_TILL = 'Not printed: no till set';
+
 /** What one slip's state reads as on the party page. */
 export function partySlipWords(
   slip: PartySlipRecordView | null,
@@ -74,5 +86,5 @@ export function partySlipWords(
   if (!slip) return 'Not printed yet';
   if (slip.status === 'printed') return `Printed ${slip.at}`;
   if (slip.status === 'nothing_to_print') return 'Nothing to print';
-  return station ? `No ${kind} printer at ${station.name}` : 'No printer named for this park';
+  return station ? `No ${kind} printer at ${station.name}` : PARTY_SLIP_NO_TILL;
 }

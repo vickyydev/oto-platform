@@ -12,7 +12,7 @@ import { PartySlipsBlock } from '@/components/parties/PartySlipsCard';
 /**
  * SCRUM-805 — the party page's "Kitchen & bar slips" (birthday plan §5; the
  * owner's decision 3): the slip time, each slip's state on the party's day —
- * Printed 11:00, No printer named for this park, Nothing to print — and "Print
+ * Printed 11:00, Not printed: no till set (and where to set one), Nothing to print — and "Print
  * party slips now", which asks the platform for a new run under the press's id.
  */
 
@@ -91,7 +91,14 @@ describe('the Kitchen & bar slips block', () => {
         },
       }),
     );
-    expect(html.match(/No printer named for this park/g)).toHaveLength(2);
+    // SCRUM-1200 — each row short, and once under them what to set and where.
+    expect(html.match(/Not printed: no till set/g)).toHaveLength(2);
+    expect(html.match(/No till is set to print this branch's party slips\. Set it in the Console: Branches, this branch, Party slips printer station\./g)).toHaveLength(1);
+    expect(html).not.toContain('No printer named for this park');
+  });
+
+  it('with a station named, the set-up sentence is not shown', () => {
+    expect(markup(slips())).not.toContain('No till is set');
   });
 
   it('nothing to print, a station without a bar printer, and a day not printed yet each read as such', () => {
