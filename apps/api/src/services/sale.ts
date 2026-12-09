@@ -144,6 +144,7 @@ import { applySaleExtension, cancelSaleExtension, assertSaleExtensionCollectable
 import { applyEventPassHold, releaseEventPassHold } from './event-pass-hold';
 import { isAdditionalBillReceipt } from './party-additional-bills';
 import { applyPartySettlementClose } from './party-settlement-close';
+import { releaseSettlementTabArrivals } from './party-tab-release';
 import { assertCartStock, assertRetailStockAtPayment, stockSharesForLines, takeStockForClose, type PrizeStockTake } from './stock';
 import { printJobsOfSale, routeSalePrinting, type SalePrintingResult } from './sale-printing';
 import { debitForSale, grantSaleCredit, grantsOfSale } from './wallet';
@@ -5821,6 +5822,12 @@ export async function voidSale(
   await releaseOpenHold(tx, saleId, 'voided', actor, now);
   await cancelSaleExtension(tx, after, actor, now);
   await releaseEventPassHold(tx, after, actor, now);
+  // SCRUM-1200 — a party's settlement cancelled: the late guests it put on the tab go back to free.
+  const releasedTabLinkIds = await releaseSettlementTabArrivals(tx, {
+    saleId,
+    actor: { accountId: actor.accountId, operatorId: actor.operatorId, requestId: actor.requestId },
+    now,
+  });
   // The trigger in 0021 has released `held` and written their ledger rows in
   // the statement above; these are the audit rows that name who asked.
   await auditVoidReleases(
@@ -5868,6 +5875,7 @@ export async function voidSale(
       releasedVoucherIds: held.map((v) => v.id),
       restoredTierClaimId,
       releasedBenefitApplicationIds: releasedBenefitIds,
+      ...(releasedTabLinkIds.length > 0 ? { releasedTabArrivalLinkIds: releasedTabLinkIds } : {}),
     },
   });
   return {

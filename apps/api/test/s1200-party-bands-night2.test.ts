@@ -280,3 +280,81 @@ describe('n 11 — an extra guest on the tab does not use up an included place',
     expect(await linkOfArrival(fourth.body.arrival.id)).toMatchObject({ billing: 'party_tab', priceSnapshotSatang: unit.kid });
   });
 });
+
+describe('n 10 — a late guest on the tab of a settlement that is then cancelled', () => {
+  it('goes back to free with the cancel, audited, and Settle party counts them from the arrivals', async () => {
+    const party = newId();
+    await appParty(party);
+    await appPlan(party, { kids: 2, adults: 1 });
+    const { settled } = await settle(party);
+    expect(settled.status, JSON.stringify(settled.body)).toBe(200);
+    expect(settled.body.sale.status).toBe('tendering');
+    const unit = await unitOf(party);
+    // Guests arrive while the settlement is open: two within the counts, the third beyond them.
+    expect((await arrive(party, 'kid')).status).toBe(200);
+    expect((await arrive(party, 'kid')).status).toBe(200);
+    const late = await arrive(party, 'kid');
+    expect(late.status, JSON.stringify(late.body)).toBe(200);
+    const lateLink = await linkOfArrival(late.body.arrival.id);
+    expect(lateLink).toMatchObject({ billing: 'party_tab', priceSnapshotSatang: unit.kid });
+
+    // Cancel settlement: the till's void of the open sale.
+    const voided = await ctx.app.inject({
+      method: 'POST',
+      url: `/sales/${settled.body.sale.id}/void`,
+      payload: { reason: 'ZZ TEST redo' },
+      headers: { cookie: reception, 'idempotency-key': newId() },
+    });
+    expect(voided.statusCode, voided.body).toBe(200);
+    expect(await linkOfArrival(late.body.arrival.id)).toMatchObject({ billing: 'free', priceSnapshotSatang: 0 });
+    const audits = await ctx.db
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.action, 'party.tab_arrival_released'), eq(auditLog.entityId, lateLink.id)));
+    expect(audits).toHaveLength(1);
+    expect(audits[0]!.before).toMatchObject({ billing: 'party_tab', priceSnapshotSatang: unit.kid });
+    expect(audits[0]!.after).toMatchObject({ billing: 'free', priceSnapshotSatang: 0, saleId: settled.body.sale.id });
+
+    // Settle party again: no walk-ups on the tab, and the third kid is counted from the arrivals.
+    const again = await settle(party);
+    expect(again.preview.body.quote).toMatchObject({ walkUps: 0, extraChildren: 1 });
+    expect(again.settled.status, JSON.stringify(again.settled.body)).toBe(200);
+    const [live] = await ctx.db
+      .select()
+      .from(partySettlement)
+      .where(and(eq(partySettlement.otoappEventId, party), sql`${partySettlement.releasedAt} is null`));
+    expect(live).toMatchObject({ kids: 3 });
+  });
+
+  it("a walk-up the tab already holds that no settlement put there stays on the tab", async () => {
+    const party = newId();
+    await appParty(party);
+    await appPlan(party, { kids: 2, adults: 1 });
+    const { settled } = await settle(party);
+    expect(settled.status, JSON.stringify(settled.body)).toBe(200);
+    // A walk-up billed to the tab by the check-in board (not an arrival of this settlement).
+    const walkUp = newId();
+    await ctx.db.insert(eventAttendeeLink).values({
+      id: walkUp,
+      operatorId,
+      branchId: central,
+      otoappEventId: party,
+      eventType: 'party',
+      billing: 'party_tab',
+      priceSnapshotSatang: 25_000,
+      parentAttending: false,
+      attendanceDays: [],
+      source: 'till',
+      syncState: 'pending',
+    });
+    const voided = await ctx.app.inject({
+      method: 'POST',
+      url: `/sales/${settled.body.sale.id}/void`,
+      payload: { reason: 'ZZ TEST redo' },
+      headers: { cookie: reception, 'idempotency-key': newId() },
+    });
+    expect(voided.statusCode, voided.body).toBe(200);
+    const [kept] = await ctx.db.select().from(eventAttendeeLink).where(eq(eventAttendeeLink.id, walkUp));
+    expect(kept).toMatchObject({ billing: 'party_tab', priceSnapshotSatang: 25_000 });
+  });
+});
