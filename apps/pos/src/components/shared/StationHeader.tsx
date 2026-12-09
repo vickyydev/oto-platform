@@ -16,7 +16,6 @@ import { useStation } from '@/station/StationContext';
 import { sellableRestockAlerts, useSellableStockVersion } from '@/api/stock';
 import { UnreadBadge } from '@/components/mobile/messaging/UnreadBadge';
 import { useInboxAttention } from '@/hooks/useInboxAttention';
-import { openInbox } from '@/lib/openInbox';
 import logoUrl from '@/assets/logo-oto.png';
 
 type Surface = 'tickets' | 'fnb' | 'merch' | 'parties' | 'dropoff' | 'history' | 'today' | 'messages';
@@ -292,13 +291,16 @@ export function StationHeader({ active, leftExtra, rightExtra }: StationHeaderPr
               Messages
             </span>
           ) : (
-            <button type="button" className={idleBtn} onClick={() => void openInbox()}>
-              <span className="relative">
-                <MessageCircle className="w-4 h-4" />
-                <UnreadBadge count={unread} />
-              </span>
-              Messages
-            </button>
+            // SCRUM-733: the till's own messages; the Inbox is one press away inside.
+            <Link href="/messages">
+              <button type="button" className={idleBtn}>
+                <span className="relative">
+                  <MessageCircle className="w-4 h-4" />
+                  <UnreadBadge count={unread} />
+                </span>
+                Messages
+              </button>
+            </Link>
           )}
       </nav>
       </div>

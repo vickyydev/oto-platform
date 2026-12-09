@@ -21,21 +21,28 @@ test.beforeEach(async ({ page, baseURL }) => {
 });
 
 for (const width of [1440, 390]) {
-  test(`a ${width}px Messages bookmark issues a real Inbox handoff and creates an Inbox session`, async ({ page, baseURL }) => {
+  // SCRUM-733 — the Messages tab is the till's own page now; the Inbox is one press away on it.
+  test(`a ${width}px Messages tab shows the till's messages and opens a real Inbox handoff from its Inbox button`, async ({ page, baseURL }) => {
     await page.setViewportSize({ width, height: 900 });
     const origin = 'http://localhost:' + new URL(baseURL!).port;
     // Only the other web app's HTML is stood in here. Both token issuance and exchange use the local API.
     await page.context().route(origin + '/', route => route.fulfill({ contentType: 'text/html', body: '<title>Inbox destination</title>' }));
-    const minted = page.waitForResponse(r => new URL(r.url()).pathname === '/api/auth/handoff');
     await page.goto('/messages');
+    await expect(page.getByRole('heading', { name: 'Messages', exact: true })).toBeVisible();
+    await expect(page.getByPlaceholder('Search by name or phone')).toBeVisible();
+    const minted = page.waitForResponse(r => new URL(r.url()).pathname === '/api/auth/handoff');
+    const opened = page.waitForEvent('popup');
+    await page.getByRole('button', { name: 'Open Inbox', exact: true }).click();
     expect((await minted).status()).toBe(200);
-    await page.waitForURL(u => u.origin === origin, { timeout: 15_000 });
-    const fragment = new URLSearchParams(new URL(page.url()).hash.slice(1));
+    const inbox = await opened;
+    await inbox.waitForURL(u => u.origin === origin, { timeout: 15_000 });
+    const fragment = new URLSearchParams(new URL(inbox.url()).hash.slice(1));
     const exchanged = await page.request.post(baseURL + '/api/auth/handoff/exchange', {
       headers: { origin }, data: { token: fragment.get('handoff') },
     });
     expect(exchanged.status()).toBe(200);
-    expect(await page.getByRole('textbox').count()).toBe(0);
+    expect(await inbox.getByRole('textbox').count()).toBe(0);
+    expect(new URL(page.url()).pathname).toBe('/messages');
   });
 }
 

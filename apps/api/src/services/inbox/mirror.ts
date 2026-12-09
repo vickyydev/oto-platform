@@ -73,8 +73,14 @@ export interface NoticeMirrorInput {
   displayName: string | null;
   /** Exactly the text the sender was given. */
   body: string;
-  source: 'checkin.contact' | 'booking.confirmation';
-  /** The registration id or the booking id. */
+  /**
+   * SCRUM-733: `pos.message` is a text written on the till's Messages tab. It
+   * is stored as the staff member's own outbound message (source `channel`,
+   * author `staff`) with the synthetic id `pos.message:<sourceId>:<sentAt>`,
+   * because it is a person's message, not a platform notice.
+   */
+  source: 'checkin.contact' | 'booking.confirmation' | 'pos.message';
+  /** The registration id or the booking id (a fresh id for a `pos.message`). */
   sourceId: string;
   sentAt: Date;
   /** The sender the notice just went through; the console channel wraps it. */
@@ -82,6 +88,14 @@ export interface NoticeMirrorInput {
   actorAccountId?: string | null;
   requestId?: string | null;
   actionId?: string | null;
+  /**
+   * SCRUM-733: the send's answer, kept on the message as its delivery record.
+   * Absent on every notice mirrored before it, which keeps no record (null).
+   */
+  delivery?: { providerStatus: 'sent' | 'failed'; error: string | null; sentAt: Date | null; authorAccountId: string };
+  /** SCRUM-733: the audit action (default `inbox.notice_mirror`) and extra ids for its `after`. */
+  auditAction?: string;
+  auditExtra?: Record<string, unknown>;
 }
 
 export type NoticeMirrorOutcome =
@@ -138,6 +152,7 @@ async function writeMirror(sp: Tx, input: NoticeMirrorInput, channel: NoticeChan
   );
 
   const messageId = newId();
+  const tillText = input.source === 'pos.message';
   const [written] = await sp
     .insert(message)
     .values({
@@ -146,13 +161,15 @@ async function writeMirror(sp: Tx, input: NoticeMirrorInput, channel: NoticeChan
       conversationId,
       channelAccountId: account.id,
       direction: 'outbound',
-      authorKind: 'system',
+      authorKind: tillText ? 'staff' : 'system',
+      authorAccountId: tillText ? (input.delivery?.authorAccountId ?? input.actorAccountId ?? null) : null,
       body: input.body,
       externalMessageId: `${input.source}:${input.sourceId}:${input.sentAt.toISOString()}`,
-      providerStatus: null,
-      sentAt: null,
-      source: input.source,
-      sourceId: input.sourceId,
+      providerStatus: input.delivery?.providerStatus ?? null,
+      error: input.delivery?.error ?? null,
+      sentAt: input.delivery?.sentAt ?? null,
+      source: input.source === 'pos.message' ? 'channel' : input.source,
+      sourceId: tillText ? null : input.sourceId,
       createdAt: input.sentAt,
     })
     .onConflictDoNothing({
@@ -187,7 +204,7 @@ async function writeMirror(sp: Tx, input: NoticeMirrorInput, channel: NoticeChan
     actorAccountId: input.actorAccountId ?? null,
     operatorId: input.operatorId,
     branchId: input.branchId,
-    action: 'inbox.notice_mirror',
+    action: input.auditAction ?? 'inbox.notice_mirror',
     entityType: 'inbox_message',
     entityId: messageId,
     requestId: input.requestId ?? null,
@@ -201,6 +218,7 @@ async function writeMirror(sp: Tx, input: NoticeMirrorInput, channel: NoticeChan
       contactCreated,
       conversationCreated,
       memberLinked: memberId !== null,
+      ...(input.auditExtra ?? {}),
     },
   });
   return { mirrored: true, conversationId, messageId, contactId };

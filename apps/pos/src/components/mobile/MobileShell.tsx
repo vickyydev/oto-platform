@@ -25,7 +25,6 @@ import MerchStation from '@/pages/MerchStation';
 import logoUrl from '@/assets/logo-oto.png';
 import { UnreadBadge } from './messaging/UnreadBadge';
 import { useInboxAttention } from '@/hooks/useInboxAttention';
-import { openInbox } from '@/lib/openInbox';
 import {
   Ticket,
   GlassWater,
@@ -192,7 +191,6 @@ export function MobileShell() {
               className={`w-full flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors ${
                 active ? 'text-primary' : 'text-muted-foreground'
               }`}
-              onClick={href === '/messages' ? () => void openInbox() : undefined}
             >
               <span className="relative">
                 <Icon
@@ -203,8 +201,8 @@ export function MobileShell() {
               {label}
             </button>
           );
-          // SCRUM-1087: Messages opens the Inbox; every other tab is a page here.
-          return href === '/messages' ? <div key={href}>{tab}</div> : <Link key={href} href={href}>{tab}</Link>;
+          // SCRUM-733: Messages is a page here too; the Inbox is one press away inside it.
+          return <Link key={href} href={href}>{tab}</Link>;
         })}
       </nav>}
     </div>
