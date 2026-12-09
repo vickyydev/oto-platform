@@ -221,6 +221,8 @@ describe('SCRUM-1200 — a host-paid order from the food station prints at the k
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body.charge).toMatchObject({ id: chargeId, totalSatang: 32_000, bandId: kidBand.id });
     expect(res.body.party.party!.bill!.totalSatang).toBe(billBefore + 32_000);
+    // Both tickets are on their way: the food station's toast says so, with no note.
+    expect(res.body.receiptNotes).toBeUndefined();
     // The charge keeps the bill's lines as they always were.
     const [row] = await ctx.db.select().from(partyCharge).where(eq(partyCharge.id, chargeId));
     expect(row!.items).toEqual(GUEST_ORDER.map(({ name, qty, lineTotalSatang }) => ({ name, qty, lineTotalSatang })));
@@ -326,6 +328,10 @@ describe('SCRUM-1200 — every other charge prints nothing, as before', () => {
         bandId: adultBand.id,
       });
       expect(res.status, JSON.stringify(res.body)).toBe(200);
+      // The food station is told, and told again on a retry of the same charge.
+      expect(res.body.receiptNotes).toEqual(['Kitchen ticket not printed — this station is not attached to a box']);
+      const again = await charge({ stationId: t1.id, chargeId, actionId: newId(), items: [GUEST_ORDER[0]!], totalSatang: 18_000, bandId: adultBand.id });
+      expect(again.body).toMatchObject({ replayed: true, receiptNotes: ['Kitchen ticket not printed — this station is not attached to a box'] });
       const rows = await ticketsOf(chargeId);
       expect(rows.map((r) => [r.station, r.status, r.printJobId])).toEqual([['kitchen', 'no_printer', null]]);
       // An adult's band prints no child's allergy line.
@@ -333,6 +339,19 @@ describe('SCRUM-1200 — every other charge prints nothing, as before', () => {
       expect((rows[0]!.document as PartyOrderTicketDocument).holderName).toBe('ZZ TEST Guest Parent');
     } finally {
       await ctx.db.update(station).set({ boxId: t1.boxId }).where(eq(station.id, t1.id));
+    }
+  });
+
+  it('a charge at a station with no bar printer says the bar ticket was not printed', async () => {
+    const [bar] = await ctx.db.select().from(stationDevice).where(and(eq(stationDevice.stationId, t1.id), eq(stationDevice.role, 'bar')));
+    await ctx.db.delete(stationDevice).where(eq(stationDevice.id, bar!.id));
+    try {
+      const chargeId = newId();
+      const res = await charge({ stationId: t1.id, chargeId, actionId: newId(), items: GUEST_ORDER, totalSatang: 32_000, bandId: kidBand.id });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(res.body.receiptNotes).toEqual(['Bar ticket not printed — no bar printer at this station']);
+    } finally {
+      await ctx.db.insert(stationDevice).values(bar!);
     }
   });
 });
@@ -364,6 +383,7 @@ describe('SCRUM-1200 — a normal food sale prints as before', () => {
     const ticket = (await buildPrintDocument(ctx.db, { boxId: t1.boxId!, operatorId }, jobs[1]!.id)).job.data as PartyOrderTicketDocument;
     expect(ticket).toMatchObject({ title: 'Kitchen', orderRef: '61', lines: [{ qty: 1, name: 'Hot Dog', note: 'no onions' }] });
     expect(ticket).not.toHaveProperty('heading');
-    expect(await ctx.db.select().from(prepSlipPrint).where(isNotNull(prepSlipPrint.partyChargeId))).toHaveLength(3);
+    // The party orders' own tickets only: two, one at a station with no box, two at a station with no bar printer.
+    expect(await ctx.db.select().from(prepSlipPrint).where(isNotNull(prepSlipPrint.partyChargeId))).toHaveLength(5);
   });
 });

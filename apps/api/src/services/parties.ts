@@ -2,7 +2,7 @@ import { billForNewCharge, paymentBillOf } from "./party-additional-bills";
 import { issueAdditionalBillReceipt, type AdditionalBillReceiptOutcome } from './party-additional-bill-receipt';
 import { assertPartyDepositHistory } from './party-deposit-balance';
 import { partyBandOf } from './party-guest-order-read';
-import { queuePartyOrderTickets } from './party-order-tickets';
+import { partyOrderTicketNotesOf, queuePartyOrderTickets } from './party-order-tickets';
 import { and, asc, eq, inArray, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import { branch, partyCharge, partyEdit, partyPayment, paymentAttempt, station, type Db } from '@oto/db';
@@ -232,7 +232,9 @@ export async function chargeParty(
     await actor.assertBranchAllowed?.(row.branchId);
     const party = await partyNow(db, actor, row.branchId, event.id);
     const charge = party.party?.charges?.find((c) => c.id === row.id);
-    return { replayed: true, party, ...(charge ? { charge } : {}) };
+    // SCRUM-1200 — a retried guest order says again why a ticket of it did not print.
+    const notes = row.bandId ? await partyOrderTicketNotesOf(db, row) : [];
+    return { replayed: true, party, ...(charge ? { charge } : {}), ...(notes.length > 0 ? { receiptNotes: notes } : {}) };
   };
 
   const [prior] = await db.select().from(partyCharge).where(eq(partyCharge.id, body.chargeId)).limit(1);
@@ -254,7 +256,7 @@ export async function chargeParty(
       })).id
     : null;
 
-  const done: { raced: typeof partyCharge.$inferSelect | null } = { raced: null };
+  const done: { raced: typeof partyCharge.$inferSelect | null; notes: string[] } = { raced: null, notes: [] };
   await withTx(db, ctx, 'party.charge', async (tx) => {
     await lockParty(tx, event.id);
     const [again] = await tx.select().from(partyCharge).where(eq(partyCharge.id, body.chargeId)).limit(1);
@@ -313,7 +315,8 @@ export async function chargeParty(
     // sale's do, once. A charge from the party page has no band and prints
     // nothing, as before.
     if (bandId) {
-      await queuePartyOrderTickets(tx, {
+      // SCRUM-1200 — and the food station is told when a ticket did not go to a printer.
+      ({ notes: done.notes } = await queuePartyOrderTickets(tx, {
         charge: { id: body.chargeId, operatorId: actor.operatorId, branchId: clock.id, bandId, items: body.items },
         party: { title: event.title, bookingNumber: event.bookingNumber ?? null },
         orderNote: body.orderNote ?? null,
@@ -322,7 +325,7 @@ export async function chargeParty(
         actor: { accountId: actor.accountId, operatorId: actor.operatorId, requestId: actor.requestId },
         actionId,
         now,
-      });
+      }));
     }
     return undefined;
   });
@@ -330,7 +333,7 @@ export async function chargeParty(
 
   const party = await partyNow(db, actor, clock.id, event.id);
   const charge = party.party?.charges?.find((c) => c.id === body.chargeId);
-  return { replayed: false, party, ...(charge ? { charge } : {}) };
+  return { replayed: false, party, ...(charge ? { charge } : {}), ...(done.notes.length > 0 ? { receiptNotes: done.notes } : {}) };
 }
 
 // --- Payments --------------------------------------------------------------------
