@@ -4,6 +4,7 @@ import type { EventView, PartyPlan, PartySettleQuote } from '@oto/shared';
 import { api, ApiError, NetworkError } from '@/api/client';
 import { toOtoEvent } from '@/api/events';
 import { PartyDetail } from '@/components/parties/PartyDetail';
+import { PartySlipsBlock, PartySlipsCard } from '@/components/parties/PartySlipsCard';
 import { PARTY_PRICE_RETRY_MS } from '@/lib/partySettlementBill';
 import type { PartyBooking } from '@/types';
 import { renderHook } from './support/hooks';
@@ -259,6 +260,31 @@ describe('W11. a cancelled party offers neither Take balance nor Settle party', 
     expect(text).toContain('This party is cancelled, so no balance is taken and it is not settled. Its deposits stay listed as paid.');
   });
 
+  it('shows no outstanding amount to collect, and Add F&B and Print party slips now are off (walk 2, X7)', async () => {
+    const shown = page(partyOf('cancelled'));
+    await settle();
+    const tree = shown.result.current;
+    const outstanding = [...walk(tree)].find((el) => el.props['data-testid'] === 'party-outstanding-cancelled');
+    expect(outstanding && flat(outstanding.props.children).trim()).toBe('Party cancelled');
+    expect(flat(tree)).not.toMatch(/Outstanding ฿/);
+    // The deposit stays listed as paid.
+    const deposit = [...walk(tree)].find((el) => el.props.label === 'Deposit paid');
+    expect(deposit?.props.value).toBe('−฿100');
+    const fnb = [...walk(tree)].find((el) => el.props['data-testid'] === 'party-add-fnb')!;
+    expect(fnb.props.disabled).toBe(true);
+    const slips = [...walk(tree)].find((el) => el.type === PartySlipsCard)!;
+    expect(slips.props.cancelled).toBe(true);
+    const block = PartySlipsBlock({
+      slips: { slipsTime: '11:00', station: null, latest: { kitchen: null, bar: null } } as never,
+      busy: false,
+      onPrint: () => undefined,
+      cancelled: true,
+    });
+    const print = [...walk(block)].find((el) => el.props['data-testid'] === 'party-slips-print')!;
+    expect(print.props.disabled).toBe(true);
+    expect(flat(block)).toContain('Party cancelled');
+  });
+
   it('an open party still offers both', async () => {
     const shown = page(partyOf('upcoming'));
     await settle();
@@ -266,6 +292,10 @@ describe('W11. a cancelled party offers neither Take balance nor Settle party', 
     expect(buttons).toContain('Settle party');
     expect(buttons.some((t) => t.startsWith('Take balance'))).toBe(true);
     expect(buttons).not.toContain('Party cancelled');
+    const tree = shown.result.current;
+    expect([...walk(tree)].find((el) => el.props['data-testid'] === 'party-add-fnb')!.props.disabled).toBe(false);
+    expect([...walk(tree)].find((el) => el.type === PartySlipsCard)!.props.cancelled).toBe(false);
+    expect(flat(tree)).toContain('Outstanding ฿10800');
   });
 });
 

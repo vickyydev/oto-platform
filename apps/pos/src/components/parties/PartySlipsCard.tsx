@@ -33,10 +33,13 @@ export function PartySlipsBlock({
   slips,
   busy,
   onPrint,
+  cancelled = false,
 }: {
   slips: PartySlipsView;
   busy: boolean;
   onPrint: () => void;
+  /** SCRUM-1200 — a cancelled party's slips are not printed from its page. */
+  cancelled?: boolean;
 }) {
   return (
     <Card className="p-5 bg-card/50">
@@ -59,16 +62,21 @@ export function PartySlipsBlock({
           {PARTY_SLIPS_NO_STATION}
         </p>
       )}
-      <Button variant="outline" size="lg" className="gap-2 h-12 w-full mt-3" disabled={busy} onClick={onPrint}>
+      <Button variant="outline" size="lg" className="gap-2 h-12 w-full mt-3" disabled={busy || cancelled} onClick={onPrint} data-testid="party-slips-print">
         <Printer className="w-5 h-5" />
         Print party slips now
       </Button>
+      {cancelled && (
+        <p className="mt-2 text-xs text-muted-foreground" data-testid="party-slips-cancelled">
+          Party cancelled
+        </p>
+      )}
     </Card>
   );
 }
 
 /** The block for one party: read on opening, printed again on a press. */
-export function PartySlipsCard({ party }: { party: Pick<PartyBooking, 'id' | 'branchId'> }) {
+export function PartySlipsCard({ party, cancelled = false }: { party: Pick<PartyBooking, 'id' | 'branchId'>; cancelled?: boolean }) {
   const [slips, setSlips] = useState<PartySlipsView | null>(null);
   const [busy, setBusy] = useState(false);
   // A press nothing answered keeps its id, so pressing again is the same run.
@@ -89,6 +97,7 @@ export function PartySlipsCard({ party }: { party: Pick<PartyBooking, 'id' | 'br
   if (!slips) return null;
 
   const print = async () => {
+    if (cancelled) return;
     const blocked = partyWriteBlocker({ branchSlug: party.branchId });
     if (blocked) {
       toast(blocked);
@@ -119,5 +128,5 @@ export function PartySlipsCard({ party }: { party: Pick<PartyBooking, 'id' | 'br
     }
   };
 
-  return <PartySlipsBlock slips={slips} busy={busy} onPrint={() => void print()} />;
+  return <PartySlipsBlock slips={slips} busy={busy} cancelled={cancelled} onPrint={() => void print()} />;
 }

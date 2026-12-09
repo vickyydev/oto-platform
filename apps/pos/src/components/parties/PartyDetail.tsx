@@ -755,6 +755,12 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
           : bill.paid > 0 && <InfoRow label="Payments taken" value={`−฿${bahtText(bill.paid)}`} />}
         <div className="flex items-center justify-between mt-2 pt-3 border-t">
           <span className="font-bold">Outstanding</span>
+          {/* SCRUM-1200 — a cancelled party has nothing to collect; its deposits stay listed as paid above. */}
+          {partyCancelled ? (
+            <span className="text-lg font-bold text-muted-foreground" data-testid="party-outstanding-cancelled">
+              Party cancelled
+            </span>
+          ) : (
           <span
             className={`text-3xl font-black tabular-nums ${
               dashed ? 'text-muted-foreground' : bill.outstanding > 0 ? 'text-amber-400' : 'text-emerald-400'
@@ -762,9 +768,10 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
           >
             {dashed ? '—' : `฿${bahtText(bill.outstanding)}`}
           </span>
+          )}
         </div>
         {/* SCRUM-1200 — the tab's own charges are owed beside the settlement: said, so they are never missed. */}
-        {!dashed && takesSettlement && bill.outstanding > bill.settlementOwed && (
+        {!dashed && !partyCancelled && takesSettlement && bill.outstanding > bill.settlementOwed && (
           <p className="text-xs text-amber-400 mt-2" data-testid="party-bill-tab-owed">
             {`Of this, ฿${bahtText(bill.settlementOwed)} is the party's settlement and ฿${bahtText(
               Math.round((bill.outstanding - bill.settlementOwed) * 100) / 100,
@@ -1067,7 +1074,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
   );
 
   // SCRUM-805 — the party's kitchen and bar slips, beside its bar plan.
-  const slipsSection = <PartySlipsCard party={party} />;
+  const slipsSection = <PartySlipsCard party={party} cancelled={party.status === 'cancelled'} />;
 
   // F&B surface leads with kitchen/bar/timeline; reception leads with bill/contact.
   const leftColumn =
@@ -1244,11 +1251,15 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                 Change lines
               </Button>
             )}
+            {/* SCRUM-1200 — nothing is added to a cancelled party's tab. */}
             <Button
               variant="outline"
               size="lg"
               className="gap-2 h-12"
+              disabled={partyCancelled}
+              title={partyCancelled ? PARTY_CANCELLED_NOTE : undefined}
               onClick={() => openUnlessBlocked(() => setShowFnb(true))}
+              data-testid="party-add-fnb"
             >
               <GlassWater className="w-5 h-5" />
               Add F&amp;B to party
