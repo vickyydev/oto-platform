@@ -117,7 +117,7 @@ function CompanyTab({ view }: { view: PayrollSetupView }) {
   const entities = view.entities;
   return <div className="space-y-4">
     <Section title="Legal entities" description="The company that pays. Branches are cost centres of an entity, not employers."
-      action={view.canManage && <Button size="sm" variant="outline" onClick={() => setEntityDialog({ draft: { name: "", taxId: "", ssoEmployerNumber: "", defaultPayDay: 28 } })} data-testid="button-add-entity"><Plus className="mr-1.5 h-4 w-4" />Add entity</Button>}>
+      action={(view.canManage || view.canPrepare) && <Button size="sm" variant="outline" onClick={() => setEntityDialog({ draft: { name: "", taxId: "", ssoEmployerNumber: "", defaultPayDay: 28 } })} data-testid="button-add-entity"><Plus className="mr-1.5 h-4 w-4" />Add entity</Button>}>
       {!entities.length && <Empty>No legal entities yet. Add the company that pays, with its tax ID and SSO employer number.</Empty>}
       {entities.map((entity) => {
         const accounts = view.accounts.filter((a) => a.entityId === entity.id);
@@ -128,10 +128,10 @@ function CompanyTab({ view }: { view: PayrollSetupView }) {
                 <Badge variant="outline">{entity.country}</Badge>{entity.archivedAt && <Badge variant="secondary">Archived</Badge>}</p>
               <p className="text-xs text-muted-foreground">Tax ID {entity.taxId || "—"} · SSO employer {entity.ssoEmployerNumber || "—"} · pay day {entity.defaultPayDay}</p>
             </div>
-            {view.canManage && !entity.archivedAt && <div className="flex gap-1">
+            {(view.canManage || view.canPrepare) && !entity.archivedAt && <div className="flex gap-1">
               <Button size="sm" variant="ghost" onClick={() => setEntityDialog({ id: entity.id, draft: { name: entity.name, taxId: entity.taxId ?? "", ssoEmployerNumber: entity.ssoEmployerNumber ?? "", defaultPayDay: entity.defaultPayDay } })}><Pencil className="mr-1 h-4 w-4" />Edit</Button>
-              <Button size="sm" variant="ghost" onClick={() => setAccountDialog({ draft: { entityId: entity.id, label: "", bank: "", bankCode: "", accountName: entity.name, accountNumber: "", fileFormat: "GENERIC" } })}><Plus className="mr-1 h-4 w-4" />Bank account</Button>
-              <Button size="sm" variant="ghost" aria-label={`Archive ${entity.name}`} onClick={() => setArchive({ kind: "entities", id: entity.id, name: entity.name })}><Archive className="h-4 w-4" /></Button>
+              {view.canManage && <Button size="sm" variant="ghost" onClick={() => setAccountDialog({ draft: { entityId: entity.id, label: "", bank: "", bankCode: "", accountName: entity.name, accountNumber: "", fileFormat: "GENERIC" } })}><Plus className="mr-1 h-4 w-4" />Bank account</Button>}
+              {view.canManage && <Button size="sm" variant="ghost" aria-label={`Archive ${entity.name}`} onClick={() => setArchive({ kind: "entities", id: entity.id, name: entity.name })}><Archive className="h-4 w-4" /></Button>}
             </div>}
           </div>
           {accounts.length === 0 ? <p className="text-xs text-muted-foreground">No company bank accounts yet.</p> :
@@ -218,7 +218,7 @@ function BranchesTab({ view }: { view: PayrollSetupView }) {
             {current ? <p className="text-xs text-muted-foreground">From {current.effectiveFrom} · {entity?.name ?? "No paying entity"} · default account {account?.label ?? "none"} · SSO branch {current.details.ssoBranchNumber || "—"} · food {money(current.foodAllowanceDefault)}/day · pay date {current.details.payDate}</p>
               : <p className="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-300"><AlertTriangle className="h-3.5 w-3.5" />No payroll details yet: profiles cannot be allocated to this branch.</p>}
           </div>
-          {view.canManage && <Button size="sm" variant="outline" disabled={!liveEntities.length} onClick={() => setDialog({
+          {(view.canManage || view.canPrepare) && <Button size="sm" variant="outline" disabled={!liveEntities.length} onClick={() => setDialog({
             branch, draft: {
               effectiveFrom: monthStart(), foodAllowanceDefault: current?.foodAllowanceDefault ?? null,
               details: current ? { ...current.details } : { country: "TH", payDate: 28, name: branch.name, timezone: branch.timezone, payingEntityId: liveEntities[0]?.id },

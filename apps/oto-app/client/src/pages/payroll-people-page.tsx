@@ -93,7 +93,8 @@ export default function PayrollPeoplePage() {
                   <span title={missing.map((c) => c.label).join(", ") || "All checks pass"} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${isReady(r) ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200" : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"}`}>
                     {isReady(r) ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
                     {isReady(r) ? "Ready" : r.reviewState === "needs-review" ? "Needs review" : `${missing.length + r.validationErrors} to fix`}</span>}</td>
-                <td className="px-3 py-3"><p className="text-xs">{roster.data!.branches.find((b) => b.id === r.homeBranchId)?.name ?? r.branchName ?? "—"}</p>
+                <td className="px-3 py-3"><p className="text-xs">{!r.allocationBadge && "Work location: "}{roster.data!.branches.find((b) => b.id === r.homeBranchId)?.name ?? r.branchName ?? "—"}</p>
+                  {!r.allocationBadge && <p className="text-[11px] text-amber-700">Payroll allocation missing</p>}
                   {r.allocationBadge && <p className="text-[11px] text-muted-foreground" data-testid="allocation-badge">{r.allocationBadge}</p>}</td>
                 <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{r.payLine ?? "—"}</td>
                 <td className="px-3 py-3"><div className="flex flex-wrap gap-1">

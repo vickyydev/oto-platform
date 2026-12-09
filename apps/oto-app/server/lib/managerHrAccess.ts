@@ -1,3 +1,4 @@
+import { canPreparePayroll } from "../payroll/preparation-access";
 import { hasAccountantAccess, hasManagerHrRestrictions } from "@shared/manager-hr-access";
 import type { NextFunction, Request, Response } from "express";
 
@@ -48,14 +49,16 @@ export function managerHrApiAllowed(method: string, path: string, body: unknown,
 }
 
 /** Accountant payroll profile edits and reads still pass the destination route's park-group checks. */
-export function accountantHrApiAllowed(method: string, path: string): boolean {
+export function accountantHrApiAllowed(method: string, path: string, canPrepare = false): boolean {
+  if (canPrepare && method === "POST" && /^\/api\/payroll\/(?:setup\/entities|setup\/branches\/[^/]+\/details|month-end\/[^/]+\/[^/]+\/run)\/?$/i.test(path)) return true;
+  if (canPrepare && method === "PATCH" && /^\/api\/payroll\/setup\/entities\/[^/]+\/?$/i.test(path)) return true;
   if (method === "PUT") return /^\/api\/payroll\/profiles\/[^/]+\/?$/i.test(path);
   if (method !== "GET" && method !== "HEAD") return false;
   return /^\/api\/(?:payroll(?:\/|$)|contracts(?:\/[^/]+(?:\/(?:pdf|download-signed-pdf-auth|signed-pdf))?)?\/?$)/i.test(path);
 }
 
 export function managerHrFence(req: Request, res: Response, next: NextFunction) {
-  if (hasAccountantAccess(req.userWithAccess) && accountantHrApiAllowed(req.method, req.path)) {
+  if (hasAccountantAccess(req.userWithAccess) && accountantHrApiAllowed(req.method, req.path, canPreparePayroll(req.userWithAccess))) {
     return next();
   }
   if (hasManagerHrRestrictions(req.userWithAccess) &&
