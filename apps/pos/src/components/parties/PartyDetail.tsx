@@ -82,7 +82,7 @@ import { PartyBalanceModal } from './PartyBalanceModal';
 import { PartyDepositModal, type PartyDepositConfirmation } from './PartyDepositModal';
 import { useTenderDisplay } from '@/lib/tenderDisplay';
 import { PartyFnbModal } from './PartyFnbModal';
-import { CustomPartyLinesWindow } from './CustomPartyLinesWindow';
+import { CustomPartyLinesSummary, CustomPartyLinesWindow } from './CustomPartyLinesWindow';
 import { PartyGuestOrders } from './PartyGuestOrders';
 import { PartyTicketModal } from './PartyTicketModal';
 import { PartySettleModal } from './PartySettleModal';
@@ -845,6 +845,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
     <SectionCard icon={UtensilsCrossed} title="Kitchen plan">
       <div className="text-sm space-y-1">
         {plan && <InfoRow icon={Cake} label="Package" value={plan.package.name} />}
+        {/* SCRUM-1200 — a Custom Party's lines, Total and the food credit not applied yet (CUSTOM_PARTY_CONTRACT §4.2). */}
+        {customParty && <CustomPartyLinesSummary eventId={party.id} branchId={apiBranchIdForSlug(party.branchId)} nonce={planNonce} />}
         {kitchenPlan.kitchen?.kidsFoodTime && <InfoRow icon={Clock} label="Kids' food" value={kitchenPlan.kitchen.kidsFoodTime} />}
         {!adultsFood && kitchenPlan.kitchen?.adultsFoodTime && <InfoRow icon={Clock} label="Adults' food" value={kitchenPlan.kitchen.adultsFoodTime} />}
         {adultsFood && !adultsFood.warn && <InfoRow label="Adults' food" value={adultsFood.words} />}

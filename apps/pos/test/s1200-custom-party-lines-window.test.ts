@@ -65,7 +65,7 @@ vi.mock('@/store/CatalogStoreContext', () => ({
   }),
 }));
 
-const { CustomPartyLinesWindow } = await import('@/components/parties/CustomPartyLinesWindow');
+const { CustomPartyLinesSummary, CustomPartyLinesWindow } = await import('@/components/parties/CustomPartyLinesWindow');
 
 Object.assign(globalThis, { React });
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -135,5 +135,18 @@ describe('Change lines on a Custom Party', () => {
     await settle();
     expect(document.body.textContent).toContain("This party's bill is settled. Add anything more on an additional bill.");
     expect(byTestId('custom-lines-save')).toBeNull();
+  });
+});
+
+describe("a Custom Party's lines on its page", () => {
+  it('lists each line with its price basis, the Total and the food credit not applied yet', async () => {
+    answer = { ...stored(false), totalSatang: 305_000, lines: stored(false).lines.map((l) => ({ ...l, totalSatang: l.quantity * l.unitSatang })) };
+    act(() => root.render(React.createElement(CustomPartyLinesSummary, { eventId: EVENT, branchId: BRANCH })));
+    await settle();
+    const box = byTestId('party-custom-lines')!;
+    expect(box.textContent).toContain('ZZ TEST Decoration × 1 · Free as agreed');
+    expect(box.textContent).toContain('ZZ TEST Pizza × 2 · Agreed price');
+    expect(box.textContent).toContain('Total฿3050');
+    expect(box.textContent).toContain('Food credit is not applied yet');
   });
 });

@@ -178,3 +178,43 @@ export function CustomPartyLinesWindow({
     </Dialog>
   );
 }
+
+/**
+ * SCRUM-1200 — a Custom Party's lines on its page, read-only (CUSTOM_PARTY_CONTRACT
+ * §4.2): each line with its total, the Total, and the food credit that would
+ * count once the accountant confirms it — shown, never charged. Read again after
+ * a change of lines (`nonce`). Says nothing when the party is not a Custom Party.
+ */
+export function CustomPartyLinesSummary({ eventId, branchId, nonce = 0 }: { eventId: string; branchId: string | null; nonce?: number }) {
+  const [answer, setAnswer] = useState<CustomPartyLinesAnswer | null>(null);
+  useEffect(() => {
+    if (!branchId) return;
+    let live = true;
+    customPartyApi
+      .lines(eventId, branchId)
+      .then((a) => live && setAnswer(a))
+      .catch(() => live && setAnswer(null));
+    return () => {
+      live = false;
+    };
+  }, [eventId, branchId, nonce]);
+  if (!answer) return null;
+  return (
+    <div className="rounded-lg border p-2.5 space-y-1 text-xs" data-testid="party-custom-lines">
+      {answer.lines.map((l) => (
+        <div key={l.id} className="flex items-start justify-between gap-2">
+          <span className="min-w-0 break-words">
+            {l.name} × {l.quantity}
+            {l.priceBasis === 'free' ? ' · Free as agreed' : l.priceBasis === 'agreed' ? ` · Agreed price${l.priceSetByName ? `, set by ${l.priceSetByName}` : ''}` : ''}
+          </span>
+          <span className="tabular-nums shrink-0">฿{satangText(l.totalSatang)}</span>
+        </div>
+      ))}
+      <div className="flex items-center justify-between font-bold border-t pt-1">
+        <span>Total</span>
+        <span className="tabular-nums">฿{satangText(answer.totalSatang)}</span>
+      </div>
+      <p className="text-[11px] text-muted-foreground">{customPartyCreditNoteOf(answer.creditPreview, satangText)}</p>
+    </div>
+  );
+}
