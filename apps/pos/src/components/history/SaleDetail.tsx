@@ -49,7 +49,7 @@ import {
 import { correctionFromSale, setCorrectedOrder } from '@/lib/correctedOrder';
 import { pricedOnDocument } from '@/lib/tierProof';
 import { approvedByHandLine } from '@/lib/tierApproval';
-import { membersApi } from '@/api/platform';
+import { membersApi, printApi } from '@/api/platform';
 import { apiMemberToMember } from '@/api/mappers';
 import { scanBand } from '@/api/wallet';
 import { NO_TENDER, salesApi } from '@/api/sales';
@@ -62,6 +62,12 @@ import { dispatchPlatformPrinting } from '@/lib/printRouting';
 import { NO_ADDRESS_CODE, PRINT_KIND_LABEL } from '@/lib/salePrinting';
 import { ROLES_OF_REPRINT, jobStateOf } from '@/lib/printingState';
 import { reprintsAwaitingPrinter } from '@/lib/salePrintStatus';
+import {
+  PRINT_REFUND_RECEIPT_AGAIN,
+  REFUND_RECEIPT_LABEL,
+  refundReceiptStatus,
+  refundReceiptsAwaitingPrinter,
+} from '@/lib/refundReceiptPrint';
 import { useReprintGuard } from '@/components/printing/ReprintGuard';
 import { useStation } from '@/station/StationContext';
 import {
@@ -586,8 +592,34 @@ export function refundSliceWords(
   return { text: `${method} — ${words[entry.route][entry.status]}`, tone };
 }
 
+/** SCRUM-1209 — a refund receipt's state, in the reprint list's tones. */
+function refundReceiptTone(state: string): string {
+  return state === 'printed'
+    ? 'text-emerald-400'
+    : state === 'waiting'
+      ? 'text-amber-400'
+      : state === 'sent_unconfirmed'
+        ? 'text-sky-400'
+        : 'text-rose-400';
+}
+
 /** The prototype's "Refund history" card (`TransactionDetail.tsx`), from the platform's refunds. */
-export function RefundHistory({ refunds, fmt }: { refunds: readonly ApiRefund[]; fmt: (iso: string) => string }) {
+export function RefundHistory({
+  refunds,
+  fmt,
+  jobs = [],
+  onPrintAgain,
+  printingRefundId = null,
+}: {
+  refunds: readonly ApiRefund[];
+  fmt: (iso: string) => string;
+  /** SCRUM-1209 — the sale's print jobs, which carry each refund's receipt. */
+  jobs?: readonly ApiSalePrintJob[];
+  /** SCRUM-1209 — "Print refund receipt again"; absent where the till may not reprint. */
+  onPrintAgain?: (refundId: string, rootJobId: string) => void;
+  /** The refund whose copy is being asked for now: its button waits. */
+  printingRefundId?: string | null;
+}) {
   if (refunds.length === 0) return null;
   return (
     <Card className="p-4 shrink-0 bg-card/50" data-testid="refund-history">
@@ -625,6 +657,29 @@ export function RefundHistory({ refunds, fmt }: { refunds: readonly ApiRefund[];
                 })}
               </div>
               {(r.retainedPartyDepositSatang ?? 0) > 0 && <p className="text-sm text-muted-foreground">Deposit stays with the party: THB {satangText(r.retainedPartyDepositSatang!)}</p>}
+              {(() => {
+                const paper = refundReceiptStatus(jobs, r.id);
+                if (!paper) return null;
+                return (
+                  <div className="mt-1 flex items-center justify-between gap-2" data-testid="refund-receipt-status">
+                    <span className={`text-xs ${refundReceiptTone(paper.view.state)}`}>
+                      {REFUND_RECEIPT_LABEL}: {paper.view.text}
+                    </span>
+                    {onPrintAgain && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2 text-xs shrink-0"
+                        disabled={printingRefundId !== null}
+                        onClick={() => onPrintAgain(r.id, paper.rootJobId)}
+                        data-testid="refund-receipt-print-again"
+                      >
+                        {printingRefundId === r.id ? 'Sending…' : PRINT_REFUND_RECEIPT_AGAIN}
+                      </Button>
+                    )}
+                  </div>
+                );
+              })()}
               <div className="text-xs text-muted-foreground">
                 by {by}
                 {r.approvedBy.accountId === r.createdBy.accountId
@@ -897,7 +952,9 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
    * to what the box reported without leaving the sale. It stops when nothing
    * is pending, and when the sale is closed on screen (the effect's cleanup).
    */
-  const reprintsPending = reprintsAwaitingPrinter(detail?.printJobs ?? [], Date.now());
+  const reprintsPending =
+    reprintsAwaitingPrinter(detail?.printJobs ?? [], Date.now()) ||
+    refundReceiptsAwaitingPrinter(detail?.printJobs ?? [], Date.now());
   useEffect(() => {
     if (!reprintsPending) return;
     const timer = setInterval(refresh, REPRINT_REFRESH_MS);
@@ -1338,6 +1395,10 @@ export function SaleDetail(props: SaleDetailProps) {
   // waiting or not confirmed, asks first (`useReprintGuard`).
   const { station: reprintStation } = useStation();
   const reprintGuard = useReprintGuard(reprintStation?.stationId ?? null);
+  // SCRUM-1209 — "Print refund receipt again": a copy of the refund's first
+  // receipt through the print job's own reprint route, one press at a time.
+  const [refundReprinting, setRefundReprinting] = useState<string | null>(null);
+  const refundReprintHeld = useRef(false);
   const {
     correcting,
     refresh,
@@ -1358,6 +1419,7 @@ export function SaleDetail(props: SaleDetailProps) {
     setReprintOpen,
     reprintBusy,
     flash,
+    setFlash,
     madeBy,
     requests,
     setRequests,
@@ -1399,6 +1461,35 @@ export function SaleDetail(props: SaleDetailProps) {
     kidBands,
     adultBands,
   } = useSaleDetail(props);
+  const printRefundReceiptAgain = (refundId: string, rootJobId: string) => {
+    if (refundReprintHeld.current) return;
+    refundReprintHeld.current = true;
+    let sent = false;
+    void reprintGuard
+      .guard(['receipt'], () => {
+        sent = true;
+        refundReprintHeld.current = true;
+        setRefundReprinting(refundId);
+        setFlash(null);
+        void printApi
+          .reprintJob(rootJobId, PRINT_REFUND_RECEIPT_AGAIN)
+          .then(() => {
+            setFlash({ tone: 'ok', text: 'Refund receipt sent to the printer again' });
+            refresh();
+          })
+          .catch((err: unknown) => {
+            setFlash({ tone: 'bad', text: err instanceof Error ? err.message : 'The refund receipt could not be printed again.' });
+          })
+          .finally(() => {
+            refundReprintHeld.current = false;
+            setRefundReprinting(null);
+          });
+      })
+      .finally(() => {
+        // The guard asked first and nothing was sent yet: the button is free again.
+        if (!sent) refundReprintHeld.current = false;
+      });
+  };
   const extensions = useSaleExtensions({
     saleId: sale.id,
     enabled: txn.kind === 'ticket' && Boolean(detail) && !detail?.timeExtension && bands.length > 0,
@@ -1701,7 +1792,13 @@ export function SaleDetail(props: SaleDetailProps) {
               setRequests([]);
             }}
           />
-          <RefundHistory refunds={detail?.refunds ?? []} fmt={fmt} />
+          <RefundHistory
+            refunds={detail?.refunds ?? []}
+            fmt={fmt}
+            jobs={detail?.printJobs ?? []}
+            {...(mayReprint ? { onPrintAgain: printRefundReceiptAgain } : {})}
+            printingRefundId={refundReprinting}
+          />
           <MissedPrepNotice key={sale.id} saleId={sale.id} jobs={detail?.printJobs ?? []} mayReprint={mayReprint} onChange={refresh} />
           <ReprintHistory
             jobs={detail?.printJobs ?? []}
@@ -1750,6 +1847,15 @@ export function SaleDetail(props: SaleDetailProps) {
                 <Check className="w-4 h-4" />
                 Refund recorded · {justRefunded.number} · −฿{satangText(justRefunded.amountSatang)}
               </div>
+              {(() => {
+                // SCRUM-1209 — the refund's own receipt, in the Printing panel's words.
+                const paper = refundReceiptStatus(detail?.printJobs ?? [], justRefunded.id);
+                return paper ? (
+                  <div className={`text-sm ${refundReceiptTone(paper.view.state)}`} data-testid="refund-recorded-receipt">
+                    {REFUND_RECEIPT_LABEL}: {paper.view.text}
+                  </div>
+                ) : null;
+              })()}
               {(justRefunded.retainedPartyDepositSatang ?? 0) > 0 && <p>Deposit stays with the party: THB {satangText(justRefunded.retainedPartyDepositSatang!)}</p>}
               {justRefunded.tenderAllocation.map((slice, i) => {
                 const words = refundSliceWords(slice);

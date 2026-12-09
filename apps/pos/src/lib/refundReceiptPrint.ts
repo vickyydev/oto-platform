@@ -1,0 +1,60 @@
+import { jobStateOf, REPRINT_LOOKBACK_MS, type JobStateView, type PrintJobLike } from './printingState';
+
+/**
+ * SCRUM-1209 — A REFUND'S RECEIPT, IN THE TILL'S PRINT WORDS.
+ *
+ * Every refund queues one receipt at the till it was made at: a `receipt`
+ * job naming the refund (`subjectType: 'refund'`), listed with the sale's own
+ * paper on the sale read. These are the rules History's refund card reads it
+ * by, with no React in them so a test can read every case: the newest job's
+ * state in the four words the Printing panel uses (`jobStateOf`), and the
+ * ORIGINAL job a "Print refund receipt again" copies.
+ */
+
+export const REFUND_RECEIPT_LABEL = 'Refund receipt';
+export const PRINT_REFUND_RECEIPT_AGAIN = 'Print refund receipt again';
+
+export interface RefundJobLike extends PrintJobLike {
+  subjectType: string | null;
+  subjectId: string | null;
+  reprintOf: string | null;
+}
+
+/** One refund's receipt jobs, oldest first. */
+export function refundReceiptJobs<T extends RefundJobLike>(jobs: readonly T[], refundId: string): T[] {
+  return jobs
+    .filter((j) => j.subjectType === 'refund' && j.subjectId === refundId && j.kind === 'receipt')
+    .sort((a, b) => Date.parse(a.queuedAt) - Date.parse(b.queuedAt));
+}
+
+export interface RefundReceiptStatus {
+  /** The newest job's state: "Waiting — not printed yet", "Printed", … */
+  view: JobStateView;
+  /** The original job, for "Print again" (a copy always names the original). */
+  rootJobId: string;
+  /** How many times it has gone to a printer, the original included. */
+  copies: number;
+}
+
+/** Where one refund's receipt stands; null when no receipt was queued for it. */
+export function refundReceiptStatus(jobs: readonly RefundJobLike[], refundId: string): RefundReceiptStatus | null {
+  const mine = refundReceiptJobs(jobs, refundId);
+  const newest = mine[mine.length - 1];
+  if (!newest) return null;
+  const root = mine.find((j) => j.reprintOf === null)?.id ?? newest.reprintOf ?? newest.id;
+  return { view: jobStateOf(newest), rootJobId: root, copies: mine.length };
+}
+
+/**
+ * History reads the sale again by itself while a refund receipt is Waiting,
+ * or was Sent, not confirmed in the last ten minutes, as it does for a copy
+ * (`reprintsAwaitingPrinter`), so "Waiting" turns into what the box reported.
+ */
+export function refundReceiptsAwaitingPrinter(jobs: readonly RefundJobLike[], now: number): boolean {
+  return jobs.some((job) => {
+    if (job.subjectType !== 'refund' || job.kind !== 'receipt') return false;
+    const state = jobStateOf(job).state;
+    if (state === 'waiting') return now - Date.parse(job.queuedAt) <= REPRINT_LOOKBACK_MS;
+    return state === 'sent_unconfirmed' && now - Date.parse(job.queuedAt) <= REPRINT_LOOKBACK_MS;
+  });
+}
