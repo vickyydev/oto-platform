@@ -119,6 +119,8 @@ export const PERMISSION_WORDS: Record<Permission, string> = {
   'pos:party:update': "Change a party's details in the OTO App.",
   'pos:party:kitchen_update': "Change a party's kitchen and bar plan from the till, written to its BEO in the OTO App.",
   'pos:party:deposit_update': "Change a party's base price, its deposit and the deposit's date from the till, written to its BEO in the OTO App.",
+  'pos:party:book': 'Book a birthday party at the till, in the OTO App.',
+  'pos:approval:request': 'Ask a manager for approval from the till, such as a fourth party at the same time.',
   'pos:event:checkin': 'Check children in or out of events and print or reprint their bands.',
   'admin:event_pricing:manage': 'Change camp day, event day and party guest walk-up prices.',
 

@@ -3,6 +3,7 @@ import { scheduledChecklistMatches } from "./core/scheduled-checklists";
 import { attendanceDay, nextMidnight } from "./attendance-workday";
 import { rosterShifts, branchAttendance } from "./attendance-roster";
 import { registerLeaveBalanceRequests } from "./leave-balance-requests";
+import { registerApprovalRequests } from "./approval-requests";
 import { hasAccountantAccess, hasManagerHrRestrictions } from "@shared/manager-hr-access";
 import { registerFaceClockRoutes, withdrawFaceClock } from "./face-clock-routes";
 import { offerAfterPhone, pilotDevice } from "./lib/faceClockPilot";
@@ -206,6 +207,7 @@ import { directoryEventRouter } from "./directory/eventRoutes";
 import { directoryKitchenPlanRouter } from "./directory/kitchenPlanRoutes";
 import { directoryJobRouter } from "./directory/jobRoutes";
 import { directoryNotificationRouter } from "./directory/notificationRoutes";
+import { directoryApprovalRequestRouter } from "./directory/approvalRequestRoutes";
 import { tenants, trainingModules, quizQuestions, moduleCompletions, quizAttempts, employees, employeeAssets, employeeOffboarding, employeeEngagements, employeeLetters, offboardingChecklist, eventStatuses, insertEventStatusSchema, branches, departments, operators, contractInstances, casualWorkers, users, staffCostAllocations, kioskDevices, timeEvents, timeEntries, timekeepingIssues, scheduleAssignments, scheduleShiftRows, scheduleShiftBreaks, dutyBlocks, scheduleShiftRowRoles, scheduleWeekPlans, employeeTimeOff, sickLeavePolicies, type LeaveType, scheduleAuditLog, activityLog, roles, roleBranchAssignments, employeeRoles, payrollEmployeeSummaries, payrollLineItems, payrollDayReconciliations, payrollExceptions, statutoryCalculationResults, employeePayrollProfiles, payslips, accessPolicies, accessItems, userPreferences, people, advisorEnrollmentSessions, advisorAttendanceSessions, advisorAttendanceCorrections, kioskAuthAttempts } from "@shared/schema";
 import { hashSessionToken, requireKioskPermission, requireKioskPermissionIfKiosk, requireKioskSession, validateKioskSession } from "./kiosk-auth";
 import { hashPin, verifyEmployeePin } from "./pin-utils";
@@ -14657,6 +14659,8 @@ OTO Company Limited`,
   });
 
   registerLeaveBalanceRequests(app);
+  // SCRUM-1200: managers decide the approval requests the POS sends (server/approval-requests.ts).
+  registerApprovalRequests(app);
 
   app.get("/api/employees/:id/leave-balances-dynamic", requireAuth, async (req, res, next) => {
     try {
@@ -15798,6 +15802,9 @@ OTO Company Limited`,
   // the GM) in the bell, under a `notifications:write` key
   // (server/directory/notificationRoutes.ts).
   app.use(directoryNotificationRouter(pool));
+  // SCRUM-1200: the POS asks a manager for approval, under the `events:write` key
+  // (server/directory/approvalRequestRoutes.ts).
+  app.use(directoryApprovalRequestRouter(pool));
 
   // The platform's job runner running this app's night batches for one park
   // group at a time, under a `jobs:run` key; refused while OTOAPP_JOBS is

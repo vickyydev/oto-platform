@@ -65,6 +65,7 @@ import { walletRoutes } from './routes/wallets';
 import { eventRoutes } from './routes/events';
 import { eventPricingRoutes } from './routes/event-pricing';
 import { partyRoutes } from './routes/parties';
+import { approvalRequestRoutes } from './routes/approval-requests';
 import { publicRoutes } from './routes/public';
 import { opsRoutes } from './routes/ops';
 import { opsAlertRoutingRoutes } from './routes/ops-alert-routing';
@@ -581,6 +582,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<App> {
   await app.register(eventPricingRoutes, { prefix: '/branches' });
   // S2-20 E4 — the party tab: edits written back to the OTO App, charges, payments.
   await app.register(partyRoutes, { prefix: '/parties' });
+  // SCRUM-1200: a manager's approval asked from the till, decided in the OTO App.
+  await app.register(approvalRequestRoutes, { prefix: '/approval-requests' });
   // S2-15a round 1 — the End of Day (one combined count per branch-day) and
   // the paid-outs and safe drops it expects less of. Paths declared in full.
   await app.register((await import('./routes/end-of-day')).endOfDayRoutes);

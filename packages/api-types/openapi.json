@@ -3835,6 +3835,8 @@
                 "pos:party:update",
                 "pos:party:kitchen_update",
                 "pos:party:deposit_update",
+                "pos:party:book",
+                "pos:approval:request",
                 "pos:event:checkin",
                 "admin:event_pricing:manage",
                 "pos:wallet:read",
@@ -11930,6 +11932,36 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/sales/band-holder": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "in": "query",
+            "name": "band",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
           }
         }
       }
@@ -85424,6 +85456,425 @@
                     "printed",
                     "slips",
                     "replayed"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/approval-requests/": {
+      "post": {
+        "description": "Ask a manager for approval from the till (first kind: `party_fourth_at_time`, a fourth party overlapping three others at the branch). The reason is required. The OTO App keeps the request and tells every manager and admin who can reach the branch, in the bell and in a popup with Approve and Refuse. The same id again answers the request as it stands, under x-oto-replay, and asks nobody twice. Refused in words with nothing asked: 409 APPROVAL_BRANCH_NOT_MAPPED (the park has no branch in the OTO App), APPROVAL_NO_MANAGER (nobody there can decide it), APPROVAL_ID_IN_USE (the id names another request); 503 APPROVAL_UNAVAILABLE (the OTO App did not answer: send the same request again). Needs pos:approval:request at the branch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "requestType": {
+                    "type": "string",
+                    "enum": [
+                      "party_fourth_at_time"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "subject": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "party_slot"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "nullable": true
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "payload": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "default": {}
+                  }
+                },
+                "required": [
+                  "id",
+                  "branchId",
+                  "requestType",
+                  "reason",
+                  "subject"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "request": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "coreBranchId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "requestType": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string"
+                            },
+                            "id": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "label": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "id",
+                            "label"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "payload": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "approved",
+                            "refused"
+                          ]
+                        },
+                        "requestedByName": {
+                          "type": "string"
+                        },
+                        "decidedByName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "decisionNote": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "decidedAt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "coreBranchId",
+                        "requestType",
+                        "reason",
+                        "subject",
+                        "payload",
+                        "status",
+                        "requestedByName",
+                        "decidedByName",
+                        "decisionNote",
+                        "decidedAt",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "replayed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "request",
+                    "replayed"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "request": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "coreBranchId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "requestType": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string"
+                            },
+                            "id": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "label": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "id",
+                            "label"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "payload": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "approved",
+                            "refused"
+                          ]
+                        },
+                        "requestedByName": {
+                          "type": "string"
+                        },
+                        "decidedByName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "decisionNote": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "decidedAt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "coreBranchId",
+                        "requestType",
+                        "reason",
+                        "subject",
+                        "payload",
+                        "status",
+                        "requestedByName",
+                        "decidedByName",
+                        "decisionNote",
+                        "decidedAt",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "replayed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "request",
+                    "replayed"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/approval-requests/{id}": {
+      "get": {
+        "description": "One approval request asked from a till at this branch, as it stands: pending, approved or refused, who decided it and the manager's note. Another branch's request is the same 404 APPROVAL_REQUEST_NOT_FOUND as none. The till asks every few seconds while its dialog waits. Needs pos:approval:request at the branch.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "request": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "coreBranchId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "requestType": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string"
+                            },
+                            "id": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "label": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "id",
+                            "label"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "payload": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "approved",
+                            "refused"
+                          ]
+                        },
+                        "requestedByName": {
+                          "type": "string"
+                        },
+                        "decidedByName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "decisionNote": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "decidedAt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "coreBranchId",
+                        "requestType",
+                        "reason",
+                        "subject",
+                        "payload",
+                        "status",
+                        "requestedByName",
+                        "decidedByName",
+                        "decisionNote",
+                        "decidedAt",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "request"
                   ],
                   "additionalProperties": false
                 }

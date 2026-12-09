@@ -265,6 +265,47 @@ export interface DirectoryKitchenPlanChoicesAnswer {
   setMenu: { templateName: string; groups: { label: string; options: string[]; allowMultiple: boolean }[] } | null;
 }
 
+/**
+ * SCRUM-1200 — a manager's approval asked from the POS, in the app's words
+ * (`approvalRequestBodySchema`, the app's directory/approvalRequestRoutes.ts):
+ * `POST /api/directory/approval-requests`. The id is the platform's.
+ */
+export interface DirectoryApprovalRequestBody {
+  id: string;
+  coreBranchId: string;
+  requestType: 'party_fourth_at_time';
+  reason: string;
+  subject: { type: 'party_slot'; id?: string | null; label: string };
+  payload: Record<string, unknown>;
+  requestedByName: string;
+  requestedByAccountId?: string | null;
+}
+
+/** The request as the app answers it (`ApprovalRequestView`). */
+export interface DirectoryApprovalRequest {
+  id: string;
+  coreBranchId: string | null;
+  requestType: string;
+  reason: string;
+  subject: { type: string; id: string | null; label: string };
+  payload: Record<string, unknown>;
+  status: 'pending' | 'approved' | 'refused';
+  requestedByName: string;
+  decidedByName: string | null;
+  decisionNote: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+export interface DirectoryApprovalRequestCreateAnswer {
+  request: DirectoryApprovalRequest;
+  replayed: boolean;
+}
+
+export interface DirectoryApprovalRequestReadAnswer {
+  request: DirectoryApprovalRequest;
+}
+
 export interface OtoAppDirectory {
   /** Whether this deployment has a directory to call at all. */
   readonly configured: boolean;
@@ -308,6 +349,15 @@ export interface OtoAppDirectory {
     attendeeId: string,
     body: DirectoryCheckinBody,
   ): Promise<DirectoryOutcome<DirectoryCheckinAnswer>>;
+  // --- SCRUM-1200, approvals -----------------------------------------------
+  /**
+   * Ask the managers of a branch for approval: `POST /api/directory/approval-requests`
+   * under the `events:write` key. Optional so a directory built before it (a
+   * test's stub) still types; one without it is answered "not configured".
+   */
+  createApprovalRequest?(body: DirectoryApprovalRequestBody): Promise<DirectoryOutcome<DirectoryApprovalRequestCreateAnswer>>;
+  /** What came of one: `GET /api/directory/approval-requests/:id`. */
+  readApprovalRequest?(id: string): Promise<DirectoryOutcome<DirectoryApprovalRequestReadAnswer>>;
 }
 
 /** Said when this deployment has no directory: the write waits, it is not lost. */
@@ -720,6 +770,30 @@ export function buildOtoAppDirectory(
         ...refusal,
         retryable: res.status >= 500 || res.status === 429 || res.status === 408,
       };
+    },
+    // --- SCRUM-1200, approvals ---------------------------------------------
+    createApprovalRequest(body) {
+      return post(
+        '/api/directory/approval-requests',
+        body,
+        (answer): answer is DirectoryApprovalRequestCreateAnswer => {
+          const request = (answer as Partial<DirectoryApprovalRequestCreateAnswer> | null)?.request;
+          return !!request?.id && request.id.toLowerCase() === body.id.toLowerCase() && typeof request.status === 'string';
+        },
+        'The OTO App answered without the approval request',
+        'This deployment has no OTO App directory configured, so no manager can be asked',
+      );
+    },
+    readApprovalRequest(id) {
+      return get(
+        `/api/directory/approval-requests/${encodeURIComponent(id)}`,
+        (answer): answer is DirectoryApprovalRequestReadAnswer => {
+          const request = (answer as Partial<DirectoryApprovalRequestReadAnswer> | null)?.request;
+          return !!request?.id && request.id.toLowerCase() === id.toLowerCase() && typeof request.status === 'string';
+        },
+        'The OTO App answered without the approval request',
+        'This deployment has no OTO App directory configured, so the approval request cannot be read',
+      );
     },
   };
 }

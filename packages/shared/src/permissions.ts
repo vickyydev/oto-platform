@@ -298,6 +298,10 @@ export const PERMISSIONS = [
    * `pos:party:payment`, do not, and see the three fields read-only.
    */
   'pos:party:deposit_update',
+  /** SCRUM-1200 — book a birthday party at the POS (anyone who can sell at a till). */
+  'pos:party:book',
+  /** SCRUM-1200 — send a manager an approval request from the POS. */
+  'pos:approval:request',
   /**
    * S2-20 E3 — check a child in at an event (a kid band, and a parent band when
    * the parent is attending), check them out, and reprint their bands. The
@@ -522,6 +526,10 @@ const SELL: Permission[] = [
   'pos:print:band',
   'pos:print:voucher',
   'pos:print:reprint',
+  /** SCRUM-1200 — book a birthday party at the POS (anyone who can sell at a till). */
+  'pos:party:book',
+  /** SCRUM-1200 — send a manager an approval request from the POS. */
+  'pos:approval:request',
 ];
 
 /**
