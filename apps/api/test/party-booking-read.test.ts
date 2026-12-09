@@ -15,9 +15,9 @@ import {
  * SCRUM-1200 — the party read carries a POS booking's number and the host's
  * answer (CONTRACT §3.5), read tolerantly from `otoapp_v.events`: before the
  * OTO App's migration 0074 the view has no such columns and the read still
- * answers (null); after it, they are read. The app's own migration is the APP
- * lane's, so this test lays the two columns over the view the app's baseline
- * built, the way 0074 appends them.
+ * answers (null); after it, they are read. The test database applies the
+ * app's committed migrations, 0074 among them; where a database has not, the
+ * test lays the two columns over the view the way 0074 appends them.
  */
 
 let ctx: TestContext;
@@ -79,15 +79,22 @@ describe('a POS booking on the party read', () => {
   });
 
   it('reads the booking number and the host answer once the view publishes them, and the label follows the deposit', async () => {
-    // What the OTO App's 0074 adds: the two columns, appended to the view.
-    await ctx.db.execute(sql`alter table otoapp.core_events add column if not exists booking_number text`);
-    await ctx.db.execute(sql`alter table otoapp.core_events add column if not exists when_deposit_used_up text`);
-    await ctx.db.execute(sql`alter view otoapp_v.events rename to events_before_1200`);
-    await ctx.db.execute(sql`
-      create view otoapp_v.events as
-        select b.*, e.booking_number, e.when_deposit_used_up
-          from otoapp_v.events_before_1200 b
-          join otoapp.core_events e on e.id = b.id`);
+    // What the OTO App's 0074 adds: the two columns, appended to the view. The
+    // test database runs the app's committed migrations, so once 0074 is among
+    // them the view already has both; laid over here only where it has not.
+    const published = await ctx.db.execute<{ one: number }>(sql`
+      select 1 as one from information_schema.columns
+       where table_schema = 'otoapp_v' and table_name = 'events' and column_name = 'booking_number'`);
+    if (published.rows.length === 0) {
+      await ctx.db.execute(sql`alter table otoapp.core_events add column if not exists booking_number text`);
+      await ctx.db.execute(sql`alter table otoapp.core_events add column if not exists when_deposit_used_up text`);
+      await ctx.db.execute(sql`alter view otoapp_v.events rename to events_before_1200`);
+      await ctx.db.execute(sql`
+        create view otoapp_v.events as
+          select b.*, e.booking_number, e.when_deposit_used_up
+            from otoapp_v.events_before_1200 b
+            join otoapp.core_events e on e.id = b.id`);
+    }
     await ctx.db.execute(sql`update otoapp.core_events set booking_number = 'B-1001', when_deposit_used_up = 'host_pays' where id = ${booked}`);
 
     const parties = await dayParties();
