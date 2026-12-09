@@ -175,6 +175,20 @@ export function isMenuItemVoucher(view: VoucherView): boolean {
 }
 
 /**
+ * SCRUM-1203 — said by the ticket till's Voucher code field for a Golden
+ * Ticket's code: its entry is the Campaigns one (Golden Ticket, Redeem), so the
+ * field holds nothing and the code stays unused for that screen.
+ */
+export const VOUCHER_GOLDEN_FROM_CAMPAIGNS = 'This is a Golden Ticket: redeem it from Campaigns, Golden Ticket, Redeem';
+
+/** The ticket till's own no to a voucher the platform has described, or null. */
+export function ticketTillRefusesVoucher(view: VoucherView): string | null {
+  if (isMenuItemVoucher(view)) return VOUCHER_AT_THE_RESTAURANT;
+  if (view.effect.type === 'gift_ticket') return VOUCHER_GOLDEN_FROM_CAMPAIGNS;
+  return null;
+}
+
+/**
  * WHY THE VOUCHER'S CARD HAS NO FIGURE FROM THE PLATFORM, in one sentence — what
  * the card, Pay and the F&B charge button say while the platform has not priced
  * the cart the voucher is on. Null while there is nothing to say: the platform

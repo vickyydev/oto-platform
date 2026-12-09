@@ -138,10 +138,9 @@ import { vouchersApi } from '@/api/vouchers';
 import {
   CANCELLED_AT_THE_TILL,
   VOUCHER_AFTER_SALE,
-  VOUCHER_AT_THE_RESTAURANT,
   VOUCHER_BEING_PRICED,
   VOUCHER_NOT_COMBINABLE,
-  isMenuItemVoucher,
+  ticketTillRefusesVoucher,
   isVoucherWebLink,
   looksLikeVoucherCode,
   ticketTillVoucherBlock,
@@ -288,7 +287,8 @@ export default function Till() {
     (typeof navigator !== 'undefined' && navigator.onLine === false) || offlineUnlock !== null;
   const voucher = useTillVoucher({
     isOffline: tillOffline,
-    refuseHere: (view) => (isMenuItemVoucher(view) ? VOUCHER_AT_THE_RESTAURANT : null),
+    // SCRUM-1203 — a menu item goes to the restaurant till; a Golden Ticket to Campaigns.
+    refuseHere: ticketTillRefusesVoucher,
     ownsSale: saleWriter.ownsSale,
   });
   /** The platform's words when the till's Cancel could not void the sale on screen. */
