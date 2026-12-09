@@ -29,7 +29,9 @@ import {
 } from '@/lib/extraCredit';
 import { Ticket, User, Baby, Trash2, Tag, BadgePercent, Footprints, Minus, Plus, HandHeart, UserCheck, Pencil, AlertTriangle, ShoppingBag, PartyPopper, Gift, Wallet, type LucideIcon } from 'lucide-react';
 import { bahtText } from '@/lib/bahtText';
-import { isGoldenLine } from '@/lib/campaigns';
+import { FREE_SOCKS_NONE_IN_STOCK, freeSocksNoneInStock, isGoldenLine } from '@/lib/campaigns';
+import { socksInStock } from '@/lib/stockPrecheck';
+import { getAddOns } from '@/store/catalogStore';
 
 interface OrderSummaryProps {
   tier: CustomerTier | null;
@@ -394,6 +396,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
   // A drop-off child's own extras (socks + add-ons), excluding the service fee.
   // SCRUM-768 — the branch's Regular Socks product prices the counter (฿0 when it sells none).
   const socksPrice = counterSocksPrice();
+  const socksOnShelf = socksInStock(getAddOns());
   // SCRUM-768 — less the socks and add-ons the ticket bundles free.
   const dropOffExtras = (line: CartLine) => lineExtrasCharge(line, socksPrice).total;
   /** SCRUM-768 — what one add-on row on the panel charges, and its "N free" hint. */
@@ -621,6 +624,12 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
                               </span>
                             </div>
                           )}
+                          {freeSocksNoneInStock(line, socksOnShelf) && (
+                            <div className="flex items-center gap-2 text-amber-300" data-testid="free-socks-none-in-stock">
+                              <Footprints className="w-4 h-4 shrink-0" />
+                              <span className="truncate">{FREE_SOCKS_NONE_IN_STOCK}</span>
+                            </div>
+                          )}
                           {line.addOns.map((a, i) => (
                             <div key={a.id} className="flex items-center justify-between gap-2">
                               <span className="flex items-center gap-2 min-w-0">
@@ -738,6 +747,11 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
                     unitNote={lineFreeNotes(line).socks}
                     onChange={(v) => onUpdateLine(line.id, { socks: v })}
                   />
+                  {freeSocksNoneInStock(line, socksOnShelf) && (
+                    <div className="text-xs font-medium text-amber-300" data-testid="free-socks-none-in-stock">
+                      {FREE_SOCKS_NONE_IN_STOCK}
+                    </div>
+                  )}
                   {renderComponentDiscounts(line.id, 'socks')}
                   {line.addOns.length > 0 && (
                     <div className="pt-1 space-y-1 text-sm text-muted-foreground">

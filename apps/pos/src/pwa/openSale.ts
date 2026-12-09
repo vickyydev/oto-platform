@@ -56,6 +56,12 @@ export function getSaleOpen(): boolean {
   return snapshot;
 }
 
+/** Whether a surface other than `surface` holds an unfinished sale (a screen that failed to load asks this). */
+export function saleOpenOtherThan(surface: string): boolean {
+  for (const open of openSurfaces) if (open !== surface) return true;
+  return false;
+}
+
 /**
  * SCRUM-878 — say whether `surface` holds a sale with something to lose (see
  * `atStakeSince`). Idempotent, so it can be driven straight from an effect.

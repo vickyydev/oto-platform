@@ -104,7 +104,10 @@ export function buildCreditGrants(lines: CartLine[], discounts: Discount[] = [])
     if (line.socks > 0) {
       itemCounts['Regular Socks'] = (itemCounts['Regular Socks'] || 0) + line.socks;
     }
-    line.addOns.forEach((a) => {
+    line.addOns.forEach((a, i) => {
+      // SCRUM-1203 — sell and enter now: the Golden Ticket rung up as the line's
+      // first add-on (`buildGoldenLine`) is used by this sale, nothing to collect.
+      if (line.goldenSoldNow && i === 0) return;
       itemCounts[a.name] = (itemCounts[a.name] || 0) + a.quantity;
     });
   });
