@@ -602,6 +602,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                       stillToPay={Math.max(0, (summary.totalSatang - paidSatang) / 100)}
                       deposit={sale.deposit}
                       onChange={(next) => update((s) => ({ ...s, deposit: next }))}
+                      onUpdate={(change) => update((s) => ({ ...s, deposit: change(s.deposit) }))}
                       onClose={() => update((s) => ({ ...s, depositOpen: false, deposit: { ...newDepositState(), recordedBaht: s.deposit.recordedBaht, lastBaht: s.deposit.lastBaht } }))}
                     />
                   ) : null}

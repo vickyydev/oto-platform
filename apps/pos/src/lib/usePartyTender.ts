@@ -51,6 +51,15 @@ export interface PartyTenderOptions {
    * Default: `startPartyTenderOnPlatform`.
    */
   start?: (args: Parameters<typeof startPartyTenderOnPlatform>[0]) => Promise<PartyTenderOutcome>;
+  /**
+   * SCRUM-1200 — the press this collect step opened before its screen went
+   * away (the till unmounts what it shows under a lock), kept by the caller:
+   * the next press is the same request under the same ids, so the tender it
+   * opened comes back and its money is recorded once. Default: none.
+   */
+  press?: PartyWriteIds | null;
+  /** Told each time the press's ids are taken or let go, for a caller that keeps them (`press`). */
+  onPress?: (ids: PartyWriteIds | null) => void;
 }
 
 const emptyQr: PaymentQrMetadata = { qrPayload: null, qrImageUrl: null, expiresAt: null, expiryTimerMs: null };
@@ -126,6 +135,11 @@ export function usePartyTender(options: PartyTenderOptions): PaymentStageControl
   const retryOperation = useRef<(() => Promise<void>) | null>(null);
   const readSequence = useRef(0);
 
+  /** The press's ids, told to a caller that keeps them through an unmount (`onPress`). */
+  const setPress = (ids: PartyWriteIds | null) => {
+    pressRef.current = ids;
+    optionsRef.current.onPress?.(ids);
+  };
   const update = (patch: Partial<PaymentStageState>) => {
     stateRef.current = { ...stateRef.current, ...patch };
     setState(stateRef.current);
@@ -141,7 +155,7 @@ export function usePartyTender(options: PartyTenderOptions): PaymentStageControl
     readSequence.current += 1;
     inFlight.current = null;
     retryOperation.current = null;
-    pressRef.current = null;
+    pressRef.current = optionsRef.current.press ?? null;
     stateRef.current = initial(optionsRef.current);
     setState(stateRef.current);
     // A new collect step is a new scope; the amount and method are frozen with it.
@@ -204,7 +218,7 @@ export function usePartyTender(options: PartyTenderOptions): PaymentStageControl
       return;
     }
     retryOperation.current = null;
-    pressRef.current = null;
+    setPress(null);
     update({ phase: 'ready', error: null, retryable: false, ...noTender() });
     optionsRef.current.onRefused();
   };
@@ -225,7 +239,7 @@ export function usePartyTender(options: PartyTenderOptions): PaymentStageControl
       await record(ids);
     } else if (!unresolved(attempt)) {
       // It did not happen. The next press is another tender, under its own id.
-      pressRef.current = null;
+      setPress(null);
       retryOperation.current = null;
       // SCRUM-979 — the platform's reason for a card never sent; a real decline keeps these words.
       const ended = endedTenderLine(attempt, qr?.responseText,
@@ -257,7 +271,8 @@ export function usePartyTender(options: PartyTenderOptions): PaymentStageControl
       return Promise.resolve();
     }
     const method = o.method;
-    const ids = (pressRef.current ??= { id: newId(), actionId: newId() });
+    const ids = pressRef.current ?? { id: newId(), actionId: newId() };
+    if (pressRef.current !== ids) setPress(ids);
     const at = generation.current;
     return perform(async () => {
       const outcome = await (o.start ?? startPartyTenderOnPlatform)({
@@ -275,7 +290,7 @@ export function usePartyTender(options: PartyTenderOptions): PaymentStageControl
           update({ phase: 'blocked', retryable: true, error: outcome.message });
           return;
         }
-        pressRef.current = null;
+        setPress(null);
         retryOperation.current = null;
         /**
          * A tender this till may finish (`inFlightTenderOf`): one a reload lost,
@@ -284,12 +299,13 @@ export function usePartyTender(options: PartyTenderOptions): PaymentStageControl
          */
         const waiting = inFlightTenderOf(outcome.details, o.stationId);
         if (outcome.code === 'PAYMENT_IN_FLIGHT' && waiting) {
-          pressRef.current = { id: waiting.paymentId, actionId: newId() };
+          const found = { id: waiting.paymentId, actionId: newId() };
+          setPress(found);
           const read = await paymentsApi.read(waiting.attemptId);
           if (generation.current !== at) return;
           update({ route: read.route ?? null, amountSatang: read.attempt.amountSatang, ...methodOfAttempt(read.attempt) });
           retryOperation.current = () => refresh(waiting.attemptId);
-          await adopt(pressRef.current, read.attempt, read);
+          await adopt(found, read.attempt, read);
           return;
         }
         // Refused with nothing on screen to wait for: staff are told, and keep Back.
@@ -393,7 +409,7 @@ export function usePartyTender(options: PartyTenderOptions): PaymentStageControl
         return;
       }
       retryOperation.current = null;
-      pressRef.current = null;
+      setPress(null);
       cancelled = true;
       update({ phase: 'ready', ...noTender(), error: null, retryable: false, cancelRefusal: null });
     }).then(() => cancelled);

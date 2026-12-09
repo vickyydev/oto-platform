@@ -31,9 +31,9 @@ export function useBirthdayDisplay(handover: StationDisplayHandoff | undefined, 
   const encoded = publication ? JSON.stringify(publication) : null;
   const state = useMemo<StationDisplayState | null>(() => {
     if (!encoded) return null;
-    const { stage, cart } = JSON.parse(encoded) as BirthdayDisplayPublication;
+    const { stage, cart, payment } = JSON.parse(encoded) as BirthdayDisplayPublication;
     return {
-      key: `birthday:${cart.bookingKey}:${cart.step}:${JSON.stringify(cart)}`,
+      key: `birthday:${cart.bookingKey}:${cart.step}:${JSON.stringify(cart)}${payment ? `:${JSON.stringify(payment)}` : ''}`,
       supported: true,
       presentation: (requestId) => ({
         stage,
@@ -41,7 +41,8 @@ export function useBirthdayDisplay(handover: StationDisplayHandoff | undefined, 
         cart,
         member: null,
         totals: null,
-        payment: null,
+        // The deposit's QR while it waits for the gateway (deposit step only).
+        payment,
         prompt: cart.step === 'host' ? { kind: 'birthday_form', requestId: requestId || 'pending' } : null,
       }),
       onAnswer: (answer) => {

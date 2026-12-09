@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, PiggyBank } from 'lucide-react';
 import { newId } from '@oto/shared';
 import { Button } from '@/components/ui/button';
@@ -8,14 +8,17 @@ import { useToast } from '@/hooks/use-toast';
 import type { PartyBooking, PartyPaymentMethod } from '@/types';
 import {
   PARTY_DEPOSIT_NOT_CONFIRMED,
-  isPartyDepositTender,
   partyDepositPress,
+  partyDepositTenderOrder,
   partyWriteBlocker,
   takePartyDepositOnPlatform,
+  type PartyWriteIds,
 } from '@/api/parties';
 import { getEnabledPaymentMethods, paymentMethodIcon, paymentMethodKind, paymentMethodLabel } from '@/lib/payments';
 import { bahtText } from '@/lib/bahtText';
 import { useStation } from '@/station/StationContext';
+import type { PartyDepositConfirmation } from '../PartyDepositModal';
+import { PartyDepositQrActions, PartyDepositQrPanel, usePartyDepositQr } from '../PartyDepositQr';
 import type { BirthdayDepositState } from './birthdaySaleStore';
 
 /** The words staff read for a deposit with a problem, or null when "Take deposit" may be pressed. */
@@ -40,47 +43,108 @@ interface BirthdayDepositStepProps {
   stillToPay: number;
   deposit: BirthdayDepositState;
   onChange: (next: BirthdayDepositState) => void;
+  /** The deposit as the booking holds it at the moment of the change: what a QR's answer, arriving later, changes. */
+  onUpdate: (change: (current: BirthdayDepositState) => BirthdayDepositState) => void;
   onClose: () => void;
 }
 
 /**
  * SCRUM-1200 — THE DEPOSIT, TAKEN INSIDE THE BOOKED STEP, not in a window
  * over it. The deposit window's own rules and call (`PartyDepositModal`,
- * `takePartyDepositOnPlatform`): its methods (`isPartyDepositTender`), whole
- * baht no more than still to pay, a card's approval code and TID, nothing
- * recorded before "Deposit received", and the same press again (nothing
- * answered) sent under the same ids, so a deposit is never taken twice. What
- * staff entered is kept with the booking (`birthdaySaleStore`), so a lock in
- * the middle of it loses nothing.
+ * `takePartyDepositOnPlatform`): its methods in its order, QR first
+ * (`partyDepositTenderOrder`), whole baht no more than still to pay, a card's
+ * approval code and TID, nothing recorded before "Deposit received", and the
+ * same press again (nothing answered) sent under the same ids, so a deposit is
+ * never taken twice. A QR is the window's own QR (`usePartyDepositQr`): shown
+ * here and on the customer display, and recorded only once the payment gateway
+ * confirms the money, never on a press. What staff entered is kept with the
+ * booking (`birthdaySaleStore`), the QR's ids too, so a lock in the middle of
+ * it loses nothing and records nothing twice.
  */
-export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPay, deposit, onChange, onClose }: BirthdayDepositStepProps) {
-  // A QR deposit is recorded only once the payment gateway confirms it, which
-  // the deposit window does (`usePartyTender`); this step records on "Deposit
-  // received", so it offers the window's other methods and never QR.
-  const methods = useMemo(() => getEnabledPaymentMethods().filter((m) => isPartyDepositTender(m.kind) && m.kind !== 'qr'), []);
+export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPay, deposit, onChange, onUpdate, onClose }: BirthdayDepositStepProps) {
+  // QR first: the park's main way to pay, as in the deposit window.
+  const methods = useMemo(() => partyDepositTenderOrder(getEnabledPaymentMethods()), []);
   const { station } = useStation();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<BirthdayDepositState>) => onChange({ ...deposit, ...patch });
+  const party = { id: eventId, branchId: branchSlug, title: partyTitle } as PartyBooking;
 
   const problem = depositProblemOf(deposit, stillToPay);
   const typed = deposit.amountText.trim() === '' ? null : Number(deposit.amountText);
   const isCash = deposit.method !== '' && paymentMethodKind(deposit.method) === 'cash';
   const isCard = deposit.method !== '' && paymentMethodKind(deposit.method) === 'card';
+  const isQr = deposit.method !== '' && paymentMethodKind(deposit.method) === 'qr';
 
   const toCollect = () => {
     if (problem || typed === null || !deposit.method) return;
     set({
       stage: 'collect',
+      qrIds: null,
+      qrPayment: null,
       frozen: {
         amount: typed,
         method: deposit.method,
         deposit: deposit.recordedBaht,
-        reference: isCash || isCard ? '' : deposit.reference.trim(),
+        reference: isCash || isCard || isQr ? '' : deposit.reference.trim(),
         ...(isCard ? { slip: { approvalCode: deposit.approvalCode.trim(), tid: deposit.tid.trim() } } : {}),
       },
     });
   };
+
+  /**
+   * The deposit's call, as the party page makes it (`handleTakeDeposit`): the
+   * party page's own check first (not linked, no connection or the box lane,
+   * not a platform till: nothing is sent, the press stays), then the deposit
+   * under `ids`. For a QR, the ids it was opened with: the platform recorded
+   * the deposit when the gateway confirmed, and this reads it back.
+   */
+  const takeDeposit = async (frozen: NonNullable<BirthdayDepositState['frozen']>, ids: PartyWriteIds): Promise<PartyDepositConfirmation> => {
+    if (!station) {
+      toast({ title: 'Deposit not taken', description: 'This device is not set up as a till, so it cannot take a deposit.' });
+      return { recorded: false, retry: true };
+    }
+    const blocked = partyWriteBlocker({ branchSlug, stationId: station.stationId, needsStation: true });
+    if (blocked) {
+      toast(blocked);
+      return { recorded: false, retry: true };
+    }
+    const outcome = await takePartyDepositOnPlatform({
+      party,
+      amount: frozen.amount,
+      method: frozen.method as PartyPaymentMethod,
+      shownDeposit: frozen.deposit,
+      ...(frozen.reference ? { reference: frozen.reference } : {}),
+      ...(frozen.slip ? { slip: frozen.slip } : {}),
+      stationId: station.stationId,
+      ids,
+    });
+    if (!outcome.ok) {
+      if (outcome.retryable) toast(PARTY_DEPOSIT_NOT_CONFIRMED);
+      else toast({ title: 'Deposit not taken', description: outcome.message });
+      return { recorded: false, retry: outcome.retryable };
+    }
+    const sync = outcome.answer.edit;
+    if (sync && sync.syncState !== 'synced') {
+      toast({
+        title: 'Deposit taken — the BEO has not confirmed it yet',
+        description: 'The deposit is counted here. It is written to the BEO again from Failures.',
+      });
+    }
+    const takenSatang = outcome.answer.deposit?.amountSatang;
+    return { recorded: true, amount: takenSatang === undefined ? frozen.amount : takenSatang / 100 };
+  };
+
+  const recordedNow = (amount: number) => (d: BirthdayDepositState): BirthdayDepositState => ({
+    ...d,
+    ids: null,
+    qrIds: null,
+    qrPayment: null,
+    stage: 'done',
+    frozen: null,
+    lastBaht: amount,
+    recordedBaht: d.recordedBaht + amount,
+  });
 
   const received = async () => {
     const frozen = deposit.frozen;
@@ -102,40 +166,50 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
     if (ids !== deposit.ids) onChange({ ...deposit, ids });
     setBusy(true);
     try {
-      const party = { id: eventId, branchId: branchSlug, title: partyTitle } as PartyBooking;
-      const outcome = await takePartyDepositOnPlatform({
-        party,
-        amount: frozen.amount,
-        method: frozen.method as PartyPaymentMethod,
-        shownDeposit: frozen.deposit,
-        ...(frozen.reference ? { reference: frozen.reference } : {}),
-        ...(frozen.slip ? { slip: frozen.slip } : {}),
-        stationId: station.stationId,
-        ids: { id: ids.id, actionId: ids.actionId },
-      });
-      if (!outcome.ok) {
-        if (outcome.retryable) {
-          toast(PARTY_DEPOSIT_NOT_CONFIRMED);
-        } else {
-          toast({ title: 'Deposit not taken', description: outcome.message });
-          onChange({ ...deposit, ids: null, stage: 'form' });
-        }
-        return;
-      }
-      const sync = outcome.answer.edit;
-      if (sync && sync.syncState !== 'synced') {
-        toast({
-          title: 'Deposit taken — the BEO has not confirmed it yet',
-          description: 'The deposit is counted here. It is written to the BEO again from Failures.',
-        });
-      }
-      const takenSatang = outcome.answer.deposit?.amountSatang;
-      const taken = takenSatang === undefined ? frozen.amount : takenSatang / 100;
-      onChange({ ...deposit, ids: null, stage: 'done', frozen: null, lastBaht: taken, recordedBaht: deposit.recordedBaht + taken });
+      const result = await takeDeposit(frozen, { id: ids.id, actionId: ids.actionId });
+      if (result.recorded) onUpdate(recordedNow(result.amount));
+      else if (!result.retry) onUpdate((d) => ({ ...d, ids: null, stage: 'form' }));
     } finally {
       setBusy(false);
     }
   };
+
+  /**
+   * A QR DEPOSIT: the deposit window's own QR (`usePartyDepositQr`). Nothing
+   * is recorded until the gateway confirms the money; a cancel or an expiry
+   * records nothing. Its ids stay with the booking: after a lock the same
+   * press comes back as the same request, so the QR it opened returns and its
+   * money is recorded once.
+   */
+  const qrFrozen = deposit.stage === 'collect' && deposit.frozen !== null && paymentMethodKind(deposit.frozen.method) === 'qr';
+  const { tender, shown: shownQr } = usePartyDepositQr({
+    party,
+    stationId: station?.stationId ?? null,
+    frozen: deposit.frozen,
+    active: qrFrozen,
+    press: deposit.qrIds,
+    onPress: (ids) => onUpdate((d) => (d.qrIds === ids ? d : { ...d, qrIds: ids })),
+    record: (ids) => (deposit.frozen ? takeDeposit(deposit.frozen, ids) : Promise.resolve({ recorded: false, retry: false })),
+    onRecorded: (amount) => onUpdate(recordedNow(amount)),
+    onRefused: () => onUpdate((d) => ({ ...d, qrIds: null, qrPayment: null, stage: 'form' })),
+  });
+  // The QR the customer display shows while it waits; none once it is paid, cancelled or expired.
+  const attempt = tender.state.attempt;
+  const qrShown = qrFrozen && attempt !== null && tender.state.phase !== 'complete' && Boolean(tender.display.qrPayload || tender.display.qrImageUrl);
+  const qrPayment = qrShown ? JSON.stringify(tender.display) : null;
+  useEffect(() => {
+    if (!qrFrozen) return;
+    const next = qrPayment ? (JSON.parse(qrPayment) as BirthdayDepositState['qrPayment']) : null;
+    onUpdate((d) => (JSON.stringify(d.qrPayment) === JSON.stringify(next) ? d : { ...d, qrPayment: next }));
+    // Only the QR on screen moves this; the updater reads the deposit as the booking holds it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qrFrozen, qrPayment]);
+  // Back from a lock with a QR open: the same press again, the same request, so the same QR returns.
+  useEffect(() => {
+    if (qrFrozen && deposit.qrIds) void tender.submit();
+    // Once, when the step comes back on screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="w-full rounded-xl border p-4 space-y-4 text-left" data-testid="birthday-deposit-step">
@@ -174,7 +248,7 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
           <div className="space-y-1.5">
             <p className="text-sm font-medium text-muted-foreground">How it was paid</p>
             {methods.length === 0 ? (
-              <p className="text-sm text-muted-foreground">This park has no cash, bank transfer or card tender set up.</p>
+              <p className="text-sm text-muted-foreground">This park has no QR, cash, card or bank transfer tender set up.</p>
             ) : (
               <div className="grid grid-cols-2 gap-2">
                 {methods.map((m) => {
@@ -208,7 +282,7 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
               </div>
             </div>
           )}
-          {deposit.method !== '' && !isCash && !isCard && (
+          {deposit.method !== '' && !isCash && !isCard && !isQr && (
             <div className="space-y-1.5">
               <Label htmlFor="birthday-deposit-reference">Transfer reference (optional)</Label>
               <Input id="birthday-deposit-reference" value={deposit.reference} maxLength={120} onChange={(e) => set({ reference: e.target.value })} />
@@ -226,7 +300,16 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
         </div>
       )}
 
-      {deposit.stage === 'collect' && deposit.frozen && (
+      {deposit.stage === 'collect' && deposit.frozen && qrFrozen && shownQr && (
+        <div className="space-y-4" data-testid="birthday-deposit-qr">
+          <PartyDepositQrPanel tender={tender} amount={shownQr.amount} />
+          <div className="flex justify-end gap-2">
+            <PartyDepositQrActions tender={tender} onBack={() => onUpdate((d) => ({ ...d, qrIds: null, qrPayment: null, stage: 'form' }))} />
+          </div>
+        </div>
+      )}
+
+      {deposit.stage === 'collect' && deposit.frozen && !qrFrozen && (
         <div className="space-y-4">
           <div className="flex flex-col items-center text-center py-2">
             <div className="text-4xl font-black tabular-nums mb-2">฿{bahtText(deposit.frozen.amount)}</div>
