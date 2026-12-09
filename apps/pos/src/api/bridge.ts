@@ -1,4 +1,5 @@
 import {
+  BRIDGE_RECEIPT_OBSERVED_INTENT,
   STATION_BRIDGE_BASE,
   trustedBoxBridgeOrigin,
   StationSessionDocumentSchema,
@@ -157,8 +158,11 @@ async function request<T>(
     // Background display reads may arrive before the bounded online unlock.
     // A staff action that needs a box session opens the password screen once;
     // it is never replayed automatically after the unlock.
+    // SCRUM-1208 — telling the box an online sale's receipt number is
+    // background bookkeeping too: a box with no session yet drops it quietly.
+    const intentType = (body as { type?: string } | undefined)?.type;
     const staffAction = rest.startsWith('members/') || (rest === 'intents'
-      && (body as { type?: string } | undefined)?.type !== 'session.publish_display');
+      && intentType !== 'session.publish_display' && intentType !== BRIDGE_RECEIPT_OBSERVED_INTENT);
     if (res.status === 423 || (staffAction && res.status === 401 && err?.code === 'BOX_SESSION_REQUIRED')) {
       window.dispatchEvent(new CustomEvent('oto:session-locked'));
     }
