@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { useSearch } from 'wouter';
+import { useLocation, useSearch } from 'wouter';
 import { StationHeader } from '@/components/shared/StationHeader';
 import { EventType, PartyBooking } from '@/types';
 import { PARTY_BOOKING_LABEL_WORDS, addDaysToIsoDate } from '@oto/shared';
-import { eventsToday, useEventsForDate } from '@/api/events';
+import { eventsToday, useEventCalendar, useEventsForDate } from '@/api/events';
 import { useBranch } from '@/branch/BranchContext';
 import { PARTY_STATUS_LABELS } from '@/lib/party';
 import { partyListFigure, usePartyPlannedQuote } from '@/lib/partySettlementBill';
@@ -13,7 +13,9 @@ import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { PartyDetail } from '@/components/parties/PartyDetail';
 import { EventAttendeeList } from '@/components/parties/EventAttendeeList';
-import { BirthdayBookingFlow, type BirthdayBookingResult } from '@/components/parties/booking/BirthdayBookingFlow';
+import { birthdaySale } from '@/components/parties/booking/birthdaySaleStore';
+import { PartyCalendar } from '@/components/parties/calendar/PartyCalendar';
+import { calendarGridOf } from '@/components/parties/calendar/partyCalendarDays';
 import {
   Plus,
   PartyPopper,
@@ -118,12 +120,21 @@ export default function Events() {
     const params = new URLSearchParams(search);
     return params.get('deposit') === '1' ? params.get('party') : null;
   });
-  const [booking, setBooking] = useState(false);
-  const bookingDone = (result: BirthdayBookingResult) => {
-    setDate(result.eventDate);
-    setSelectedId(result.eventId);
-    setDepositFor(result.takeDeposit ? result.eventId : null);
-    setVersion((v) => v + 1);
+  const [, navigate] = useLocation();
+  // SCRUM-1200 — the tab opens on the 30-day calendar; a day picked (or a link to a day or a party) shows that day's list.
+  const [view, setView] = useState<'calendar' | 'day'>(() => {
+    const params = new URLSearchParams(search);
+    return params.get('date') || params.get('party') ? 'day' : 'calendar';
+  });
+  const [windowStart, setWindowStart] = useState(() => todayISO());
+  /**
+   * SCRUM-1200 — "New booking": the birthday booking opens INSIDE THE TILL
+   * (`BirthdaySaleFlow`), on the day chosen here (today for a day gone by).
+   */
+  const newBooking = () => {
+    const today = todayISO();
+    birthdaySale.open(view === 'day' && date >= today ? date : today);
+    navigate('/');
   };
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [version, setVersion] = useState(0);
@@ -136,6 +147,29 @@ export default function Events() {
   );
   const selected = selectedId ? allEvents.find((e) => e.id === selectedId) ?? null : null;
   const isToday = date === todayISO();
+  const grid = useMemo(() => calendarGridOf(windowStart), [windowStart]);
+  const calendar = useEventCalendar(branch.id, grid.from, grid.to, version);
+  const calendarRows = useMemo(
+    () => (typeFilter === 'all' ? calendar.events : calendar.events.filter((e) => e.type === typeFilter)),
+    [calendar.events, typeFilter],
+  );
+
+  // The Party / Camp / Event filter, the same on the calendar and on a day's list.
+  const typeFilterBar = (
+    <div className="shrink-0 mb-4 flex items-center gap-2">
+      {TYPE_FILTERS.map((f) => (
+        <Button
+          key={f.value}
+          variant={typeFilter === f.value ? 'default' : 'outline'}
+          size="sm"
+          className="h-8"
+          onClick={() => setTypeFilter(f.value)}
+        >
+          {f.label}
+        </Button>
+      ))}
+    </div>
+  );
 
   return (
     <div className="h-[100dvh] w-full flex flex-col bg-background text-foreground overflow-hidden">
@@ -159,6 +193,33 @@ export default function Events() {
                 onBack={() => setSelectedId(null)}
               />
             )
+          ) : view === 'calendar' ? (
+            <>
+              <div className="shrink-0 mb-4 flex items-center justify-between gap-3 flex-wrap">
+                {typeFilterBar}
+                <Button className="h-10 gap-2" onClick={newBooking} data-testid="events-new-booking">
+                  <Plus className="w-4 h-4" />
+                  New booking
+                </Button>
+              </div>
+              <ScrollArea className="flex-1 -mx-1 px-1">
+                <PartyCalendar
+                  windowStart={windowStart}
+                  onWindowStartChange={setWindowStart}
+                  today={todayISO()}
+                  selected={null}
+                  onSelect={(day) => {
+                    setDate(day);
+                    setView('day');
+                  }}
+                  days={calendar.days}
+                  events={calendarRows}
+                  loaded={calendar.loaded}
+                  error={calendar.error}
+                  noun={typeFilter === 'party' ? ['party', 'parties'] : ['event', 'events']}
+                />
+              </ScrollArea>
+            </>
           ) : (
             <>
               {/* Date navigator */}
@@ -191,33 +252,24 @@ export default function Events() {
                       Today
                     </Button>
                   )}
+                  <Button variant="outline" className="h-10 gap-2" onClick={() => setView('calendar')} data-testid="events-calendar-view">
+                    <CalendarDays className="w-4 h-4" />
+                    30 days
+                  </Button>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-sm text-muted-foreground">
                     {allEvents.length} {allEvents.length === 1 ? 'event' : 'events'}
                   </span>
                   {/* SCRUM-1200 — book a birthday party from the Events tab. */}
-                  <Button className="h-10 gap-2" onClick={() => setBooking(true)} data-testid="events-new-booking">
+                  <Button className="h-10 gap-2" onClick={newBooking} data-testid="events-new-booking">
                     <Plus className="w-4 h-4" />
                     New booking
                   </Button>
                 </div>
               </div>
 
-              {/* Type filter */}
-              <div className="shrink-0 mb-4 flex items-center gap-2">
-                {TYPE_FILTERS.map((f) => (
-                  <Button
-                    key={f.value}
-                    variant={typeFilter === f.value ? 'default' : 'outline'}
-                    size="sm"
-                    className="h-8"
-                    onClick={() => setTypeFilter(f.value)}
-                  >
-                    {f.label}
-                  </Button>
-                ))}
-              </div>
+              {typeFilterBar}
 
               {events.length === 0 ? (
                 // Nothing until the first answer for the day is in, so an
@@ -335,7 +387,6 @@ export default function Events() {
           )}
         </div>
       </div>
-      {booking && <BirthdayBookingFlow open={booking} onOpenChange={setBooking} onFinished={bookingDone} />}
     </div>
   );
 }

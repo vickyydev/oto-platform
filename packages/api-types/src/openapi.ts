@@ -28225,6 +28225,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/events/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SCRUM-1200 — the branch's events between two dates (both counted, at most 42 days): one row per day each is listed on (a camp on every day of its range), with its time, package name, kids and adults, booking label and number, and every day with its weekday or weekend rate. The same source as the day's list; cancelled rows included, archived events left out. No family's name, phone number or note. */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                    from: string;
+                    to: string;
+                    type?: "party" | "camp" | "event";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            branchId: string;
+                            from: string;
+                            to: string;
+                            days: {
+                                date: string;
+                                /** @enum {string} */
+                                rateMode: "weekday" | "weekend";
+                            }[];
+                            events: {
+                                id: string;
+                                date: string;
+                                /** @enum {string} */
+                                type: "party" | "camp" | "event";
+                                appEventType: string;
+                                /** @enum {string} */
+                                status: "upcoming" | "in_progress" | "completed" | "cancelled";
+                                title: string;
+                                startTime: string;
+                                endTime: string | null;
+                                packageName: string | null;
+                                kids: number | null;
+                                adults: number | null;
+                                /** @enum {string|null} */
+                                label: "pending_deposit" | "confirmed" | null;
+                                bookingNumber: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events/passes": {
         parameters: {
             query?: never;

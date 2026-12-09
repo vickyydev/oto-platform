@@ -25,6 +25,11 @@ import type {
 } from './store';
 import { silentLog, type AgentLog } from './transport';
 import {
+  BirthdayFormAnswerSchema,
+  BirthdayFormDocumentPromptSchema,
+  BirthdayFormPromptSchema,
+  BIRTHDAY_FORM_INTENT,
+  readDisplayBirthdayCart,
   ChildReviewActionSchema,
   ChildReviewAnswerSchema,
   ChildReviewDocumentPromptSchema,
@@ -901,6 +906,21 @@ export function redactForCustomer(document: StationSessionDocument): StationSess
   const isTender = document.cart?.kind === 'tender';
   const isGuestOrder = document.cart?.kind === 'fnb' || document.cart?.kind === 'merch' || isTender;
   const cart = customerDisplayCart(document.cart, document.stage);
+  // SCRUM-1200 — a birthday booking goes as its cart parses, with no member or
+  // totals, its payment only as parsed, and its form prompt only as parsed.
+  if (document.cart?.kind === 'birthday') {
+    const birthdayPrompt = document.prompt ? BirthdayFormDocumentPromptSchema.safeParse(document.prompt) : null;
+    return {
+      ...document,
+      step: null,
+      lease: null,
+      cart,
+      member: null,
+      totals: null,
+      payment: cart && payment.success ? payment.data : null,
+      prompt: cart && birthdayPrompt?.success ? birthdayPrompt.data : null,
+    };
+  }
   return {
     ...document,
     // The till's wizard position means nothing on the display and tells anyone
@@ -941,6 +961,7 @@ function customerDisplayCart(value: unknown, stage: StationSessionStage): Record
   if (recordValue(value)?.kind === 'fnb') return readDisplayFnbCart(value, stage);
   if (recordValue(value)?.kind === 'merch') return readDisplayMerchCart(value, stage);
   if (recordValue(value)?.kind === 'tender') return readDisplayTenderCart(value, stage);
+  if (recordValue(value)?.kind === 'birthday') return readDisplayBirthdayCart(value, stage);
   const parsed = DisplayCartSchema.safeParse(value);
   if (parsed.success) return parsed.data;
   const cart = recordValue(value);
@@ -1200,6 +1221,29 @@ function photoAnswer({ document, intent, serverTime, deviceId }: IntentContext):
   return ok({ prompt: { ...prompt.data, answer: { type: 'photo', actionId: intent.actionId, payload: action.data }, answeredAt: serverTime } });
 }
 
+/**
+ * SCRUM-1200 — the family's entries on a birthday booking's host form. Only
+ * while that form is open (its prompt, its request id, its booking on the host
+ * step), and only the form's own fields. Each answer holds every field the
+ * family has entered, at its latest value, so the newest one replaces the one
+ * held; an exact resend of the held one (a reply lost on the way) is answered
+ * again, and the same action id with other entries is refused.
+ */
+function birthdayFormAnswer({ document, intent, serverTime }: IntentContext): IntentOutcome {
+  const prompt = document.prompt?.kind === 'birthday_form' ? BirthdayFormDocumentPromptSchema.safeParse(document.prompt) : null;
+  const cart = readDisplayBirthdayCart(document.cart, document.stage);
+  const answer = BirthdayFormAnswerSchema.safeParse({ type: 'birthday_form', actionId: intent.actionId, payload: intent.payload });
+  if (!prompt?.success || cart?.step !== 'host') return notPermitted('This screen is not asking for the booking details.');
+  if (!answer.success) return notPermitted('Those booking details are not valid.');
+  if (answer.data.payload.requestId !== prompt.data.requestId) return notPermitted('These details belong to another booking form.');
+  const held = prompt.data.answer;
+  if (held && held.actionId === answer.data.actionId) {
+    if (JSON.stringify(held.payload) !== JSON.stringify(answer.data.payload)) return notPermitted('These details were already sent with other values.');
+    return ok({ prompt: prompt.data });
+  }
+  return ok({ prompt: { ...prompt.data, answer: answer.data, answeredAt: serverTime } });
+}
+
 export const BUILT_IN_INTENTS: Record<string, IntentSpec> = {
   'session.publish_display': {
     sources: ['till'],
@@ -1249,8 +1293,24 @@ export const BUILT_IN_INTENTS: Record<string, IntentSpec> = {
       if (photo && (cart != null || member != null || totals != null || payment != null)) {
         return notPermitted('A photo request carries no sale or visitor details.');
       }
+      // SCRUM-1200 — a birthday booking on the display: its cart only as it
+      // parses for this stage, no member or totals, its form prompt only on
+      // the host step, and a payment only while its deposit is taken.
+      const isBirthday = recordValue(cart)?.kind === 'birthday';
+      const birthdayCart = isBirthday ? readDisplayBirthdayCart(cart, stage) : null;
+      const birthdayForm = proposedPrompt?.kind === 'birthday_form' ? BirthdayFormPromptSchema.safeParse(proposedPrompt) : null;
+      if (birthdayForm && !birthdayForm.success) return notPermitted('That booking form is not valid.');
+      if (birthdayForm && birthdayCart?.step !== 'host') return notPermitted('A booking form belongs to its booking\'s host step.');
+      if (isBirthday) {
+        if (!birthdayCart) return notPermitted('That birthday booking display is not valid.');
+        if (member != null || totals != null) return notPermitted('A birthday booking display carries no member or totals.');
+        if (proposedPrompt && !birthdayForm) return notPermitted('A birthday booking display asks only for its own form.');
+        if (payment != null && (birthdayCart.step !== 'deposit' || !DisplayPaymentSchema.safeParse(payment).success)) {
+          return notPermitted('A birthday booking shows a payment only while its deposit is taken.');
+        }
+      }
       const savedPrompt: Record<string, unknown> | null = consent?.success ? { ...consent.data } : childReview?.success ? { ...childReview.data }
-        : photo?.success ? { ...photo.data }
+        : photo?.success ? { ...photo.data } : birthdayForm?.success ? { ...birthdayForm.data }
         : proposedPrompt ? Object.fromEntries(['kind', 'requestId', 'phone', 'nickname', 'contactChannel',
           ...(proposedPrompt.kind === 'identify' ? ['saleKey'] : [])]
           .filter((key) => key in proposedPrompt).map((key) => [key, proposedPrompt[key]])) : null;
@@ -1271,6 +1331,10 @@ export const BUILT_IN_INTENTS: Record<string, IntentSpec> = {
               if (answer.success) savedPrompt.answer = answer.data;
             } else if (savedPrompt.kind === 'photo') {
               const answer = DisplayPhotoAnswerSchema.safeParse(document.prompt.answer);
+              if (answer.success) savedPrompt.answer = answer.data;
+            } else if (savedPrompt.kind === 'birthday_form') {
+              // SCRUM-1200 — the family's form entries stay with the booking form they were given for.
+              const answer = BirthdayFormAnswerSchema.safeParse(document.prompt.answer);
               if (answer.success) savedPrompt.answer = answer.data;
             } else if (savedPrompt.kind !== 'child_review') savedPrompt.answer = document.prompt.answer;
             else {
@@ -1310,7 +1374,7 @@ export const BUILT_IN_INTENTS: Record<string, IntentSpec> = {
         member: isGuestOrder ? null : shownMember.success ? shownMember.data : null,
         totals: isGuestOrder && !shownCart?.supported ? null : shownTotals.success ? shownTotals.data : null,
         payment: isGuestOrder && !shownCart?.supported ? null : shownPayment.success ? shownPayment.data : null,
-        prompt: ['child_review', 'consent', 'photo'].includes(String(savedPrompt?.kind)) ? savedPrompt : stripKeys(savedPrompt),
+        prompt: ['child_review', 'consent', 'photo', 'birthday_form'].includes(String(savedPrompt?.kind)) ? savedPrompt : stripKeys(savedPrompt),
         // SCRUM-929 — kept until a till tells another; a publication without one leaves it.
         ...(typeof theme === 'string' && isDisplayTheme(theme) ? { theme } : {}),
       });
@@ -1354,6 +1418,11 @@ export const BUILT_IN_INTENTS: Record<string, IntentSpec> = {
     sources: ['display'], stages: ['input'], requiresLease: false, advanceSequence: true,
     apply: photoAnswer,
   },
+  /** SCRUM-1200 — the family's entries on the birthday booking's host form. */
+  [BIRTHDAY_FORM_INTENT]: {
+    sources: ['display'], stages: ['input'], requiresLease: false, advanceSequence: true,
+    apply: birthdayFormAnswer,
+  },
   /** The display's language toggle, which the prototype already shows. */
   'display.set_language': {
     sources: DISPLAY_AND_TILL,
@@ -1373,7 +1442,7 @@ export const BUILT_IN_INTENTS: Record<string, IntentSpec> = {
     requiresLease: false,
     apply({ document, intent }) {
       if (!document.prompt) return wrong('Nothing is being asked on this screen.');
-      if (['identify', 'contact', 'child_review', 'consent', 'photo'].includes(String(document.prompt.kind))) return notPermitted('Use the matching display action for this request.');
+      if (['identify', 'contact', 'child_review', 'consent', 'photo', 'birthday_form'].includes(String(document.prompt.kind))) return notPermitted('Use the matching display action for this request.');
       if (String(document.prompt.kind).toLowerCase().replace(/[^a-z]/g, '').includes('consent') && document.stage !== 'input') {
         return wrong('Consent can only be answered on its input screen.');
       }

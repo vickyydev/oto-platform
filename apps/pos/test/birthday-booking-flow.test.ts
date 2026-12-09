@@ -145,11 +145,13 @@ describe('where the flow opens', () => {
     expect(read('../src/components/parties/booking/BirthdaySaleDoor.tsx')).toContain('Birthday Sale');
     const events = read('../src/pages/Events.tsx');
     expect(events).toContain('New booking');
-    expect(events).toContain('<BirthdayBookingFlow');
+    // SCRUM-1200 (in the till) — New booking opens the booking inside the till, on the day chosen.
+    expect(events).toContain('birthdaySale.open(');
+    expect(read('../src/pages/Till.tsx')).toContain('<BirthdaySaleFlow sale={birthday} />');
   });
 
   it('asks the one required question with its two answers and asks a manager for a fourth party', () => {
-    const flow = read('../src/components/parties/booking/BirthdayBookingFlow.tsx');
+    const flow = read('../src/components/parties/booking/BirthdaySaleFlow.tsx');
     expect(flow).toContain('PARTY_DEPOSIT_RULE_QUESTION');
     expect(flow).toContain('askManagerApproval');
     expect(flow).toContain('Take deposit now');
@@ -164,13 +166,16 @@ describe('where the flow opens', () => {
   });
 
   it('SCRUM-1200: Kids and Adults are counted with the ticket steppers, never typed; the note says what belongs there', () => {
-    const flow = read('../src/components/parties/booking/BirthdayBookingFlow.tsx');
+    // SCRUM-1200 (in the till) — the booking inside the till keeps the steppers and the note's hint.
+    const flow = read('../src/components/parties/booking/BirthdaySaleFlow.tsx');
     expect(flow).toContain("import { QuantityStepper } from '@/components/shared/QuantityStepper'");
     expect(flow).toContain('<QuantityStepper value={countShown(draft.kidsText)}');
     expect(flow).toContain('<QuantityStepper value={countShown(draft.adultsText)}');
     expect(flow).not.toContain('<Input id="booking-kids"');
     expect(flow).not.toContain('<Input id="booking-adults"');
     expect(flow).toContain('placeholder={BOOKING_NOTE_HINT}');
+    // A QR deposit waits for the gateway in the deposit window; the Booked step records on its press, so never by QR.
+    expect(read('../src/components/parties/booking/BirthdayDepositStep.tsx')).toContain("isPartyDepositTender(m.kind) && m.kind !== 'qr'");
     // A stepper's count is always a whole number: Save is never stopped by the counts.
     for (const n of [0, 1, 7, 25]) {
       expect(fields(complete({ kidsText: n > 0 ? String(n) : '', adultsText: n > 0 ? String(n) : '' }))).toEqual([]);

@@ -58,7 +58,8 @@ async function signIn(page: Page): Promise<void> {
   await page.locator('input[type="password"]').first().fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   const picker = page.getByRole('heading', { name: 'Which station are you on?' });
-  const landed = page.getByTestId('language-choice');
+  // SCRUM-1203 — the customer half starts hidden: the till's own Show button marks it landed too.
+  const landed = page.getByTestId('language-choice').or(page.getByRole('button', { name: 'Show customer display', exact: true }));
   await expect.poll(async () => (await picker.isVisible()) || (await landed.isVisible()), { timeout: 30_000 }).toBe(true);
   if (await picker.isVisible()) await page.getByRole('button', { name: /Reception Till 1/ }).first().click();
   await expect(landed.last()).toBeVisible({ timeout: 30_000 });

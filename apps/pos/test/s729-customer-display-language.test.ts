@@ -688,6 +688,8 @@ describe('the words themselves', () => {
       'components/till/DisplayChildPhoto.tsx',
       // SCRUM-1088 — the photo staff ask the paired display to take.
       'components/till/DisplayPhotoRequest.tsx',
+      // SCRUM-1200 — the birthday booking the till is making, and the family's form for it.
+      'components/display/BirthdayCustomerDisplay.tsx',
     ];
     const keys = new Set<string>();
     for (const file of files) {
@@ -720,6 +722,7 @@ describe('the words themselves', () => {
       'components/parties/PartySettlementCustomerScreen.tsx', 'components/till/NumberKeypad.tsx', 'components/till/PaymentQr.tsx',
       'components/mobile/order-station/MobileOrderCustomerScreens.tsx', 'components/mobile/dropoff/MobileCheckInConsent.tsx',
       'components/till/DisplayChildPhoto.tsx', 'components/till/DisplayPhotoRequest.tsx',
+      'components/display/BirthdayCustomerDisplay.tsx',
     ];
     const jsxWord = /(?<=[>}])\s*([A-Z]?[a-z]{2,}(?: [a-z']+)*)\s*(?=[<{])/g;
     // A word inside a template literal, once class lists and the expressions it holds are set aside.

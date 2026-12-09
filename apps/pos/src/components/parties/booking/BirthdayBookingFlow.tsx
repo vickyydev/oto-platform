@@ -41,16 +41,12 @@ import {
   whenProblems,
   type BookingDraft,
   type BookingField,
+  BOOKING_NOTE_HINT,
+  countShown,
 } from './bookingDraft';
 
-/** SCRUM-1200 — what the Note is for: anything the counts cannot say. */
-export const BOOKING_NOTE_HINT = 'For example: more kids may come on the day, an allergy, a request for the room';
-
-/** SCRUM-1200 — a count as its stepper shows it: the number held, else 0 (nothing given yet). */
-export function countShown(text: string): number {
-  const n = Number(text.trim());
-  return Number.isInteger(n) && n > 0 ? n : 0;
-}
+// SCRUM-1200 — the two now live with the draft, so the till's booking flow shares them.
+export { BOOKING_NOTE_HINT, countShown };
 
 /** What the host is told once the party is saved. */
 export interface BirthdayBookingResult {

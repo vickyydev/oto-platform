@@ -67,6 +67,15 @@ export function guestCountOf(text: string): number | undefined | 'invalid' {
   return n <= MAX_GUESTS ? n : 'invalid';
 }
 
+/** SCRUM-1200 — what the Note is for: anything the counts cannot say. */
+export const BOOKING_NOTE_HINT = 'For example: more kids may come on the day, an allergy, a request for the room';
+
+/** SCRUM-1200 — a count as its stepper shows it: the number held, else 0 (nothing given yet). */
+export function countShown(text: string): number {
+  const n = Number(text.trim());
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
+
 /** What stops the date and time step. */
 export function whenProblems(d: Pick<BookingDraft, 'date' | 'startTime'>, today: string): BookingProblem[] {
   const out: BookingProblem[] = [];

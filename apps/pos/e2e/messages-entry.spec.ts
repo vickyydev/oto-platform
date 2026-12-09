@@ -7,7 +7,8 @@ async function signIn(page: Page) {
   expect(response.status()).toBe(200);
   await page.goto('/');
   const picker = page.getByRole('heading', { name: 'Which station are you on?' });
-  const counter = page.getByTestId('language-choice');
+  // SCRUM-1203 — the customer half starts hidden: the till's own Show button marks it landed too.
+  const counter = page.getByTestId('language-choice').or(page.getByRole('button', { name: 'Show customer display', exact: true }));
   await expect.poll(async () => await picker.isVisible() || await counter.first().isVisible(), { timeout: 30_000 }).toBe(true);
   if (await picker.isVisible()) await page.getByRole('button', { name: /Reception Till 1/i }).first().click();
   await expect(counter.first()).toBeVisible({ timeout: 30_000 });

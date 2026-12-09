@@ -44,7 +44,8 @@ describe('the till rests on Park Admission', () => {
 
   it('the Birthday Sale button on the phone step opens the booking flow, as before', () => {
     expect(source('components/till/StepIdentify.tsx')).toContain('<BirthdaySaleDoor />');
-    expect(source('components/parties/booking/BirthdaySaleDoor.tsx')).toContain('<BirthdaySaleHost onClose={() => setOpen(false)} />');
+    // SCRUM-1200 — the door opens the booking inside the till, the same one from either screen.
+    expect(source('components/parties/booking/BirthdaySaleDoor.tsx')).toContain('birthdaySale.open(eventsToday())');
   });
 });
 

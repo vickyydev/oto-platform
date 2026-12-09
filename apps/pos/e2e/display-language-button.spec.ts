@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { chooseLanguageFirst, walkInByPhone } from './walk-in';
+import { chooseLanguageFirst, showCustomerHalf, walkInByPhone } from './walk-in';
 
 /**
  * SCRUM-745 — ON THE TILL'S CUSTOMER DISPLAY, THE LANGUAGE BUTTON NEVER COVERS
@@ -91,6 +91,7 @@ async function measure(page: Page, lang: (typeof LANGUAGES)[number]) {
 test('the first customer screen asks the language, and the phone number follows in it', async ({ page }) => {
   test.skip(!PHONE || !PASSWORD, 'Set POS_E2E_PHONE and POS_E2E_PASSWORD (a reception account)');
   await signInAtTheTill(page);
+  await showCustomerHalf(page);
   const choice = page.getByTestId('language-choice');
   await expect(choice).toBeVisible({ timeout: 20_000 });
   for (const lang of LANGUAGES) await expect(choice.getByTestId(`language-choice-${lang.code}`)).toContainText(lang.label);

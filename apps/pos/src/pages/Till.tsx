@@ -2,7 +2,7 @@ import { isNannyOnShift, useLiveNannyRoster } from '@/lib/nannyRoster';
 import { clearTicketGateDraft, readTicketGateDraft, writeTicketGateDraft } from '@/lib/ticketGateDraft';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { formatStoredPhone } from '@/lib/phoneUtils';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { CustomerTier, CartLine, CheckIn, ContactChannel, Discount, ManualDiscount, Sale, SaleQuotedPricing, TicketType, Member, TierVerification, DropOffServiceType, SelectedAddOn } from '@/types';
 import type { DiscountComponentOption } from '@/components/shared/ManualDiscountModal';
@@ -41,6 +41,11 @@ import {
   unaccompaniedKids,
   type CampaignGroup,
 } from '@/lib/campaigns';
+import { birthdaySale, useBirthdaySale } from '@/components/parties/booking/birthdaySaleStore';
+import { useBirthdayDisplay } from '@/components/parties/booking/useBirthdayDisplay';
+
+// SCRUM-1200 — the birthday booking, drawn inside the till; loaded on the first Birthday Sale press.
+const BirthdaySaleFlow = lazy(() => import('@/components/parties/booking/BirthdaySaleFlow').then((m) => ({ default: m.BirthdaySaleFlow })));
 import { CampaignsDoor } from '@/components/till/campaigns/CampaignsDoor';
 import { gateChildPatch, saveGateChildren, type HeldWriteKey } from '@/lib/gateChildren';
 import { confirmHeldVisit } from '@/lib/visitChildren';
@@ -4704,6 +4709,14 @@ export default function Till() {
   // SCRUM-1088 — staff may ask the paired customer display to take the child's photo in the private dialogs.
   const displayPhoto = useDisplayPhoto(station?.stationId ?? null, linkedDisplay, { active: !locked });
   const inlineDisplay = showCustomerDisplay && (!linkedDisplay.connected.length || !linkedDisplay.supported || !!linkedDisplay.error);
+  // SCRUM-1203 — where the till waits on the customer's screen and no separate
+  // display can take the step, staff are offered the customer half right there.
+  const customerScreenOffer = !showCustomerDisplay && (!linkedDisplay.connected.length || !linkedDisplay.supported || !!linkedDisplay.error)
+    ? <div className="flex flex-wrap items-center justify-between gap-2" role="status" data-testid="customer-screen-offer">
+      <span className="text-sm text-muted-foreground">The customer needs their screen for this step.</span>
+      <Button variant="outline" className="min-h-11 gap-2" onClick={() => setShowCustomerDisplay(true)}><Monitor className="w-4 h-4" />Show customer display</Button>
+    </div>
+    : null;
   // SCRUM-764 — the agreement ticks are the family's while the form is on
   // their screen; when the paired display cannot take it (the counter box lane,
   // a price still being worked out), staff go through them with the family here.
@@ -4735,6 +4748,22 @@ export default function Till() {
   useLockedFamilyFormWatch({ locked, stationId: station?.stationId ?? null, ended: !!sessionEnded, available: displayOnline,
     formOpen: consentMirror && !consentCandidate.completed && !consentFinishing });
 
+  // SCRUM-1200 — THE BIRTHDAY BOOKING INSIDE THE TILL: kept outside the
+  // screen (`birthdaySaleStore`), so a lock and an unlock come back to it; its
+  // customer display hand-over is held here, above the lock, as the draft is.
+  // A booking another account started is never shown to the next one.
+  const birthday = useBirthdaySale();
+  useEffect(() => {
+    if (operator?.id) birthdaySale.forAccount(operator.id);
+  }, [operator?.id]);
+  useBirthdayDisplay(linkedDisplay.handover, birthday);
+  const birthdayOpen = birthday !== null;
+  useEffect(() => {
+    // A booking being made is an open sale: the app does not reload under it.
+    setSaleOpen('birthday-booking', birthdayOpen);
+    return () => setSaleOpen('birthday-booking', false);
+  }, [birthdayOpen]);
+
   // Retain the same visitor through a staff lock, but unmount every child
   // surface and portal so no member details or staff controls remain visible.
   if (locked) return null;
@@ -4764,7 +4793,7 @@ export default function Till() {
               phone={customerPhone}
               nickname={customerNickname}
               member={member}
-              onShowCustomerScreen={!showCustomerDisplay && linkedDisplay.connected.length === 0
+              onShowCustomerScreen={!showCustomerDisplay && (!linkedDisplay.connected.length || !linkedDisplay.supported || !!linkedDisplay.error)
                 ? () => setShowCustomerDisplay(true) : undefined}
               onRedeemBooking={() => {
                 setScannedBooking(null);
@@ -4834,6 +4863,8 @@ export default function Till() {
             <StepAwaitCustomer
               phone={customerPhone}
               nickname={customerNickname}
+              onShowCustomerScreen={!showCustomerDisplay && (!linkedDisplay.connected.length || !linkedDisplay.supported || !!linkedDisplay.error)
+                ? () => setShowCustomerDisplay(true) : undefined}
               onBack={() => setStep(3)}
             />
           )}
@@ -4898,7 +4929,8 @@ export default function Till() {
             )}
           </>)}
           {step === 8 && tier && (
-            <>{reviewStaffOnly && <div className="mx-6 mt-3 flex flex-wrap items-center justify-between gap-2" role="status">
+            <>{customerScreenOffer && <div className="mx-6 mt-3">{customerScreenOffer}</div>}
+            {reviewStaffOnly && <div className="mx-6 mt-3 flex flex-wrap items-center justify-between gap-2" role="status">
               <span>Staff is helping with the child details.</span>
               <Button variant="outline" disabled={locked || !linkedDisplay.connected.length || !reviewReadyForDisplay || reviewSave.save.status !== 'idle'}
                 onClick={() => { setReviewStaffOnly(false); setReviewRevision(revision => revision + 1); }}>
@@ -4924,6 +4956,7 @@ export default function Till() {
           {step === 7 && tier && (
             <div className="flex h-full min-h-0 flex-col">
               {voucher.held && <p role="status" className="mb-2 text-sm text-amber-700">A voucher is held on this sale. Keep this tab open until payment.</p>}
+              {customerScreenOffer && <div className="mb-3">{customerScreenOffer}</div>}
               {linkedDisplay.connected.length > 0 && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-muted-foreground" data-testid="consent-staff-status">{consentFinishing
                   ? 'The family pressed Done: the children are being registered, then the sale moves on by itself.'
@@ -5226,7 +5259,11 @@ export default function Till() {
 
       <div className="flex-1 flex min-h-0">
         <div className={`${inlineDisplay ? 'w-1/2 border-r border-foreground/10' : 'w-full'} h-full min-w-0`}>
-          {staffTill}
+          {birthday ? (
+            <Suspense fallback={null}>
+              <BirthdaySaleFlow sale={birthday} />
+            </Suspense>
+          ) : staffTill}
         </div>
         {inlineDisplay && step === 7 && (
           <div className={`w-1/2 h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
