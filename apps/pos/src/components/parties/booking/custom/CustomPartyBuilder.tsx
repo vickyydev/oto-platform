@@ -379,7 +379,7 @@ export function CustomPartyBuilder({
           type="button"
           onClick={() => onChange(withItem(d, item))}
           disabled={needsTicket}
-          className={`w-full h-24 text-left rounded-[14px] px-2.5 pt-2.5 pb-2 flex flex-col justify-between gap-1 transition-colors disabled:opacity-50 ${
+          className={`w-full ${fill ? 'h-(--tile)' : 'h-24'} text-left rounded-[14px] px-2.5 pt-2.5 pb-2 flex flex-col justify-between gap-1 transition-colors disabled:opacity-50 ${
             added ? 'border-[1.5px] border-primary bg-primary/5' : item.outOfStock ? 'border bg-muted opacity-75' : 'border bg-card hover:bg-muted/50'
           }`}
           data-testid="custom-item"
@@ -419,7 +419,7 @@ export function CustomPartyBuilder({
       <div
         className={
           fill
-            ? 'flex-1 min-h-0 grid grid-cols-[150px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-3.5'
+            ? 'flex-1 min-h-0 grid grid-cols-[150px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-3.5 compact:grid-cols-[132px_minmax(0,1fr)] compact:gap-3'
             : 'flex-1 min-h-0 grid grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-2 xl:grid-cols-[150px_minmax(0,1fr)] xl:grid-rows-none xl:gap-3'
         }
         data-testid="custom-build-panes"
@@ -428,9 +428,9 @@ export function CustomPartyBuilder({
           <CustomPartyCategoryList chosen={category} counts={counts} onChoose={setCategory} />
         </div>
         <section aria-label="Items" className={`min-h-0 flex flex-col gap-2.5 ${fill ? '' : 'xl:min-h-[180px] xl:max-h-[300px]'}`} data-testid="custom-items">
-          <div className={`shrink-0 flex items-center gap-2.5 ${fill ? '' : 'flex-wrap xl:flex-nowrap'}`}>
+          <div className={`shrink-0 flex items-center gap-2.5 ${fill ? 'compact:flex-wrap compact:gap-2' : 'flex-wrap xl:flex-nowrap'}`}>
             {searchable ? (
-              <div className="relative flex-1 min-w-0">
+              <div className={`relative flex-1 min-w-0 ${fill ? 'compact:basis-full compact:order-last' : ''}`}>
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted-foreground pointer-events-none" />
                 <Input
                   value={search}
@@ -458,7 +458,11 @@ export function CustomPartyBuilder({
                 )}
               </div>
             ) : (
-              <p className={`min-w-0 text-[13px] leading-snug text-muted-foreground flex items-center gap-2 ${fill || category === 'other' ? 'flex-1' : 'basis-full xl:basis-auto xl:flex-1'}`}>
+              <p
+                className={`min-w-0 text-[13px] leading-snug text-muted-foreground flex items-center gap-2 ${fill || category === 'other' ? 'flex-1' : 'basis-full xl:basis-auto xl:flex-1'} ${
+                  fill ? 'compact:basis-full compact:order-last' : ''
+                }`}
+              >
                 <Info className="w-4 h-4 shrink-0 text-sky-700" />
                 {category === 'other'
                   ? 'Anything not on the list: it goes on the party’s bill with the price you type.'
@@ -469,7 +473,7 @@ export function CustomPartyBuilder({
             )}
             {/* Under Other, as the design page draws it, the typed item's card stands alone: the rate is set on the other sections. */}
             {category !== 'other' && (
-              <div role="group" aria-label="Guest rate" className="shrink-0 ml-auto flex items-center gap-0.5 p-1 rounded-full bg-muted">
+              <div role="group" aria-label="Guest rate" className={`shrink-0 ml-auto flex items-center gap-0.5 p-1 rounded-full bg-muted ${fill ? 'compact:ml-0' : ''}`}>
                 {tiers.map((t) => (
                   <button
                     key={t.id}
@@ -516,7 +520,7 @@ export function CustomPartyBuilder({
                         type="button"
                         onClick={() => chooseTicket(t)}
                         aria-pressed={on}
-                        className={`relative min-h-[96px] text-left rounded-[14px] px-3 pt-2.5 pb-2 flex flex-col justify-between gap-1 transition-colors ${
+                        className={`relative ${fill ? 'min-h-(--tile)' : 'min-h-[96px]'} text-left rounded-[14px] px-3 pt-2.5 pb-2 flex flex-col justify-between gap-1 transition-colors ${
                           on ? 'border-[1.5px] border-primary bg-primary/5' : 'border bg-card hover:bg-muted/50'
                         }`}
                         data-testid="custom-ticket"
@@ -613,7 +617,7 @@ export function CustomPartyBuilder({
                     <div className={`grid gap-2 content-start ${tileGrid}`} data-testid="custom-typed-lines">
                       {typedLines.map((l) => (
                         <div key={l.id} className="relative">
-                          <div className="h-24 rounded-[14px] border-[1.5px] border-primary bg-primary/5 px-2.5 pt-2.5 pb-2 flex flex-col justify-between gap-1">
+                          <div className="h-(--tile) rounded-[14px] border-[1.5px] border-primary bg-primary/5 px-2.5 pt-2.5 pb-2 flex flex-col justify-between gap-1">
                             <div className="min-w-0 flex flex-col gap-0.5">
                               <span className="text-[13px] font-semibold leading-tight line-clamp-2 break-words">{l.name}</span>
                               <div className="text-[11px] text-muted-foreground truncate">Custom item</div>

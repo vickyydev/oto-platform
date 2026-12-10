@@ -68,9 +68,11 @@ export function PartyCalendar({
   if (compact) {
     const nav = 'w-9 h-9 shrink-0 rounded-[10px] border bg-card flex items-center justify-center hover:bg-muted';
     return (
-      <section className="shrink-0 flex flex-col gap-1.5" aria-label="Pick a date" data-testid="party-calendar">
+      <section className="shrink-0 flex flex-col gap-1.5 compact:gap-1" aria-label="Pick a date" data-testid="party-calendar">
         <div className="flex items-center justify-between gap-2 h-9">
-          <div className="flex items-center gap-1.5 min-w-0">
+          {/* SCRUM-1236 — on the small screen the days' buttons keep their width and the legend folds
+              to two lines beside them (with "Today" shown it ran under the buttons at 900 wide). */}
+          <div className="flex items-center gap-1.5 min-w-0 compact:shrink-0">
             <button
               type="button"
               className={nav}
@@ -103,7 +105,7 @@ export function PartyCalendar({
             )}
             {!loaded && <Loader2 className="w-4 h-4 shrink-0 animate-spin text-muted-foreground" />}
           </div>
-          <div className="flex items-center gap-2.5 text-xs text-muted-foreground whitespace-nowrap">
+          <div className="flex items-center gap-2.5 text-xs text-muted-foreground whitespace-nowrap compact:min-w-0 compact:flex-wrap compact:justify-end compact:gap-y-0 compact:leading-4">
             <span className="flex items-center gap-1.5">
               <span aria-hidden="true" className="w-3 h-3 rounded border border-sky-500/30 bg-sky-500/10" /> Weekday price
             </span>
@@ -116,7 +118,7 @@ export function PartyCalendar({
           </div>
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
-        <div className="grid grid-cols-7 gap-1 pt-0.5 text-center text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+        <div className="grid grid-cols-7 gap-1 pt-0.5 compact:pt-0 text-center text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
             <span key={d}>{d}</span>
           ))}
