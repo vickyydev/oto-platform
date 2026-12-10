@@ -75,8 +75,8 @@ export const PICKUP_NOTICE_LABEL: Record<PickupNoticeKind, string> = {
 
 /** Which number a pickup notice goes to, in the words the window shows under it. */
 export const PICKUP_PHONE_SOURCE_LABEL: Record<NonNullable<PickupNoticePreview['recipient']>['source'], string> = {
-  confirmed_on_form: 'The number confirmed on the Drop-Off form',
-  registered_member: "No number confirmed on the form: the guardian's registered number",
+  drop_off_form: 'The contact number on the Drop-Off form',
+  registered_member: "No number on the Drop-Off form: the guardian's registered number",
 };
 
 /**

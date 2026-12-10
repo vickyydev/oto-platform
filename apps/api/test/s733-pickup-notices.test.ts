@@ -59,7 +59,8 @@ async function stay(over: {
     memberId: over.memberId ?? null,
     guardianName: 'ZZ TEST Guardian',
     guardianPhone: phone,
-    ...(over.confirmed !== false && phone ? { contactConfirmedAt: new Date(), contactConfirmedBy: 'family' as const } : {}),
+    // No tick by default: since SCRUM-1018 the till's forms never record one.
+    ...(over.confirmed === true && phone ? { contactConfirmedAt: new Date(), contactConfirmedBy: 'family' as const } : {}),
   });
   const out = over.status === 'out';
   await ctx.db.insert(checkin).values({
@@ -133,7 +134,7 @@ describe('SCRUM-733 — the words', () => {
 });
 
 describe('SCRUM-733 — what the board offers for a stay', () => {
-  it('a child in Drop-Off care with a number confirmed on the form: both texts, to that number', async () => {
+  it('a child in Drop-Off care with a number on the form, no tick taken: both texts, to that number', async () => {
     const s = await stay({});
     const res = await preview(s.checkinId);
     expect(res.statusCode, res.body).toBe(200);
@@ -142,7 +143,7 @@ describe('SCRUM-733 — what the board offers for a stay', () => {
       checkinId: s.checkinId,
       childName: 'Mia',
       guardianName: 'ZZ TEST Guardian',
-      recipient: { phone: CONFIRMED_PHONE, source: 'confirmed_on_form' },
+      recipient: { phone: CONFIRMED_PHONE, source: 'drop_off_form' },
       endsAt: end.toISOString(),
       options: [
         { notice: 'please_collect', label: 'Please collect', body: 'Hi ZZ TEST Guardian, Mia is ready for pickup at reception.' },
@@ -166,7 +167,7 @@ describe('SCRUM-733 — what the board offers for a stay', () => {
     expect((await preview(over.checkinId)).json().options.map((o: { notice: string }) => o.notice)).toEqual(['please_collect']);
   });
 
-  it("no number confirmed on the form: the registered member's own number, and the window is told which", async () => {
+  it("no number on the form: the registered member's own number, and the window is told which; a form number wins over it", async () => {
     const made = await ctx.app.inject({
       method: 'POST',
       url: '/members',
@@ -174,12 +175,17 @@ describe('SCRUM-733 — what the board offers for a stay', () => {
       payload: { phone: '0800000742', nickname: 'ZZ TEST Member Guardian' },
     });
     expect(made.statusCode, made.body).toBe(200);
-    const s = await stay({ guardianPhone: '+66800000743', confirmed: false, memberId: made.json().member.id });
+    const s = await stay({ guardianPhone: null, memberId: made.json().member.id });
     expect((await preview(s.checkinId)).json().recipient).toEqual({ phone: MEMBER_PHONE, source: 'registered_member' });
+    // The number staff put on this stay's form is the one used, ticked or not, member or not.
+    const both = await stay({ guardianPhone: '+66800000743', memberId: made.json().member.id });
+    expect((await preview(both.checkinId)).json().recipient).toEqual({ phone: '+66800000743', source: 'drop_off_form' });
+    const ticked = await stay({ guardianPhone: '+66800000743', confirmed: true, memberId: made.json().member.id });
+    expect((await preview(ticked.checkinId)).json().recipient).toEqual({ phone: '+66800000743', source: 'drop_off_form' });
   });
 
-  it('neither a confirmed number nor a member: no notice, with the reason', async () => {
-    const s = await stay({ guardianPhone: '+66800000744', confirmed: false });
+  it('neither a number on the form nor a member: no notice, with the reason', async () => {
+    const s = await stay({ guardianPhone: null });
     expect((await preview(s.checkinId)).json()).toMatchObject({ recipient: null, options: [], reason: NO_NUMBER_REASON });
   });
 
@@ -216,7 +222,7 @@ describe('SCRUM-733 — sending a pickup notice', () => {
       .from(auditLog)
       .where(and(eq(auditLog.action, 'pos.pickup_notice.send'), eq(auditLog.entityId, res.json().message.id)));
     expect(trail).toBeTruthy();
-    expect(trail!.after).toMatchObject({ checkinId: s.checkinId, registrationId: s.registrationId, notice: 'please_collect', phoneSource: 'confirmed_on_form' });
+    expect(trail!.after).toMatchObject({ checkinId: s.checkinId, registrationId: s.registrationId, notice: 'please_collect', phoneSource: 'drop_off_form' });
     expect(JSON.stringify(trail!.after)).not.toContain(CONFIRMED_PHONE);
     expect(JSON.stringify(trail!.after)).not.toContain('Mia');
 
@@ -234,7 +240,7 @@ describe('SCRUM-733 — sending a pickup notice', () => {
     expect(board.body).not.toContain(CONFIRMED_PHONE);
   });
 
-  it('goes only to the confirmed number; accepted is Sent, refused is Not sent with the plain reason', async () => {
+  it('goes only to the number the window showed; accepted is Sent, refused is Not sent with the plain reason', async () => {
     const s = await stay({});
     const p = (await preview(s.checkinId)).json();
     const late = p.options.find((o: { notice: string }) => o.notice === 'time_almost_up');
@@ -291,7 +297,7 @@ describe('SCRUM-733 — sending a pickup notice', () => {
       const released = await send({ checkinId: gone.checkinId, notice: 'please_collect', expectedPhone: CONFIRMED_PHONE, expectedBody: words });
       expect(released.statusCode, released.body).toBe(409);
       expect(released.json().error.code).toBe('STAY_ENDED');
-      const none = await stay({ guardianPhone: '+66800000745', confirmed: false });
+      const none = await stay({ guardianPhone: null });
       const noNumber = await send({ checkinId: none.checkinId, notice: 'please_collect', expectedPhone: '+66800000745', expectedBody: words });
       expect(noNumber.statusCode, noNumber.body).toBe(409);
       expect(noNumber.json().error.code).toBe('NO_NUMBER');

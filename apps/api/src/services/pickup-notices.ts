@@ -29,10 +29,11 @@ import type { Exec, Tx } from './tx';
  * the till: the till shows them and sends back what it showed, and a send
  * whose words or number no longer match is refused, unsent.
  *
- * Who it goes to: the number the stay's form recorded as confirmed (the
- * number the connection check uses); if the form has none confirmed, the
- * number of the registered member the stay belongs to. Nothing else: a stay
- * with neither offers no notice.
+ * Who it goes to: the contact number on the stay's Drop-Off form, the number
+ * the connection check uses. Since SCRUM-1018 the form shows that number and
+ * only staff change it; no tick is asked, so none is required here. If the
+ * form has no number, the number of the registered member the stay belongs
+ * to. Nothing else: a stay with neither offers no notice.
  */
 
 export const PICKUP_NOTICE_KINDS = ['please_collect', 'time_almost_up'] as const satisfies readonly PickupNoticeKind[];
@@ -48,10 +49,10 @@ export const PICKUP_NOTICE_TEMPLATE: Record<PickupNoticeKind, string> = {
   time_almost_up: "Hi {parentName}, {childName}'s session ends at {time}. Please head back to reception.",
 };
 
-export type PhoneSource = 'confirmed_on_form' | 'registered_member';
+export type PhoneSource = 'drop_off_form' | 'registered_member';
 
 export const NO_NUMBER_REASON =
-  'No number to send to: the guardian has not confirmed a number on the form and is not a registered member.';
+  'No number to send to: the Drop-Off form has no contact number and the guardian is not a registered member.';
 export const NOT_IN_CARE_REASON = 'This child is no longer in Drop-Off or Nanny care, so there is no pickup notice to send.';
 
 /** "14:05": a time on the branch's own clock. */
@@ -103,7 +104,6 @@ async function stayOf(db: Exec, actor: { operatorId: string; branchId: string },
       bookedMinutes: checkin.bookedMinutes,
       guardianName: registration.guardianName,
       guardianPhone: registration.guardianPhone,
-      contactConfirmedAt: registration.contactConfirmedAt,
       contactChannel: registration.contactChannel,
       memberId: registration.memberId,
       timezone: branch.timezone,
@@ -127,9 +127,9 @@ export async function pickupNoticeFor(
   if (!stay) throw errors.notFound("This child is not on this branch's Check-in board");
 
   let recipient: PickupNoticePreview['recipient'] = null;
-  const confirmed = stay.contactConfirmedAt && stay.guardianPhone ? normalizePhone(stay.guardianPhone) : null;
-  if (confirmed) {
-    recipient = { phone: confirmed, source: 'confirmed_on_form' };
+  const onForm = stay.guardianPhone ? normalizePhone(stay.guardianPhone) : null;
+  if (onForm) {
+    recipient = { phone: onForm, source: 'drop_off_form' };
   } else if (stay.memberId) {
     const [m] = await db
       .select({ phone: member.phone })

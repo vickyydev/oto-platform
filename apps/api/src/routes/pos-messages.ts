@@ -40,7 +40,7 @@ const PickupNoticePreviewSchema = z.object({
   checkinId: z.string().uuid(),
   childName: z.string(),
   guardianName: z.string(),
-  recipient: z.object({ phone: z.string(), source: z.enum(['confirmed_on_form', 'registered_member']) }).nullable(),
+  recipient: z.object({ phone: z.string(), source: z.enum(['drop_off_form', 'registered_member']) }).nullable(),
   endsAt: z.string().nullable(),
   options: z.array(z.object({ notice: z.enum(PICKUP_NOTICE_KINDS), label: z.string(), body: z.string() })),
   reason: z.string().nullable(),

@@ -64,8 +64,8 @@ describe('SCRUM-733 — what the card and the list say', () => {
 
   it('the window says which number it is', () => {
     expect(PICKUP_PHONE_SOURCE_LABEL).toEqual({
-      confirmed_on_form: 'The number confirmed on the Drop-Off form',
-      registered_member: "No number confirmed on the form: the guardian's registered number",
+      drop_off_form: 'The contact number on the Drop-Off form',
+      registered_member: "No number on the Drop-Off form: the guardian's registered number",
     });
   });
 });

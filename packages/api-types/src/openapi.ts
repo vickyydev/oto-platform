@@ -44444,7 +44444,7 @@ export interface paths {
                             recipient: {
                                 phone: string;
                                 /** @enum {string} */
-                                source: "confirmed_on_form" | "registered_member";
+                                source: "drop_off_form" | "registered_member";
                             } | null;
                             endsAt: string | null;
                             options: {

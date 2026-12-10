@@ -140,7 +140,7 @@ describe.skipIf(!browser)('SCRUM-733 — the pickup notice on an iPad mini held 
       // The window says who, the number and which number it is, and the exact words.
       const text = await page.locator('[role="dialog"]').innerText();
       expect(text).toContain('ZZ TEST Guardian with a rather long family name');
-      expect(text).toContain('The number confirmed on the Drop-Off form');
+      expect(text).toContain('The contact number on the Drop-Off form');
       expect(text).toContain("Mia's session ends at 16:05. Please head back to reception.");
     }, 120_000);
   }

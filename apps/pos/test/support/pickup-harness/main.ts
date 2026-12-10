@@ -29,7 +29,7 @@ const preview: PickupNoticePreview = {
   checkinId: 'c-733-a',
   childName: 'Mia',
   guardianName: 'ZZ TEST Guardian with a rather long family name',
-  recipient: { phone: '+66800000741', source: 'confirmed_on_form' },
+  recipient: { phone: '+66800000741', source: 'drop_off_form' },
   endsAt: '2026-12-10T09:05:00.000Z',
   options: [
     { notice: 'please_collect', label: 'Please collect', body: 'Hi ZZ TEST Guardian with a rather long family name, Mia is ready for pickup at reception.' },
