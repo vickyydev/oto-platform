@@ -293,7 +293,8 @@ describe('a finalised ticket sale prints its receipt and its signed bands', () =
       {
         balance: `฿${(grant!.creditSatang / 100).toLocaleString('en-US')}`,
         qrCode: grant!.qrCode,
-        holderName: 'Walk-in guest',
+        // SCRUM-1200 — a band of a sale with a member is shown by the member's name.
+        holderName: 'Mali',
         bandCode: bandShortCode(adultBand.code),
       },
     ]);
