@@ -90,13 +90,19 @@ export function additionFormHeading(handoff: Pick<SupervisionAdditionHandoff, 'c
  * ended, no longer active) says why; any other band of the sale is refused
  * only when no child wristband of the sale can take one, as History's button
  * is. Unread yet, nothing is refused: the chooser reads it again.
+ *
+ * SCRUM-1229 — an adult's wristband refused that way gives its own reason,
+ * not a child's: staff scan the child's wristband, which says why itself.
  */
-export function lookupAddDropOffRefusal(read: SupervisionAdditionsRead | null, scannedBandId: string | null): string | null {
+export const ADULT_BAND_DROP_OFF_REFUSAL = 'Drop-Off is for a child’s wristband. Scan the child’s wristband.';
+
+export function lookupAddDropOffRefusal(read: SupervisionAdditionsRead | null, scannedBandId: string | null, adultBand = false): string | null {
   if (!read) return null;
   if (!read.open) return read.refusal?.message ?? SUPERVISION_ADDITION_REFUSALS.notTicketSale;
   const scanned = scannedBandId ? read.bands.find((band) => band.id === scannedBandId) : undefined;
   if (scanned) return scanned.eligible ? null : (scanned.refusal?.message ?? SUPERVISION_ADDITION_REFUSALS.bandInactive);
   if (read.bands.some((band) => band.eligible)) return null;
+  if (adultBand && read.bands.length > 0) return ADULT_BAND_DROP_OFF_REFUSAL;
   return read.bands[0]?.refusal?.message ?? SUPERVISION_ADDITION_REFUSALS.noKidBand;
 }
 

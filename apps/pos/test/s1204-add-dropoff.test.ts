@@ -4,6 +4,7 @@ import type { SupervisionAdditionBand, SupervisionAdditionsRead } from '@/api/hi
 import { apiCheckinToCheckIn, type ApiCheckin } from '@/api/checkin';
 import { checkInButtonLabel } from '@/lib/dropoff';
 import {
+  ADULT_BAND_DROP_OFF_REFUSAL,
   addDropOffBlocked,
   additionBandLine,
   additionFormHeading,
@@ -99,6 +100,16 @@ describe('the wristband lookup at the till', () => {
     const two = read({ bands: [band({ id: 'k', eligible: false, refusal: supervised }), band({ id: 'm' })] });
     expect(lookupAddDropOffRefusal(two, null)).toBeNull();
     expect(lookupAddDropOffRefusal(read({ bands: [] }), null)).toBe(SUPERVISION_ADDITION_REFUSALS.noKidBand);
+  });
+
+  it('SCRUM-1229: an adult wristband refused gives its own reason; the sale\'s and the no-child reasons stay', () => {
+    const one = read({ bands: [band({ id: 'k', eligible: false, refusal: supervised })] });
+    expect(lookupAddDropOffRefusal(one, null, true)).toBe(ADULT_BAND_DROP_OFF_REFUSAL);
+    expect(ADULT_BAND_DROP_OFF_REFUSAL).toBe('Drop-Off is for a child’s wristband. Scan the child’s wristband.');
+    expect(lookupAddDropOffRefusal(read({ bands: [band({ id: 'k' })] }), null, true)).toBeNull();
+    expect(lookupAddDropOffRefusal(read({ bands: [] }), null, true)).toBe(SUPERVISION_ADDITION_REFUSALS.noKidBand);
+    expect(lookupAddDropOffRefusal(read({ open: false, refusal: { code: 'X', message: 'Not a ticket sale.' }, bands: [] }), null, true))
+      .toBe('Not a ticket sale.');
   });
 
   it('refuses a sale that cannot take a Drop-Off, and refuses nothing before the read answers', () => {

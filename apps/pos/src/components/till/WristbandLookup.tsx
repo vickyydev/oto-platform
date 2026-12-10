@@ -98,7 +98,7 @@ export function WristbandLookup({ scan, branchId, onClose, onOpen, offline = fal
     readSupervisionAdditions(additionSaleId).then(answer => { if (current) setAdditions(answer); }).catch(() => undefined);
     return () => { current = false; };
   }, [additionSaleId]);
-  const dropOffRefusal = holder?.found ? lookupAddDropOffRefusal(additions, holder.kind === 'kid' ? holder.bandId : null) : null;
+  const dropOffRefusal = holder?.found ? lookupAddDropOffRefusal(additions, holder.kind === 'kid' ? holder.bandId : null, holder.kind !== 'kid') : null;
   useEffect(() => {
     let current = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
