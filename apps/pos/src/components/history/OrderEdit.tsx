@@ -226,7 +226,8 @@ export function useOrderEdit({
   const button = (
     <Button
       variant="outline"
-      className={compact ? 'h-12 gap-2' : 'h-14 text-base gap-2'}
+      // SCRUM-1236 — the design's 44px action, white, in the sale's two-by-two grid.
+      className={compact ? 'h-12 gap-2' : 'h-11 rounded-xl bg-card text-sm font-semibold gap-2'}
       disabled={!closed || !detail}
       title={!closed ? 'Only a paid order can be edited.' : undefined}
       onClick={() => { setError(null); setStep('menu'); }}
@@ -237,20 +238,23 @@ export function useOrderEdit({
     </Button>
   );
 
-  const choice = (props: { icon: ReactNode; title: string; note: string; blocked: string | null; onClick: () => void; testId: string }) => (
+  // SCRUM-1236 — the owner's Edit order window: each choice a white card, its icon on a tinted tile.
+  const choice = (props: { icon: ReactNode; title: string; note: string; blocked: string | null; onClick: () => void; testId: string; danger?: boolean }) => (
     <button
       type="button"
-      className="w-full flex items-center gap-3 rounded-xl border p-4 text-left hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed"
+      className="w-full min-h-[70px] flex items-center gap-3.5 rounded-xl border bg-card px-4 py-3 text-left hover:border-primary/40 disabled:opacity-50 disabled:cursor-not-allowed"
       disabled={Boolean(props.blocked) || busy}
       onClick={props.onClick}
       data-testid={props.testId}
     >
-      {props.icon}
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{props.title}</span>
-        <span className="block text-sm text-muted-foreground">{props.blocked ?? props.note}</span>
+      <span className={`w-10 h-10 rounded-[10px] flex items-center justify-center shrink-0 ${props.danger ? 'bg-rose-500/15' : 'bg-primary/10'}`}>
+        {props.icon}
       </span>
-      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-bold">{props.title}</span>
+        <span className="block text-xs text-muted-foreground">{props.blocked ?? props.note}</span>
+      </span>
+      <ChevronRight className="w-[18px] h-[18px] text-muted-foreground shrink-0" />
     </button>
   );
 
@@ -264,7 +268,8 @@ export function useOrderEdit({
   const itemList = (replace: boolean) => (
     <div className="space-y-2">
       {items.map((item) => choice({
-        icon: replace ? <Repeat className="w-5 h-5 text-primary shrink-0" /> : <Trash2 className="w-5 h-5 text-rose-400 shrink-0" />,
+        icon: replace ? <Repeat className="w-5 h-5 text-primary shrink-0" /> : <Trash2 className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0" />,
+        danger: !replace,
         title: item.label,
         note: removeItemNote(item, detail),
         blocked: null,
@@ -275,7 +280,8 @@ export function useOrderEdit({
       {!replace && addedItemRows(read).map((row) => (
         <div key={row.key} data-testid="edit-order-added-item">
           {choice({
-            icon: <Trash2 className="w-5 h-5 text-rose-400 shrink-0" />,
+            icon: <Trash2 className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0" />,
+            danger: true,
             title: row.title,
             note: '',
             blocked: row.note,
@@ -291,14 +297,18 @@ export function useOrderEdit({
     <Dialog open onOpenChange={(next) => { if (!next && !busy) setStep(null); }}>
       {/* An order's items, one choice each, can be taller than an iPad mini's
           window held sideways: the window scrolls, as Refund and Reprint do. */}
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{titles[step].title}</DialogTitle>
-          <DialogDescription>{titles[step].description}</DialogDescription>
+      <DialogContent className="sm:max-w-[560px] max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden bg-background sm:rounded-[20px]">
+        <DialogHeader className="shrink-0 px-[22px] pt-[18px] pb-3 pr-12 bg-card border-b text-left">
+          <DialogTitle className="flex items-center gap-2 text-xl font-extrabold">
+            <Pencil className="w-[18px] h-[18px] text-primary shrink-0" />
+            {titles[step].title}
+          </DialogTitle>
+          <DialogDescription className="text-[13px]">{titles[step].description}</DialogDescription>
         </DialogHeader>
+        <div className="flex-1 min-h-0 overflow-y-auto px-[22px] py-3.5 space-y-2">
         {step === 'menu' && (
           <div className="space-y-2">
-            {choice({ icon: <Trash2 className="w-5 h-5 text-rose-400 shrink-0" />, title: 'Remove an item', note: 'Refund one item of this order',
+            {choice({ icon: <Trash2 className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0" />, danger: true, title: 'Remove an item', note: 'Refund one item of this order',
               blocked: refundBlocked, onClick: () => setStep('remove'), testId: 'edit-order-remove' })}
             {choice({ icon: <ListPlus className="w-5 h-5 text-primary shrink-0" />, title: 'Add to this order', note: 'Tickets, people, services, food or shop items',
               blocked: addBlocked, onClick: () => setStep('add'), testId: 'edit-order-add' })}
@@ -320,10 +330,11 @@ export function useOrderEdit({
             }))}
           </div>
         )}
-        {error && <p className="text-sm text-rose-400" role="alert">{error}</p>}
+        {error && <p className="text-sm text-rose-700 dark:text-rose-400" role="alert">{error}</p>}
         {step !== 'menu' && !busy && (
-          <Button variant="ghost" className="w-full" onClick={() => setStep('menu')}>Back</Button>
+          <Button variant="ghost" className="w-full h-11" onClick={() => setStep('menu')}>Back</Button>
         )}
+        </div>
       </DialogContent>
     </Dialog>
   ) : null;
