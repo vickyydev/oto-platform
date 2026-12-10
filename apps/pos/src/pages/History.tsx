@@ -451,9 +451,9 @@ export default function History() {
           : `${lookup.search.kind === 'band' ? `Bracelet ${lookup.search.label}` : 'This phone number'}: ${saleCountLabel(lookup.sales?.length ?? 0)} on the platform, any day`;
 
   const back = (
-    <div className="shrink-0 mb-2">
-      <Button variant="ghost" size="sm" className="gap-2 -ml-2" onClick={backToList}>
-        <ArrowLeft className="w-4 h-4" />
+    <div className="shrink-0 mb-2.5">
+      <Button variant="ghost" className="h-11 gap-2 -ml-3 px-3 text-sm font-semibold" onClick={backToList}>
+        <ArrowLeft className="w-[18px] h-[18px]" />
         Back to all transactions
       </Button>
     </div>
@@ -467,7 +467,8 @@ export default function History() {
       <StationHeader active="history" />
 
       {/* Body */}
-      <div className="flex-1 min-h-0 p-6">
+      {/* SCRUM-1236 — the owner's History page: 14px over, 20px each side. */}
+      <div className="flex-1 min-h-0 px-5 pt-3.5 pb-5">
         <div className="mx-auto h-full max-w-5xl flex flex-col min-h-0">
           {selected ? (
             <SaleDetail
@@ -577,30 +578,31 @@ export default function History() {
           ) : view === 'phone' ? (
             <div className="flex-1 min-h-0 flex flex-col">
               {back}
-              <div className="flex-1 min-h-0 flex flex-col items-center justify-center p-6 animate-in fade-in duration-500">
-                <div className="w-full max-w-2xl">
-                  <div className="flex flex-col items-center text-center mb-8">
-                    <div className="w-20 h-20 rounded-2xl bg-primary/20 text-primary flex items-center justify-center mb-4">
-                      <Phone className="w-10 h-10" />
+              <div className="flex-1 min-h-0 flex flex-col items-center justify-center p-4 animate-in fade-in duration-500">
+                {/* SCRUM-1236 — the owner's Find by phone: one white card in the middle. */}
+                <div className="w-full max-w-[624px] rounded-3xl border bg-card px-8 py-9">
+                  <div className="flex flex-col items-center text-center mb-4">
+                    <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-4">
+                      <Phone className="w-7 h-7" />
                     </div>
-                    <h2 className="text-3xl font-bold tracking-tight">Find by phone</h2>
-                    <p className="text-muted-foreground mt-2 text-lg">
+                    <h2 className="text-2xl font-extrabold tracking-tight">Find by phone</h2>
+                    <p className="text-muted-foreground mt-1 text-sm">
                       Enter a member's phone number to see all their orders.
                     </p>
                   </div>
-                  <form onSubmit={submitPhone} className="flex gap-3 items-end">
-                    <div className="flex-1">
+                  <form onSubmit={submitPhone} className="flex gap-2 items-end">
+                    <div className="flex-1 min-w-0">
                       <PhoneInput
                         value={phoneInput}
                         onChange={setPhoneInput}
                         label=""
-                        inputClassName="h-16 text-2xl px-5"
+                        inputClassName="h-14 text-xl px-4"
                       />
                     </div>
                     <Button
                       type="submit"
                       size="lg"
-                      className="h-16 px-8 text-xl gap-2 shrink-0"
+                      className="h-14 px-5 text-base font-bold gap-2 shrink-0 rounded-xl"
                       disabled={!phoneInput.trim()}
                     >
                       Find
@@ -639,9 +641,9 @@ export default function History() {
           ) : (
             <>
               {/* Universal search + trading day + the lookups */}
-              <div className="shrink-0 mb-4 flex items-center gap-3">
+              <div className="shrink-0 mb-2.5 flex items-center gap-2.5">
                 <div className="relative flex-1">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground pointer-events-none" />
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted-foreground pointer-events-none" />
                   <input
                     type="text"
                     inputMode="search"
@@ -652,72 +654,75 @@ export default function History() {
                     placeholder={HISTORY_SEARCH_PLACEHOLDER}
                     // SCRUM-959 — the right-hand room is the clear button's, which shows
                     // only with a query: while the placeholder shows, it has that room.
-                    className="w-full h-12 pl-12 pr-12 placeholder-shown:pr-4 rounded-xl bg-muted/50 border border-border text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    className="w-full h-11 pl-11 pr-12 placeholder-shown:pr-4 rounded-xl bg-card border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
                   />
                   {query && (
                     <button
                       type="button"
                       onClick={() => setQuery('')}
                       aria-label="Clear search"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+                      className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
                     >
-                      <X className="w-5 h-5" />
+                      <X className="w-[18px] h-[18px]" />
                     </button>
                   )}
                 </div>
                 {/* The trading day on screen — SCRUM-238's one added control. */}
                 <div className="relative shrink-0">
-                  <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                  <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground pointer-events-none" />
                   {/* SCRUM-1219 — the till's own field, in Gregorian years on an iPad set to the Buddhist calendar. */}
                   <DateField
                     ariaLabel="Trading day"
                     value={date}
                     onChange={setDate}
                     icon={false}
-                    className="h-12 pl-9 pr-3 rounded-xl bg-muted/50 border border-border text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 w-44"
+                    className="h-11 pl-10 pr-3 rounded-xl bg-card border border-input text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 w-44"
                   />
                 </div>
                 <Button
-                  size="lg"
                   variant="outline"
-                  className="h-12 gap-2 shrink-0"
+                  className="h-11 px-3.5 gap-2 shrink-0 rounded-xl bg-card border-input text-sm font-semibold"
                   onClick={() => setView('phone')}
                 >
-                  <Phone className="w-5 h-5" />
+                  <Phone className="w-4 h-4" />
                   Find by phone
                 </Button>
-                <Button size="lg" className="h-12 gap-2 shrink-0" onClick={() => setView('scan')}>
-                  <ScanLine className="w-5 h-5" />
+                <Button className="h-11 px-4 gap-2 shrink-0 rounded-xl text-sm font-bold" onClick={() => setView('scan')}>
+                  <ScanLine className="w-4 h-4" />
                   Scan bracelet
                 </Button>
               </div>
 
               {/* Tabs */}
-              <div className="shrink-0 mb-4 flex items-center justify-between gap-3 flex-wrap">
-                {branchApiId && <WaitingFoodPickups key={branchApiId} branchId={branchApiId} timeZone={timeZone} onOpenSale={setSelected} />}
-                <div className="inline-flex items-center gap-1 rounded-lg bg-muted p-1">
-                  {TABS.map((t) => (
-                    <button
-                      key={t.key}
-                      type="button"
-                      onClick={() => setTab(t.key)}
-                      className={`rounded-md px-4 h-9 text-sm font-semibold transition-colors ${
-                        tab === t.key
-                          ? 'bg-background text-foreground shadow'
-                          : 'text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
+              {/* SCRUM-1236 — the kinds first, then the waiting pick-ups, the count at the end. */}
+              <div className="shrink-0 mb-2.5 flex items-center justify-between gap-2.5 flex-wrap">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <div className="inline-flex items-center gap-0.5 rounded-full bg-muted p-1" role="group">
+                    {TABS.map((t) => (
+                      <button
+                        key={t.key}
+                        type="button"
+                        onClick={() => setTab(t.key)}
+                        aria-pressed={tab === t.key}
+                        className={`rounded-full px-3.5 h-9 text-[13px] transition-colors ${
+                          tab === t.key
+                            ? 'bg-card text-foreground font-bold shadow-sm'
+                            : 'text-muted-foreground font-semibold hover:text-foreground'
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                  {branchApiId && <WaitingFoodPickups key={branchApiId} branchId={branchApiId} timeZone={timeZone} onOpenSale={setSelected} />}
                 </div>
                 {lookupCaption ? (
-                  <span className="text-sm text-muted-foreground" data-testid="search-lookup">
+                  <span className="text-xs text-muted-foreground" data-testid="search-lookup">
                     {lookupCaption}
                   </span>
                 ) : (
                   txns && (
-                    <span className="text-sm text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {saleCountLabel(txns.length)} recorded at {branch.name}
                     </span>
                   )
@@ -727,7 +732,7 @@ export default function History() {
               {/* S2-11 — refunds noted while the station was offline, until one is made. */}
               {refundRequests.length > 0 && (
                 <div
-                  className="shrink-0 mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300 flex items-start gap-2"
+                  className="shrink-0 mb-2.5 rounded-[10px] border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5"
                   data-testid="refund-requests-waiting"
                 >
                   <Undo2 className="w-4 h-4 shrink-0 mt-0.5" />
@@ -743,8 +748,8 @@ export default function History() {
               )}
 
               {/* The one notice: what this page cannot do yet. */}
-              <div className="shrink-0 mb-4 rounded-lg border border-dashed p-3 text-sm text-muted-foreground flex items-start gap-2">
-                <Info className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="shrink-0 mb-2.5 rounded-[10px] border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-foreground flex items-start gap-2.5 dark:border-amber-500/40 dark:bg-amber-500/10">
+                <Info className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-300" />
                 <span>{LEDGER_ONLY_NOTICE}</span>
               </div>
 
@@ -768,7 +773,7 @@ export default function History() {
                 </div>
               ) : (
                 <ScrollArea className="flex-1 -mx-1 px-1">
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     {filtered.map((t) => (
                       <TransactionCard
                         key={t.id}

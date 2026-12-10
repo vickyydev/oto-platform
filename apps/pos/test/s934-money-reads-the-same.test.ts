@@ -337,7 +337,7 @@ describe('SCRUM-902 — History’s card names a part-paid sale’s balance, wit
     const paid = listRow({ id: 'sale-paid', status: 'finalised', receiptNumber: 'T1-000123' }, 17_500);
     expect(paid.balanceDue).toBeUndefined();
     const html = card(paid);
-    expect(html).toContain('<span class="text-lg font-bold tabular-nums w-20 text-right">฿175</span>');
+    expect(html).toContain('<span class="text-[15px] font-bold tabular-nums min-w-[76px] text-right">฿175</span>');
     expect(html.includes('Balance due')).toBe(false);
     const unpaid = listRow({ id: 'sale-unpaid', status: 'tendering' }, 17_500);
     expect(unpaid.balanceDue).toBeUndefined();
@@ -345,7 +345,7 @@ describe('SCRUM-902 — History’s card names a part-paid sale’s balance, wit
 
   it('SCRUM-917 — on the phone the badge sits over the figure; from @md the row is as before', () => {
     const html = card(listRow({ id: 'sale-part', status: 'tendering', partPaid: { paidSatang: 5_000, balanceSatang: 12_500 } }, 17_500));
-    expect(html).toContain('@container p-4 flex items-center gap-4');
+    expect(html).toContain('@container min-h-14 px-3.5 py-2 rounded-xl shadow-none flex items-center gap-3');
     expect(html).toContain('flex flex-col items-end gap-1 @md:flex-row @md:items-center @md:gap-3');
     // The date never breaks word by word.
     expect(html).toContain('flex items-center gap-1 whitespace-nowrap');

@@ -246,7 +246,8 @@ export function useSaleExtensions({
   const button = (
     <Button
       variant="outline"
-      className={compact ? 'h-12 gap-2' : 'h-14 text-base gap-2'}
+      // SCRUM-1236 — the design's 44px action, white, in the sale's two-by-two grid.
+      className={compact ? 'h-12 gap-2' : 'h-11 rounded-xl bg-card text-sm font-semibold gap-2'}
       disabled={!eligible || !allowed || !data || data.eligibleBands.length === 0 || pending}
       title={offline ? LEDGER_ONLY_NOTICE : undefined}
       onClick={() => {
@@ -517,36 +518,49 @@ export function ExtensionPayment({
           onClose();
       }}
     >
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+      {/* SCRUM-1236 — the owner's Add time window: a white head, the choices
+          scrolling on the cream, and the amount with the way on kept at the foot. */}
+      <DialogContent className="sm:max-w-[720px] max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden bg-background sm:rounded-[20px]">
+        <DialogHeader className="shrink-0 px-[22px] pt-[18px] pb-3 pr-12 bg-card border-b text-left">
+          <DialogTitle className="flex items-center gap-2 text-xl font-extrabold">
             <Clock className="w-5 h-5 text-primary" />
             Add time
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-[13px]">
             By {operatorName} · {formatTHB(data.perChildHourSatang)} per child per hour, on the
             same bracelets.
           </DialogDescription>
         </DialogHeader>
-        <fieldset disabled={locked} className="space-y-5 py-2">
-          <p className="text-sm font-medium text-muted-foreground">How many bracelets?</p>
-          <p className="text-xs text-muted-foreground">
-            Charged for every child on this order, and every child&apos;s bracelet carries the
-            added time.
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant={mode === 'bands' ? 'default' : 'outline'}
-              onClick={() => setMode('bands')}
-            >
-              Select or scan bracelets
-            </Button>
-            <Button
-              variant={mode === 'count' ? 'default' : 'outline'}
-              onClick={() => setMode('count')}
-            >
-              Count only
-            </Button>
+        <div className="flex-1 min-h-0 overflow-y-auto px-[22px] py-3.5 space-y-3">
+        <fieldset disabled={locked} className="space-y-3">
+          <div className="flex items-baseline justify-between gap-x-3 gap-y-0.5 flex-wrap">
+            <p className="text-sm font-bold">How many bracelets?</p>
+            <p className="text-xs text-muted-foreground">
+              Charged for every child on this order, and every child&apos;s bracelet carries the
+              added time.
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-0.5 rounded-full bg-muted p-1" role="group">
+            {(
+              [
+                ['bands', 'Select or scan bracelets'],
+                ['count', 'Count only'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={mode === key}
+                onClick={() => setMode(key)}
+                className={`h-10 rounded-full px-3.5 text-[13px] transition-colors disabled:opacity-60 ${
+                  mode === key
+                    ? 'bg-card text-foreground font-bold shadow-sm'
+                    : 'text-muted-foreground font-semibold hover:text-foreground'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
           {mode === 'count' ? (
             <div className="space-y-2">
@@ -554,7 +568,7 @@ export function ExtensionPayment({
                 Records the time on this many bracelets. No individual bracelet is selected or
                 changed.
               </p>
-              <div className="flex items-center justify-between rounded-lg border p-3">
+              <div className="flex items-center justify-between rounded-xl border bg-card p-3">
                 <div className="flex items-center gap-3">
                   <QuantityStepper
                     value={count}
@@ -581,6 +595,7 @@ export function ExtensionPayment({
             <div className="space-y-2">
               <div className="flex gap-2">
                 <Input
+                  className="h-11 rounded-[10px] bg-card text-sm"
                   aria-label="Scan bracelet"
                   data-reads-scans=""
                   type="password"
@@ -594,16 +609,21 @@ export function ExtensionPayment({
                     }
                   }}
                 />
-                <Button onClick={addScan}>Add bracelet</Button>
+                <Button className="h-11 px-3.5 rounded-[10px] text-[13px] font-bold shrink-0" onClick={addScan}>Add bracelet</Button>
               </div>
               {scanError && (
                 <p role="alert" className="text-sm text-destructive">
                   {scanError}
                 </p>
               )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               {data.eligibleBands.map((band) => (
-                <label key={band.id} className="flex items-center gap-3 p-2 border rounded">
+                <label
+                  key={band.id}
+                  className="flex items-center gap-2.5 h-11 px-3 rounded-[10px] border bg-card font-mono text-sm font-semibold has-[:disabled]:text-muted-foreground"
+                >
                   <input
+                    className="w-5 h-5 shrink-0 accent-primary"
                     type="checkbox"
                     checked={bandIds.includes(band.id)}
                     disabled={charged.has(band.id) && bandIds.includes(band.id)}
@@ -618,8 +638,10 @@ export function ExtensionPayment({
                   {band.shortCode}
                 </label>
               ))}
+              </div>
               <Button
                 variant="outline"
+                className="h-11 rounded-full bg-card px-4 text-xs font-semibold"
                 onClick={() => setBandIds(data.eligibleBands.map((band) => band.id))}
               >
                 All {data.eligibleBands.length}
@@ -627,31 +649,31 @@ export function ExtensionPayment({
             </div>
           )}
           <div className="space-y-2">
-            <p className="text-sm font-medium text-muted-foreground">How much time?</p>
+            <p className="text-sm font-bold">How much time?</p>
             {data.refusal && (
               <p role="alert" className="text-sm text-destructive">
                 {data.refusal.message}
               </p>
             )}
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {data.options.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setOptionId(item.id)}
-                  className={`w-full flex items-center justify-between rounded-lg border p-3 text-left transition-colors ${
+                  aria-pressed={optionId === item.id}
+                  // The words read label, sum, price (as before); the grid puts the price beside the label.
+                  className={`w-full min-h-16 grid grid-cols-[minmax(0,1fr)_auto] content-center gap-x-2 gap-y-0.5 rounded-xl border bg-card px-3.5 py-2 text-left transition-colors ${
                     optionId === item.id
                       ? 'border-primary ring-1 ring-primary bg-primary/5'
                       : 'hover:bg-muted'
                   }`}
                 >
-                  <span className="min-w-0">
-                    <span className="block font-semibold">{item.label}</span>
-                    <span className="block text-xs text-muted-foreground tabular-nums">
-                      {extraHourFactors(data.children, item.hours, data.perChildHourSatang)}
-                    </span>
+                  <span className="col-start-1 row-start-1 text-[15px] font-bold">{item.label}</span>
+                  <span className="col-span-2 row-start-2 text-[11px] text-muted-foreground tabular-nums">
+                    {extraHourFactors(data.children, item.hours, data.perChildHourSatang)}
                   </span>
-                  <span className="font-bold tabular-nums shrink-0">
+                  <span className="col-start-2 row-start-1 text-[15px] font-extrabold tabular-nums">
                     ฿{satangText(item.unitSatang * data.children)}
                   </span>
                 </button>
@@ -659,50 +681,9 @@ export function ExtensionPayment({
             </div>
           </div>
         </fieldset>
-        <div className="rounded-lg bg-muted p-4 flex items-center justify-between">
-          <span className="text-muted-foreground">Amount to charge</span>
-          <span className="text-2xl font-black tabular-nums">฿{satangText(totalSatang)}</span>
-        </div>
-        {option && !resume && (
-          <p className="text-sm font-medium tabular-nums" aria-label="Extra hour sum">
-            {extraHourSum(data.children, option.hours, data.perChildHourSatang)}
-          </p>
-        )}
-        {prepareError && (
-          <p role="alert" className="text-sm text-destructive">
-            {prepareError}
-          </p>
-        )}
-        {!charge && !resume ? (
-          <>
-            <p className="text-xs text-muted-foreground">
-              The payment total, including applicable tax and service charge, is confirmed before
-              collection.
-            </p>
-            <Button
-              className="w-full h-14"
-              disabled={
-                !option ||
-                quantity < 1 ||
-                preparing ||
-                operatorLocked ||
-                Boolean(offlineUnlock) ||
-                !stage.online
-              }
-              onClick={() => void prepareCharge()}
-            >
-              {preparing
-                ? 'Preparing charge…'
-                : prepareError && frozen
-                  ? 'Check original charge'
-                  : !option
-                    ? 'Choose a duration'
-                    : 'Continue to payment'}
-            </Button>
-          </>
-        ) : (
-          <>
-            <p className="text-sm font-medium text-muted-foreground">
+        {(charge || resume) && (
+          <div className="space-y-2">
+            <p className="text-sm font-bold">
               Payment <span className="text-destructive">*</span>
             </p>
             <div className="grid grid-cols-3 gap-2">
@@ -712,7 +693,7 @@ export function ExtensionPayment({
                   <Button
                     key={method.id}
                     variant={stage.state.method === method.id ? 'default' : 'outline'}
-                    className="h-14 flex-col gap-1"
+                    className="h-14 flex-col gap-1 rounded-xl"
                     disabled={stage.locked || stage.busy}
                     onClick={() => stage.selectMethod(method.id)}
                   >
@@ -729,7 +710,7 @@ export function ExtensionPayment({
                 <div className="space-y-1">
                   <Button
                     variant="outline"
-                    className="w-full h-12"
+                    className="w-full h-12 rounded-xl bg-card font-semibold"
                     disabled={payLaterBusy || stage.busy || stage.locked || operatorLocked || Boolean(offlineUnlock)}
                     onClick={() => void givePayLater()}
                   >
@@ -752,11 +733,56 @@ export function ExtensionPayment({
                 {payLaterError}
               </p>
             )}
-          </>
+          </div>
         )}
-        <p className="text-xs text-muted-foreground">
-          A supervised child&apos;s check-in timer gets the added time once it is paid.
-        </p>
+        </div>
+        <div className="shrink-0 px-[22px] pt-3 pb-[18px] bg-card border-t space-y-2">
+          <div className="min-h-11 px-3.5 py-1.5 rounded-[10px] bg-muted flex items-center justify-between gap-3">
+            <span className="text-[13px] font-semibold text-muted-foreground">Amount to charge</span>
+            <span className="text-[22px] font-extrabold tabular-nums">฿{satangText(totalSatang)}</span>
+          </div>
+          {option && !resume && (
+            <p className="text-sm font-medium tabular-nums" aria-label="Extra hour sum">
+              {extraHourSum(data.children, option.hours, data.perChildHourSatang)}
+            </p>
+          )}
+          {prepareError && (
+            <p role="alert" className="text-sm text-destructive">
+              {prepareError}
+            </p>
+          )}
+          {!charge && !resume && (
+            <p className="text-[11px] text-muted-foreground">
+              The payment total, including applicable tax and service charge, is confirmed before
+              collection.
+            </p>
+          )}
+          <p className="text-[11px] text-muted-foreground">
+            A supervised child&apos;s check-in timer gets the added time once it is paid.
+          </p>
+          {!charge && !resume && (
+            <Button
+              className="w-full h-[52px] rounded-[14px] text-[15px] font-bold"
+              disabled={
+                !option ||
+                quantity < 1 ||
+                preparing ||
+                operatorLocked ||
+                Boolean(offlineUnlock) ||
+                !stage.online
+              }
+              onClick={() => void prepareCharge()}
+            >
+              {preparing
+                ? 'Preparing charge…'
+                : prepareError && frozen
+                  ? 'Check original charge'
+                  : !option
+                    ? 'Choose a duration'
+                    : 'Continue to payment'}
+            </Button>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );

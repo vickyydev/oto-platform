@@ -2,7 +2,7 @@ import { TxnSummary } from '@/types';
 import type { BadgeStatus } from '@/api/history';
 import { Card } from '@/components/ui/card';
 import { StatusBadge } from '@/components/history/StatusBadge';
-import { Ticket, GlassWater, Baby, ShoppingBag, ChevronRight, Clock, User as UserIcon, QrCode, MapPin } from 'lucide-react';
+import { Ticket, GlassWater, Baby, ShoppingBag, ChevronRight, QrCode, MapPin } from 'lucide-react';
 import { bahtText } from '@/lib/bahtText';
 
 /**
@@ -53,31 +53,34 @@ export function TransactionCard({
   const kind = txn.isDropOff ? 'dropoff' : txn.kind;
   return (
     <button type="button" onClick={onClick} className="w-full text-left">
-      <Card className="@container p-4 flex items-center gap-4 bg-card/50 hover:bg-card transition-colors">
+      {/* SCRUM-1236 — the owner's History row: a 56px white row, a round kind
+          icon, the reference and the customer over the time and who sold it,
+          then the badge, the figure and the chevron. */}
+      <Card className="@container min-h-14 px-3.5 py-2 rounded-xl shadow-none flex items-center gap-3 bg-card hover:border-primary/40 transition-colors">
         <div
-          className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
             kind === 'ticket'
               ? 'bg-primary/15 text-primary'
               : kind === 'dropoff'
-                ? 'bg-violet-500/15 text-violet-400'
+                ? 'bg-violet-500/15 text-violet-700 dark:text-violet-400'
                 : kind === 'merch'
-                  ? 'bg-rose-500/15 text-rose-400'
-                  : 'bg-sky-500/15 text-sky-400'
+                  ? 'bg-rose-500/15 text-rose-700 dark:text-rose-400'
+                  : 'bg-sky-500/15 text-sky-700 dark:text-sky-400'
           }`}
         >
           {kind === 'ticket' ? (
-            <Ticket className="w-6 h-6" />
+            <Ticket className="w-[18px] h-[18px]" />
           ) : kind === 'dropoff' ? (
-            <Baby className="w-6 h-6" />
+            <Baby className="w-[18px] h-[18px]" />
           ) : kind === 'merch' ? (
-            <ShoppingBag className="w-6 h-6" />
+            <ShoppingBag className="w-[18px] h-[18px]" />
           ) : (
-            <GlassWater className="w-6 h-6" />
+            <GlassWater className="w-[18px] h-[18px]" />
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 font-bold">
-            <span>{txn.reference}</span>
+          <div className="flex items-center gap-2 text-sm font-bold min-w-0">
+            <span className="shrink-0">{txn.reference}</span>
             {showType && (
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
                 {TYPE_LABEL[kind]}
@@ -89,17 +92,15 @@ export function TransactionCard({
               </span>
             )}
           </div>
-          <div className="text-xs text-muted-foreground flex items-center gap-3 flex-wrap mt-0.5">
+          <div className="text-xs text-muted-foreground flex items-center gap-x-1.5 gap-y-0.5 flex-wrap mt-0.5">
             <span className="flex items-center gap-1 whitespace-nowrap">
-              <Clock className="w-3 h-3" />
               {fmtTime(txn.createdAt, timeZone)}
             </span>
             <span className="flex items-center gap-1">
-              <UserIcon className="w-3 h-3" />
-              {txn.operatorName}
+              · {txn.operatorName}
             </span>
             {txn.branchName && (
-              <span className="flex items-center gap-1 text-amber-500 font-medium">
+              <span className="flex items-center gap-1 text-amber-700 dark:text-amber-500 font-medium">
                 <MapPin className="w-3 h-3" />
                 {txn.branchName}
               </span>
@@ -121,16 +122,16 @@ export function TransactionCard({
             {txn.balanceDue !== undefined ? (
               // SCRUM-902 — a part-paid sale names its balance, as its detail
               // does, with the sale's total under it.
-              <span className="w-20 text-right" data-testid="card-balance-due">
+              <span className="min-w-[76px] text-right" data-testid="card-balance-due">
                 <span className="block text-[10px] uppercase tracking-wide text-muted-foreground">Balance due</span>
-                <span className="block text-lg font-bold tabular-nums">฿{bahtText(txn.balanceDue)}</span>
+                <span className="block text-[15px] font-bold tabular-nums">฿{bahtText(txn.balanceDue)}</span>
                 <span className="block text-xs text-muted-foreground tabular-nums">of ฿{bahtText(txn.total)}</span>
               </span>
             ) : (
-              <span className="text-lg font-bold tabular-nums w-20 text-right">฿{bahtText(txn.total)}</span>
+              <span className="text-[15px] font-bold tabular-nums min-w-[76px] text-right">฿{bahtText(txn.total)}</span>
             )}
           </div>
-          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+          <ChevronRight className="w-[18px] h-[18px] text-muted-foreground/70" />
         </div>
       </Card>
     </button>

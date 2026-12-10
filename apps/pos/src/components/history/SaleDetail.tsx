@@ -103,7 +103,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
 import { StatusBadge } from './StatusBadge';
 import { LEDGER_ONLY_NOTICE } from './ledgerNotice';
@@ -129,9 +128,8 @@ import {
   Undo2,
   User as UserIcon,
   Users,
-  Clock,
+  Hash,
   Printer,
-  MonitorSmartphone,
   Info,
   WifiOff,
   Wallet,
@@ -551,18 +549,18 @@ export function PaymentRow({
       <span className="flex items-start gap-2 min-w-0">
         <Icon className="w-4 h-4 mt-0.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0">
-          <span className="block font-semibold">
+          <span className="block text-[13px] font-bold">
             {tenderLabel(attempt, sale)}
             <span className={`font-normal text-sm ${status.tone}`}> · {status.label}</span>
             {noMoney && <span className="font-normal text-sm text-muted-foreground"> (฿{satangText(attempt.amountSatang)} asked)</span>}
           </span>
-          <span className="block text-xs text-muted-foreground">
+          <span className="block text-[11px] text-muted-foreground">
             {attempt.paidAt ? fmt(attempt.paidAt) : fmt(attempt.createdAt)}
             {detail.length > 0 ? ` · ${detail.join(' · ')}` : ''}
           </span>
         </span>
       </span>
-      {!noMoney && <span className="tabular-nums shrink-0 font-semibold">฿{satangText(shownAmount)}</span>}
+      {!noMoney && <span className="tabular-nums shrink-0 text-sm font-bold">฿{satangText(shownAmount)}</span>}
     </div>
   );
 }
@@ -1642,7 +1640,7 @@ export function SaleDetail(props: SaleDetailProps) {
       Reading this sale…
     </div>
   ) : (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {[...groups.entries()].map(([cartLineId, lines]) => {
         const first = lines[0]!;
         // SCRUM-934 — a drop-off or nanny child's card names the child.
@@ -1650,20 +1648,21 @@ export function SaleDetail(props: SaleDetailProps) {
         // SCRUM-953 — each line as the order panel showed it, so the cards add up to the Subtotal.
         const groupTotal = linesShownSatang(lines);
         return (
-          <div key={cartLineId} className="rounded-xl border bg-background/40 p-4">
-            <div className="flex items-center justify-between font-bold text-lg">
+          // SCRUM-1236 — each item group as its own white card, as the owner's page draws it.
+          <div key={cartLineId} className="rounded-xl border bg-card px-3.5 py-2.5">
+            <div className="flex items-baseline justify-between gap-3 font-bold text-[15px]">
               <span>
                 {name}
-                <span className="text-muted-foreground font-normal text-base">
+                <span className="text-muted-foreground font-medium text-xs">
                   {' '}
                   · {tierLabel(first.customerTier)}
                 </span>
               </span>
               <span className="tabular-nums">฿{satangText(groupTotal)}</span>
             </div>
-            <div className="mt-2 space-y-1">
+            <div className="mt-0.5">
               {lines.map((line) => (
-                <div key={line.id} className="flex justify-between text-sm text-muted-foreground">
+                <div key={line.id} className="flex justify-between gap-3 min-h-[22px] items-center text-[13px] text-muted-foreground">
                   <span>
                     {line.label} {line.quantity}× ฿{satangText(line.unitSatang)}
                   </span>
@@ -1685,25 +1684,26 @@ export function SaleDetail(props: SaleDetailProps) {
    */
   const issued =
     bands.length > 0 ? (
-      <div className="shrink-0 mt-4 rounded-xl border bg-background/40 p-4" data-testid="bracelets-printed">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">
-          <Users className="w-4 h-4" />
-          {/* SCRUM-1210 — the sale's bracelets; whether each printed is on its own line. */}
-          Bracelets on this sale
-        </div>
-        <div className="flex items-end justify-between gap-3">
-          <span className="text-4xl font-black tabular-nums leading-none">{bands.length}</span>
-          <div className="text-sm text-muted-foreground text-right leading-snug">
-            {kidBands.length > 0 && <div>{kidBands.length} child</div>}
-            {adultBands.length > 0 && <div>{adultBands.length} adult</div>}
+      <div className="shrink-0 rounded-xl border bg-card px-3.5 py-2.5 flex flex-col gap-1.5" data-testid="bracelets-printed">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+            <Users className="w-3.5 h-3.5" />
+            {/* SCRUM-1210 — the sale's bracelets; whether each printed is on its own line. */}
+            Bracelets on this sale
+          </div>
+          {/* SCRUM-1236 — the count and its split on the heading's row, as the owner's page has them. */}
+          <div className="text-xs text-muted-foreground text-right tabular-nums">
+            <span className="font-bold text-foreground">{bands.length}</span>
+            {kidBands.length > 0 && <span> · {kidBands.length} child</span>}
+            {adultBands.length > 0 && <span> · {adultBands.length} adult</span>}
           </div>
         </div>
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {bands.map((b) => {
             const printed = bandPrint.get(b.id);
             return (
-              <span key={b.id} className="whitespace-nowrap">
-                <span className="font-mono font-semibold">{b.shortCode ?? 'No code'}</span>
+              <span key={b.id} className="min-w-0">
+                <span className="font-mono font-semibold text-foreground">{b.shortCode ?? 'No code'}</span>
                 {b.childName && <span className="text-muted-foreground"> {b.childName}</span>}
                 {printed && <span className={jobStateTone(printed.job, printed.view.state)}> · {printed.view.label}</span>}
               </span>
@@ -1712,22 +1712,24 @@ export function SaleDetail(props: SaleDetailProps) {
         </div>
       </div>
     ) : detail?.pickupCode && txn.kind === 'fnb' ? (
-      <div className="shrink-0 mt-4 rounded-xl border bg-background/40 p-4 flex items-center justify-between">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          <GlassWater className="w-4 h-4" />
+      <div className="shrink-0 rounded-xl border bg-card px-3.5 py-3 flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+          <Hash className="w-4 h-4 text-primary" />
           Pickup ticket
         </div>
-        <span className="text-2xl font-black tabular-nums">#{detail.pickupCode}</span>
-        <FoodPickupHandoff key={txn.id} saleId={txn.id} />
+        <span className="text-3xl font-black tabular-nums">#{detail.pickupCode}</span>
+        <div className="ml-auto">
+          <FoodPickupHandoff key={txn.id} saleId={txn.id} />
+        </div>
       </div>
     ) : null;
 
   return (
     <div className="flex flex-col h-full min-h-0">
       {/* Header */}
-      <div className="shrink-0 flex items-center justify-between gap-3 mb-4">
-        <Button variant="ghost" className="gap-2" onClick={onBack}>
-          <ArrowLeft className="w-4 h-4" />
+      <div className="shrink-0 flex items-center justify-between gap-3 mb-2.5">
+        <Button variant="ghost" className="h-11 gap-2 -ml-3 px-3 text-sm font-semibold" onClick={onBack}>
+          <ArrowLeft className="w-[18px] h-[18px]" />
           Back to history
         </Button>
         <StatusBadge status={badge} />
@@ -1737,45 +1739,49 @@ export function SaleDetail(props: SaleDetailProps) {
         className={
           stacked
             ? 'flex-1 min-h-0 overflow-y-auto flex flex-col gap-4 pb-4'
-            : 'flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6'
+            : 'flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-3.5'
         }
       >
-        {/* Left: contents */}
-        <Card className={`p-6 flex flex-col bg-card/50 ${stacked ? 'shrink-0' : 'min-h-0'}`}>
-          <div className="flex items-start gap-4 mb-5 shrink-0">
-            <div className="w-16 h-16 rounded-2xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
+        {/* Left: contents. SCRUM-1236 — the owner's page: the sale's own card,
+            then each group and the bracelets as cards of their own, the column
+            scrolling as one (no scroll inside a card). */}
+        <div className={`flex flex-col gap-2 ${stacked ? 'shrink-0' : 'min-h-0 overflow-y-auto pb-1'}`}>
+          <div className="flex items-start gap-3.5 shrink-0 rounded-2xl border bg-card px-4 py-3.5">
+            <div
+              className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
+                kind === 'fnb' ? 'bg-sky-500/15 text-sky-700 dark:text-sky-400' : 'bg-primary/15 text-primary'
+              }`}
+            >
               {kind === 'dropoff' ? (
-                <Baby className="w-8 h-8" />
+                <Baby className="w-6 h-6" />
               ) : kind === 'merch' ? (
-                <ShoppingBag className="w-8 h-8" />
+                <ShoppingBag className="w-6 h-6" />
               ) : kind === 'fnb' ? (
-                <GlassWater className="w-8 h-8" />
+                <GlassWater className="w-6 h-6" />
               ) : (
-                <Ticket className="w-8 h-8" />
+                <Ticket className="w-6 h-6" />
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-2xl font-black leading-tight tracking-tight">
+              <div className="text-xl font-extrabold leading-tight tracking-tight">
                 {/* SCRUM-953 — a settlement with no receipt number yet is referred to by the
                     heading's own words (history.ts), so they are written once. */}
                 {heading}
                 {txn.reference !== heading && <> <span className="text-primary">{txn.reference}</span></>}
               </div>
-              <div className="text-lg font-semibold flex items-center gap-2 mt-1.5">
-                <UserIcon className="w-5 h-5 text-primary shrink-0" />
+              <div className="text-sm font-semibold flex items-center gap-1.5 mt-1">
+                <UserIcon className="w-4 h-4 text-primary shrink-0" />
                 <span className="truncate">{txn.customerLabel ?? 'Walk-in'}</span>
                 {sale.member?.phone && (
-                  <span className="text-muted-foreground font-normal text-base">
+                  <span className="shrink-0">
                     · {sale.member.phone}
                   </span>
                 )}
               </div>
-              <div className="text-sm text-muted-foreground flex items-center gap-1.5 mt-1.5">
-                <Clock className="w-4 h-4" />
+              <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-1">
                 {fmt(sale.occurredAt)} · sold by {txn.operatorName}
               </div>
-              <div className="text-sm text-muted-foreground flex items-center gap-1.5 mt-1">
-                <MonitorSmartphone className="w-4 h-4" />
+              <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
                 {sale.stationName ?? 'Unknown station'} · trading day {sale.businessDate} ·{' '}
                 {tierLabel(sale.customerTier)} · {sale.pricingModeReason}
                 {/* WHY THIS SALE WAS CHARGED AT THAT TIER, where a document
@@ -1804,25 +1810,25 @@ export function SaleDetail(props: SaleDetailProps) {
             </div>
           </div>
 
-          {stacked ? (
-            contents
-          ) : (
-            <ScrollArea className="flex-1 -mx-2 px-2">{contents}</ScrollArea>
-          )}
+          {contents}
 
           {issued}
-        </Card>
+        </div>
 
         {/* Right: money + refunds + actions. In the two-column layout this column
             scrolls by itself: its cards (payments, reprints, time added, Drop-Off
             added, the actions) can be taller than the screen, and the page around
             it does not scroll. The stacked layout scrolls as a whole, above. */}
-        <div className={`flex flex-col min-h-0 gap-4 ${stacked ? '' : 'overflow-y-auto pr-1 pb-1'}`}>
-          <Card className="p-6 shrink-0 bg-card/50 space-y-3">
-            <div className="space-y-1 pb-2 border-b text-sm">
-              <div className="flex items-center justify-between text-muted-foreground">
+        {/* SCRUM-1236 — the owner's page keeps the actions at the foot of this
+            column: on the counter the cards above them scroll and the actions
+            stay in view; the stacked layout still scrolls as a whole. */}
+        <div className="flex flex-col min-h-0 gap-1.5">
+        <div className={`flex flex-col gap-1.5 ${stacked ? '' : 'flex-1 min-h-0 overflow-y-auto pr-1 pb-1'}`}>
+          <Card className="px-3.5 py-3 shrink-0 bg-card shadow-none rounded-xl space-y-1">
+            <div className="pb-1 border-b text-[13px]">
+              <div className="flex items-center justify-between min-h-[26px] text-muted-foreground">
                 <span>Subtotal</span>
-                <span className="tabular-nums">฿{satangText(totals.subtotalSatang)}</span>
+                <span className="tabular-nums font-semibold text-foreground">฿{satangText(totals.subtotalSatang)}</span>
               </div>
               {(detail?.discounts ?? []).map((d) => (
                 <div key={d.id} className="flex items-start justify-between text-emerald-400">
@@ -1840,40 +1846,40 @@ export function SaleDetail(props: SaleDetailProps) {
                 </div>
               ))}
               {totals.serviceChargeSatang > 0 && (
-                <div className="flex items-center justify-between text-muted-foreground">
+                <div className="flex items-center justify-between min-h-[26px] text-muted-foreground">
                   <span>Service charge</span>
-                  <span className="tabular-nums">฿{satangText(totals.serviceChargeSatang)}</span>
+                  <span className="tabular-nums font-semibold text-foreground">฿{satangText(totals.serviceChargeSatang)}</span>
                 </div>
               )}
               {taxTotal > 0 && (
-                <div className="flex items-center justify-between text-muted-foreground">
+                <div className="flex items-center justify-between min-h-[26px] text-muted-foreground">
                   <span>
                     {taxName}
                     {totals.taxInclusiveSatang > 0 ? ' (included)' : ''}
                   </span>
-                  <span className="tabular-nums">฿{satangText(taxTotal)}</span>
+                  <span className="tabular-nums font-semibold text-foreground">฿{satangText(taxTotal)}</span>
                 </div>
               )}
             </div>
-            <div className="flex items-end justify-between gap-3">
-              <span className="text-base font-semibold text-muted-foreground">
+            <div className="flex items-center justify-between gap-3 min-h-[30px] pt-1">
+              <span className="text-[13px] text-muted-foreground">
                 {amountLabelOf(badge)}
               </span>
-              <span className="text-4xl font-black tabular-nums leading-none" data-testid="sale-amount-shown">
+              <span className="text-xl font-extrabold tabular-nums leading-none" data-testid="sale-amount-shown">
                 ฿{satangText(amountShownSatang)}
               </span>
             </div>
             {totals.refundedSatang > 0 && (
-              <div className="border-t pt-2 flex items-center justify-between text-rose-400 font-semibold">
+              <div className="border-t pt-1.5 flex items-center justify-between text-[13px] text-rose-700 dark:text-rose-400 font-semibold">
                 <span>Refunded</span>
                 <span className="tabular-nums">−฿{satangText(totals.refundedSatang)}</span>
               </div>
             )}
-            {detail?.timeExtension && <p className="border-t pt-2 text-sm text-muted-foreground">
+            {detail?.timeExtension && <p className="border-t pt-1.5 text-xs text-muted-foreground">
               Separate charge for {detail.timeExtension.minutesAdded} minutes × {detail.timeExtension.braceletCount} bracelets. The original admission receipt stays unchanged.
             </p>}
             {sale.note && (
-              <div className="border-t pt-2 text-sm text-muted-foreground">{sale.note}</div>
+              <div className="text-xs text-muted-foreground">{sale.note}</div>
             )}
           </Card>
 
@@ -1883,11 +1889,11 @@ export function SaleDetail(props: SaleDetailProps) {
               column, so the card follows the totals on the counter and on the
               handheld alike. */}
           {attempts.length > 0 && (
-            <Card className="p-6 shrink-0 bg-card/50 space-y-3">
-              <div className="text-base font-semibold text-muted-foreground">
+            <Card className="px-3.5 py-2 shrink-0 bg-card shadow-none rounded-xl space-y-1">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                 {attempts.length === 1 ? 'Payment' : 'Payments'}
               </div>
-              <div className="space-y-3">
+              <div className="space-y-2 pb-1">
                 {attempts.map((attempt) => (
                   <PaymentRow key={attempt.id} attempt={attempt} sale={sale} fmt={fmt} retainedPartyDepositSatang={detail?.refunds?.some((r) => (r.retainedPartyDepositSatang ?? 0) > 0) ? detail.refunds.reduce((n, r) => n + (r.retainedPartyDepositSatang ?? 0), 0) : undefined} />
                 ))}
@@ -1951,6 +1957,14 @@ export function SaleDetail(props: SaleDetailProps) {
             </div>
           )}
 
+          {!justRefunded && (
+            <div className="shrink-0 rounded-[10px] border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-foreground flex items-start gap-2.5 dark:border-amber-500/40 dark:bg-amber-500/10">
+              <Info className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-300" />
+              <span>{LEDGER_ONLY_NOTICE}</span>
+            </div>
+          )}
+        </div>
+
           {/* Actions — every one of these changes a recorded sale. A closed sale
               can be reprinted and refunded (S2-11), and a ticket sale with bracelets
               can take paid extra time; an unpaid sale that took no money can
@@ -2005,17 +2019,17 @@ export function SaleDetail(props: SaleDetailProps) {
               </Button>
             </Card>
           ) : (
-            <div className="shrink-0 space-y-2">
+            <div className="shrink-0 space-y-2 pt-1">
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   variant="outline"
-                  className="h-14 text-base gap-2"
+                  className="h-11 rounded-xl bg-card text-sm font-semibold gap-2"
                   disabled={!closed || !mayReprint || reprintBusy || reprintItems.length === 0}
                   title={!mayReprint ? 'Reprinting needs the till’s reprint permission.' : undefined}
                   onClick={openReprint}
                   data-testid="reprint-sale"
                 >
-                  <Printer className="w-5 h-5" />
+                  <Printer className="w-4 h-4" />
                   {reprintBusy ? 'Sending…' : 'Reprint'}
                 </Button>
                 {extensions.button}
@@ -2024,7 +2038,7 @@ export function SaleDetail(props: SaleDetailProps) {
               </div>
               {issueKinds.length > 0 && (
                 <Button
-                  className="w-full h-14 text-base gap-2"
+                  className="w-full h-12 rounded-xl text-[15px] font-bold gap-2"
                   disabled={!mayReprint || reprintBusy}
                   title={!mayReprint ? 'Printing wristbands needs the till’s reprint permission.' : undefined}
                   onClick={() =>
@@ -2047,7 +2061,7 @@ export function SaleDetail(props: SaleDetailProps) {
               {tookNoMoney ? (
                 <>
                   <Button
-                    className="w-full h-14 text-lg gap-2 bg-rose-500 hover:bg-rose-600 text-white"
+                    className="w-full h-12 rounded-xl text-[15px] font-bold gap-2 bg-rose-500 hover:bg-rose-600 text-white"
                     disabled={!mayVoid}
                     onClick={() => setShowVoid(true)}
                     data-testid="void-sale"
@@ -2073,7 +2087,7 @@ export function SaleDetail(props: SaleDetailProps) {
               ) : (
                 <>
                   <Button
-                    className={`w-full h-14 text-lg gap-2 text-white ${
+                    className={`w-full h-12 rounded-xl text-[15px] font-bold gap-2 text-white ${
                       offline ? 'bg-amber-600 hover:bg-amber-700' : 'bg-rose-500 hover:bg-rose-600'
                     }`}
                     disabled={!refundable || !mayRefund}
@@ -2111,10 +2125,6 @@ export function SaleDetail(props: SaleDetailProps) {
                   <span>{voidSentence(voidRecord, voucherHeld, fmt)}</span>
                 </div>
               )}
-              <div className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground flex items-start gap-2">
-                <Info className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{LEDGER_ONLY_NOTICE}</span>
-              </div>
             </div>
           )}
         </div>

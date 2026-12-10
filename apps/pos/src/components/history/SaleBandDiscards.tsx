@@ -38,27 +38,27 @@ export function SaleBandDiscards({
   if (bands.length === 0) return null;
   const mayDiscard = can('pos:band:discard');
   return (
-    <Card className="p-4 shrink-0 bg-card/50" data-testid="sale-band-discards">
-      <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">Bands</div>
-      <div className="space-y-2">
+    // SCRUM-1236 — the owner's Bands card: each band on a cream row, Discard at its end.
+    <Card className="px-3.5 pt-2 pb-2.5 shrink-0 bg-card shadow-none rounded-xl" data-testid="sale-band-discards">
+      <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground mb-1">Bands</div>
+      <div className="space-y-1">
         {bands.map((b) => {
           const state = bandStateLine(b, fmt);
           return (
-            <div key={b.id} className="text-sm border-l-2 border-primary/40 pl-3" data-testid="sale-band-row">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-medium flex items-center gap-1.5 min-w-0">
+            <div key={b.id} className="text-xs rounded-[10px] bg-background px-2.5 py-1" data-testid="sale-band-row">
+              <div className="flex items-center justify-between gap-2 min-h-8">
+                <span className="flex items-center gap-2 min-w-0">
                   <Tag className="w-3.5 h-3.5 text-primary shrink-0" />
-                  <span className="truncate">
-                    <span className="font-mono">{b.shortCode ?? 'No code'}</span>
+                  <span className="truncate text-muted-foreground">
+                    <span className="font-mono font-semibold text-foreground">{b.shortCode ?? 'No code'}</span>
                     {` · ${b.kind === 'kid' ? 'Kids band' : 'Adult band'}`}
                     {b.childName ? ` · ${b.childName}` : ''}
                   </span>
                 </span>
                 {mayDiscardBand(b) && mayDiscard && (
                   <Button
-                    size="sm"
                     variant="outline"
-                    className="gap-1 shrink-0"
+                    className="h-11 px-2.5 rounded-lg bg-card text-xs font-semibold gap-1.5 shrink-0"
                     onClick={() => setDiscarding({ id: b.id, kind: b.kind, shortCode: b.shortCode, name: b.childName })}
                     data-testid="sale-band-discard"
                   >
@@ -68,7 +68,7 @@ export function SaleBandDiscards({
                 )}
               </div>
               {state && (
-                <div className={`text-xs ${b.discarded ? 'text-rose-400' : 'text-muted-foreground'}`}>{state}</div>
+                <div className={`text-xs pb-0.5 ${b.discarded ? 'text-rose-700 dark:text-rose-400' : 'text-muted-foreground'}`}>{state}</div>
               )}
             </div>
           );
