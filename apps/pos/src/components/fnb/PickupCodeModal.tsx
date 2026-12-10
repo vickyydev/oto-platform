@@ -13,6 +13,32 @@ import { NumberKeypad } from '@/components/till/NumberKeypad';
 import { Hash } from 'lucide-react';
 import { bahtText } from '@/lib/bahtText';
 
+/**
+ * SCRUM-1233 — A PICK-UP NUMBER MAY BE USED AGAIN AT ONCE.
+ *
+ * The owner's ruling of 10 December: a number whose earlier order the customer
+ * has already picked up comes back to the counter and is given to the next
+ * order straight away. The till no longer stops on "already in use" to ask
+ * staff, and no longer asks them to check with the other counter when the
+ * kitchen's pickup list cannot be reached: the number is taken as keyed
+ * (`useAnyway`), and an unreachable list lets the order go on with the number
+ * alone, as it did after staff confirmed. A refusal that is not about the
+ * number being in use (this order's own pickup already spent) is still shown,
+ * in the server's words, which say what to do.
+ */
+export type PickupConfirmOutcome = { go: true; claimId?: string } | { go: false; message: string };
+
+export async function confirmPickupCode(code: string, claimId: string): Promise<PickupConfirmOutcome> {
+  try {
+    const answer = await api.post<ApiResponse<'/sales/food-pickups/claim', 'post'>>(
+      '/sales/food-pickups/claim', { id: claimId, code, useAnyway: true }, { idempotencyKey: idemKey() });
+    return answer.reserved ? { go: true, claimId } : { go: true };
+  } catch (error) {
+    const offline = !(error instanceof ApiError) || error.status >= 500 || error.code === 'STATION_FORCED_OFFLINE';
+    return offline ? { go: true } : { go: false, message: error instanceof Error ? error.message : 'The pick-up number could not be saved. Try again.' };
+  }
+}
+
 interface PickupCodeModalProps {
   open: boolean;
   total: number;
@@ -34,8 +60,6 @@ export function PickupCodeModal({
 }: PickupCodeModalProps) {
   const [code, setCode] = useState(initialCode);
   const [message, setMessage] = useState('');
-  const [conflict, setConflict] = useState(false);
-  const [unreachable, setUnreachable] = useState(false);
   const [checking, setChecking] = useState(false);
   const claim = useRef('');
   const pending = useRef<object | null>(null);
@@ -45,35 +69,23 @@ export function PickupCodeModal({
     claim.current = initialClaimId || idemKey();
     setCode(initialCode);
     setMessage('');
-    setConflict(false);
-    setUnreachable(false);
     setChecking(false);
     return () => { pending.current = null; };
   }, [open, initialCode, initialClaimId, stationId]);
 
-  const needsDecision = conflict || unreachable;
   const canConfirm = code.trim().length > 0;
 
   const handleConfirm = async () => {
     if (!canConfirm || checking) return;
-    if (!stationId || unreachable) { onConfirm(code.trim()); return; }
+    if (!stationId) { onConfirm(code.trim()); return; }
     const request = {};
     pending.current = request;
     setChecking(true);
     try {
-      const answer = await api.post<ApiResponse<'/sales/food-pickups/claim', 'post'>>(
-        '/sales/food-pickups/claim', { id: claim.current, code: code.trim(), useAnyway: conflict }, { idempotencyKey: idemKey() });
+      const outcome = await confirmPickupCode(code.trim(), claim.current);
       if (request !== pending.current) return;
-      if (answer.reserved) { onConfirm(code.trim(), claim.current); return; }
-      if (answer.other) {
-        setConflict(true);
-        setMessage(`Pickup ${code} is already in use at ${answer.other.station}${answer.other.receipt ? ' · ' + answer.other.receipt : ''} for this kitchen.`);
-      }
-    } catch (error) {
-      if (request !== pending.current) return;
-      const offline = !(error instanceof ApiError) || error.status >= 500 || error.code === 'STATION_FORCED_OFFLINE';
-      setUnreachable(offline);
-      setMessage(offline ? 'The kitchen pickup list is unavailable. Check the number with the other counter.' : error.message);
+      if (outcome.go) onConfirm(code.trim(), outcome.claimId);
+      else setMessage(outcome.message);
     } finally { if (request === pending.current) setChecking(false); }
   };
 
@@ -100,27 +112,22 @@ export function PickupCodeModal({
         </div>
 
         {message && <p role="alert" className="rounded border p-3 text-sm">{message}</p>}
-        {!needsDecision && (
-          <fieldset disabled={checking}>
+        <fieldset disabled={checking}>
             <NumberKeypad value={code} onChange={value => {
               pending.current = null;
               setMessage('');
               setCode(value);
             }} maxLength={6} />
-          </fieldset>
-        )}
+        </fieldset>
 
-        <div className={needsDecision ? 'grid grid-cols-2 gap-3' : 'flex gap-3 mt-2 min-w-0'}>
+        <div className="flex gap-3 mt-2 min-w-0">
           <Button
             variant="outline"
             size="lg"
             className="min-h-14 px-3 py-2 whitespace-normal leading-tight"
-            onClick={() => {
-              if (needsDecision) { setCode(''); setConflict(false); setUnreachable(false); setMessage(''); }
-              else onOpenChange(false);
-            }}
+            onClick={() => onOpenChange(false)}
           >
-            {needsDecision ? 'Choose another number' : 'Cancel'}
+            Cancel
           </Button>
           <Button
             size="lg"
@@ -128,10 +135,7 @@ export function PickupCodeModal({
             disabled={!canConfirm || checking}
             onClick={handleConfirm}
           >
-            {checking ? 'Checking pickup…'
-              : conflict ? 'Use this number anyway'
-              : unreachable ? 'Continue after checking'
-              : <>Continue to Payment • ฿{bahtText(total)}</>}
+            {checking ? 'Saving the number…' : <>Continue to Payment • ฿{bahtText(total)}</>}
           </Button>
         </div>
       </DialogContent>
