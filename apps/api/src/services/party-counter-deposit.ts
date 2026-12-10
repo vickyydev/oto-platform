@@ -121,10 +121,12 @@ async function stillToPayOf(
 }
 
 /**
- * What is still to pay, and the most a deposit may take: the package's own
- * balance on a party Settle party prices, because the settlement applies a
- * deposit to the package only and the tab's charges are taken with Take balance
- * after it. A deposit beyond that would be applied nowhere.
+ * What is still to pay, and the most a deposit may take. SCRUM-1200 — a deposit
+ * is a payment towards the party's whole bill as it stands today: the package's
+ * balance and the guests' orders on its tab (`partyMoneyOf`). At the settlement
+ * the deposit pays the package first and the rest is carried onto the party's
+ * tab as a payment, so none of it is applied nowhere. Paying ahead for orders
+ * nobody has made yet is not offered.
  */
 async function depositCeilingOf(
   tx: Exec,
@@ -136,31 +138,18 @@ async function depositCeilingOf(
   return { owed: money.stillToPaySatang, ceiling: Math.min(money.stillToPaySatang, money.depositRoomSatang) };
 }
 
-/** A deposit over what it may take, in words that say why when the tab is the difference. */
-function depositTooMuch(amount: number, room: number, owed: number, ceiling: number, reserved: number): AppError {
-  const message =
-    ceiling < owed
-      ? `A deposit of ${baht(amount)} is more than the ${baht(room)} left to pay on the party's package. ` +
-        "The guests' orders on the party's tab are paid with Take balance once the party is settled. Nothing was taken."
-      : `A deposit of ${baht(amount)} is more than the ${baht(room)} still to pay on this party. Nothing was taken.`;
+/** A deposit over what it may take, in words that name what is still to pay. */
+function depositTooMuch(amount: number, room: number, reserved: number): AppError {
+  const message = `A deposit of ${baht(amount)} is more than the ${baht(room)} still to pay on this party. Nothing was taken.`;
   return new AppError(409, PARTY_DEPOSIT_TAKE_REFUSALS.TOO_MUCH.code, message, {
     amountSatang: amount,
     stillToPaySatang: room,
-    ...(ceiling < owed ? { packageBalanceSatang: ceiling, tabStillToPaySatang: owed - ceiling } : {}),
     ...(reserved > 0 ? { reservedSatang: reserved } : {}),
   });
 }
 
-/** Nothing a deposit may take: in words that send staff to Take balance when the tab is what is left. */
-function depositNothingOwed(owed: number, ceiling: number, reserved: number): AppError {
-  if (ceiling < owed && ceiling - reserved <= 0) {
-    return new AppError(
-      409,
-      PARTY_DEPOSIT_TAKE_REFUSALS.NOTHING_OWED.code,
-      "The party's package is paid in full, so no deposit can be taken. The guests' orders on the party's tab are paid with Take balance once the party is settled. Nothing was taken.",
-      { stillToPaySatang: owed, packageBalanceSatang: ceiling, reservedSatang: reserved },
-    );
-  }
+/** Nothing a deposit may take. */
+function depositNothingOwed(owed: number, reserved: number): AppError {
   return refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.NOTHING_OWED, { stillToPaySatang: owed, reservedSatang: reserved });
 }
 
@@ -275,15 +264,15 @@ export async function takePartyDeposit(
     }
 
     // At most what is still to pay, less what a tender still waiting for its answer has asked for.
-    // SCRUM-1200 — never more than the package's own balance (`depositCeilingOf`).
+    // SCRUM-1200 — never more than the party's whole bill as it stands (`depositCeilingOf`).
     const { owed, ceiling } = await depositCeilingOf(tx, actor, clock.id, live);
     // SCRUM-1200 — and what a QR deposit still showing (or paid late) has asked for.
     const reserved =
       (await waitingOn(tx, clock.id, event.id)).filter((a) => !a.additionalBillId).reduce((sum, a) => sum + a.amountSatang, 0) +
       (await depositQrsWaiting(tx, clock.id, event.id)).reduce((sum, a) => sum + a.amountSatang, 0);
     const room = Math.max(0, ceiling - reserved);
-    if (room <= 0) throw depositNothingOwed(owed, ceiling, reserved);
-    if (amount > room) throw depositTooMuch(amount, room, owed, ceiling, reserved);
+    if (room <= 0) throw depositNothingOwed(owed, reserved);
+    if (amount > room) throw depositTooMuch(amount, room, reserved);
 
     // The tender machine's own two steps, as a counter's tender always takes them.
     const opened = await openAttempt(tx, {
@@ -532,7 +521,7 @@ export async function startPartyDepositQr(
     if (body.expectedDepositSatang !== undefined && body.expectedDepositSatang !== depositBefore) {
       throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.CHANGED, { depositSatang: depositBefore });
     }
-    // SCRUM-1200 — never more than the package's own balance (`depositCeilingOf`).
+    // SCRUM-1200 — never more than the party's whole bill as it stands (`depositCeilingOf`).
     const { owed, ceiling } = await depositCeilingOf(tx, actor, clock.id, live);
     const qrsWaiting = await depositQrsWaiting(tx, clock.id, event.id);
     const reserved =
@@ -552,8 +541,8 @@ export async function startPartyDepositQr(
         },
       );
     }
-    if (room <= 0) throw depositNothingOwed(owed, ceiling, reserved);
-    if (amount > room) throw depositTooMuch(amount, room, owed, ceiling, reserved);
+    if (room <= 0) throw depositNothingOwed(owed, reserved);
+    if (amount > room) throw depositTooMuch(amount, room, reserved);
     held.depositBefore = depositBefore;
     held.owed = owed;
     held.partyDate = confirmed.startDate;

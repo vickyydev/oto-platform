@@ -24,6 +24,7 @@ import {
   usePlannedSettleQuote,
 } from '@/lib/partySettlementBill';
 import { paymentMethodLabel, paymentMethodIcon, paymentMethodKind } from '@/lib/payments';
+import { PARTY_DEPOSIT_CARRY } from '@oto/shared';
 import { withPartyKitchen } from '@/api/events';
 import { usePartyPlanReadState } from '@/hooks/usePartyPlanRead';
 import { partyCakeLabel } from '@/lib/partyKitchen';
@@ -477,7 +478,7 @@ export function MobilePartyDetail({
                       <div className="flex items-center justify-between font-semibold">
                         <span className="flex items-center gap-1.5">
                           <Icon className="w-3.5 h-3.5 text-emerald-400" />
-                          Payment · {paymentMethodLabel(p.method)}
+                          {p.method === PARTY_DEPOSIT_CARRY.code ? PARTY_DEPOSIT_CARRY.label : `Payment · ${paymentMethodLabel(p.method)}`}
                         </span>
                         <span className="tabular-nums text-emerald-400">−฿{bahtText(p.amount)}</span>
                       </div>

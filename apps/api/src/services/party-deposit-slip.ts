@@ -114,15 +114,18 @@ export async function partyMoneyOf(
       const settlesOnTab = quote.walkUps > 0 || bill.paidSatang > bill.chargesSatang;
       if (!settlesOnTab) {
         const totalSatang = quote.totalSatang + bill.chargesSatang;
-        const paidSatang = quote.depositSatang + bill.paidSatang;
+        // The WHOLE deposit, never the part the package's total caps (`quoteOf`): the rest is carried
+        // onto the party's tab as a payment when it is settled.
+        const paidSatang = quote.depositSatang + (quote.depositCarriedSatang ?? 0) + bill.paidSatang;
+        const stillToPaySatang = Math.max(0, totalSatang - paidSatang);
         return {
           totalSatang,
           paidSatang,
-          stillToPaySatang: Math.max(0, totalSatang - paidSatang),
-          // The settlement applies a deposit to the package's own total only (`quoteOf`), and the
-          // tab's charges are taken with Take balance after it: a deposit is never more than the
-          // package's own balance, so none of it is applied nowhere.
-          depositRoomSatang: Math.max(0, quote.totalSatang - quote.depositSatang),
+          stillToPaySatang,
+          // SCRUM-1200 — a deposit pays towards the party's whole bill as it stands today: the package's
+          // balance and the guests' orders on its tab. What is beyond the package is carried to the tab
+          // at the settlement; paying ahead for orders nobody has made yet is not offered.
+          depositRoomSatang: stillToPaySatang,
         };
       }
     } catch (err) {

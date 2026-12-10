@@ -117,11 +117,14 @@ export function partyBillShown(party: PartyBooking, quote?: PartySettleQuote | n
   if (!open) {
     if (planned && !partySettlementLive(party.settlement)) {
       const totalSatang = planned.totalSatang + satang(partyLineItemsTotal(party) + partyExtraChargesTotal(party));
+      // SCRUM-1200 — the WHOLE deposit: what is beyond the package's total is carried onto the
+      // party's tab as a payment when it is settled, so it pays the guests' orders too.
+      const depositSatang = planned.depositSatang + (planned.depositCarriedSatang ?? 0);
       return {
         total: totalSatang / 100,
-        deposit: planned.depositSatang / 100,
+        deposit: depositSatang / 100,
         paid,
-        outstanding: Math.max(0, totalSatang - planned.depositSatang - satang(paid)) / 100,
+        outstanding: Math.max(0, totalSatang - depositSatang - satang(paid)) / 100,
         settlementOwed: planned.balanceSatang / 100,
       };
     }

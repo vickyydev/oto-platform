@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   PARTY_BOOKING_LABEL_WORDS,
+  PARTY_DEPOSIT_CARRY,
   PARTY_DEPOSIT_EDIT_PERMISSION,
   PARTY_DEPOSIT_RULE_QUESTION,
   PARTY_DEPOSIT_RULE_WORDS,
@@ -651,10 +652,12 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
   const mayTakeDeposit = party.status !== 'cancelled' && settlement?.state !== 'open' && settlement?.state !== 'settled';
   // SCRUM-1200 — a cancelled party offers neither Take balance nor Settle party; its deposits stay listed as paid.
   const partyCancelled = party.status === 'cancelled';
-  // SCRUM-1200 — what a deposit may be: the package's own balance, as the platform caps it (a party
-  // it settles on its tab, walk-ups on it, takes the whole bill). Guests' orders on the tab are Take balance's.
-  const depositRoom = planned && !(planned.walkUps > 0) ? bill.settlementOwed : bill.outstanding;
-  const depositTabOwed = Math.max(0, Math.round((bill.outstanding - depositRoom) * 100) / 100);
+  // SCRUM-1200 — what a deposit may be: the party's whole bill as it stands (the package's balance and
+  // the guests' orders on its tab), as the platform caps it. What is above the package's balance is
+  // carried onto the tab as a payment when the party is settled; the window says so.
+  const depositRoom = bill.outstanding;
+  const depositTabOwed =
+    planned && !(planned.walkUps > 0) ? Math.max(0, Math.round((bill.outstanding - bill.settlementOwed) * 100) / 100) : 0;
   const depositOff = unpriced !== null || requoting || depositRoom <= 0;
   // SCRUM-1200 — a Custom Party's plan: no kids included and a ฿0 package (CUSTOM_PARTY_CONTRACT §5.4);
   // the window confirms it with the api. Its lines change until the settlement is live.
@@ -1037,7 +1040,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
               <div className="flex items-center justify-between font-semibold">
                 <span className="flex items-center gap-2">
                   <Icon className="w-4 h-4 text-emerald-400" />
-                  Payment · {paymentMethodLabel(p.method)}
+                  {/* SCRUM-1200 — the deposit beyond the package, carried onto the tab at the settlement. */}
+                  {p.method === PARTY_DEPOSIT_CARRY.code ? PARTY_DEPOSIT_CARRY.label : `Payment · ${paymentMethodLabel(p.method)}`}
                 </span>
                 <span className="tabular-nums text-emerald-400">−฿{bahtText(p.amount)}</span>
               </div>

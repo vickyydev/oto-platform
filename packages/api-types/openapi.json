@@ -19264,6 +19264,9 @@
                         "depositSatang": {
                           "type": "integer"
                         },
+                        "depositCarriedSatang": {
+                          "type": "integer"
+                        },
                         "balanceSatang": {
                           "type": "integer"
                         },
@@ -68774,6 +68777,9 @@
                                       "failed"
                                     ],
                                     "nullable": true
+                                  },
+                                  "depositCarriedSatang": {
+                                    "type": "integer"
                                   }
                                 },
                                 "required": [
@@ -70322,6 +70328,9 @@
                                       "failed"
                                     ],
                                     "nullable": true
+                                  },
+                                  "depositCarriedSatang": {
+                                    "type": "integer"
                                   }
                                 },
                                 "required": [
@@ -71688,6 +71697,9 @@
                                     "failed"
                                   ],
                                   "nullable": true
+                                },
+                                "depositCarriedSatang": {
+                                  "type": "integer"
                                 }
                               },
                               "required": [
@@ -73053,6 +73065,9 @@
                                     "failed"
                                   ],
                                   "nullable": true
+                                },
+                                "depositCarriedSatang": {
+                                  "type": "integer"
                                 }
                               },
                               "required": [
@@ -75107,6 +75122,9 @@
                                     "failed"
                                   ],
                                   "nullable": true
+                                },
+                                "depositCarriedSatang": {
+                                  "type": "integer"
                                 }
                               },
                               "required": [
@@ -77689,6 +77707,9 @@
                                     "failed"
                                   ],
                                   "nullable": true
+                                },
+                                "depositCarriedSatang": {
+                                  "type": "integer"
                                 }
                               },
                               "required": [
@@ -79667,6 +79688,9 @@
                                     "failed"
                                   ],
                                   "nullable": true
+                                },
+                                "depositCarriedSatang": {
+                                  "type": "integer"
                                 }
                               },
                               "required": [
@@ -81841,6 +81865,9 @@
                         "depositSatang": {
                           "type": "integer"
                         },
+                        "depositCarriedSatang": {
+                          "type": "integer"
+                        },
                         "balanceSatang": {
                           "type": "integer"
                         },
@@ -82238,6 +82265,9 @@
                         "depositSatang": {
                           "type": "integer"
                         },
+                        "depositCarriedSatang": {
+                          "type": "integer"
+                        },
                         "balanceSatang": {
                           "type": "integer"
                         },
@@ -82391,6 +82421,9 @@
                             "failed"
                           ],
                           "nullable": true
+                        },
+                        "depositCarriedSatang": {
+                          "type": "integer"
                         }
                       },
                       "required": [
@@ -83157,6 +83190,9 @@
                                     "failed"
                                   ],
                                   "nullable": true
+                                },
+                                "depositCarriedSatang": {
+                                  "type": "integer"
                                 }
                               },
                               "required": [
@@ -84875,6 +84911,9 @@
                                     "failed"
                                   ],
                                   "nullable": true
+                                },
+                                "depositCarriedSatang": {
+                                  "type": "integer"
                                 }
                               },
                               "required": [
@@ -86589,6 +86628,9 @@
                                     "failed"
                                   ],
                                   "nullable": true
+                                },
+                                "depositCarriedSatang": {
+                                  "type": "integer"
                                 }
                               },
                               "required": [

@@ -4,6 +4,7 @@ import type { EventView, PartyPlan, PartySettleQuote } from '@oto/shared';
 import { api, ApiError, NetworkError } from '@/api/client';
 import { toOtoEvent } from '@/api/events';
 import { PartyDetail } from '@/components/parties/PartyDetail';
+import { partyDepositTabNote } from '@/components/parties/PartyDepositModal';
 import { PartySlipsBlock, PartySlipsCard } from '@/components/parties/PartySlipsCard';
 import { PARTY_PRICE_RETRY_MS } from '@/lib/partySettlementBill';
 import type { PartyBooking } from '@/types';
@@ -344,8 +345,8 @@ describe('W11. a cancelled party offers neither Take balance nor Settle party', 
   });
 });
 
-describe("L2. the deposit window offers the package's own balance, never the tab's orders", () => {
-  it("caps the deposit at what is left on the package and says the tab's orders are paid with Take balance", async () => {
+describe("L2. the deposit window offers the party's whole bill: the package's balance and the tab's orders", () => {
+  it("offers what is left on the package and the tab together, and says a deposit above the package is carried to the tab", async () => {
     const withTab = (): EventView => {
       const v = viewOf('upcoming');
       v.party!.charges = [
@@ -359,8 +360,11 @@ describe("L2. the deposit window offers the package's own balance, never the tab
     const shown = page(toOtoEvent(withTab(), 'hkt-central') as unknown as PartyBooking);
     await settle();
     const modal = [...walk(shown.result.current)].find((el) => (el.type as { name?: string }).name === 'PartyDepositModal')!;
-    expect(modal.props.stillToPay).toBe(10_800);
+    expect(modal.props.stillToPay).toBe(11_030);
     expect(modal.props.tabOwed).toBe(230);
+    expect(partyDepositTabNote(modal.props.stillToPay, modal.props.tabOwed)).toBe(
+      "Still to pay includes ฿230 of guests' orders on the party's tab. A deposit above the package's ฿10800 is carried to the tab as a payment when the party is settled.",
+    );
   });
 
   it('with nothing on the tab, the deposit may be the whole of what is left, and no note is asked for', async () => {

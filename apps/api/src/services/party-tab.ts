@@ -18,8 +18,10 @@ import {
   sale,
 } from '@oto/db';
 import {
+  PARTY_DEPOSIT_CARRY,
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
   PartyChargeItemSchema,
+  deriveId,
   isPartyDepositFact,
   partyBillOf,
   partySettlementLive,
@@ -85,6 +87,16 @@ export function partySettlementStateOf(status: string): PartySettlementState {
   if (status === 'voided') return 'voided';
   if (status === 'refunded') return 'refunded';
   return 'open';
+}
+
+/**
+ * SCRUM-1200 — the deposit a settlement carried onto the party's tab, off its
+ * stored quote (`depositCarriedSatang`); 0 for one that carried none or was
+ * stored before the carry existed.
+ */
+export function depositCarriedOf(plan: unknown): number {
+  const carried = (plan as { quote?: { depositCarriedSatang?: unknown } } | null)?.quote?.depositCarriedSatang;
+  return typeof carried === 'number' && Number.isSafeInteger(carried) && carried > 0 ? carried : 0;
 }
 
 /** What the park calls a member of staff: their nickname, then their name. */
@@ -241,6 +253,7 @@ export async function partyLedgersOf(
       status: sale.status,
       receiptNumber: sale.receiptNumber,
       grossSatang: sale.grossSatang,
+      businessDate: sale.businessDate,
       writeBack: partyEdit.syncState,
     })
     .from(partySettlement)
@@ -270,6 +283,7 @@ export async function partyLedgersOf(
       const state = partySettlementStateOf(st.status);
       const entry = out.get(st.row.otoappEventId);
       if (!entry) continue;
+      const carried = depositCarriedOf(st.row.plan);
       entry.settlement = {
         id: st.row.id,
         saleId: st.row.saleId,
@@ -284,7 +298,25 @@ export async function partyLedgersOf(
         createdAt: st.row.createdAt.toISOString(),
         settledAt: st.row.settledAt?.toISOString() ?? null,
         writeBack: st.writeBack ?? null,
+        ...(carried > 0 ? { depositCarriedSatang: carried } : {}),
       };
+      // SCRUM-1200 — the deposit beyond the sale's total is a payment on the party's tab while this
+      // settlement holds the party; a voided or refunded one carries nothing, so the deposit is the
+      // party's again. Read off the settlement, never a tender: End of Day and Performance count none.
+      if (carried > 0 && partySettlementLive(entry.settlement)) {
+        entry.payments.push({
+          id: deriveId(st.row.id, 'party-settlement:deposit-carry'),
+          additionalBillId: null,
+          amountSatang: carried,
+          method: PARTY_DEPOSIT_CARRY.code,
+          kind: 'deposit_carry',
+          takenBy: null,
+          takenById: st.row.accountId,
+          takenAt: st.row.createdAt.toISOString(),
+          businessDate: st.businessDate,
+          attemptId: st.row.depositAttemptId ?? st.row.id,
+        });
+      }
     }
   }
   const histories = await partyDepositHistoriesOf(db, q);
