@@ -73,15 +73,15 @@ export function StepCustomerType({
 
   return (
     <div className="@container/type flex flex-col h-full animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="mb-6 shrink-0 flex items-start justify-between gap-4">
+      <div className="mb-6 shrink-0 flex items-start justify-between gap-4 compact:mb-3">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Select Customer Type</h2>
-          <p className="text-muted-foreground mt-2 text-lg">Choose the pricing tier to start the sale.</p>
+          <h2 className="text-3xl font-bold tracking-tight compact:text-2xl">Select Customer Type</h2>
+          <p className="text-muted-foreground mt-2 text-lg compact:mt-1 compact:text-base">Choose the pricing tier to start the sale.</p>
         </div>
       </div>
 
       {/* Member banner */}
-      <div className="mb-6 shrink-0">
+      <div className="mb-6 shrink-0 compact:mb-3">
         {member ? (
           <div className="flex items-center gap-4 rounded-xl border bg-card p-4 md:@max-xl/type:flex-wrap md:@max-xl/type:gap-y-3">
             <div className="w-12 h-12 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold text-lg shrink-0">
@@ -139,7 +139,7 @@ export function StepCustomerType({
           under it): the cards sit 8px apart and 12px deep rather than 16,
           and the verified card's badge keeps clear of its title alone, so its
           proof line is one line, not two. */}
-      <div className="grid grid-cols-1 @xl:grid-cols-3 gap-6 md:@max-xl/type:gap-2">
+      <div className="grid grid-cols-1 @xl:grid-cols-3 gap-6 md:@max-xl/type:gap-2 compact:gap-3">
         {shownTiers.map((t) => {
           const tier = t.id;
           const isDefault = isDefaultTier(tier);
@@ -151,7 +151,7 @@ export function StepCustomerType({
           return (
             <Card
               key={tier}
-              className={`relative flex flex-col items-center justify-center p-8 md:@max-xl/type:flex-row md:@max-xl/type:justify-start md:@max-xl/type:gap-4 md:@max-xl/type:px-4 md:@max-xl/type:py-3 cursor-pointer transition-all hover:-translate-y-1 active:translate-y-0 ${
+              className={`relative flex flex-col items-center justify-center p-8 compact:p-5 md:@max-xl/type:flex-row md:@max-xl/type:justify-start md:@max-xl/type:gap-4 md:@max-xl/type:px-4 md:@max-xl/type:py-3 cursor-pointer transition-all hover:-translate-y-1 active:translate-y-0 ${
                 isSelected
                   ? 'border-primary ring-2 ring-primary bg-primary/5'
                   : verified && !isDefault
@@ -167,12 +167,12 @@ export function StepCustomerType({
                 </div>
               )}
               <div
-                className={`h-20 w-20 rounded-full flex items-center justify-center mb-6 md:@max-xl/type:h-12 md:@max-xl/type:w-12 md:@max-xl/type:mb-0 md:@max-xl/type:shrink-0 ${
+                className={`h-20 w-20 rounded-full flex items-center justify-center mb-6 compact:h-14 compact:w-14 compact:mb-3 md:@max-xl/type:h-12 md:@max-xl/type:w-12 md:@max-xl/type:mb-0 md:@max-xl/type:shrink-0 ${
                   verified && !isDefault ? 'bg-emerald-500/15' : 'bg-primary/20'
                 }`}
               >
                 <Icon
-                  className={`h-10 w-10 md:@max-xl/type:h-6 md:@max-xl/type:w-6 ${
+                  className={`h-10 w-10 compact:h-7 compact:w-7 md:@max-xl/type:h-6 md:@max-xl/type:w-6 ${
                     verified && !isDefault ? 'text-emerald-500' : 'text-primary'
                   }`}
                 />
@@ -180,7 +180,7 @@ export function StepCustomerType({
               {/* SCRUM-884 — the card's words as one block: centred under
                   the icon as the prototype draws them, beside it in the split view. */}
               <div className="flex flex-col items-center md:@max-xl/type:items-start md:@max-xl/type:min-w-0">
-                <h3 className={`text-2xl font-bold mb-2 md:@max-xl/type:text-xl md:@max-xl/type:mb-0.5 ${!isDefault && verified ? 'md:@max-xl/type:pr-20' : ''}`}>{tierLabel(tier)}</h3>
+                <h3 className={`text-2xl font-bold mb-2 compact:text-xl compact:mb-1 md:@max-xl/type:text-xl md:@max-xl/type:mb-0.5 ${!isDefault && verified ? 'md:@max-xl/type:pr-20' : ''}`}>{tierLabel(tier)}</h3>
                 <p className="text-muted-foreground text-center md:@max-xl/type:text-left">{blurb}</p>
                 {needsVerify ? (
                   <p className="mt-3 text-sm font-semibold text-amber-600 dark:text-amber-400 text-center md:@max-xl/type:mt-1 md:@max-xl/type:text-left">

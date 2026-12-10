@@ -130,7 +130,7 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
       <p className="mt-1 font-bold">{label('balance')} ฿{format(state.outstandingSatang)}</p>
     </div>}
     {!fixedAmount && state.method && !stage.locked && state.phase !== 'manual' && state.outstandingSatang > 0 && <div
-      className={kind === 'cash' ? 'space-y-3 @xl:grid @xl:flex-1 @xl:grid-cols-[minmax(0,1fr)_250px] @xl:gap-3.5 @xl:space-y-0' : 'space-y-3'}>
+      className={kind === 'cash' ? 'space-y-3 @xl:grid @xl:flex-1 @xl:grid-cols-[minmax(0,1fr)_var(--numpad)] @xl:gap-3.5 @xl:space-y-0' : 'space-y-3'}>
       <div className="flex min-w-0 flex-col gap-2.5">
         {partial && <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
@@ -168,8 +168,8 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
     </div>}
     {qrCard && <section aria-label="PromptPay QR" className="flex flex-col items-center gap-4 rounded-2xl border bg-card p-4 @xl:flex-1 @xl:flex-row @xl:gap-6 @xl:px-6 @xl:py-5">
       {hasQr ? <div className="flex shrink-0 flex-col items-center gap-2">
-        <PaymentQr payload={state.qr.qrPayload} imageUrl={state.qr.qrImageUrl} className="h-48 w-48 rounded-[14px] border bg-white p-2 @xl:h-[264px] @xl:w-[264px] @xl:p-3.5" />
-      </div> : <div className="flex h-40 w-40 shrink-0 flex-col items-center justify-center gap-2.5 rounded-[14px] border-[1.5px] border-dashed bg-background @xl:h-[264px] @xl:w-[264px]">
+        <PaymentQr payload={state.qr.qrPayload} imageUrl={state.qr.qrImageUrl} className="h-48 w-48 rounded-[14px] border bg-white p-2 @xl:h-(--qr) @xl:w-(--qr) @xl:p-3.5" />
+      </div> : <div className="flex h-40 w-40 shrink-0 flex-col items-center justify-center gap-2.5 rounded-[14px] border-[1.5px] border-dashed bg-background @xl:h-(--qr) @xl:w-(--qr)">
         <QrCodeIcon aria-hidden="true" className="h-10 w-10 text-muted-foreground/60" />
       </div>}
       <div className="flex w-full min-w-0 flex-1 flex-col gap-3">
@@ -194,7 +194,7 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
       <Label htmlFor="payment-card-reference">{label('cardReference')}</Label>
       <Input id="payment-card-reference" data-testid="payment-card-reference" value={cardReference} autoComplete="off" className="h-12 rounded-xl bg-card text-lg md:text-lg"
         maxLength={CARD_REFERENCE_MAX_LENGTH} onChange={(event) => setCardReference(event.target.value)} />
-      <Button className="h-14 w-full rounded-[14px] text-base font-bold" disabled={stage.busy || !stage.online || !referenceReady} data-testid="payment-manual-confirm"
+      <Button className="h-(--btn) w-full rounded-[14px] text-base font-bold" disabled={stage.busy || !stage.online || !referenceReady} data-testid="payment-manual-confirm"
         onClick={() => { void stage.manual(cardReference); }}>{label('manualRecord')}</Button>
       {!referenceReady && <p className="text-sm text-amber-600 dark:text-amber-400" data-testid="payment-card-reference-needed">{label('cardReferenceNeeded')}</p>}
     </div>}
@@ -206,7 +206,7 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
       {stage.canInquire && <Button variant="outline" onClick={() => { void stage.inquire(); }}>{label('askTerminal')}</Button>}
       {stage.canConfirm && reviewDialog}
     </div>}
-    {showSubmit && <Button ref={submitRef} className="w-full h-14 rounded-[14px] text-base font-bold @xl:text-lg" disabled={!stage.canSubmit} onClick={() => { void stage.submit(); }}>{paymentSubmitLabel(stage)}</Button>}
+    {showSubmit && <Button ref={submitRef} className="w-full h-(--btn) rounded-[14px] text-base font-bold @xl:text-lg" disabled={!stage.canSubmit} onClick={() => { void stage.submit(); }}>{paymentSubmitLabel(stage)}</Button>}
   </div>;
   return <div className="mt-6 space-y-4" data-testid="payment-stage">
     {!stage.online && <p role="alert" className="rounded-xl border border-amber-500/40 p-4">{label('reconnect')}</p>}
