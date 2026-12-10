@@ -171,7 +171,7 @@ function printIssue(): SaleIssue {
 function ConfirmPrintFrame() {
   const staffTill = h('div', { className: 'flex h-full w-full bg-background text-foreground overflow-hidden' },
     h('div', { className: 'flex-1 flex flex-col border-r bg-card/30 min-w-0' },
-      h('div', { id: 'region', className: 'flex-1 overflow-hidden relative p-6' },
+      h('div', { id: 'region', className: 'flex-1 min-h-0 overflow-hidden relative p-(--pad)' },
         h('div', { className: 'flex h-full min-h-0 flex-col' },
           h('div', { className: 'min-h-0 flex-1' }, h(StepConfirmation, {
             sale: printSale(), onNewSale: noop, issue: printIssue(), printing: { stationId: null, mayReprint: true },
@@ -237,8 +237,8 @@ function tillScreen(): ReactNode {
 function TillFrame() {
   const staffTill = h('div', { className: 'flex h-full w-full bg-background text-foreground overflow-hidden' },
     h('div', { className: 'flex-1 flex flex-col border-r bg-card/30 min-w-0' },
-      h('div', { id: 'region', className: 'flex-1 overflow-hidden relative p-6' }, tillScreen())),
-    h('div', { className: 'w-[360px] min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto' }));
+      h('div', { id: 'region', className: 'flex-1 min-h-0 overflow-hidden relative p-(--pad)' }, tillScreen())),
+    h('div', { className: 'w-(--pane) min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto compact:px-3.5 compact:pt-3 compact:pb-3.5' }));
   return chromeAnd(chrome, staffTill);
 }
 
@@ -246,7 +246,7 @@ function TillFrame() {
 function ConfirmFrame() {
   const staffTill = h('div', { className: 'flex h-full w-full bg-background text-foreground overflow-hidden' },
     h('div', { className: 'flex-1 flex flex-col border-r bg-card/30 min-w-0' },
-      h('div', { id: 'region', className: 'flex-1 overflow-hidden relative p-6' },
+      h('div', { id: 'region', className: 'flex-1 min-h-0 overflow-hidden relative p-(--pad)' },
         h('div', { className: 'flex h-full min-h-0 flex-col' },
           h('div', { className: 'min-h-0 flex-1' }, h(StepConfirmation, { sale: paidSale(), onNewSale: noop, issue: paidIssue }))))));
   return chromeAnd(chrome, staffTill);
@@ -377,7 +377,7 @@ function BirthdayBuildFrame() {
         h('div', { className: 'shrink-0 pt-4 flex items-center justify-end gap-2 flex-wrap', 'data-testid': 'birthday-buttons' },
           h(Button, { size: 'lg', variant: 'outline', className: 'h-14 px-6 gap-2' }, 'Back'),
           h(Button, { size: 'lg', className: 'h-14 px-8 gap-2' }, 'Next')))),
-    h('div', { className: 'w-[360px] min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto' }));
+    h('div', { className: 'w-(--pane) min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto compact:px-3.5 compact:pt-3 compact:pb-3.5' }));
   return chromeAnd(258, flow);
 }
 
@@ -465,10 +465,10 @@ function ItemFrame({ grid, banners }: { grid: ReactNode; banners?: ReactNode[] }
   const staff = h('div', { className: 'h-full w-full flex flex-col bg-background text-foreground overflow-hidden' },
     h('div', { className: 'flex-1 min-h-0' },
       h('div', { className: 'flex h-full min-h-0' },
-        h('div', { id: 'region', className: 'flex-1 min-w-0 flex flex-col p-6 border-r bg-card/20' },
+        h('div', { id: 'region', className: 'flex-1 min-w-0 flex flex-col p-(--pad) border-r bg-card/20' },
           ...(banners ?? []),
           h('div', { className: 'flex-1 min-h-0' }, grid)),
-        h('div', { className: 'w-[380px] shrink-0 bg-sidebar p-6 overflow-y-auto' }))));
+        h('div', { className: 'w-(--pane) shrink-0 bg-sidebar p-6 overflow-y-auto compact:px-3.5 compact:py-3' }))));
   // F&B and the Shop: the harness banner, the header and the stock strip (staging's 146px, picture 14a).
   return chromeAnd(146, staff);
 }

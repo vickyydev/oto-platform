@@ -5,6 +5,33 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * SCRUM-1236 — THE SMALL SCREEN (the owner's responsive note of 11 December).
+ * `compact:` is the note's one query: a window 1000px wide or less, or 700px
+ * tall or less (900x600, and an iPad mini inside Safari). Every screen flips
+ * together through it and through the tokens below; nothing is tuned per
+ * screen. From 768px wide only: under that the till draws its phone layout
+ * (`useIsMobile`), which stays exactly as it is. `narrow:` is the top row's
+ * own rule, by width only.
+ */
+@custom-variant compact {
+  @media (min-width: 768px) and (max-width: 1000px), (min-width: 768px) and (max-height: 700px) {
+    @slot;
+  }
+}
+@custom-variant narrow {
+  @media (max-width: 1000px) {
+    @slot;
+  }
+}
+/* A window 701 to 760px tall that is not `compact` (an iPad mini at 1133x744):
+   the step between the full size and the small one, never both at once. */
+@custom-variant short {
+  @media (min-width: 1001px) and (min-height: 701px) and (max-height: 760px) {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -229,6 +256,51 @@
 
   /* Original sky-950 → slate-950 ramp, kept pixel-identical in dark. */
   --cd-gradient: linear-gradient(to bottom, #082f49 0%, #020617 50%, #020617 100%);
+}
+
+/*
+ * SCRUM-1236 — the till's spacing and size tokens (the owner's responsive
+ * note). The large values are the till as it stands at 1024x768; the small
+ * ones are the note's, switched by its one query (the `compact:` variant
+ * above). Screens read them through arbitrary values, e.g. `p-(--pad)` or
+ * `h-(--btn)`; the order column is `w-(--pane)`.
+ */
+:root {
+  --pad: 24px;
+  --gap: 20px;
+  --card-pad: 32px;
+  --btn: 56px;
+  --btn2: 48px;
+  --tile: 96px;
+  --kpi: 30px;
+  --pane: 360px;
+  --hdr: 56px;
+  --tab: 44px;
+  --icon: 44px;
+  /* The payment's keypad column and its PromptPay QR (the note: 220px and 200px at 900 wide). */
+  --numpad: 250px;
+  --qr: 264px;
+}
+@media (min-width: 768px) and (max-width: 1000px), (min-width: 768px) and (max-height: 700px) {
+  :root {
+    --pad: 14px;
+    --gap: 12px;
+    --card-pad: 16px;
+    --btn: 48px;
+    --btn2: 44px;
+    --tile: 84px;
+    --kpi: 24px;
+    --pane: clamp(280px, 32vw, 344px);
+    --numpad: 220px;
+    --qr: 200px;
+  }
+}
+/* The top row shrinks by width only (the note's header rule: under 1000px wide). */
+@media (max-width: 1000px) {
+  :root {
+    --tab: 32px;
+    --icon: 36px;
+  }
 }
 
 @layer base {

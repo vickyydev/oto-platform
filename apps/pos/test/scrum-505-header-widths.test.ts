@@ -217,13 +217,19 @@ describe.skipIf(!browser)('SCRUM-505 — the header at nine widths', () => {
           // The tab band: every tab the account has, each label on one line; at
           // 1024px and up all of them whole, below it at least two and the rest
           // a scroll away.
+          // SCRUM-1236 (the owner's responsive note) — never a scrollbar or a
+          // hidden part: every tab drawn is whole, and the last ones a narrow
+          // row has no room for are in "More".
           const nav = r.nav!;
-          expect(nav.tabs).toBe(variant.query.includes('role=staff') ? 7 : 8);
-          expect(nav.wholeTabsVisible).toBeGreaterThanOrEqual(2);
+          const all = variant.query.includes('role=staff') ? 7 : 8;
+          if (nav.more) expect(nav.tabs).toBeLessThan(all);
+          else expect(nav.tabs).toBe(all);
+          expect(nav.tabs).toBeGreaterThanOrEqual(2);
           expect(nav.rows).toBe(1);
           expect(nav.labelsWhole).toBe(true);
-          if (nav.scrollWidth > nav.width + 0.5) expect(nav.overflowX).toBe('auto');
-          if (width >= 1024) expect(nav.wholeTabsVisible).toBe(nav.tabs);
+          expect(nav.scrollWidth).toBeLessThanOrEqual(nav.width + 0.5);
+          expect(nav.wholeTabsVisible).toBe(nav.tabs + (nav.more ? 1 : 0));
+          if (width >= 1024) expect(nav.more).toBe(false);
           // SCRUM-1236 — the Customer screen button is the monitor icon alone at every width (the owner's design).
           expect(r.customerScreenWords).toBe(false);
         });

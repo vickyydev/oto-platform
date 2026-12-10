@@ -37,7 +37,10 @@ export interface HeaderReading {
     width: number;
     /** The tabs' total width; more than `width` means the band scrolls. */
     scrollWidth: number;
+    /** The tabs drawn on the band (SCRUM-1236: the "More" button is not one of them). */
     tabs: number;
+    /** SCRUM-1236 — a "More" button holds the tabs a narrow row had no room for. */
+    more: boolean;
     /** Tabs whose whole box is inside the band as it stands (not scrolled). */
     wholeTabsVisible: number;
     widestTab: number;
@@ -161,7 +164,8 @@ export function readHeader(): HeaderReading {
     navReading = {
       width: navRect.width,
       scrollWidth: nav.scrollWidth,
-      tabs: tabs.length,
+      tabs: nav.querySelectorAll(':scope > [data-tab]').length,
+      more: !!nav.querySelector(':scope > [data-testid="more-tabs"]'),
       wholeTabsVisible: tabs.filter((t) => t.left >= navRect.left - EPS && t.right <= navRect.right + EPS).length,
       widestTab: Math.max(...tabs.map((t) => t.width)),
       rows: new Set(tabs.map((t) => Math.round(t.top))).size,

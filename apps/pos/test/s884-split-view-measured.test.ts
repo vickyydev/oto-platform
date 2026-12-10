@@ -391,8 +391,8 @@ describe("the harness draws the till's own frame", () => {
   for (const cls of [
     'flex h-full w-full bg-background text-foreground overflow-hidden',
     'flex-1 flex flex-col border-r bg-card/30 min-w-0',
-    'flex-1 overflow-hidden relative p-6',
-    'w-[360px] min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto',
+    'flex-1 min-h-0 overflow-hidden relative p-(--pad)',
+    'w-(--pane) min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto compact:px-3.5 compact:pt-3 compact:pb-3.5',
     "'w-1/2 border-r border-foreground/10' : 'w-full'} h-full min-w-0",
   ]) {
     it(cls, () => {

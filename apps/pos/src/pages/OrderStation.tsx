@@ -1658,7 +1658,7 @@ export default function OrderStation() {
 
         {stage === 'order' && (
           <div className="flex h-full min-h-0">
-            <div className="flex-1 min-w-0 flex flex-col p-6 border-r bg-card/20">
+            <div className="flex-1 min-w-0 flex flex-col p-(--pad) border-r bg-card/20">
               {/* Staff-only safety banners — persist for the whole session. Never
                   rendered on the customer display. */}
               <PartyOrderBanner state={partyOrder} />
@@ -1747,8 +1747,9 @@ export default function OrderStation() {
                 <MenuGrid items={menuItems} quantities={quantities} onAdd={handleAdd} />
               </div>
             </div>
-            {/* Scrolls as a column on a short screen, as the ticket till's panel does. */}
-            <div className={orderFold.folded ? ORDER_RAIL_FRAME : 'w-[380px] shrink-0 bg-sidebar p-6 overflow-y-auto'}>
+            {/* Scrolls as a column on a short screen, as the ticket till's panel does.
+                SCRUM-1236 — the till's one order-column width (`--pane`, the owner's responsive note). */}
+            <div className={orderFold.folded ? ORDER_RAIL_FRAME : 'w-(--pane) shrink-0 bg-sidebar p-6 overflow-y-auto compact:px-3.5 compact:py-3'}>
               <FnbCart
                 // SCRUM-1213 — the iPad mini column: lines scroll, the foot stays, it folds.
                 column={orderFold}

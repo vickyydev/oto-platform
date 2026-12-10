@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'wouter';
-import { AlertTriangle, Lock, Maximize, Minimize, Monitor, Settings } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Lock, Maximize, Minimize, Monitor, Settings } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { OperatorBadge } from '@/components/auth/OperatorBadge';
 import { useOperator } from '@/auth/OperatorContext';
 import { useStationLinkReading } from '@/components/shared/StationLinkBanner';
@@ -73,48 +74,120 @@ interface StationHeaderProps {
  * the row's 44px press height; the band is 48px inside the 56px row.
  */
 const baseBtn =
-  'shrink-0 whitespace-nowrap rounded-full px-3 h-11 flex items-center gap-1.5 text-sm font-semibold transition-colors';
+  'shrink-0 whitespace-nowrap rounded-full px-3 h-(--tab) flex items-center gap-1.5 text-sm font-semibold transition-colors narrow:px-2.5 narrow:text-[13px]';
 const activeBtn = `${baseBtn} bg-primary text-primary-foreground shadow-sm`;
 const idleBtn = `${baseBtn} text-muted-foreground hover:text-foreground hover:bg-background/70`;
-/** A square control on the row: the Settings, Focus and Lock buttons. */
+/**
+ * A square control on the row: the Settings, Focus and Lock buttons. 44px;
+ * under 1000px wide 36px, as the owner's responsive note draws them (`--icon`).
+ */
 const iconBtn =
-  'relative shrink-0 h-11 w-11 rounded-xl border bg-card/60 flex items-center justify-center text-foreground hover:bg-muted transition-colors';
+  'relative shrink-0 h-(--icon) w-(--icon) rounded-xl border bg-card/60 flex items-center justify-center text-foreground hover:bg-muted transition-colors narrow:rounded-[10px]';
+
+/** One tab of the band. */
+interface TabSpec {
+  key: Surface;
+  label: string;
+  href: string;
+  title?: string | undefined;
+  extra?: ReactNode;
+}
 
 /** The tab band's own edge: the active tab is shown clear of it. */
 const BAND_PAD = 4;
+/** Room kept for the "More" tab when some tabs go into it. */
+const MORE_WIDTH = 84;
 
 /**
- * SCRUM-881 — THE BAND SCROLLS TO THE SURFACE THE TILL IS ON.
+ * SCRUM-881 / SCRUM-1236 — THE BAND SHOWS THE SURFACE THE TILL IS ON, ON ONE ROW.
  *
- * Only below 1024px can the band run out of room (see above); a scrolling band
- * always ends part-way through some tab, so it is scrolled just far enough to
- * show the active one whole, and again whenever the band's width or a tab's
- * changes — a count arriving, a window resized, the face loading after the
- * first paint. The active tab is the band's one plain `span`; the others are
- * links.
+ * Only below 1024px can the band run out of room (see above). The owner's
+ * responsive note: no scrollbar, ever, and never a second row; the last tabs
+ * that do not fit go into a "More" menu, the active one always kept on the
+ * band. Each tab's width is read while it is drawn and kept, so a tab in the
+ * menu is still counted when the window grows again. Read again whenever the
+ * band's width or a tab's changes — a count arriving, a window resized, the
+ * face loading after the first paint. As before, if the band ever ends
+ * part-way through the active tab (the active tab is the band's one plain
+ * `span`), it is moved just far enough to show it whole.
  */
-function useActiveTabInView(active: Surface, focus: boolean) {
+function useTabsThatFit(keys: Surface[], active: Surface, focus: boolean) {
   const navRef = useRef<HTMLElement>(null);
-  useEffect(() => {
+  const bandRef = useRef<HTMLDivElement>(null);
+  const widths = useRef(new Map<Surface, number>());
+  const [moved, setMoved] = useState<Surface[]>([]);
+  const order = keys.join(',');
+  useLayoutEffect(() => {
     const nav = navRef.current;
-    if (!nav) return;
-    const show = () => {
+    const band = bandRef.current;
+    if (!nav || !band) return;
+    const fit = () => {
+      for (const el of Array.from(nav.querySelectorAll<HTMLElement>(':scope > [data-tab]'))) {
+        widths.current.set(el.dataset.tab as Surface, el.getBoundingClientRect().width);
+      }
+      const style = getComputedStyle(nav);
+      const gap = parseFloat(style.columnGap) || 0;
+      const pad = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      const room = band.clientWidth;
+      const all = order.split(',') as Surface[];
+      const need = (list: Surface[], more: boolean) =>
+        list.reduce((sum, key) => sum + (widths.current.get(key) ?? 0), 0) +
+        gap * Math.max(0, list.length - 1 + (more ? 1 : 0)) + pad + (more ? MORE_WIDTH : 0);
+      const kept = [...all];
+      if (need(kept, false) > room + 0.5) {
+        while (kept.length > 1 && need(kept, true) > room + 0.5) {
+          // The last tab that is not the active one goes first.
+          const at = kept.map((k, i) => [k, i] as const).reverse().find(([k]) => k !== active)?.[1];
+          if (at === undefined) break;
+          kept.splice(at, 1);
+        }
+      }
+      const next = all.filter((k) => !kept.includes(k));
+      setMoved((prev) => (prev.join(',') === next.join(',') ? prev : next));
       const tab = nav.querySelector(':scope > span');
       if (!tab) return;
-      const band = nav.getBoundingClientRect();
+      const bandBox = nav.getBoundingClientRect();
       const box = tab.getBoundingClientRect();
-      if (box.left < band.left + BAND_PAD) nav.scrollLeft -= band.left + BAND_PAD - box.left;
-      else if (box.right > band.right - BAND_PAD) nav.scrollLeft += box.right - (band.right - BAND_PAD);
+      if (box.left < bandBox.left + BAND_PAD) nav.scrollLeft -= bandBox.left + BAND_PAD - box.left;
+      else if (box.right > bandBox.right - BAND_PAD) nav.scrollLeft += box.right - (bandBox.right - BAND_PAD);
     };
-    show();
+    fit();
     if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(show);
+    const observer = new ResizeObserver(fit);
+    observer.observe(band);
     observer.observe(nav);
     for (const tab of Array.from(nav.children)) observer.observe(tab);
     return () => observer.disconnect();
     // `focus`: leaving Focus mode draws the band again, and it is measured again.
-  }, [active, focus]);
-  return navRef;
+  }, [order, active, focus, moved]);
+  return { navRef, bandRef, moved };
+}
+
+/**
+ * SCRUM-1236 — "More": the tabs that did not fit on a narrow row, to their
+ * own destinations, each with its count.
+ */
+function MoreTabs({ tabs }: { tabs: TabSpec[] }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" className={idleBtn} data-testid="more-tabs">
+          More
+          <ChevronDown className="w-4 h-4" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-40">
+        {tabs.map((tab) => (
+          <DropdownMenuItem key={tab.key} asChild>
+            <Link href={tab.href} title={tab.title} className="flex min-h-11 items-center gap-2 font-semibold">
+              {tab.label}
+              {tab.extra}
+            </Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 /** The amber count on the Check-in tab: the overdue bar's number, the bar's words in its tooltip. */
@@ -176,8 +249,9 @@ export function CustomerScreenButton({
   }, [showNotice]);
 
   if (!control.onToggle) return null;
-  const className = `shrink-0 flex h-11 items-center gap-2 rounded-xl border text-sm font-semibold transition-colors ${
-    iconOnly ? 'w-11 justify-center' : 'px-3'
+  // SCRUM-1236 — on the row, a square like its neighbours (`--icon`: 44px, 36px under 1000px wide).
+  const className = `shrink-0 flex items-center gap-2 rounded-xl border text-sm font-semibold transition-colors ${
+    iconOnly ? 'h-(--icon) w-(--icon) justify-center narrow:rounded-[10px]' : 'h-11 px-3'
   } ${control.shown || showNotice ? 'bg-muted text-foreground' : 'bg-card/60 hover:bg-muted'}`;
   const label = iconOnly ? null : <span className={compact ? undefined : 'hidden min-[1100px]:inline'}>Customer screen</span>;
   const icon = <Monitor className={iconOnly ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0'} />;
@@ -231,7 +305,6 @@ export function CustomerScreenButton({
 export function StationHeader({ active, customerScreen }: StationHeaderProps) {
   const { operator, locked, lockNow } = useOperator();
   const [focus, setFocus] = useFocusMode();
-  const navRef = useActiveTabInView(active, focus);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [section, setSection] = useState<SettingsSection>('till');
 
@@ -264,6 +337,33 @@ export function StationHeader({ active, customerScreen }: StationHeaderProps) {
   // SCRUM-1087: the Messages badge counts the real Inbox's conversations
   // waiting for this person (every minute while the till is unlocked).
   const unread = useInboxAttention();
+
+  // The tabs in their old order and to their old destinations.
+  const tabs: TabSpec[] = [
+    ...(showTickets ? [{ key: 'tickets' as const, label: 'Tickets', href: '/' }] : []),
+    { key: 'fnb', label: 'F&B', href: '/order-station' },
+    { key: 'merch', label: 'Shop', href: '/merch-station' },
+    { key: 'parties', label: 'Events', href: partiesHref },
+    // SCRUM-1213 — managers only; the overdue bar's number rides on the tab,
+    // its words in the tooltip, and the tab keeps its name "Check-in".
+    ...(showCheckIn
+      ? [{
+          key: 'dropoff' as const,
+          label: 'Check-in',
+          href: '/drop-off',
+          title: overstayWords(overstay.overdue, overstay.dueSoon) || undefined,
+          extra: <OverdueCount overdue={overstay.overdue} dueSoon={overstay.dueSoon} />,
+        }]
+      : []),
+    { key: 'history', label: 'History', href: '/history' },
+    { key: 'today', label: 'Today', href: '/today' },
+    // SCRUM-1236 — the tab reads "Inbox" (the owner's design); it still opens
+    // the till's messages page (SCRUM-733), the Inbox one press away inside.
+    { key: 'messages', label: 'Inbox', href: '/messages', extra: <UnreadBadge count={unread} inline /> },
+  ];
+  const { navRef, bandRef, moved: movedKeys } = useTabsThatFit(tabs.map((t) => t.key), active, focus);
+  const drawn = tabs.filter((t) => !movedKeys.includes(t.key));
+  const moved = tabs.filter((t) => movedKeys.includes(t.key));
 
   // A lock closes the window: the selling pages stay mounted under the lock
   // screen, and a dialog must not be left open over it.
@@ -370,7 +470,7 @@ export function StationHeader({ active, customerScreen }: StationHeaderProps) {
     <>
       <div className="shrink-0 h-14 flex items-center gap-2 px-3 border-b bg-card" data-testid="top-row">
         {/* SCRUM-1236 — left: the logo and the account chip. */}
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2 narrow:shrink-0">
           <Link href="/" aria-label="Oto home" className="shrink-0">
             <img src={logoUrl} alt="Oto" className="h-7 w-auto max-w-none cursor-pointer" />
           </Link>
@@ -378,91 +478,27 @@ export function StationHeader({ active, customerScreen }: StationHeaderProps) {
         </div>
 
         {/* The band takes the row's spare width and centres the tabs in it. From
-            lg it never gives way (the account chip does); below lg it may, and
-            then scrolls to the active tab. */}
-        <div className="flex min-w-0 grow justify-center lg:shrink-0">
-          <nav ref={navRef} className="min-w-0 max-w-full overflow-x-auto flex items-center gap-0.5 rounded-full bg-muted p-0.5">
-            {showTickets && (active === 'tickets' ? (
-              <span className={activeBtn}>Tickets</span>
-            ) : (
-              <Link href="/">
-                <button type="button" className={idleBtn}>Tickets</button>
-              </Link>
-            ))}
-
-            {active === 'fnb' ? (
-              <span className={activeBtn}>F&amp;B</span>
-            ) : (
-              <Link href="/order-station">
-                <button type="button" className={idleBtn}>F&amp;B</button>
-              </Link>
-            )}
-
-            {active === 'merch' ? (
-              <span className={activeBtn}>Shop</span>
-            ) : (
-              <Link href="/merch-station">
-                <button type="button" className={idleBtn}>Shop</button>
-              </Link>
-            )}
-
-            {active === 'parties' ? (
-              <span className={activeBtn}>Events</span>
-            ) : (
-              <Link href={partiesHref}>
-                <button type="button" className={idleBtn}>Events</button>
-              </Link>
-            )}
-
-            {/* SCRUM-1213 — managers only; the overdue bar's number rides on the tab,
-                its words in the tooltip, and the tab keeps its name "Check-in". */}
-            {showCheckIn &&
-              (active === 'dropoff' ? (
-                <span className={activeBtn} title={overstayWords(overstay.overdue, overstay.dueSoon) || undefined}>
-                  Check-in
-                  <OverdueCount overdue={overstay.overdue} dueSoon={overstay.dueSoon} />
+            lg it never gives way (the account chip does); below lg it may: the
+            last tabs that do not fit go into "More", never a scrollbar or a
+            second row (the owner's responsive note), the active tab always shown. */}
+        <div ref={bandRef} className="flex min-w-0 grow justify-center lg:shrink-0">
+          <nav ref={navRef} className="min-w-0 max-w-full overflow-hidden flex items-center gap-0.5 rounded-full bg-muted p-0.5 narrow:gap-0 narrow:p-[3px]">
+            {drawn.map((tab) =>
+              active === tab.key ? (
+                <span key={tab.key} data-tab={tab.key} className={activeBtn} title={tab.title}>
+                  {tab.label}
+                  {tab.extra}
                 </span>
               ) : (
-                <Link href="/drop-off">
-                  <button type="button" className={idleBtn} title={overstayWords(overstay.overdue, overstay.dueSoon) || undefined}>
-                    Check-in
-                    <OverdueCount overdue={overstay.overdue} dueSoon={overstay.dueSoon} />
+                <Link key={tab.key} href={tab.href} data-tab={tab.key}>
+                  <button type="button" className={idleBtn} title={tab.title}>
+                    {tab.label}
+                    {tab.extra}
                   </button>
                 </Link>
-              ))}
-
-            {active === 'history' ? (
-              <span className={activeBtn}>History</span>
-            ) : (
-              <Link href="/history">
-                <button type="button" className={idleBtn}>History</button>
-              </Link>
+              ),
             )}
-
-            {active === 'today' ? (
-              <span className={activeBtn}>Today</span>
-            ) : (
-              <Link href="/today">
-                <button type="button" className={idleBtn}>Today</button>
-              </Link>
-            )}
-
-            {/* SCRUM-1236 — the tab reads "Inbox" (the owner's design); it still
-                opens the till's messages page, the Inbox one press away inside. */}
-            {active === 'messages' ? (
-              <span className={activeBtn}>
-                Inbox
-                <UnreadBadge count={unread} inline />
-              </span>
-            ) : (
-              // SCRUM-733: the till's own messages; the Inbox is one press away inside.
-              <Link href="/messages">
-                <button type="button" className={idleBtn}>
-                  Inbox
-                  <UnreadBadge count={unread} inline />
-                </button>
-              </Link>
-            )}
+            {moved.length > 0 && <MoreTabs tabs={moved} />}
           </nav>
         </div>
 

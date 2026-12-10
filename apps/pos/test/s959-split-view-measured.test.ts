@@ -283,17 +283,17 @@ describe("the harness draws each page's own frame", () => {
   const harnessPage = readFileSync(path.join(import.meta.dirname, 'support', 'splitfix-harness', 'main.ts'), 'utf8');
   // [page, its path, the class, whether the harness draws it too]
   const pins: [string, string[], string, boolean?][] = [
-    ['pages/Till.tsx', ['pages', 'Till.tsx'], 'flex-1 overflow-hidden relative p-6'],
-    ['pages/Till.tsx', ['pages', 'Till.tsx'], 'w-[360px] min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto'],
+    ['pages/Till.tsx', ['pages', 'Till.tsx'], 'flex-1 min-h-0 overflow-hidden relative p-(--pad)'],
+    ['pages/Till.tsx', ['pages', 'Till.tsx'], 'w-(--pane) min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto compact:px-3.5 compact:pt-3 compact:pb-3.5'],
     ['pages/Till.tsx', ['pages', 'Till.tsx'], 'flex h-full min-h-0 flex-col'],
     ['pages/Till.tsx', ['pages', 'Till.tsx'], "'w-1/2 border-r border-foreground/10' : 'w-full'} h-full min-w-0"],
-    ['pages/OrderStation.tsx', ['pages', 'OrderStation.tsx'], 'flex-1 min-w-0 flex flex-col p-6 border-r bg-card/20'],
-    ['pages/OrderStation.tsx', ['pages', 'OrderStation.tsx'], 'w-[380px] shrink-0 bg-sidebar p-6 overflow-y-auto'],
+    ['pages/OrderStation.tsx', ['pages', 'OrderStation.tsx'], 'flex-1 min-w-0 flex flex-col p-(--pad) border-r bg-card/20'],
+    ['pages/OrderStation.tsx', ['pages', 'OrderStation.tsx'], 'w-(--pane) shrink-0 bg-sidebar p-6 overflow-y-auto compact:px-3.5 compact:py-3'],
     ['pages/OrderStation.tsx', ['pages', 'OrderStation.tsx'], 'h-full w-full flex flex-col bg-background text-foreground overflow-hidden'],
     // The Shop's desk column is the F&B one's classes in another order: the harness draws it once.
     ['pages/MerchStation.tsx', ['pages', 'MerchStation.tsx'], 'min-w-0 flex flex-col bg-card/20', false],
-    ['pages/MerchStation.tsx', ['pages', 'MerchStation.tsx'], "'flex-1 p-6 border-r'", false],
-    ['pages/MerchStation.tsx', ['pages', 'MerchStation.tsx'], "'w-[380px] p-6 overflow-y-auto'", false],
+    ['pages/MerchStation.tsx', ['pages', 'MerchStation.tsx'], "'flex-1 p-(--pad) border-r'", false],
+    ['pages/MerchStation.tsx', ['pages', 'MerchStation.tsx'], "'w-(--pane) p-6 overflow-y-auto compact:px-3.5 compact:py-3'", false],
     ['pages/History.tsx', ['pages', 'History.tsx'], 'mx-auto h-full max-w-5xl flex flex-col min-h-0'],
     ['pages/History.tsx', ['pages', 'History.tsx'], 'shrink-0 mb-2.5 flex items-center gap-2.5'],
     ['pages/History.tsx', ['pages', 'History.tsx'], 'w-full h-11 pl-11 pr-12 placeholder-shown:pr-4 rounded-xl bg-card border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40'],

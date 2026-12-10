@@ -5090,7 +5090,7 @@ export default function Till() {
             resumed as well as voided. Inert with the order column while the
             payment step holds it. */}
         {step < 6 && (leftBehind.sales.length > 0 || leftBehind.refusal) && (
-          <div className="shrink-0 space-y-2 px-6 pt-6" inert={step === 5 && (completionRetry !== null || !paymentStage.canBack)} data-testid="unpaid-sale-bar">
+          <div className="shrink-0 space-y-2 px-(--pad) pt-(--pad)" inert={step === 5 && (completionRetry !== null || !paymentStage.canBack)} data-testid="unpaid-sale-bar">
             {leftBehind.sales.map((left) => (
               <LeftBehindSaleNotice
                 key={left.saleId}
@@ -5122,7 +5122,7 @@ export default function Till() {
             )}
           </div>
         )}
-        <div className="flex-1 overflow-hidden relative p-6">
+        <div className="flex-1 min-h-0 overflow-hidden relative p-(--pad)">
           {/* SCRUM-1203 — the Campaigns list, opened from its button on Park Admission. */}
           {step === 1 && door === 'campaigns' && (
             <CampaignsDoor
@@ -5426,7 +5426,7 @@ export default function Till() {
           (OrderSummary), so the column scrolls as a whole only when it has to
           and is unchanged where everything fits. */}
       {step < 6 && (
-        <div className={orderFold.folded ? ORDER_RAIL_FRAME : 'w-[360px] min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto'} inert={step === 5 && (completionRetry !== null || !paymentStage.canBack)}>
+        <div className={orderFold.folded ? ORDER_RAIL_FRAME : 'w-(--pane) min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto compact:px-3.5 compact:pt-3 compact:pb-3.5'} inert={step === 5 && (completionRetry !== null || !paymentStage.canBack)}>
           <OrderSummary
             // SCRUM-1213 — the iPad mini column: lines scroll, the foot stays, it folds.
             column={orderFold}

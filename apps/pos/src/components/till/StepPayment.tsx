@@ -147,16 +147,16 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
        method, the till's Hold sale at its right), Amount Due in a card, the
        method tiles, then the tender; Back and Confirm stay at the foot. */
     <div data-testid="payment-step" className={`@container flex flex-col min-w-0 w-full h-full overflow-y-auto animate-in fade-in slide-in-from-right-4 duration-300${stickyFoot ? ' md:max-xl:scroll-pb-28' : ''}`}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 @xl:min-h-9">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 @xl:min-h-9 compact:mb-2">
         <p className="flex min-w-0 items-baseline gap-2.5">
           <span className="text-[22px] font-bold leading-tight">Payment</span>
           {chosenLabel && !free && <span className="ml-1.5 text-sm text-muted-foreground">{chosenLabel}</span>}
         </p>
         {headerActions}
       </div>
-      <div className="mb-3 rounded-2xl border bg-card px-[18px] py-3.5">
+      <div className="mb-3 rounded-2xl border bg-card px-[18px] py-3.5 compact:mb-2 compact:py-2.5">
         <h2 className="text-xs font-bold uppercase tracking-[0.5px] text-muted-foreground">Amount Due</h2>
-        <div className="mt-0.5 break-words text-[40px] font-extrabold leading-none text-primary tabular-nums">{amountUnavailable ? '—' : balanceUnread ? '—' : `฿${bahtText(total)}`}</div>
+        <div className="mt-0.5 break-words text-[40px] font-extrabold leading-none text-primary tabular-nums compact:text-[32px]">{amountUnavailable ? '—' : balanceUnread ? '—' : `฿${bahtText(total)}`}</div>
       </div>
 
       {free ? (
@@ -247,13 +247,13 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
           sideways (a window 768 to 1279 wide) the panel is over @xl, but the
           screen is short: a stock or voucher notice pushed Confirm below it,
           so there too the row stays at the foot. */}
-      <div className={`mt-auto pt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4${stickyFoot
+      <div className={`mt-auto pt-6 compact:pt-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4${stickyFoot
         ? ' md:@max-xl:sticky md:@max-xl:bottom-0 md:@max-xl:z-10 md:@max-xl:pb-1 md:@max-xl:bg-background md:@max-xl:bg-linear-to-b md:@max-xl:from-card/30 md:@max-xl:to-card/30'
           + ' md:max-xl:sticky md:max-xl:bottom-0 md:max-xl:z-10 md:max-xl:pb-1 md:max-xl:bg-background md:max-xl:bg-linear-to-b md:max-xl:from-card/30 md:max-xl:to-card/30'
         : ''}${footRefusal ? ' flex-wrap' : ''}`}>
         {/* While a gateway QR is pending, Back is the way out of it: the QR is
             cancelled and this step stays, back at "Select Payment Method". */}
-        <Button variant="outline" size="lg" className="w-full sm:w-24 @xl:w-[84px] shrink-0 h-16 @xl:h-14 gap-2 rounded-[14px] @xl:px-2 @xl:text-[15px] font-semibold"
+        <Button variant="outline" size="lg" className="w-full sm:w-24 @xl:w-[84px] shrink-0 h-16 @xl:h-14 compact:h-12 gap-2 rounded-[14px] @xl:px-2 @xl:text-[15px] font-semibold"
           onClick={paymentStage?.canCancel ? () => { void paymentStage.cancel(); } : onBack}
           disabled={busy || (paymentStage && !paymentStage.canBack && !paymentStage.canCancel)}>
           <ArrowLeft aria-hidden="true" className="hidden h-[18px] w-[18px] @xl:block" />
@@ -261,7 +261,7 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
         </Button>
         <Button
           size="lg"
-          className="min-w-0 sm:flex-1 min-h-16 @xl:min-h-14 h-auto py-3 px-4 @xl:px-2 whitespace-normal text-lg @xl:text-[15px] font-bold rounded-[14px]"
+          className="min-w-0 sm:flex-1 min-h-16 @xl:min-h-14 compact:min-h-12 h-auto py-3 px-4 @xl:px-2 whitespace-normal text-lg @xl:text-[15px] font-bold rounded-[14px]"
           disabled={(paymentStage ? !paymentStage.canSubmit : (!selectedMethod && !free)) || busy || amountUnavailable}
           onClick={paymentStage ? () => { void paymentStage.submit(); } : onComplete}
         >

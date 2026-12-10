@@ -156,12 +156,15 @@ describe('SCRUM-733 — the screen', () => {
 
   it('the header and the phone tabs open the page and still carry the badge', () => {
     const header = src('components/shared/StationHeader.tsx');
-    // SCRUM-1213 — the Focus strip's own nav comes first in the file: read to the row's nav end.
-    const from = header.indexOf("{active === 'messages' ?");
-    const messagesTab = header.slice(from, header.indexOf('</nav>', from));
-    expect(messagesTab).toContain('<Link href="/messages">');
-    // SCRUM-1213 — the one top row's tabs are words only; the count sits after the word.
-    expect(messagesTab.match(/<UnreadBadge count=\{unread\} inline \/>/g)).toHaveLength(2);
+    // SCRUM-1236 — the top row's tabs are one list (a narrow row moves the last
+    // into "More"): the Inbox tab opens the page, its count after the word.
+    expect(header).toContain("{ key: 'messages', label: 'Inbox', href: '/messages', extra: <UnreadBadge count={unread} inline /> },");
+    const from = header.indexOf('{drawn.map((tab) =>');
+    const band = header.slice(from, header.indexOf('</nav>', from));
+    expect(band).toContain('<Link key={tab.key} href={tab.href} data-tab={tab.key}>');
+    expect(band.match(/\{tab\.extra\}/g)).toHaveLength(2);
+    // In "More", each tab keeps its count too.
+    expect(header).toMatch(/<Link href=\{tab\.href\}[^>]*>\s*\{tab\.label\}\s*\{tab\.extra\}/);
     const shell = src('components/mobile/MobileShell.tsx');
     expect(shell).toContain("{href === '/messages' && <UnreadBadge count={unreadMessages} />}");
     expect(shell).toContain('return <Link key={href} href={href}>{tab}</Link>;');

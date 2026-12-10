@@ -126,7 +126,8 @@ function MenuItemCard({ item, qty, onAdd }: MenuItemCardProps) {
  * tabs pills of 44px in the band's colour with the chosen one filled, without
  * the icons; the columns and where the row wraps are as above.
  */
-const MENU_TILES = `grid grid-cols-2 lg:grid-cols-3 ${TILE_GAP} pb-2 md:@max-xl/menu:grid-cols-2! md:@max-sm/menu:grid-cols-1!`;
+// SCRUM-1236 — three a row on a small desk too (the owner's responsive note: down to 900px).
+const MENU_TILES = `grid grid-cols-2 lg:grid-cols-3 compact:grid-cols-3 ${TILE_GAP} pb-2 md:@max-xl/menu:grid-cols-2! md:@max-sm/menu:grid-cols-1!`;
 const CATEGORY_ROW =
   'flex gap-1.5 mb-2.5 shrink-0 flex-wrap md:@max-xl/menu:flex-nowrap md:@max-xl/menu:overflow-x-auto md:@max-xl/menu:-mx-2 md:@max-xl/menu:px-2';
 /** A tab: a 44px pill, the chosen one filled in the till's colour (the top row's tabs, `StationHeader`). */
