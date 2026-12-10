@@ -191,6 +191,8 @@ function handoffRefusal(err: unknown): string {
  * lock screen should show.
  */
 function acceptHandoffOnArrival(): Promise<string | null> | null {
+  // Outside a browser (a test that only imports this module) there is no arrival to accept.
+  if (typeof window === 'undefined') return null;
   const hash = window.location.hash;
   const match = /(?:^|&)handoff=([^&]*)/.exec(hash.slice(1));
   if (!match || !match[1]) return null;

@@ -81,7 +81,8 @@ const touristGrant: ApiWalletGrant = {
   expiresAt: null,
 };
 
-const qrMarkup = (seed: string) => renderToStaticMarkup(createElement(QrCode, { seed, className: 'w-16 h-16' }));
+// The customer's screen draws the QR at 64px; the staff's paid screen draws it at 48px in its credit card.
+const qrMarkup = (seed: string, className = 'w-16 h-16') => renderToStaticMarkup(createElement(QrCode, { seed, className }));
 const QR_BOX = 'bg-white rounded-lg p-1.5';
 
 describe('withPlatformCredit — the credit rows are the platform’s grants', () => {
@@ -194,7 +195,7 @@ describe('the staff half follows the same answer', () => {
   it('the Tourist sale: the ฿350 row with the wallet’s QR', () => {
     const html = under(createElement(StepConfirmation, { sale: saleOf('tourist'), onNewSale: () => undefined, issue: issue([touristGrant]) }));
     expect(html).toContain('฿350');
-    expect(html).toContain(qrMarkup(QR));
+    expect(html).toContain(qrMarkup(QR, 'w-12 h-12 shrink-0'));
   });
 });
 
