@@ -426,11 +426,18 @@ export const PartySettlePreviewBodySchema = z.object({
   entertainmentIds: z.array(z.string().min(1).max(200)).max(100),
   /** For the record only: the package's prices are the same at every tier. */
   tier: z.string().trim().min(1).max(40).optional(),
+  /**
+   * SCRUM-1218 — asked for the party's BILL (its page and the parties list), not
+   * for Settle party: priced without the party day's door rule (no children
+   * settled without an adult), as every read of what a party owes is. Settle
+   * party's form never sends it, and its preview refuses those counts as before.
+   */
+  bill: z.literal(true).optional(),
 });
 export type PartySettlePreviewBody = z.infer<typeof PartySettlePreviewBodySchema>;
 
 /** `POST /parties/:id/settle` — the settlement, under ids the till minted. */
-export const PartySettleBodySchema = PartySettlePreviewBodySchema.extend({
+export const PartySettleBodySchema = PartySettlePreviewBodySchema.omit({ bill: true }).extend({
   stationId: z.string().uuid(),
   /** The settlement's id: the same id again answers what it made. */
   settlementId: z.string().uuid(),

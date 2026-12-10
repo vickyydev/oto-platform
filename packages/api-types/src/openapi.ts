@@ -31785,7 +31785,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description SCRUM-804 — what settling a party as one sale comes to with these counts: the package at its own price for the party's date, the children and adults beyond its included counts at its own extra prices, the socks beyond its free pairs, and the plan's add-ons and entertainment kept, priced by the sale engine exactly as the settlement will be, with the F&B credit the add-ons grant, the deposit recorded as paid in advance and the balance, and the walk-up guests the check-in board already put on the tab (which the settlement refuses). Writes nothing. 409 PARTY_NO_PACKAGE for a party the OTO App has no package for, and the refusals a settlement makes for counts it cannot price. */
+        /** @description SCRUM-804 — what settling a party as one sale comes to with these counts: the package at its own price for the party's date, the children and adults beyond its included counts at its own extra prices, the socks beyond its free pairs, and the plan's add-ons and entertainment kept, priced by the sale engine exactly as the settlement will be, with the F&B credit the add-ons grant, the deposit recorded as paid in advance and the balance, and the walk-up guests the check-in board already put on the tab (which the settlement refuses). Writes nothing. 409 PARTY_NO_PACKAGE for a party the OTO App has no package for, and the refusals a settlement makes for counts it cannot price. SCRUM-1218 — `bill`: asked for the party's bill, priced without the party day's door rule (children with no adult), which Settle party's own preview keeps. */
         post: {
             parameters: {
                 query?: never;
@@ -31810,6 +31810,8 @@ export interface paths {
                         addOnIds: string[];
                         entertainmentIds: string[];
                         tier?: string;
+                        /** @enum {boolean} */
+                        bill?: true;
                     };
                 };
             };

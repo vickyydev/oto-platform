@@ -179,6 +179,8 @@ export async function partyConfirmationMoneyOf(
       { accountId: null, operatorId: q.operatorId, branchId: q.branchId },
       { branchId: q.branchId, event: party, plan, body: { branchId: q.branchId, ...form } },
       q.now,
+      // SCRUM-1218 — what the party owes, as its page shows it: without the party day's door rule.
+      { withoutDoorRule: true },
     );
     const totalSatang = quote.totalSatang + bill.chargesSatang;
     return {
