@@ -75,7 +75,25 @@ interface CameraCaptureProps {
    * no display to ask), the camera is as before.
    */
   display?: { offer: DisplayPhotoOffer | undefined; subject: DisplayPhotoSubject };
+  /**
+   * SCRUM-1240 — the staff iPad's own drop-off photo: the back camera opens
+   * first, and any camera when there is no back one. Left out (the family's
+   * screen), the front camera as before.
+   */
+  preferBackCamera?: boolean;
 }
+
+/** SCRUM-1240 — what the camera is asked for: the back one first on a staff tablet, else the front one. */
+export const cameraRequest = (preferBackCamera: boolean): MediaStreamConstraints => ({
+  video: { facingMode: preferBackCamera ? { ideal: 'environment' } : 'user' },
+  audio: false,
+});
+
+/** SCRUM-1240 — a back camera refused for its kind, not by the person, is asked again as any camera. */
+export const retryAnyCamera = (err: unknown): boolean => {
+  const name = (err as DOMException | undefined)?.name;
+  return name === 'OverconstrainedError' || name === 'NotFoundError' || name === 'NotReadableError';
+};
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 
@@ -88,7 +106,7 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
  */
 export function CameraCapture({
   value, onCapture, onClear, className, upload, onUploaded, lang, maxEdge, unavailableNote, onCameraTrouble,
-  autoStart = false, countdownSeconds, retakeAllowed = true, startLabel, display,
+  autoStart = false, countdownSeconds, retakeAllowed = true, startLabel, display, preferBackCamera = false,
 }: CameraCaptureProps) {
   const t = tFor(lang ?? 'en');
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -137,9 +155,9 @@ export function CameraCapture({
     const attempt = (attemptRef.current += 1);
     setState('requesting');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user' },
-        audio: false,
+      const stream = await navigator.mediaDevices.getUserMedia(cameraRequest(preferBackCamera)).catch((err: unknown) => {
+        if (preferBackCamera && retryAnyCamera(err)) return navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        throw err;
       });
       if (!mountedRef.current || attempt !== attemptRef.current) {
         stream.getTracks().forEach((track) => track.stop());

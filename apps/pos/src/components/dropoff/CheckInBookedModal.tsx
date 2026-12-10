@@ -247,6 +247,7 @@ export function CheckInBookedModal({
                     </label>
                     <CameraCapture
                       display={displayPhoto ? { offer: displayPhoto, subject: 'child_with_guardian' } : undefined}
+                      preferBackCamera
                       value={photos[c.id]}
                       onCapture={(dataUrl) => setPhotos((p) => ({ ...p, [c.id]: dataUrl }))}
                       onClear={() =>

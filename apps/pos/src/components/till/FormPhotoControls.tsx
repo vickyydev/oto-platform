@@ -41,7 +41,7 @@ export function FormPhotoControls({ slots, needsPhoto, lastPhotos, onUpdateSlot,
         {state !== 'reused' && <CameraCapture value={slot.childPhotoUrl}
           onCapture={(dataUrl) => onUpdateSlot(slot.id, { childPhotoUrl: dataUrl })}
           onClear={() => onUpdateSlot(slot.id, { childPhotoUrl: undefined })}
-          display={displayPhoto ? { offer: displayPhoto, subject: 'child_with_guardian' } : undefined} />}
+          display={displayPhoto ? { offer: displayPhoto, subject: 'child_with_guardian' } : undefined} preferBackCamera />}
         {slot.savedChildId && <LastPhotoChoice slot={slot} last={lastPhotos[slot.savedChildId]}
           onChoice={(choice) => onPhotoChoice(slot.id, choice)} />}
       </div>;
