@@ -195,6 +195,12 @@ describe('the till and the window', () => {
     expect(till).toContain('resumeRefusal={foundChargeRefusal?.saleId === left.saleId ? foundChargeRefusal.message : null}');
   });
 
+  it('Resume is recorded on the platform, which checks who may resume it, before the form or the payment opens', () => {
+    const recorded = till.indexOf('await resumeSupervisionAdditionCharge(saleId, { actionId: newActionId(), stationId: station.stationId });');
+    expect(recorded).toBeGreaterThan(-1);
+    expect(recorded).toBeLessThan(till.indexOf('if (plan.form) { setFoundChargeForm({ saleId, charge: plan.charge, form: plan.form }); return; }'));
+  });
+
   it('Resume and Cancel are for staff at this till who may add a Drop-Off, whoever rang the charge up', () => {
     expect(till).toContain("{...(left.dropOffCharge?.mayResume && can('pos:sale:create') && !resumed && !additionCharge && !foundChargeForm");
     expect(till).toContain('? { onResumeDropOff: () => void resumeFoundDropOffCharge(left.saleId) }');

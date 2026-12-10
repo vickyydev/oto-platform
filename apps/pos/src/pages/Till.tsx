@@ -189,7 +189,7 @@ import { PriceSourceNote, SaleNotSavedNotice, SaleWriteFailure } from '@/compone
 import { partyPageHref, useLeftBehindSales } from '@/lib/leftBehindSale';
 import { isPartySettlementDetail, payNamesBalance, rebuildResumedSale, resumedPayLabel } from '@/lib/resumeSale';
 import { forgetSaleOnScreen, rememberSaleOnScreen } from '@/lib/saleOnScreen';
-import { getSale } from '@/api/history';
+import { getSale, newActionId, resumeSupervisionAdditionCharge } from '@/api/history';
 import { collectDisplayConsentPhoto } from '@/api/consentPhoto';
 import { hasBridgeOrigin } from '@/api/bridge';
 import { closedOnBox, EXTRA_CREDIT_NEEDS_INTERNET, laneSale } from '@/api/boxSales';
@@ -1327,6 +1327,9 @@ export default function Till() {
     try {
       const plan = foundDropOffPayment(await getSale(saleId), foundChargeAt());
       if (!plan.ok) { refuse(plan.message); return; }
+      if (!station?.stationId) { refuse('Choose this counter, then resume the Drop-Off.'); return; }
+      // The platform checks who may resume it and records who did; its refusal stays on the card.
+      await resumeSupervisionAdditionCharge(saleId, { actionId: newActionId(), stationId: station.stationId });
       if (plan.form) { setFoundChargeForm({ saleId, charge: plan.charge, form: plan.form }); return; }
       leftBehind.dismiss(saleId);
       setAdditionCharge(plan.charge);

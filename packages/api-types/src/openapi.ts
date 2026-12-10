@@ -6209,6 +6209,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sales/{id}/supervision-addition/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Resume an Add Drop-Off charge left unpaid at this till (any staff here who may add a Drop-Off): records who resumed it and answers whether it is payable now or its photo is still to take; replays by actionId */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        actionId: string;
+                        /** Format: uuid */
+                        stationId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            replay: boolean;
+                            supervisionAddition: ({
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "pending" | "applied" | "voided";
+                                /** Format: uuid */
+                                sourceSaleId: string;
+                                /** Format: uuid */
+                                checkinId: string;
+                                /** Format: uuid */
+                                registrationId: string;
+                                childName: string | null;
+                                amountSatang: number;
+                                resumable: boolean;
+                                payable: boolean;
+                                missing: "photo"[];
+                                refusal: {
+                                    code: string;
+                                    message: string;
+                                } | null;
+                            } & {
+                                [key: string]: unknown;
+                            }) | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sales/{id}/additions": {
         parameters: {
             query?: never;

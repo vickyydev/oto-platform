@@ -5,7 +5,7 @@ import type { App } from '../app';
 import { errors } from '../lib/errors';
 import { opCtx, withTx } from '../services/tx';
 import { createSaleExtension, readSaleExtensions, reselectExtensionBands } from '../services/sale-extensions';
-import { createSupervisionAddition, readSupervisionAdditions } from '../services/sale-supervision-additions';
+import { createSupervisionAddition, readSupervisionAdditions, resumeSupervisionAddition } from '../services/sale-supervision-additions';
 import { linkAddedSale, readSaleAdditions } from '../services/sale-additions';
 import type { ActorContext } from '../services/sale';
 
@@ -16,6 +16,17 @@ const Body = z.object({
     z.object({ mode: z.literal('bands'), bandIds: z.array(z.string().uuid()).min(1).max(500) }),
     z.object({ mode: z.literal('count'), braceletCount: z.number().int().min(1).max(500) }),
   ]),
+});
+
+/** SCRUM-1204 — a resumed Add Drop-Off charge, as its sale detail names it (`foundSupervisionAdditionCharge`). */
+const ResumedCharge = z.object({
+  replay: z.boolean(),
+  supervisionAddition: z.object({
+    id: z.string().uuid(), status: z.enum(['pending', 'applied', 'voided']), sourceSaleId: z.string().uuid(),
+    checkinId: z.string().uuid(), registrationId: z.string().uuid(), childName: z.string().nullable(),
+    amountSatang: z.number().int(), resumable: z.boolean(), payable: z.boolean(), missing: z.array(z.literal('photo')),
+    refusal: z.object({ code: z.string(), message: z.string() }).nullable(),
+  }).passthrough().nullable(),
 });
 
 /**
@@ -73,6 +84,20 @@ export async function saleExtensionRoutes(app: App) {
     const auth = req.requireAuth();
     if (auth.stationId !== req.body.stationId) throw errors.conflict('SUPERVISION_ADDITION_COUNTER_REQUIRED', 'Choose this counter before taking a Drop-Off payment.');
     return withTx(app.db, opCtx(req), 'sale.supervision_addition.create', (tx) => createSupervisionAddition(tx,
+      actorOf(req, 'pos:sale:create'), req.params.id, req.body));
+  });
+
+  // SCRUM-1204 — an Add Drop-Off charge left unpaid at a till is resumed by
+  // any staff member at that till who may add a Drop-Off; the resume is
+  // recorded, naming who resumed it. `:id` is the charge itself.
+  app.post('/sales/:id/supervision-addition/resume', { config: { permission: 'pos:sale:create', stationTrading: true }, schema: {
+    description: 'Resume an Add Drop-Off charge left unpaid at this till (any staff here who may add a Drop-Off): records who resumed it and answers whether it is payable now or its photo is still to take; replays by actionId',
+    params: Params,
+    body: z.object({ actionId: z.string().min(1).max(160), stationId: z.string().uuid() }).strict(),
+    response: { 200: ResumedCharge } } }, async (req) => {
+    const auth = req.requireAuth();
+    if (auth.stationId !== req.body.stationId) throw errors.conflict('SUPERVISION_ADDITION_COUNTER_REQUIRED', 'Choose this counter before resuming a Drop-Off.');
+    return withTx(app.db, opCtx(req), 'sale.supervision_addition.resume', (tx) => resumeSupervisionAddition(tx,
       actorOf(req, 'pos:sale:create'), req.params.id, req.body));
   });
 

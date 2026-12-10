@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import {
-  account, band, checkin, child, employee, paymentAttempt, registration, sale, saleLine, saleSupervisionAddition, station,
+  account, auditLog, band, checkin, child, employee, paymentAttempt, registration, sale, saleLine, saleSupervisionAddition, station,
   ticketPackage,
 } from '@oto/db';
 import {
@@ -15,7 +15,7 @@ import { supervisionConfigOf } from './checkin';
 import { refundedLineIdsOf } from './checkin-paid-at-till';
 import { resolvePricingScope, resolveSalesChannel, saleViewOf, type ActorContext } from './sale';
 import type { Exec, Tx } from './tx';
-import { ACTIVE_STAYS, extraMinutesOf } from './sale-supervision-addition-lifecycle';
+import { ACTIVE_STAYS, extraMinutesOf, foundSupervisionAdditionCharge } from './sale-supervision-addition-lifecycle';
 
 /**
  * SCRUM-1204 — DROP-OFF OR NANNY ADDED TO A VISIT ALREADY INSIDE.
@@ -305,3 +305,43 @@ export async function createSupervisionAddition(tx: Tx, actor: ActorContext, sou
   return { addition: supervisionAdditionView(addition), sale: await saleViewOf(tx, charge), replay: false };
 }
 
+/**
+ * SCRUM-1204 — RESUME AN ADD DROP-OFF CHARGE LEFT UNPAID AT A TILL. Any staff
+ * member at the till the charge was rung up at who may add a Drop-Off
+ * (`pos:sale:create`, checked at the charge's branch) resumes it: not only
+ * the account that rang it up. Nothing about the charge changes here (it
+ * keeps who rang it up, its amount and its ids); the resume is recorded,
+ * naming who resumed it, and the charge as the till goes on with it is
+ * answered: payable now, or its photo still to take (`missing`). A charge
+ * whose child has left, whose visit has closed, whose form is no longer
+ * waiting or has no consent, or whose play time ended is refused in plain
+ * words; Cancel stays the void. Replays by actionId.
+ */
+export async function resumeSupervisionAddition(tx: Tx, actor: ActorContext, chargeSaleId: string,
+  input: { actionId: string; stationId: string }, now = new Date()) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${actor.operatorId}:supervision-addition-resume:${input.actionId}`}, 0))`);
+  const [charge] = await tx.select().from(sale).where(and(eq(sale.id, chargeSaleId), eq(sale.operatorId, actor.operatorId))).limit(1);
+  if (!charge) throw errors.notFound('Sale not found');
+  await actor.assertBranchAllowed?.(charge.branchId);
+  const [addition] = await tx.select().from(saleSupervisionAddition).where(eq(saleSupervisionAddition.chargeSaleId, charge.id)).limit(1);
+  if (!addition) throw errors.notFound('This sale is not a Drop-Off charge');
+  const [done] = await tx.select({ id: auditLog.id }).from(auditLog)
+    .where(and(eq(auditLog.action, 'sale.supervision_addition.resume'), eq(auditLog.entityId, addition.id), eq(auditLog.actionId, input.actionId))).limit(1);
+  const found = await foundSupervisionAdditionCharge(tx, charge.id, now);
+  if (done) return { supervisionAddition: found, replay: true };
+  if (charge.stationId !== input.stationId) {
+    throw errors.conflict('SUPERVISION_ADDITION_OTHER_TILL', 'This charge was rung up at another till. Resume or cancel it there.');
+  }
+  if (!found) {
+    throw errors.conflict('SUPERVISION_ADDITION_NOT_PENDING', charge.status === 'voided' ? 'This charge is already cancelled.' : 'This charge is already paid.');
+  }
+  if (!found.resumable) {
+    const refusal = found.refusal ?? { code: 'SUPERVISION_ADDITION_NOT_PENDING', message: 'This charge cannot be resumed. Cancel it.' };
+    throw errors.conflict(refusal.code, refusal.message);
+  }
+  await audit.record(tx, { actorAccountId: actor.accountId, operatorId: actor.operatorId, branchId: charge.branchId,
+    requestId: actor.requestId, actionId: input.actionId, action: 'sale.supervision_addition.resume', entityType: 'sale_supervision_addition',
+    entityId: addition.id, after: { chargeSaleId: charge.id, sourceSaleId: addition.sourceSaleId, stationId: input.stationId,
+      rungUpByAccountId: charge.createdByAccountId, missing: found.missing, payable: found.payable } });
+  return { supervisionAddition: found, replay: false };
+}

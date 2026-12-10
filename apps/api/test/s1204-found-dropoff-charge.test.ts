@@ -226,13 +226,23 @@ describe('a found Add Drop-Off charge', () => {
     expect(additions).toEqual([expect.objectContaining({ chargeSaleId: chargeId, status: 'applied' })]);
   });
 
-  it('a colleague at the same till resumes and pays it: the charge keeps who rang it up, the payment names who took the money', async () => {
+  it('a colleague at the same till resumes and pays it: the charge keeps who rang it up, the records name who resumed and who took the money', async () => {
     const { form: f, chargeId } = await leftBehindCharge({ entered: new Date(Date.now() - 10 * 60_000) });
     const [rungUp] = await ctx.db.select({ by: sale.createdByAccountId }).from(sale).where(eq(sale.id, chargeId));
     const colleague = await signInAs(ctx.app, ADMIN.phone, ADMIN.password);
     await takeStation(ctx.app, colleague, stationId);
     const read = await ctx.app.inject({ method: 'GET', url: `/sales/${chargeId}`, headers: { cookie: colleague } });
     expect(read.json().supervisionAddition).toMatchObject({ resumable: true, payable: true });
+    const actionId = newId();
+    const resumed = await ctx.app.inject({ method: 'POST', url: `/sales/${chargeId}/supervision-addition/resume`,
+      headers: { cookie: colleague }, payload: { actionId, stationId } });
+    expect(resumed.statusCode, resumed.body).toBe(200);
+    expect(resumed.json()).toMatchObject({ replay: false, supervisionAddition: { payable: true, missing: [] } });
+    // The same press again answers the same, and records nothing more.
+    const again = await ctx.app.inject({ method: 'POST', url: `/sales/${chargeId}/supervision-addition/resume`,
+      headers: { cookie: colleague }, payload: { actionId, stationId } });
+    expect(again.statusCode, again.body).toBe(200);
+    expect(again.json()).toMatchObject({ replay: true });
     const closed = await ctx.app.inject({ method: 'POST', url: `/sales/${chargeId}/finalise`, headers: { cookie: colleague }, payload: { actionId: newId() } });
     expect(closed.statusCode, closed.body).toBe(200);
     const [after] = await ctx.db.select({ by: sale.createdByAccountId, status: sale.status }).from(sale).where(eq(sale.id, chargeId));
@@ -241,8 +251,32 @@ describe('a found Add Drop-Off charge', () => {
     const colleagueId = (me.json().account?.id ?? me.json().id) as string;
     expect(colleagueId).not.toBe(rungUp!.by);
     const [addition] = await ctx.db.select().from(saleSupervisionAddition).where(eq(saleSupervisionAddition.chargeSaleId, chargeId));
+    const resumes = await ctx.db.select().from(auditLog).where(and(eq(auditLog.action, 'sale.supervision_addition.resume'), eq(auditLog.entityId, addition!.id)));
+    expect(resumes.map((row) => [row.actorAccountId, (row.after as { rungUpByAccountId: string }).rungUpByAccountId])).toEqual([[colleagueId, rungUp!.by]]);
     const applied = await ctx.db.select().from(auditLog).where(and(eq(auditLog.action, 'sale.supervision_addition.apply'), eq(auditLog.entityId, addition!.id)));
     expect(applied.map((row) => row.actorAccountId)).toEqual([colleagueId]);
     expect((await ctx.db.select().from(checkin).where(eq(checkin.id, f.checkinId)))[0]).toMatchObject({ status: 'in_park', saleId: chargeId });
+  });
+
+  it('resume is refused in plain words at another till and for a child who has left, records nothing, and needs a signed-in account', async () => {
+    const { source, chargeId } = await leftBehindCharge();
+    const tills = await ctx.db.select().from(station).where(and(eq(station.branchId, branchId), eq(station.kind, 'till')));
+    const other = tills.find((s) => s.id !== stationId);
+    if (other) {
+      const elsewhere = await ctx.app.inject({ method: 'POST', url: `/sales/${chargeId}/supervision-addition/resume`,
+        headers: { cookie }, payload: { actionId: newId(), stationId: other.id } });
+      expect(elsewhere.statusCode).toBe(409);
+    }
+    await ctx.db.update(band).set({ status: 'revoked' }).where(eq(band.id, source.kid.id));
+    const left = await ctx.app.inject({ method: 'POST', url: `/sales/${chargeId}/supervision-addition/resume`,
+      headers: { cookie }, payload: { actionId: newId(), stationId } });
+    expect(left.statusCode).toBe(409);
+    expect(left.json().error).toMatchObject({ code: 'SUPERVISION_ADDITION_BAND_INACTIVE' });
+    expect(left.json().error.message).toContain('Cancel this charge.');
+    const [addition] = await ctx.db.select().from(saleSupervisionAddition).where(eq(saleSupervisionAddition.chargeSaleId, chargeId));
+    expect(await ctx.db.select().from(auditLog).where(and(eq(auditLog.action, 'sale.supervision_addition.resume'), eq(auditLog.entityId, addition!.id)))).toHaveLength(0);
+    // Signed out: the route is guarded.
+    const anonymous = await ctx.app.inject({ method: 'POST', url: `/sales/${chargeId}/supervision-addition/resume`, payload: { actionId: newId(), stationId } });
+    expect(anonymous.statusCode).toBe(401);
   });
 });
