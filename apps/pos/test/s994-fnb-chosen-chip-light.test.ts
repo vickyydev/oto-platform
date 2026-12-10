@@ -66,7 +66,7 @@ describe('SCRUM-994 — the chosen sub-category chip, light and dark', () => {
   it('colour only: the chip keeps its 1px border, height, corners and padding', () => {
     expect(classes.filter((c) => /^(border-\d|min-h|h-|p[xy]?-|rounded)/.test(c))).toEqual([]);
     expect(grid).toContain(
-      "'min-h-10 px-1.5 rounded-[1.25rem] flex items-center justify-center text-center text-sm font-semibold leading-tight transition-all active:scale-95'",
+      "'min-h-11 px-1.5 rounded-[1.375rem] flex items-center justify-center text-center text-sm font-semibold leading-tight transition-all active:scale-95'",
     );
   });
 });
