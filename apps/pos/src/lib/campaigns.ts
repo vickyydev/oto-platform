@@ -130,12 +130,16 @@ export const GROUP_SALE_TIER: CustomerTier = 'tourist';
  * when staff may take it. It needs an adult price set on the ticket in the
  * Console for today (`groupAdultUnitTHB` above 0), and the internet: a counter
  * box prices a group's adults free, so the choice is not offered offline.
+ * The words say what to do to unlock it (the owner's rule, 10 Dec: a locked
+ * control on the till always says how to fix it).
  */
-export const GROUP_ADULTS_NO_PRICE = 'No adult price is set on this ticket in the Console.';
+export function groupAdultsNoPrice(ticketName: string): string {
+  return `Adults pay is locked: this ticket has no adult price. Set it in the Console: Tickets → ${ticketName} → Adult price. Until then adults are free on this sale.`;
+}
 export const GROUP_ADULTS_PAY_OFFLINE = 'Adults pay needs the internet: this counter is offline. Adults free still sells.';
 
-export function groupAdultsPayBlocked(adultUnitTHB: number, offline: boolean): string | null {
-  if (!(adultUnitTHB > 0)) return GROUP_ADULTS_NO_PRICE;
+export function groupAdultsPayBlocked(adultUnitTHB: number, offline: boolean, ticketName: string): string | null {
+  if (!(adultUnitTHB > 0)) return groupAdultsNoPrice(ticketName);
   if (offline) return GROUP_ADULTS_PAY_OFFLINE;
   return null;
 }

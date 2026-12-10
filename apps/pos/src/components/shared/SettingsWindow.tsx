@@ -63,6 +63,12 @@ export interface CustomerScreenControl {
   status: string;
   /** SCRUM-1041 — the displays paired to this till, each with its own Remove (Tickets only). */
   paired?: { count: number; open: () => void };
+  /**
+   * SCRUM-1213 — the names of the paired displays carrying the customer screen
+   * now (`customerScreenOnDisplay`). While any are listed the page draws no
+   * customer half, and the row's button says where the screen is instead.
+   */
+  onDisplay?: string[];
 }
 
 interface SettingsWindowProps {

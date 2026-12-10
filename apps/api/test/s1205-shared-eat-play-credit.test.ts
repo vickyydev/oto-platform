@@ -8,11 +8,12 @@ import { ADMIN, createTestContext, signInAs, takeStation, teardownAll, type Test
 /**
  * SCRUM-1205 — THE SHARED EAT & PLAY CREDIT. The food credit the Eat & Play
  * passes of ONE sale earn is ONE wallet, on every band of those passes; the
- * wallet's lock keeps two bands from overdrawing it. A refunded pass leaves
- * that credit as a refunded ticket's credit always was (OD-W4); the take-back
- * of its share from what is unspent, never below ฿0, is built and runs only
- * once `sharedCreditRefundPolicy` is switched on. Every other ticket's person
- * keeps a wallet of their own. Driven through the real routes.
+ * wallet's lock keeps two bands from overdrawing it. A refunded pass takes
+ * its share of that credit back from what is unspent, never below ฿0, and the
+ * refund is never refused for credit already eaten: `sharedCreditRefundPolicy`
+ * is switched on (the owner's decision, 10 Dec 2026). Switched off, the credit
+ * stays as a refunded ticket's credit always did (OD-W4). Every other
+ * ticket's person keeps a wallet of their own. Driven through the real routes.
  */
 
 let ctx: TestContext;
@@ -148,20 +149,28 @@ describe('a refunded Eat & Play pass', () => {
     return { walletId: entries[0]!.walletId, share: mine.reduce((s, e) => s + e.amountSatang, 0) };
   }
 
-  it('leaves the order’s credit as a refunded ticket’s credit always was (OD-W4), while the take-back is off', async () => {
-    expect(sharedCreditRefundPolicy.takeBack).toBe(false);
-    const keep = newId();
-    const back = newId();
-    const { saleId } = await paidSale([
-      { id: keep, packageId: eatPlayId, kids: 1, adults: 1 },
-      { id: back, packageId: eatPlayId, kids: 1, adults: 0 },
-    ], null);
-    const { walletId } = await sharedOf(saleId, back);
-    const before = await balanceOf(walletId);
-    await refundLine(saleId, back);
-    expect(await balanceOf(walletId)).toBe(before);
-    const taken = await ctx.db.select().from(walletEntry).where(and(eq(walletEntry.walletId, walletId), eq(walletEntry.source, 'refund')));
-    expect(taken).toEqual([]);
+  it('is switched on: a refunded Eat & Play pass takes its share back', () => {
+    expect(sharedCreditRefundPolicy.takeBack).toBe(true);
+  });
+
+  it('switched off, leaves the order’s credit as a refunded ticket’s credit always was (OD-W4)', async () => {
+    sharedCreditRefundPolicy.takeBack = false;
+    try {
+      const keep = newId();
+      const back = newId();
+      const { saleId } = await paidSale([
+        { id: keep, packageId: eatPlayId, kids: 1, adults: 1 },
+        { id: back, packageId: eatPlayId, kids: 1, adults: 0 },
+      ], null);
+      const { walletId } = await sharedOf(saleId, back);
+      const before = await balanceOf(walletId);
+      await refundLine(saleId, back);
+      expect(await balanceOf(walletId)).toBe(before);
+      const taken = await ctx.db.select().from(walletEntry).where(and(eq(walletEntry.walletId, walletId), eq(walletEntry.source, 'refund')));
+      expect(taken).toEqual([]);
+    } finally {
+      sharedCreditRefundPolicy.takeBack = true;
+    }
   });
 
   it('a regular ticket’s refund leaves its own credit as it always did', async () => {
@@ -175,13 +184,7 @@ describe('a refunded Eat & Play pass', () => {
     expect(after.map((w) => w.balanceSatang)).toEqual(before.map((w) => w.balanceSatang));
   });
 
-  describe('once the take-back is switched on', () => {
-  beforeAll(() => {
-    sharedCreditRefundPolicy.takeBack = true;
-  });
-  afterAll(() => {
-    sharedCreditRefundPolicy.takeBack = false;
-  });
+  describe('with the take-back switched on, as it is', () => {
 
   it('takes its share back from what is unspent', async () => {
     const keep = newId();

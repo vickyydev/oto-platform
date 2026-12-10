@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { StationHeader } from '@/components/shared/StationHeader';
 import { rungUpSaleOf, setSaleAtStake, setSaleOpen, setSaleRungUp } from '@/pwa/openSale';
 import { Discount, ManualDiscount, MerchItem, MerchOrder, MerchOrderLine, Wristband } from '@/types';
-import { useCustomerDisplayPref } from '@/lib/customerDisplayPref';
+import { customerScreenOnDisplay, useCustomerDisplayPref } from '@/lib/customerDisplayPref';
 import { codeDiscountTotal } from '@/lib/customerDisplayCopy';
 import { useCustomerTheme } from '@/lib/themePref';
 import { getActiveMerchItems, getDiscountByCode, getDiscountReasons, recordMerchOrder } from '@/mockApi';
@@ -1080,6 +1080,8 @@ export default function MerchStation() {
             ? `Display connected: ${separateDisplay.connected.map(device => device.name).join(', ')} — ${separateDisplay.supported ? 'guest purchase and payment are shared.' : 'follow the staff screen for this flow.'}`
             : separateDisplay.error ? separateDisplay.error === DISPLAY_HANDOVER_WAIT ? DISPLAY_HANDOVER_WAIT : 'Separate display unavailable — use the inline customer display.'
               : 'Test harness — staff station (left) + customer display (right) share one live sale. In production the customer display runs on a separate device.',
+          // SCRUM-1213 — a working paired display has the customer screen: the button says so.
+          onDisplay: customerScreenOnDisplay(separateDisplay),
         }}
       /></div>
       {!separateDisplay.connected.length && separateDisplay.error && <p role="status" className="shrink-0 flex items-center gap-2 bg-amber-100 px-4 py-2 text-sm text-amber-950"><Monitor className="w-4 h-4 shrink-0" />{separateDisplay.error === DISPLAY_HANDOVER_WAIT ? DISPLAY_HANDOVER_WAIT : 'Separate display unavailable — use the inline customer display.'}</p>}
