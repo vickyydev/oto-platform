@@ -96,12 +96,32 @@ export async function applySaleExtension(
   if (await applySupervisionAddition(tx, charge, actor, now)) return null;
   const extension = await assertSaleExtensionCollectable(tx, charge.id);
   if (!extension || extension.status !== 'pending') return null;
+  return applyExtensionTime(tx, extension, charge, actor, now);
+}
+
+/**
+ * The time reaches the child: the extension is applied, its bracelets carry
+ * it, the clocks move and the bracelets print again. Paid finalisation calls
+ * it, and so does Pay later (SCRUM-1223) before the charge is paid, with
+ * `payLater` naming who gave it.
+ */
+export async function applyExtensionTime(
+  tx: Tx,
+  extension: typeof saleExtension.$inferSelect,
+  charge: typeof sale.$inferSelect,
+  actor: { accountId: string | null; requestId?: string | null },
+  now: Date,
+  payLater?: { accountId: string; name: string | null },
+): Promise<{ jobs: SalePrintJobView[]; notes: string[] }> {
   const source = { id: extension.sourceSaleId };
-  await tx.update(saleExtension).set({ status: 'applied', appliedAt: now }).where(eq(saleExtension.id, extension.id));
+  await tx.update(saleExtension).set({ status: 'applied', appliedAt: now,
+    ...(payLater ? { payLaterAt: now, payLaterByAccountId: payLater.accountId, payLaterByName: payLater.name } : {}) })
+    .where(eq(saleExtension.id, extension.id));
   await tx.update(saleExtensionBand).set({ appliedAt: now }).where(and(eq(saleExtensionBand.extensionId, extension.id), isNull(saleExtensionBand.appliedAt)));
   await audit.record(tx, { actorAccountId: actor.accountId, operatorId: extension.operatorId,
     branchId: extension.branchId, requestId: actor.requestId, action: 'sale.extension.apply', entityType: 'sale_extension', entityId: extension.id,
-    after: { sourceSaleId: source.id, chargeSaleId: charge.id, minutesAdded: extension.minutesAdded, braceletCount: extension.braceletCount, selection: extension.selection } });
+    after: { sourceSaleId: source.id, chargeSaleId: charge.id, minutesAdded: extension.minutesAdded, braceletCount: extension.braceletCount,
+      selection: extension.selection, ...(payLater ? { payLater: true } : {}) } });
   await moveExtraHourClocks(tx, extension, 1, actor, now);
   // After the clocks and the rows above: the copies read the ledger as it now stands.
   return queueExtensionBandReprints(tx, { extension, charge, actorAccountId: actor.accountId, requestId: actor.requestId ?? null, now });

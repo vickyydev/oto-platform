@@ -4,6 +4,7 @@ import type { Permission } from '@oto/shared';
 import type { App } from '../app';
 import { errors } from '../lib/errors';
 import { opCtx, withTx } from '../services/tx';
+import { payLaterExtension } from '../services/pay-later';
 import { createSaleExtension, readSaleExtensions, reselectExtensionBands } from '../services/sale-extensions';
 import { createSupervisionAddition, readSupervisionAdditions, resumeSupervisionAddition } from '../services/sale-supervision-additions';
 import { linkAddedSale, readSaleAdditions } from '../services/sale-additions';
@@ -63,6 +64,20 @@ export async function saleExtensionRoutes(app: App) {
     const auth = req.requireAuth();
     if (auth.stationId !== req.body.stationId) throw errors.conflict('EXTENSION_COUNTER_REQUIRED', 'Choose this counter before updating replacement bracelets.');
     return withTx(app.db, opCtx(req), 'sale.extension.reselect', (tx) => reselectExtensionBands(tx,
+      actorOf(req, 'pos:sale:create'), req.params.id, req.params.extensionId, req.body));
+  });
+
+  // SCRUM-1223 — Pay later: the pending time is applied now and its charge
+  // stays open, paid at pick-up. Any staff who may add time may give it.
+  app.post('/sales/:id/extensions/:extensionId/pay-later', {
+    config: { permission: 'pos:sale:create', stationTrading: true },
+    schema: { description: 'Give a pending time extension as Pay later: the time is applied now (clock, bracelets, reprint), the charge stays open to be paid at pick-up; only for a child in Drop-Off or Nanny care; records who and when; the same extension again answers replay',
+      params: Params.extend({ extensionId: z.string().uuid() }),
+      body: z.object({ actionId: z.string().min(1).max(160), stationId: z.string().uuid() }).strict() },
+  }, async (req) => {
+    const auth = req.requireAuth();
+    if (auth.stationId !== req.body.stationId) throw errors.conflict('EXTENSION_COUNTER_REQUIRED', 'Choose this counter before giving Pay later.');
+    return withTx(app.db, opCtx(req), 'sale.extension.pay_later', (tx) => payLaterExtension(tx,
       actorOf(req, 'pos:sale:create'), req.params.id, req.params.extensionId, req.body));
   });
 

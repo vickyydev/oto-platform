@@ -10,6 +10,7 @@ import {
   EndOfDayQuerySchema,
   EndOfDayRecordSchema,
   EndOfDayReprintBodySchema,
+  PayLaterNotCollectedSchema,
   StrandedResolveAnswerSchema,
   StrandedResolveBodySchema,
 } from '@oto/shared';
@@ -29,6 +30,7 @@ import {
   type CashActor,
 } from '../services/end-of-day';
 import { hasPermission } from '../services/permissions';
+import { markPayLaterNotCollected } from '../services/pay-later';
 import { audit } from '../services/audit';
 import { closedDayPaymentSetting, lateCounterPayments, setClosedDayPaymentAccess } from '../services/closed-day-payments';
 import { opCtx, withTx } from '../services/tx';
@@ -213,6 +215,29 @@ export async function endOfDayRoutes(app: App): Promise<void> {
       const actor = actorOf(req);
       return withTx(app.db, opCtx(req), 'gate.manual_resolution', (tx) =>
         resolveStranded(tx, actor, req.params.branchId, req.body, new Date()),
+      );
+    },
+  );
+
+  app.post(
+    '/branches/:branchId/end-of-day/pay-later/:extensionId/not-collected',
+    {
+      config: { permission: 'pos:cash:day_close', target: { branchId: 'params.branchId' } },
+      schema: {
+        description:
+          'SCRUM-1223 — mark one Pay later amount of the day "not collected", with the reason, so the day can close. ' +
+          'Only a holder of pos:cash:approve at the branch (403 for anybody else). The charge stays open and unpaid on ' +
+          'the ledger. Audited sale.extension.not_collected. The same reason again answers replay; 409 when it was paid or voided.',
+        params: BranchParams.extend({ extensionId: z.string().uuid() }),
+        body: PayLaterNotCollectedSchema,
+        response: { 200: z.object({ replay: z.boolean(), extensionId: z.string().uuid() }) },
+      },
+    },
+    async (req) => {
+      const actor = await closerOf(req, req.params.branchId);
+      return withTx(app.db, opCtx(req), 'sale.extension.not_collected', (tx) =>
+        markPayLaterNotCollected(tx, { ...actor, canApprove: actor.canApprove ?? false }, req.params.branchId,
+          req.params.extensionId, req.body, new Date()),
       );
     },
   );

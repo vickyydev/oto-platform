@@ -27,7 +27,21 @@ export const saleExtension = pos.table('sale_extension', {
   createdByName: text('created_by_name'),
   appliedAt: timestamp('applied_at', { withTimezone: true, mode: 'date' }),
   voidedAt: timestamp('voided_at', { withTimezone: true, mode: 'date' }),
+  /**
+   * SCRUM-1223 — PAY LATER: the time was applied before its charge was paid,
+   * for a child in Drop-Off or Nanny care; the charge stays open and is paid
+   * at pick-up. Who gave it and when, shown at pick-up.
+   */
+  payLaterAt: timestamp('pay_later_at', { withTimezone: true, mode: 'date' }),
+  payLaterByAccountId: uuid('pay_later_by_account_id').references(() => account.id, { onDelete: 'restrict' }),
+  payLaterByName: text('pay_later_by_name'),
+  /** SCRUM-1223 — a manager marked a Pay later amount "not collected" at End of Day, with a reason. */
+  notCollectedAt: timestamp('not_collected_at', { withTimezone: true, mode: 'date' }),
+  notCollectedByAccountId: uuid('not_collected_by_account_id').references(() => account.id, { onDelete: 'restrict' }),
+  notCollectedReason: text('not_collected_reason'),
 }, (t) => [
+  index('sale_extension_pay_later_by_idx').on(t.payLaterByAccountId),
+  index('sale_extension_not_collected_by_idx').on(t.notCollectedByAccountId),
   uniqueIndex('sale_extension_action_unique').on(t.operatorId, t.actionId),
   uniqueIndex('sale_extension_charge_unique').on(t.chargeSaleId),
   uniqueIndex('sale_extension_pending_unique').on(t.sourceSaleId).where(sql`${t.status} = 'pending'`),

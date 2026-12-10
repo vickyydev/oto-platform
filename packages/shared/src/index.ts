@@ -51,6 +51,7 @@ export * from './whole-satang';
 export * from './ledger-lines';
 export * from './sale-print';
 export * from './child-pickup';
+export * from './pay-later';
 // SCRUM-797: the extra hour sold from History, per child per hour.
 export * from './extra-hour';
 export * from './supervision';

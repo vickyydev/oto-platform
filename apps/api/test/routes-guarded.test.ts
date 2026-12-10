@@ -431,6 +431,7 @@ describe('route guards (S2-01b)', () => {
       // bracelet repair changes which bands the paid minutes sit on.
       'POST /sales/:id/extensions',
       'POST /sales/:id/extensions/:extensionId/bands',
+      'POST /sales/:id/extensions/:extensionId/pay-later',
       'POST /sales/:id/finalise',
       // SCRUM-774: parking a sale in Held sales and taking it back are online only, as its tender is.
       'POST /sales/:id/hold',

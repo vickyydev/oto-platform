@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PayLaterOverrideSchema } from './pay-later';
 
 /**
  * S2-13 round 3 — PICKUPS AND RELEASE (plan docs/progress/plans/checkin/
@@ -125,6 +126,8 @@ export const CreateReleaseSchema = z
     collector: ReleaseCollectorSchema,
     pickupPhotoFileId: uuid.nullable().optional(),
     stationId: uuid.nullable().optional(),
+    /** SCRUM-1223 — a manager releases with Pay later still owed: the reason. */
+    payLaterOverride: PayLaterOverrideSchema.optional(),
   })
   .strict();
 export type CreateReleaseInput = z.infer<typeof CreateReleaseSchema>;

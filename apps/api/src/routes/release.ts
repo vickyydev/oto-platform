@@ -21,6 +21,7 @@ import {
   stationAtBranch,
   type ReleaseActor,
 } from '../services/release';
+import { hasPermission } from '../services/permissions';
 import { opCtx, withTx } from '../services/tx';
 
 /**
@@ -168,7 +169,7 @@ export async function releaseRoutes(app: App): Promise<void> {
       schema: {
         description:
           'Release a child (R-92, enforced here): the collector is the dropper-off, a listed and unrevoked person, or someone added on the spot with name and photo; ' +
-          'the live pickup photo is mandatory; the verifier is the signed-in account. The stay goes out (the nanny is freed), unused prepaid food is refunded ' +
+          'the live pickup photo is mandatory; the verifier is the signed-in account; while Pay later is owed it is refused PAY_LATER_OWED unless a pos:cash:approve holder gives payLaterOverride.reason (SCRUM-1223, audited). The stay goes out (the nanny is freed), unused prepaid food is refunded ' +
           'against the linked sale by the branch policy or recorded refund_no_sale, and release.create is audited with the station. ' +
           'Client-minted id (OD-12): the same id again answers with the release under x-oto-replay.',
         params: z.object({ id: z.string().uuid() }),
@@ -182,7 +183,10 @@ export async function releaseRoutes(app: App): Promise<void> {
       const stationId =
         (await stationAtBranch(app.db, req.body.stationId, stay.branchId)) ??
         (await stationAtBranch(app.db, auth.stationId, stay.branchId));
-      const actor = actorOf(req, stationId);
+      // SCRUM-1223 — a manager (`pos:cash:approve` here) may release with Pay later still owed.
+      const effective = await req.effectivePermissions();
+      const actor = { ...actorOf(req, stationId),
+        canApprove: hasPermission(effective, 'pos:cash:approve', { operatorId: auth.operatorId, branchId: stay.branchId }) };
       const claim = await claimClientId(
         req.body.id,
         async (id) => (await app.db.select().from(release).where(eq(release.id, id)).limit(1))[0],
