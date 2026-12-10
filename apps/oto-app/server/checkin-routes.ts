@@ -15,6 +15,9 @@ import fs from "fs";
 import { uploadToObjectStorage, getFileFromObjectStorage } from "./file-storage";
 import { getEmployeeDisplayName } from "./lib/employeeDisplayName";
 import { hashSessionToken, requireKioskPermissionIfKiosk, validateKioskSession } from "./kiosk-auth";
+import { readBandScan } from "./lib/bandScan";
+import { suiteProvisionConfig } from "./lib/suiteSignIn";
+import { BAND_SCAN_PARK_NOT_LINKED, BAND_SCAN_UNCONFIGURED, type BandScanReading } from "@shared/bandScan";
 
 async function requireAuthOrKiosk(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
@@ -606,6 +609,44 @@ router.post("/api/public/dropoff-checkin", async (req: Request, res: Response) =
   } catch (error: any) {
     console.error("[Checkin] POST /api/public/dropoff-checkin error:", error);
     res.status(500).json({ message: error.message || "Server error" });
+  }
+});
+
+/**
+ * SCRUM-1221 — a wristband scanned in Check-ins, as the till shows it: the
+ * band, the child's drop-off or nanny stay, the ticket. Guarded as the
+ * check-ins list is (signed in, or a kiosk holding core.checkin.read; the park
+ * the person may open). Read only: the platform is asked with this app's key
+ * (server/lib/bandScan.ts) and nothing is offered but the reading. Answers 200
+ * with why there is nothing when the park is not linked to the till, this
+ * deployment has no key, or the till does not answer.
+ */
+const BAND_SCAN_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+router.get("/api/core/band-scan", requireAuthOrKiosk, requireKioskPermissionIfKiosk("core.checkin.read"), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const tenantId = req.kioskSession?.tenantId ?? (req.user as UserWithBranchAccess | undefined)?.tenantId;
+    if (!tenantId) return res.status(403).json({ message: "Tenant access required" });
+    const branchId = typeof req.query.branchId === "string" ? req.query.branchId : "";
+    const band = typeof req.query.band === "string" ? req.query.band.trim() : "";
+    if (!branchId) return res.status(400).json({ message: "Choose a park first, then scan the wristband." });
+    if (!band || band.length > 128) return res.status(400).json({ message: "Scan the wristband's QR, or type the code printed under it." });
+    if (!await canAccessCheckinBranch(req, branchId)) return res.status(403).json({ message: "Access denied to this branch" });
+    const [park] = await db.select({ coreBranchId: branches.coreBranchId, timezone: branches.timezone })
+      .from(branches).where(and(eq(branches.id, branchId), eq(branches.tenantId, tenantId))).limit(1);
+    const linked = park?.coreBranchId?.trim().toLowerCase() ?? "";
+    const timeZone = park?.timezone || "Asia/Bangkok";
+    res.setHeader("Cache-Control", "private, no-store");
+    let reading: BandScanReading;
+    const config = suiteProvisionConfig();
+    if (!BAND_SCAN_UUID.test(linked)) reading = { status: "not_linked", message: BAND_SCAN_PARK_NOT_LINKED };
+    else if (!config) reading = { status: "unconfigured", message: BAND_SCAN_UNCONFIGURED };
+    else {
+      const read = await readBandScan(config, linked, band, req.requestId);
+      reading = read.ok ? { status: "ok", answer: read.answer } : { status: "not_reachable", message: read.message };
+    }
+    res.json({ ...reading, timeZone });
+  } catch (error) {
+    next(error);
   }
 });
 

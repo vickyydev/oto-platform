@@ -18,6 +18,7 @@ import type { ServiceCheckin } from "@shared/schema";
 import { format, isAfter, isBefore, addMinutes, differenceInYears, parseISO } from "date-fns";
 import { NannyCalendar } from "@/components/nanny-calendar";
 import { TimeWheelPicker } from "@/components/time-wheel-picker";
+import { BandScanDialog } from "@/components/core/BandScanDialog";
 
 interface KioskContextType {
   isKiosk: boolean;
@@ -1031,6 +1032,8 @@ export function CheckinsContent({ kioskMode = false, kioskToken, kioskBranchId }
   };
   const [section, setSection] = useState<"services" | "camp">("services");
   const [activeTab, setActiveTab] = useState("registered");
+  // SCRUM-1221 — Scan wristband: a child's band read as the till shows it, read only.
+  const [bandScanOpen, setBandScanOpen] = useState(false);
   const [serviceFilter, setServiceFilter] = useState<"all" | "nanny" | "dropoff">("all");
   
   // Assign nanny dialog state
@@ -1381,7 +1384,14 @@ export function CheckinsContent({ kioskMode = false, kioskToken, kioskBranchId }
   return (
     <>
       <div className="p-4 space-y-4 max-w-lg mx-auto">
-        <h1 className="text-xl font-bold">Check-ins</h1>
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-xl font-bold">Check-ins</h1>
+          <Button size="sm" variant="outline" onClick={() => setBandScanOpen(true)} data-testid="button-scan-wristband">
+            <Camera className="h-4 w-4 mr-1" />
+            Scan wristband
+          </Button>
+        </div>
+        <BandScanDialog open={bandScanOpen} onOpenChange={setBandScanOpen} branchId={activeBranchId} fetchWithAuth={fetchWithAuth} />
 
         {/* Section switcher */}
         <div className="flex rounded-lg border overflow-hidden">

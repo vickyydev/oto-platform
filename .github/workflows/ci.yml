@@ -537,6 +537,10 @@ jobs:
       - name: The default model sampling checks
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/s785-model-sampling.check.ts
+      # SCRUM-1221: Check-ins' Scan wristband reads a band as the till shows it, read only.
+      - name: The wristband scan checks
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/band-scan.check.ts
       # The rehearsal uses disposable databases on this job's scratch server.
       # It dumps the baseline sample from public, restores and renames it,
       # imports after every platform migration, then runs the app migrator

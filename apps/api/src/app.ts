@@ -52,6 +52,7 @@ import { branchCloneRoutes } from './routes/branch-clone';
 import { menuRoutes } from './routes/menu';
 import { otoAppPartyMenuRoutes } from './routes/otoapp-party-menu';
 import { otoAppPartyBillingRoutes } from './routes/otoapp-party-billing';
+import { otoAppBandScanRoutes } from './routes/otoapp-band-scan';
 import { otoAppPayrollBoothRoutes } from './routes/otoapp-payroll-booth';
 import { otoAppPartyDepositRoutes } from './routes/otoapp-party-deposit';
 import { otoAppPartySendPreviewRoutes } from './routes/otoapp-party-send-preview';
@@ -541,6 +542,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<App> {
   await app.register(otoAppPartyDepositRoutes, { prefix: '/otoapp' });
   // SCRUM-1116 — the previews of those sends: who receives it and the exact words, writing nothing.
   await app.register(otoAppPartySendPreviewRoutes, { prefix: '/otoapp' });
+  // SCRUM-1221 — the OTO App's check-ins read a scanned wristband as the till shows it (its provisioning key).
+  await app.register(otoAppBandScanRoutes, { prefix: '/otoapp' });
   // S2-14b — the stock read routes the till and the stock screens read.
   await app.register(stockRoutes);
   // No prefix, like the catalogue: the fleet's branch-scoped resources are

@@ -157,6 +157,12 @@ const MACHINE_CALLERS: Array<{ prefix: string; exact?: boolean; except?: string;
       "the OTO App's server (server/lib/tillBilling.ts, SCRUM-822), reading a party's money from the till for the BEO's Billing section, Party Details, Day-of view and Quote PDF, with the operator-bound provision key",
   },
   {
+    prefix: '/otoapp/bands/scan',
+    exact: true,
+    caller:
+      "the OTO App's server (server/lib/bandScan.ts, SCRUM-1221), reading a wristband scanned in Check-ins as the till shows it, with the operator-bound provision key; read only",
+  },
+  {
     prefix: '/otoapp/parties/{eventId}/beo-additions',
     exact: true,
     caller:

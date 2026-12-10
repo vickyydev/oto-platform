@@ -10328,6 +10328,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/otoapp/bands/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description OTO App server only (provisioning key), SCRUM-1221: a wristband scanned in the app's check-ins, as the till shows it — the till's wristband window (child or adult, status, name, play started and ends) and its pick-up window (the child's drop-off or nanny stay: service, nanny, age, status, entry, booked minutes), with the ticket the band was sold on. `band` is the QR's code or the short code printed under it. The branch must be the key's operator's (else 404). Read only: no action is offered. */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                    band: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            found: false;
+                            ambiguous: boolean;
+                        } | {
+                            /** @enum {boolean} */
+                            found: true;
+                            /** @enum {string} */
+                            kind: "kid" | "adult";
+                            status: string;
+                            name: string | null;
+                            shortCode: string | null;
+                            discarded: boolean;
+                            timed: boolean;
+                            entryAt: string | null;
+                            validUntil: string | null;
+                            exitGraceUntil: string | null;
+                            stay: {
+                                service: string;
+                                status: string;
+                                childAge: number;
+                                nannyName: string | null;
+                                bookedMinutes: number | null;
+                                scheduledFor: string | null;
+                                checkedInAt: string | null;
+                                checkedOutAt: string | null;
+                            } | null;
+                            ticket: {
+                                receiptNumber: string | null;
+                                saleStatus: string | null;
+                                label: string | null;
+                                stayHours: number | null;
+                                stayDurationLabel: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/branches/{branchId}/stock/sellable": {
         parameters: {
             query?: never;

@@ -22126,6 +22126,206 @@
         }
       }
     },
+    "/otoapp/bands/scan": {
+      "get": {
+        "description": "OTO App server only (provisioning key), SCRUM-1221: a wristband scanned in the app's check-ins, as the till shows it — the till's wristband window (child or adult, status, name, play started and ends) and its pick-up window (the child's drop-off or nanny stay: service, nanny, age, status, entry, booked minutes), with the ticket the band was sold on. `band` is the QR's code or the short code printed under it. The branch must be the key's operator's (else 404). Read only: no action is offered.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "in": "query",
+            "name": "band",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "found": {
+                          "type": "boolean",
+                          "enum": [
+                            false
+                          ]
+                        },
+                        "ambiguous": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "found",
+                        "ambiguous"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "found": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "kid",
+                            "adult"
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "shortCode": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "discarded": {
+                          "type": "boolean"
+                        },
+                        "timed": {
+                          "type": "boolean"
+                        },
+                        "entryAt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "validUntil": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "exitGraceUntil": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "stay": {
+                          "type": "object",
+                          "properties": {
+                            "service": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "childAge": {
+                              "type": "integer"
+                            },
+                            "nannyName": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "bookedMinutes": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "scheduledFor": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "checkedInAt": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "checkedOutAt": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "service",
+                            "status",
+                            "childAge",
+                            "nannyName",
+                            "bookedMinutes",
+                            "scheduledFor",
+                            "checkedInAt",
+                            "checkedOutAt"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        },
+                        "ticket": {
+                          "type": "object",
+                          "properties": {
+                            "receiptNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "saleStatus": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "label": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "stayHours": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "stayDurationLabel": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "receiptNumber",
+                            "saleStatus",
+                            "label",
+                            "stayHours",
+                            "stayDurationLabel"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "found",
+                        "kind",
+                        "status",
+                        "name",
+                        "shortCode",
+                        "discarded",
+                        "timed",
+                        "entryAt",
+                        "validUntil",
+                        "exitGraceUntil",
+                        "stay",
+                        "ticket"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/branches/{branchId}/stock/sellable": {
       "get": {
         "description": "Every stock-tracked product at the branch, each size with what the branch holds of it — the till reads this",
