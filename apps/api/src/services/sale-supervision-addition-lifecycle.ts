@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
-import { band, checkin, sale, saleExtensionBand, saleLine, saleSupervisionAddition } from '@oto/db';
-import { additionStayClock, SUPERVISION_ADDITION_REFUSALS } from '@oto/shared';
+import { band, checkin, paymentAttempt, registration, sale, saleExtensionBand, saleLine, saleSupervisionAddition } from '@oto/db';
+import { additionStayClock, bandShortCode, PAYMENT_ATTEMPT_TAKEN_STATUSES, SUPERVISION_ADDITION_REFUSALS } from '@oto/shared';
 import { errors } from '../lib/errors';
 import { audit } from './audit';
 import { firstBandEntries } from './band-entry-times';
@@ -154,6 +154,78 @@ export async function assertSupervisionAdditionCollectable(tx: Tx, chargeSaleId:
   const [other] = await tx.select({ id: checkin.id }).from(checkin)
     .where(and(eq(checkin.bandId, addition.bandId), inArray(checkin.status, [...ACTIVE_STAYS]))).limit(1);
   if (other) throw errors.conflict('SUPERVISION_ADDITION_ALREADY_SUPERVISED', SUPERVISION_ADDITION_REFUSALS.alreadySupervised);
+}
+
+/**
+ * SCRUM-1204 — AN ADD DROP-OFF CHARGE FOUND AGAIN after a reload: what the
+ * till needs to take its payment on the SAME charge (its addition, the child,
+ * the band, the stay its form wrote), and whether it may be paid now. Read by
+ * the sale detail of the charge; null on every other sale.
+ *
+ * Paying it is refused, in plain words, when the child has left (the band is
+ * no longer active), the visit has closed (the ticket sale is no longer
+ * paid), the form's stay is no longer waiting, another stay holds the band,
+ * the form's answers were not saved (no consent on its registration, or no
+ * photo on file: staff cancel and start again, so the form is asked again), or the
+ * child's play time has ended before any money was taken. Money already taken
+ * is never refused for the time: the stay is then booked for what is left, as
+ * `applySupervisionAddition` does. Each refusal leaves the charge's Cancel.
+ */
+export async function foundSupervisionAdditionCharge(db: Exec, chargeSaleId: string, now = new Date()) {
+  const [addition] = await db.select().from(saleSupervisionAddition).where(eq(saleSupervisionAddition.chargeSaleId, chargeSaleId)).limit(1);
+  if (!addition) return null;
+  const [source] = await db.select({ status: sale.status, receiptNumber: sale.receiptNumber, customerTier: sale.customerTier, memberId: sale.memberId })
+    .from(sale).where(eq(sale.id, addition.sourceSaleId)).limit(1);
+  const [worn] = await db.select().from(band).where(eq(band.id, addition.bandId)).limit(1);
+  const [stay] = await db.select().from(checkin).where(eq(checkin.id, addition.checkinId)).limit(1);
+  const [form] = await db.select({ consentRecordedAt: registration.consentRecordedAt, photoFileId: registration.photoFileId }).from(registration)
+    .where(eq(registration.id, addition.registrationId)).limit(1);
+  const [line] = worn?.saleLineId ? await db.select({ stayHours: saleLine.stayHours }).from(saleLine).where(eq(saleLine.id, worn.saleLineId)).limit(1) : [];
+  const [other] = await db.select({ id: checkin.id }).from(checkin)
+    .where(and(eq(checkin.bandId, addition.bandId), inArray(checkin.status, [...ACTIVE_STAYS]))).limit(1);
+  const [taken] = await db.select({ id: paymentAttempt.id }).from(paymentAttempt)
+    .where(and(eq(paymentAttempt.saleId, chargeSaleId), inArray(paymentAttempt.status, [...PAYMENT_ATTEMPT_TAKEN_STATUSES]))).limit(1);
+  const childName = stay?.childName ?? 'This child';
+  const cancel = 'Cancel this charge.';
+  const clock = worn ? additionStayClock({ entryAt: (await firstBandEntries(db, [worn.id])).get(worn.id) ?? null,
+    stayHours: line?.stayHours ?? null, extraMinutes: (await extraMinutesOf(db, [worn.id])).get(worn.id) ?? 0, now }) : null;
+  const refusal = ((): { code: string; message: string } | null => {
+    if (addition.status !== 'pending') {
+      return { code: 'SUPERVISION_ADDITION_NOT_PENDING', message: addition.status === 'applied' ? 'This Drop-Off charge is already paid.' : 'This Drop-Off charge is already cancelled.' };
+    }
+    if (source?.status !== 'finalised') {
+      return { code: 'SUPERVISION_ADDITION_SOURCE_UNAVAILABLE', message: `The visit this Drop-Off was for has closed: its ticket sale is no longer paid. ${cancel}` };
+    }
+    if (!worn || worn.status !== 'active') {
+      return { code: 'SUPERVISION_ADDITION_BAND_INACTIVE', message: `${childName}'s wristband is no longer active: the child has left or the wristband was replaced. ${cancel}` };
+    }
+    if (!stay || stay.status !== 'registered' || stay.saleId || stay.bandId) {
+      return { code: 'SUPERVISION_ADDITION_STAY_TAKEN', message: `${childName}'s Drop-Off form is no longer waiting for this charge. ${cancel}` };
+    }
+    if (other) return { code: 'SUPERVISION_ADDITION_ALREADY_SUPERVISED', message: `${SUPERVISION_ADDITION_REFUSALS.alreadySupervised} ${cancel}` };
+    if (!form?.consentRecordedAt) {
+      return { code: 'CONSENT_REQUIRED', message: `${childName}'s Drop-Off form was not finished, so this charge cannot be paid. Cancel it and start Add Drop-Off again: the form is asked again.` };
+    }
+    // The form's photo is on file before the stay starts: a found charge is
+    // never paid on a form whose photo did not save.
+    if (!stay.photoFileId && !form.photoFileId) {
+      return { code: 'PHOTO_REQUIRED', message: `${childName}'s photo from the Drop-Off form was not saved, so this charge cannot be paid. Cancel it and start Add Drop-Off again: the form and its photo are asked again.` };
+    }
+    if (!taken && clock && !clock.ok) {
+      return { code: clock.code, message: `${childName}'s play time has ended, so this Drop-Off cannot be paid. ${cancel}` };
+    }
+    return null;
+  })();
+  return {
+    id: addition.id, status: addition.status, sourceSaleId: addition.sourceSaleId,
+    sourceReceiptNumber: source?.receiptNumber ?? null, sourceCustomerTier: source?.customerTier ?? null, sourceMemberId: source?.memberId ?? null,
+    bandId: addition.bandId, bandShortCode: worn ? bandShortCode(worn.code) : null,
+    checkinId: addition.checkinId, registrationId: addition.registrationId, childName: stay?.childName ?? null,
+    service: addition.service, hours: addition.hours, feeSatang: addition.feeSatang, foodSatang: addition.foodSatang,
+    amountSatang: addition.amountSatang, createdAt: addition.createdAt.toISOString(), createdByName: addition.createdByName,
+    stayHours: line?.stayHours ?? null, stayStatus: stay?.status ?? null,
+    payable: refusal === null, refusal,
+  };
 }
 
 /**

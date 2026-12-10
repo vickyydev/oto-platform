@@ -344,9 +344,14 @@ function RungUpSaleOffer({
   onVoid,
   onResume,
   voidLabel = 'Void that unpaid sale and use the voucher here',
+  onPay,
+  payRefusal = null,
+  paying = false,
 }: {
   sale: RungUpSale;
   busy?: boolean;
+  /** SCRUM-1204 — Pay it is reading the charge: every press waits, and the void does not say it is voiding. */
+  paying?: boolean;
   onVoid?: () => void;
   /**
    * Continue the sale on this screen's payment step: offered only for a sale
@@ -356,6 +361,10 @@ function RungUpSaleOffer({
   onResume?: () => void;
   /** SCRUM-407 — the press's words where no voucher is waiting on the void. */
   voidLabel?: string;
+  /** SCRUM-1204 — Pay it, on a found Add Drop-Off charge: its own payment window, the same charge. */
+  onPay?: () => void;
+  /** SCRUM-1204 — why that charge cannot be paid, in the platform's plain words; hides Pay it. */
+  payRefusal?: string | null;
 }) {
   const facts = [
     sale.stationName ? `Unpaid sale at ${sale.stationName}` : 'Unpaid sale',
@@ -373,6 +382,22 @@ function RungUpSaleOffer({
           finish it there instead.
         </div>
       )}
+      {payRefusal && (
+        <div role="alert" className="text-xs leading-snug font-medium text-rose-700 dark:text-rose-300" data-testid="pay-dropoff-charge-refusal">
+          {payRefusal}
+        </div>
+      )}
+      {onPay && !payRefusal && (
+        <Button
+          size="sm"
+          className="h-auto w-full whitespace-normal py-1.5"
+          disabled={busy || paying}
+          onClick={onPay}
+          data-testid="pay-dropoff-charge"
+        >
+          Pay it
+        </Button>
+      )}
       {onResume && (
         <Button
           size="sm"
@@ -389,7 +414,7 @@ function RungUpSaleOffer({
           size="sm"
           variant="outline"
           className="h-auto w-full whitespace-normal py-1.5 text-left border-rose-500/40 text-rose-700 hover:bg-rose-500/20 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200"
-          disabled={busy}
+          disabled={busy || paying}
           onClick={onVoid}
         >
           {busy ? 'Voiding the sale…' : voidLabel}
@@ -415,9 +440,12 @@ export function LeftBehindSaleNotice({
   onVoid,
   onResume,
   onOpenParty,
+  onPayDropOff,
+  payRefusal,
+  paying,
   onDismiss,
 }: {
-  sale: RungUpSale & { partySettlement?: { eventId: string } };
+  sale: RungUpSale & { partySettlement?: { eventId: string }; dropOffCharge?: { mayPay: boolean } };
   busy?: boolean;
   /** Absent for an account without the void permission. */
   onVoid?: () => void;
@@ -425,9 +453,35 @@ export function LeftBehindSaleNotice({
   onResume?: () => void;
   /** SCRUM-889 — the way to the party page, for a party's settlement. */
   onOpenParty?: () => void;
+  /** SCRUM-1204 — Pay it, for an Add Drop-Off charge this account rang up here. */
+  onPayDropOff?: () => void;
+  /** SCRUM-1204 — why the found Add Drop-Off charge cannot be paid, in plain words. */
+  payRefusal?: string | null;
+  /** SCRUM-1204 — Pay it is reading the charge. */
+  paying?: boolean;
   onDismiss: () => void;
 }) {
   if (sale.partySettlement) return <PartySettlementLeftOpen sale={sale} onDismiss={onDismiss} {...(onOpenParty ? { onOpenParty } : {})} />;
+  // SCRUM-1204 — an Add Drop-Off charge: Pay it in the add's own window, or Cancel it.
+  if (sale.dropOffCharge) {
+    return (
+      <TillRefusalNotice
+        message="An Add Drop-Off payment at this till was left unpaid"
+        onDismiss={onDismiss}
+        testId="left-behind-dropoff-charge"
+      >
+        <RungUpSaleOffer
+          sale={sale}
+          voidLabel="Cancel it"
+          payRefusal={payRefusal ?? null}
+          paying={paying === true}
+          {...(busy !== undefined ? { busy } : {})}
+          {...(onVoid ? { onVoid } : {})}
+          {...(onPayDropOff ? { onPay: onPayDropOff } : {})}
+        />
+      </TillRefusalNotice>
+    );
+  }
   return (
     <TillRefusalNotice
       message={onResume ? 'Your sale rung up at this till was left unpaid' : 'A sale rung up at this till was left unpaid'}
