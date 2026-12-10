@@ -93,7 +93,7 @@ describe('History lists a tender that took no money without an amount in the mon
   const row = (over: Partial<PaymentAttemptView>) => renderToStaticMarkup(createElement(PaymentRow, {
     attempt: attempt(over), sale: { note: null }, fmt: () => '13 Nov, 12:00',
   }));
-  const moneyColumn = (html: string) => html.match(/<span class="tabular-nums shrink-0 font-semibold">([^<]*)<\/span>/)?.[1] ?? null;
+  const moneyColumn = (html: string) => html.match(/<span class="tabular-nums shrink-0 text-sm font-bold">([^<]*)<\/span>/)?.[1] ?? null;
 
   it('a declined card: "Card · Declined (฿1040 asked)", greyed, and nothing in the money column', () => {
     const html = row({ status: 'declined' });

@@ -221,7 +221,8 @@ export function useSupervisionAdditions({
   const button = (
     <Button
       variant="outline"
-      className={compact ? 'h-12 gap-2' : 'h-14 text-base gap-2'}
+      // SCRUM-1236 — the design's 44px action, white, in the sale's two-by-two grid.
+      className={compact ? 'h-12 gap-2' : 'h-11 rounded-xl bg-card text-sm font-semibold gap-2'}
       disabled={Boolean(blocked) || !read?.bands.some((band) => band.eligible)}
       title={blocked ?? undefined}
       onClick={() => setOpen(true)}
