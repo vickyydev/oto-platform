@@ -49,6 +49,11 @@ import type { SplitFixReading } from './support/splitfix-harness/measure';
  * change: the owner's design of the membership lookup (no heading, the
  * waiting block in its card at the top, the doors in one row at the foot);
  * every other entry read the same.
+ *
+ * SCRUM-1236 (F&B and Shop) re-recorded the `fnb-menu@`, `fnb-search@` and
+ * `merch-grid@` entries alone, a deliberate change: the owner's design of
+ * the menu and the shop (the search box, 44px tab pills, the 96px tiles with
+ * the round plus); every other entry read the same.
  */
 const RECORD = process.env.SPLITFIX_RECORD === '1';
 const SHOTS = process.env.SPLITFIX_SHOTS;

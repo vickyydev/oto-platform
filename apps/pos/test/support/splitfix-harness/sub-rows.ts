@@ -191,7 +191,7 @@ export function readSubRows(names: string[]): SubRowsReading {
   const tiles = tileEls.map((tile) => {
     const r = tile.getBoundingClientRect();
     return {
-      name: squash(tile.querySelector('.text-lg.leading-tight')?.textContent ?? ''),
+      name: squash(tile.querySelector('.font-semibold.leading-tight')?.textContent ?? ''),
       top: round(r.top),
       height: round(r.height),
       minHeight: parseFloat(getComputedStyle(tile).minHeight) || 0,

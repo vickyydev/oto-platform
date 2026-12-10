@@ -112,11 +112,18 @@ export function ModifierSheet({
     onSave(selectedModifiers, qty, trimmed.length > 0 ? trimmed : undefined);
   };
 
+  /*
+   * SCRUM-1236 — the owner's design of 11 December: a wide sheet (800px on the
+   * counter iPad) on the page's tint, the dish's name in a white head, each
+   * group's options three to a row as 48px buttons, and the quantity and Add
+   * at a white foot. What is chosen, what is required and the price are as
+   * before.
+   */
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden">
-        <DialogHeader className="px-6 pt-6 pb-4 border-b text-left">
-          <DialogTitle className="text-2xl">{item.name}</DialogTitle>
+      <DialogContent className="sm:max-w-[800px] p-0 gap-0 overflow-hidden rounded-[20px] bg-background">
+        <DialogHeader className="px-6 pt-5 pb-3.5 border-b bg-card text-left">
+          <DialogTitle className="text-[22px] font-extrabold">{item.name}</DialogTitle>
           <DialogDescription>
             Base ฿{bahtText(resolveRateToday(item.price))} ·{' '}
             {mode === 'edit'
@@ -128,7 +135,7 @@ export function ModifierSheet({
         </DialogHeader>
 
         <ScrollArea className="max-h-[52vh]">
-          <div className="px-6 py-4 space-y-6">
+          <div className="px-6 py-4 space-y-5">
             {groups.map((group) => {
               const chosen = selections[group.id] ?? [];
               const satisfied = isGroupSatisfied(group, chosen);
@@ -137,7 +144,7 @@ export function ModifierSheet({
                 <div key={group.id}>
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-lg leading-tight">{group.name}</h3>
+                      <h3 className="font-bold text-sm leading-tight">{group.name}</h3>
                       {group.required && (
                         <span className="text-[11px] font-bold uppercase tracking-wide text-primary bg-primary/15 rounded-full px-2 py-0.5">
                           Required
@@ -154,7 +161,7 @@ export function ModifierSheet({
                     </span>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {group.options.map((opt) => {
                       const selected = chosen.includes(opt.id);
                       return (
@@ -163,10 +170,10 @@ export function ModifierSheet({
                           type="button"
                           onClick={() => toggleOption(group, opt.id)}
                           className={cn(
-                            'w-full flex items-center justify-between gap-3 rounded-xl border px-4 h-14 text-left transition-all active:scale-[0.98]',
+                            'w-full flex items-center justify-between gap-2 rounded-xl border px-3.5 py-1.5 min-h-12 text-left transition-all active:scale-[0.98]',
                             selected
-                              ? 'border-primary bg-primary/10 ring-1 ring-primary'
-                              : 'bg-background hover:border-primary/50'
+                              ? 'border-primary border-[1.5px] bg-primary/10'
+                              : 'bg-card hover:border-primary/50'
                           )}
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -174,16 +181,16 @@ export function ModifierSheet({
                               className={cn(
                                 'flex items-center justify-center shrink-0 border-2 transition-colors',
                                 group.selectionType === 'single'
-                                  ? 'w-6 h-6 rounded-full'
-                                  : 'w-6 h-6 rounded-md',
+                                  ? 'w-[22px] h-[22px] rounded-full'
+                                  : 'w-[22px] h-[22px] rounded-md',
                                 selected
                                   ? 'border-primary bg-primary text-primary-foreground'
                                   : 'border-muted-foreground/40'
                               )}
                             >
-                              {selected && <Check className="w-4 h-4" strokeWidth={3} />}
+                              {selected && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
                             </span>
-                            <span className="font-medium truncate">{opt.name}</span>
+                            <span className="text-sm font-semibold leading-tight break-words min-w-0">{opt.name}</span>
                           </div>
                           {resolveRateToday(opt.price) > 0 && (
                             <span className="text-sm font-bold text-primary tabular-nums shrink-0">
@@ -208,7 +215,7 @@ export function ModifierSheet({
             <div>
               <div className="flex items-center gap-2 mb-2">
                 <StickyNote className="w-4 h-4 text-muted-foreground" />
-                <h3 className="font-bold text-lg leading-tight">Note</h3>
+                <h3 className="font-bold text-sm leading-tight">Note</h3>
                 <span className="text-xs font-medium text-muted-foreground">
                   Optional · for the kitchen/bar
                 </span>
@@ -218,17 +225,17 @@ export function ModifierSheet({
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="e.g. no pickles, extra crispy"
                 rows={2}
-                className="resize-none text-base"
+                className="resize-none text-base bg-card rounded-xl"
               />
             </div>
           </div>
         </ScrollArea>
 
-        <div className="border-t px-6 py-4 flex items-center gap-4">
+        <div className="border-t bg-card px-6 py-3.5 flex items-center gap-3">
           <QuantityStepper value={qty} onChange={(q) => setQty(Math.max(1, q))} min={1} ariaLabel={item.name} />
           <Button
             size="lg"
-            className="flex-1 h-14 text-lg font-bold"
+            className="flex-1 h-13 rounded-[14px] text-base font-bold"
             disabled={!canSave}
             onClick={handleSave}
           >

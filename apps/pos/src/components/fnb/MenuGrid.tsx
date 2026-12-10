@@ -6,28 +6,20 @@ import { getMenuCategories } from '@/mockApi';
 import { inventoryFor, useSellableStockVersion } from '@/api/stock';
 import { topLevelCategories, subCategoriesOf } from '@/lib/menu';
 import { variantStatus, type VariantStatus } from '@/lib/inventory';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { CategoryRow } from '@/components/shared/CategoryRow';
+import { itemSearchBox, noSearchMatch } from '@/components/shared/ItemSearchBox';
+import { TILE_ADD, TILE_BASE, TILE_COUNT, TILE_GAP, TILE_IN_CART, TILE_NAME, TILE_PRICE } from '@/components/shared/itemTile';
 import { cn } from '@/lib/utils';
 import { hasModifiers } from '@/lib/fnb';
-import { UtensilsCrossed, CupSoda, Wine, Cookie, Plus, SlidersHorizontal, Search, X, type LucideIcon } from 'lucide-react';
+import { searchItems } from '@/lib/itemSearch';
+import { Plus, SlidersHorizontal } from 'lucide-react';
 
 interface MenuGridProps {
   items: MenuItem[];
   quantities: Record<string, number>;
   onAdd: (item: MenuItem) => void;
 }
-
-// Icons for the seeded categories; custom categories fall back to a generic one.
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  food: UtensilsCrossed,
-  drinks: CupSoda,
-  bar: Wine,
-  snacks: Cookie,
-};
-const iconFor = (id: string): LucideIcon => CATEGORY_ICONS[id] ?? UtensilsCrossed;
 
 // A menu item's stock status across its tracked sizes, from the platform's
 // figures (`api/stock.ts`). 'out' ONLY when every size is out: an item with a
@@ -55,8 +47,9 @@ function MenuItemCard({ item, qty, onAdd }: MenuItemCardProps) {
   const inCart = qty > 0;
   const stock = menuItemStockStatus(item);
   const outOfStock = stock === 'out';
+  const stockBadge = stock && stock !== 'ok' && !inCart;
   return (
-    <Card
+    <div
       role="button"
       tabIndex={outOfStock ? -1 : 0}
       aria-disabled={outOfStock}
@@ -69,19 +62,14 @@ function MenuItemCard({ item, qty, onAdd }: MenuItemCardProps) {
         }
       }}
       className={cn(
-        'relative p-4 flex flex-col justify-between min-h-[112px] select-none transition-all',
+        TILE_BASE,
         outOfStock
           ? 'opacity-50 cursor-not-allowed border-destructive/40'
           : 'cursor-pointer active:scale-[0.97]',
-        !outOfStock && (inCart ? 'border-primary bg-primary/10 ring-1 ring-primary' : 'hover:border-primary/50')
+        !outOfStock && (inCart ? TILE_IN_CART : 'hover:border-primary/50')
       )}
     >
-      {inCart && (
-        <div className="absolute top-2 right-2 min-w-7 h-7 px-2 rounded-full bg-primary text-primary-foreground text-sm font-bold flex items-center justify-center tabular-nums">
-          {qty}
-        </div>
-      )}
-      {stock && stock !== 'ok' && !inCart && (
+      {stockBadge && (
         <span
           className={cn(
             'absolute top-2 right-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
@@ -93,27 +81,29 @@ function MenuItemCard({ item, qty, onAdd }: MenuItemCardProps) {
           {stock === 'out' ? 'Out' : 'Low'}
         </span>
       )}
-      <div className="pr-8">
-        <div className="font-bold text-lg leading-tight">{item.name}</div>
+      <div className={cn('flex flex-col gap-0.5 min-w-0', stockBadge && 'pr-10')}>
+        <div className={TILE_NAME}>{item.name}</div>
         {hasModifiers(item) && (
-          <span className="inline-flex items-center gap-1 mt-1 text-[11px] font-medium text-muted-foreground">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
             <SlidersHorizontal className="w-3 h-3" />
             Customizable
           </span>
         )}
       </div>
-      <div className="flex items-center justify-between mt-3">
-        <span className="text-primary font-bold text-lg tabular-nums">฿{bahtText(resolveRateToday(item.price))}</span>
-        <span
-          className={cn(
-            'w-9 h-9 rounded-lg flex items-center justify-center shrink-0',
-            inCart ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
-          )}
-        >
-          <Plus className="w-5 h-5" />
-        </span>
+      <div className="flex items-center justify-between gap-1.5">
+        <span className={TILE_PRICE}>฿{bahtText(resolveRateToday(item.price))}</span>
+        {inCart ? (
+          <span className={TILE_COUNT}>
+            {qty}
+            <Plus className="w-4 h-4" strokeWidth={2.4} />
+          </span>
+        ) : (
+          <span className={TILE_ADD}>
+            <Plus className="w-4 h-4" strokeWidth={2.4} />
+          </span>
+        )}
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -131,10 +121,18 @@ function MenuItemCard({ item, qty, onAdd }: MenuItemCardProps) {
  * the menu 595px or
  * more (a window of 1024), so it is exactly as it was there; so is the phone,
  * under `md`.
+ *
+ * SCRUM-1236 — the owner's design of 11 December: the tiles 8px apart, the
+ * tabs pills of 44px in the band's colour with the chosen one filled, without
+ * the icons; the columns and where the row wraps are as above.
  */
-const MENU_TILES = 'grid grid-cols-2 lg:grid-cols-3 gap-3 pb-2 md:@max-xl/menu:grid-cols-2! md:@max-sm/menu:grid-cols-1!';
+const MENU_TILES = `grid grid-cols-2 lg:grid-cols-3 ${TILE_GAP} pb-2 md:@max-xl/menu:grid-cols-2! md:@max-sm/menu:grid-cols-1!`;
 const CATEGORY_ROW =
-  'flex gap-2 mb-3 shrink-0 flex-wrap md:@max-xl/menu:flex-nowrap md:@max-xl/menu:overflow-x-auto md:@max-xl/menu:-mx-2 md:@max-xl/menu:px-2';
+  'flex gap-1.5 mb-2.5 shrink-0 flex-wrap md:@max-xl/menu:flex-nowrap md:@max-xl/menu:overflow-x-auto md:@max-xl/menu:-mx-2 md:@max-xl/menu:px-2';
+/** A tab: a 44px pill, the chosen one filled in the till's colour (the top row's tabs, `StationHeader`). */
+const TAB = 'flex items-center px-4 h-11 rounded-full text-sm transition-all active:scale-95';
+const TAB_CHOSEN = 'bg-primary text-primary-foreground font-bold shadow-sm';
+const TAB_IDLE = 'bg-muted text-muted-foreground font-semibold hover:text-foreground';
 
 /**
  * SCRUM-994 — THE SUB-CATEGORIES IN ROWS. The prototype draws a tab's
@@ -158,7 +156,8 @@ const CATEGORY_ROW =
  * grow with it and the columns stay where they are; a fixed 40px let it spill
  * over the chips of the next row. Its corners are 20px, half of 40: the same
  * pill as `rounded-full` on every 40px chip, and a rounded box, not an oval,
- * on a row that grew.
+ * on a row that grew. SCRUM-1236: 44px now, a finger's press as every other
+ * control on the counter iPad, with 22px corners.
  *
  * The rows stand at the top of the dishes' own scroll, not above it. A short
  * menu column (a phone, or a 1366x768 split view whose two columns stack
@@ -199,25 +198,14 @@ const SUB_CHIP_IDLE =
 // top-level category (i.e. not placed in any of its sub-categories).
 const OTHER = '__other__';
 
-// Case-insensitive match on the whole name OR any individual word in it, so
-// "chick" or "rice" both find "Grilled Chicken Rice".
-function matchesQuery(name: string, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  const lower = name.toLowerCase();
-  if (lower.includes(q)) return true;
-  return lower.split(/\s+/).some((word) => word.includes(q));
-}
-
 export function MenuGrid({ items, quantities, onAdd }: MenuGridProps) {
   // Re-draw the badges when the platform's stock figures move (after a sale).
   useSellableStockVersion();
   const [search, setSearch] = useState('');
   const query = search.trim();
-  const searchResults = useMemo(
-    () => (query ? items.filter((item) => matchesQuery(item.name, query) || matchesQuery(item.code ?? '', query)) : []),
-    [items, query]
-  );
+  // SCRUM-1236 — the search reads every dish the till holds, whatever its
+  // category, by its name, its other-language name and its code (`lib/itemSearch`).
+  const searchResults = useMemo(() => (query ? searchItems(items, query) : []), [items, query]);
   // Snapshot categories at mount (admin edits flow in on the next route mount),
   // matching how the POS reads the rest of the catalog.
   const categories = useMemo<MenuCategoryDef[]>(() => getMenuCategories(), []);
@@ -291,33 +279,12 @@ export function MenuGrid({ items, quantities, onAdd }: MenuGridProps) {
 
   return (
     <div className="@container/menu flex flex-col h-full min-h-0">
-      <div className="relative mb-3 shrink-0">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search dish…"
-          className="h-11 pl-9 pr-9 text-base"
-        />
-        {search.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setSearch('')}
-            aria-label="Clear search"
-            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </div>
+      {itemSearchBox({ value: search, onChange: setSearch, placeholder: 'Search dish…' })}
 
       {query ? (
         <ScrollArea className="flex-1 -mx-2 px-2">
           {searchResults.length === 0 ? (
-            <div className="flex h-32 items-center justify-center text-sm text-muted-foreground">
-              No dishes match
-            </div>
+            noSearchMatch({ what: 'dishes', query, onClear: () => setSearch('') })
           ) : (
             <div className={MENU_TILES}>
               {searchResults.map((item) => (
@@ -331,7 +298,6 @@ export function MenuGrid({ items, quantities, onAdd }: MenuGridProps) {
           {/* SCRUM-963 — in the one-row state, a mouse wheel and two arrows move it (`CategoryRow`). */}
           <CategoryRow className={CATEGORY_ROW} chosen={activeTopId}>
             {visibleTopLevels.map((cat) => {
-              const Icon = iconFor(cat.id);
               const isActive = cat.id === activeTopId;
               return (
                 <button
@@ -342,14 +308,8 @@ export function MenuGrid({ items, quantities, onAdd }: MenuGridProps) {
                     setActiveTop(cat.id);
                     setActiveSub('');
                   }}
-                  className={cn(
-                    'flex items-center gap-2 px-5 h-12 rounded-xl font-bold transition-all active:scale-95 md:@max-xl/menu:shrink-0 md:@max-xl/menu:whitespace-nowrap',
-                    isActive
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-card border text-muted-foreground hover:text-foreground hover:border-primary/50'
-                  )}
+                  className={cn(TAB, 'md:@max-xl/menu:shrink-0 md:@max-xl/menu:whitespace-nowrap', isActive ? TAB_CHOSEN : TAB_IDLE)}
                 >
-                  <Icon className="w-5 h-5" />
                   {cat.name}
                 </button>
               );
@@ -369,7 +329,7 @@ export function MenuGrid({ items, quantities, onAdd }: MenuGridProps) {
                       aria-pressed={isActive}
                       onClick={() => setActiveSub(chip.id)}
                       className={cn(
-                        'min-h-10 px-1.5 rounded-[1.25rem] flex items-center justify-center text-center text-sm font-semibold leading-tight transition-all active:scale-95',
+                        'min-h-11 px-1.5 rounded-[1.375rem] flex items-center justify-center text-center text-sm font-semibold leading-tight transition-all active:scale-95',
                         isActive
                           ? SUB_CHIP_CHOSEN
                           : SUB_CHIP_IDLE
