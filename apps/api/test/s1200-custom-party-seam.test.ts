@@ -6,6 +6,7 @@ import {
   businessDate,
   customPartyAdultRuleOf,
   customPartyKidUnitOf,
+  customPartyProgrammeExtrasOf,
   customPartyTotalsOf,
   newId,
   parseDayStart,
@@ -64,6 +65,11 @@ const CUSTOM_ID = newId();
 const DECOR = newId();
 const TABLE = newId();
 const MAGIC_SHOW = newId();
+const CLOWN_SHOW = newId();
+const PROGRAMMES = [
+  { templateId: MAGIC_SHOW, name: 'ZZ TEST Magic show', category: 'show', unitSatang: 300_000, unit: 'session', priceIsFrom: false, durationMinutes: 45, maxKids: 20, extraChildSatang: null },
+  { templateId: CLOWN_SHOW, name: 'ZZ TEST Clown show', category: 'show', unitSatang: 400_000, unit: 'session', priceIsFrom: false, durationMinutes: 45, maxKids: 2, extraChildSatang: 15_000 },
+];
 
 type AppOutcome<T> = { ok: true; status: number; body: T } | { ok: false; status: number; error: string; message: string };
 interface AppWrites {
@@ -87,6 +93,7 @@ async function publishPlan(eventId: string, c: DirectoryCustomPartyBuild) {
   const pkg = {
     template_id: CUSTOM_ID,
     name: 'Custom Party',
+    custom: true,
     hours: 3,
     kids_included: 0,
     adults_included: Math.min(c.adults.included, c.adults.quantity),
@@ -109,17 +116,20 @@ async function publishPlan(eventId: string, c: DirectoryCustomPartyBuild) {
       fnb_credit_satang: null,
       prints_voucher: false,
     }));
-  const entertainment = c.programmes.map((p) => ({
-    template_id: p.templateId,
-    name: p.name,
-    category: 'show',
-    duration_minutes: 45,
-    age_range: null,
-    max_kids: null,
-    price_satang: p.priceBasis === 'free' ? 0 : p.unitSatang,
-    extra_children: 0,
-    extra_child_price_satang: null,
-  }));
+  const entertainment = c.programmes.map((p) => {
+    const template = PROGRAMMES.find((o) => o.templateId === p.templateId);
+    return {
+      template_id: p.templateId,
+      name: p.name,
+      category: 'show',
+      duration_minutes: 45,
+      age_range: null,
+      max_kids: template?.maxKids ?? null,
+      price_satang: p.priceBasis === 'free' ? 0 : p.unitSatang,
+      extra_children: 0,
+      extra_child_price_satang: template?.extraChildSatang ?? null,
+    };
+  });
   await ctx.db.execute(sql`delete from zz_party_contract.event_packages where event_id = ${eventId}`);
   await ctx.db.execute(sql`
     insert into zz_party_contract.event_packages values (
@@ -188,9 +198,7 @@ const directory: OtoAppDirectory = {
       ok: true as const,
       status: 200,
       body: {
-        options: [
-          { templateId: MAGIC_SHOW, name: 'ZZ TEST Magic show', category: 'show', unitSatang: 300_000, unit: 'session', priceIsFrom: false, durationMinutes: 45, maxKids: 20, extraChildSatang: null },
-        ],
+        options: PROGRAMMES,
       },
     };
   },
@@ -460,5 +468,77 @@ describe('a Custom Party from the till to the settlement: the till and the platf
     });
     expect(res.status, JSON.stringify(res.body)).toBe(409);
     expect(res.body.error?.code).toBe('PARTY_CUSTOM_LINES_SETTLED');
+  });
+});
+
+describe("SCRUM-1200: a programme's extra children, from the till's total to the bill", () => {
+  const eventId = newId();
+  let booked: CustomPartyLine[];
+
+  it('books 3 kids on a show for up to 2: "<show>: extra child" × 1, agreed at ฿100, in the till\'s total', async () => {
+    const mode: RateMode = 'weekday';
+    const kid = customPartyKidUnitOf(fullDay.shape, 'thai', mode);
+    const adult = customPartyAdultRuleOf(fullDay.shape, 'thai', mode).unitSatang;
+    const base: CustomPartyLine[] = [
+      { id: newId(), category: 'admission', audience: 'kids', source: { kind: 'ticket_package', ref: fullDay.id }, name: 'Full Day Pass', quantity: 3, unitSatang: kid, priceBasis: 'catalogue', catalogueUnitSatang: kid, totalSatang: 0 },
+      { id: newId(), category: 'admission', audience: 'adults', source: { kind: 'adult_entry', ref: fullDay.id }, name: 'Adult entry', quantity: 3, unitSatang: adult, priceBasis: 'catalogue', catalogueUnitSatang: adult, totalSatang: 0 },
+      { id: newId(), category: 'programme', source: { kind: 'entertainment_template', ref: CLOWN_SHOW }, name: 'ZZ TEST Clown show', quantity: 1, unitSatang: 400_000, priceBasis: 'catalogue', catalogueUnitSatang: 400_000, totalSatang: 0 },
+    ];
+    const limits = (t: string) => {
+      const o = PROGRAMMES.find((p) => p.templateId === t);
+      return o ? { maxKids: o.maxKids, extraChildSatang: o.extraChildSatang } : null;
+    };
+    const synced = customPartyProgrammeExtrasOf(base, limits, newId);
+    const priceFor = (lines: CustomPartyLine[], m: RateMode) =>
+      lines.map((l) => {
+        if (l.audience === 'kids') {
+          const u = customPartyKidUnitOf(fullDay.shape, 'thai', m);
+          return { ...l, unitSatang: u, catalogueUnitSatang: u };
+        }
+        if (l.audience === 'adults') {
+          const u = customPartyAdultRuleOf(fullDay.shape, 'thai', m).unitSatang;
+          return { ...l, unitSatang: u, catalogueUnitSatang: u };
+        }
+        return l.source.kind === 'programme_extra_child' ? { ...l, priceBasis: 'agreed' as const, unitSatang: 10_000 } : l;
+      });
+    let lines = priceFor(synced, mode);
+    const body = (ls: CustomPartyLine[]) => ({
+      id: eventId, branchId: central, eventDate: today, startTime: '17:00', packageTemplateId: CUSTOM_ID,
+      contactPhone: '081 234 5678', hostName: 'ZZ TEST Host', childName: 'ZZ TEST Child', guestOrdersPaidBy: 'host_pays',
+      custom: { guestRate: 'thai', lines: ls },
+    });
+    let res = await call<PartyBookingAnswer>('POST', '/parties/bookings', body(lines));
+    if (res.status === 409) {
+      lines = priceFor(synced, 'weekend');
+      res = await call<PartyBookingAnswer>('POST', '/parties/bookings', body(lines));
+    }
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    booked = lines;
+    expect(lines.find((l) => l.source.kind === 'programme_extra_child')).toMatchObject({ name: 'ZZ TEST Clown show: extra child', quantity: 1, unitSatang: 10_000 });
+    expect(res.body.totalSatang).toBe(tillTotalOf(lines, 3));
+  });
+
+  it('the bill before anyone arrives charges the extra child at the agreed price: the till\'s total and the bill agree', async () => {
+    const { plan } = await readPartyPlan(ctx.db, { branchId: central, eventId });
+    expect(plan!.package.custom).toBe(true);
+    expect(plan!.addOns.map((a) => a.name)).not.toContain('ZZ TEST Clown show: extra child');
+    const form = partySettleFormDefaults(plan!, { expectedKids: 3, expectedAdults: 3 });
+    const preview = await call<PartySettlePreviewAnswer>('POST', `/parties/${eventId}/settle/preview`, { branchId: central, stationId: till, ...form });
+    expect(preview.status, JSON.stringify(preview.body)).toBe(200);
+    expect(preview.body.quote.entertainmentSatang).toBe(400_000 + 10_000);
+    expect(preview.body.quote.totalSatang).toBe(tillTotalOf(booked, 3));
+  });
+
+  it('two more kids than the show allows arrive on bands: the bill counts the kids who arrived', async () => {
+    for (const kind of ['kid', 'kid', 'kid', 'kid'] as const) {
+      const res = await call<PartyArrivalAnswer>('POST', `/parties/${eventId}/arrivals`, { branchId: central, stationId: till, kind, arrivalId: newId() });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+    }
+    const { plan } = await readPartyPlan(ctx.db, { branchId: central, eventId });
+    const form = partySettleFormDefaults(plan!, { expectedKids: 3, expectedAdults: 3 });
+    const preview = await call<PartySettlePreviewAnswer>('POST', `/parties/${eventId}/settle/preview`, { branchId: central, stationId: till, ...form });
+    expect(preview.status, JSON.stringify(preview.body)).toBe(200);
+    // 4 kids arrived on a show for up to 2: 2 extra children at the agreed ฿100.
+    expect(preview.body.quote.entertainmentSatang).toBe(400_000 + 2 * 10_000);
   });
 });

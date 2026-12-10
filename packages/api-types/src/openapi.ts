@@ -29931,6 +29931,8 @@ export interface paths {
                                     includedLines: {
                                         label: string;
                                     }[];
+                                    /** @enum {boolean} */
+                                    custom?: true;
                                 };
                                 counts: {
                                     kidsExpected: number | null;
@@ -31085,6 +31087,8 @@ export interface paths {
                                     includedLines: {
                                         label: string;
                                     }[];
+                                    /** @enum {boolean} */
+                                    custom?: true;
                                 };
                                 counts: {
                                     kidsExpected: number | null;
@@ -33580,7 +33584,7 @@ export interface paths {
                                 audience?: "kids" | "adults";
                                 source: {
                                     /** @enum {string} */
-                                    kind: "ticket_package" | "adult_entry" | "entertainment_template" | "package_line_template" | "menu_product" | "shop_product" | "typed";
+                                    kind: "ticket_package" | "adult_entry" | "entertainment_template" | "package_line_template" | "menu_product" | "shop_product" | "typed" | "programme_extra_child";
                                     ref: string | null;
                                 };
                                 name: string;
@@ -33727,7 +33731,7 @@ export interface paths {
                                 audience?: "kids" | "adults";
                                 source: {
                                     /** @enum {string} */
-                                    kind: "ticket_package" | "adult_entry" | "entertainment_template" | "package_line_template" | "menu_product" | "shop_product" | "typed";
+                                    kind: "ticket_package" | "adult_entry" | "entertainment_template" | "package_line_template" | "menu_product" | "shop_product" | "typed" | "programme_extra_child";
                                     ref: string | null;
                                 };
                                 name: string;
@@ -33781,7 +33785,7 @@ export interface paths {
                             audience?: "kids" | "adults";
                             source: {
                                 /** @enum {string} */
-                                kind: "ticket_package" | "adult_entry" | "entertainment_template" | "package_line_template" | "menu_product" | "shop_product" | "typed";
+                                kind: "ticket_package" | "adult_entry" | "entertainment_template" | "package_line_template" | "menu_product" | "shop_product" | "typed" | "programme_extra_child";
                                 ref: string | null;
                             };
                             name: string;
@@ -33819,7 +33823,7 @@ export interface paths {
                                 audience?: "kids" | "adults";
                                 source: {
                                     /** @enum {string} */
-                                    kind: "ticket_package" | "adult_entry" | "entertainment_template" | "package_line_template" | "menu_product" | "shop_product" | "typed";
+                                    kind: "ticket_package" | "adult_entry" | "entertainment_template" | "package_line_template" | "menu_product" | "shop_product" | "typed" | "programme_extra_child";
                                     ref: string | null;
                                 };
                                 name: string;

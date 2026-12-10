@@ -38,6 +38,12 @@ export const CUSTOM_PARTY_SOURCE_KINDS = [
   'shop_product',
   /** A line with no catalogue item: ref null. */
   'typed',
+  /**
+   * A programme's extra children (category `programme`): the kids above the programme's limit at
+   * its extra-child price. ref = the programme line's own id. Kept in step with the kids by
+   * `customPartyProgrammeExtrasOf`; the platform checks its count and its price-list figure.
+   */
+  'programme_extra_child',
 ] as const;
 export type CustomPartySourceKind = (typeof CUSTOM_PARTY_SOURCE_KINDS)[number];
 
@@ -209,6 +215,71 @@ export function repriceCustomPartyLines(
   });
 }
 
+// --- A programme's extra children ---------------------------------------------
+
+/** What a programme's extra-child line reads from the programme list: its limit and its extra-child price. */
+export interface CustomPartyProgrammeLimit {
+  maxKids: number | null;
+  extraChildSatang: number | null;
+}
+
+/** The extra-child line's name: "<programme>: extra child". */
+export function customPartyExtraChildNameOf(programmeName: string): string {
+  return `${programmeName.trim()}: extra child`.slice(0, 200);
+}
+
+/** The kids above a programme's limit; 0 when the programme has no limit or no extra-child price. */
+export function customPartyExtraChildrenOf(kids: number, limit: CustomPartyProgrammeLimit | null | undefined): number {
+  if (!limit || limit.maxKids === null || limit.extraChildSatang === null) return 0;
+  return Math.max(0, Math.floor(kids) - Math.max(0, limit.maxKids));
+}
+
+const isExtraChildLine = (l: Pick<CustomPartyLine, 'source'>) => l.source.kind === 'programme_extra_child';
+
+/**
+ * The lines with each programme's extra-child line kept in step with the kids: a programme whose
+ * limit the kids pass, and which has an extra-child price, carries one line under it,
+ * "<programme>: extra child" × (kids − limit) at that price; it goes when the kids are back
+ * within the limit or the programme goes. A price staff set (agreed, or free as agreed) stays with
+ * the line: only a price-list line takes the programme's figure. A programme marked free does not
+ * make its extra children free. `limitOf` reads the programme list by template id (null: unknown,
+ * no line). `newLineId` mints the id of a new line, given its programme's line id.
+ */
+export function customPartyProgrammeExtrasOf(
+  lines: readonly CustomPartyLine[],
+  limitOf: (templateId: string) => CustomPartyProgrammeLimit | null,
+  newLineId: (programmeLineId: string) => string,
+): CustomPartyLine[] {
+  const kids = customPartyAdmissionOf(lines).kids?.quantity ?? 0;
+  const extras = new Map(lines.filter(isExtraChildLine).map((l) => [(l.source.ref ?? '').toLowerCase(), l]));
+  const out: CustomPartyLine[] = [];
+  for (const line of lines) {
+    if (isExtraChildLine(line)) continue;
+    out.push(line);
+    if (line.source.kind !== 'entertainment_template' || !line.source.ref) continue;
+    const limit = limitOf(line.source.ref);
+    const count = customPartyExtraChildrenOf(kids, limit);
+    if (count === 0 || !limit || limit.extraChildSatang === null) continue;
+    const was = extras.get(line.id.toLowerCase());
+    const figure = limit.extraChildSatang;
+    const basis = was?.priceBasis ?? 'catalogue';
+    out.push({
+      id: was?.id ?? newLineId(line.id),
+      category: 'programme',
+      source: { kind: 'programme_extra_child', ref: line.id },
+      name: customPartyExtraChildNameOf(line.name),
+      quantity: count,
+      unitSatang: basis === 'catalogue' ? figure : (was?.unitSatang ?? figure),
+      priceBasis: basis,
+      catalogueUnitSatang: figure,
+      totalSatang: 0,
+      ...(was?.note ? { note: was.note } : {}),
+      ...(was?.priceSetByName ? { priceSetByName: was.priceSetByName } : {}),
+    });
+  }
+  return out;
+}
+
 /**
  * D4.2 — the food credit that WOULD count once the accountant confirms it:
  * shown, never stored, never charged. The paid adults' total, the
@@ -315,6 +386,15 @@ export function customPartyLinesProblemOf(
   }
   if (!adults || adults.source.kind !== 'adult_entry') return { lineId: adults?.id ?? null, message: 'The adults’ entry line is missing.' };
   if (admissions.length !== 2) return { lineId: null, message: 'A Custom Party has one kids’ ticket and one adults’ entry.' };
+  const programmeIds = new Set(lines.filter((l) => l.source.kind === 'entertainment_template').map((l) => l.id.toLowerCase()));
+  const extraOf = new Set<string>();
+  for (const l of lines.filter(isExtraChildLine)) {
+    const of = (l.source.ref ?? '').toLowerCase();
+    if (l.category !== 'programme' || !programmeIds.has(of) || extraOf.has(of)) {
+      return { lineId: l.id, message: `"${l.name}" does not belong to a programme on the party. Remove it.` };
+    }
+    extraOf.add(of);
+  }
   const total = lines.reduce((s, l) => s + l.quantity * l.unitSatang, 0);
   if (total > CUSTOM_PARTY_TOTAL_MAX_SATANG) {
     return { lineId: null, message: `The party’s lines add up to more than ${bahtWords(CUSTOM_PARTY_TOTAL_MAX_SATANG)}. Check the prices.` };

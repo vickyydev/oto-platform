@@ -521,16 +521,24 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
           {plan.entertainment.length > 0 && (
             <div className="space-y-2">
               <h4 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">Entertainment</h4>
-              {plan.entertainment.map((e) => (
-                <Choice
-                  key={e.id}
-                  chosen={form.entertainmentIds.includes(e.id)}
-                  title={e.name}
-                  {...(e.extraChildren > 0 ? { detail: `+${e.extraChildren} extra child${e.extraChildren === 1 ? '' : 'ren'}` } : {})}
-                  price={money(e.priceSatang + e.extraChildren * (e.extraChildPriceSatang ?? 0))}
-                  onToggle={() => toggle('entertainmentIds', e.id)}
-                />
-              ))}
+              {plan.entertainment.map((e) => {
+                // SCRUM-1200: a Custom Party's programme counts its extra children from the kids
+                // settled, as the platform's bill does; a fixed package's show is as the plan has it.
+                const extraChildren =
+                  plan.package.custom && e.maxKids !== null && e.extraChildPriceSatang !== null
+                    ? Math.max(0, form.kids - e.maxKids)
+                    : e.extraChildren;
+                return (
+                  <Choice
+                    key={e.id}
+                    chosen={form.entertainmentIds.includes(e.id)}
+                    title={e.name}
+                    {...(extraChildren > 0 ? { detail: `+${extraChildren} extra child${extraChildren === 1 ? '' : 'ren'}` } : {})}
+                    price={money(e.priceSatang + extraChildren * (e.extraChildPriceSatang ?? 0))}
+                    onToggle={() => toggle('entertainmentIds', e.id)}
+                  />
+                );
+              })}
             </div>
           )}
           <div className="rounded-2xl border border-foreground/10 bg-card/50 p-4">

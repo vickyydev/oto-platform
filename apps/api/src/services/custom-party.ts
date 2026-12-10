@@ -9,8 +9,11 @@ import {
   customPartyAdultRuleOf,
   customPartyAdultsIncludedOf,
   customPartyCreditPreviewOf,
+  customPartyExtraChildNameOf,
+  customPartyExtraChildrenOf,
   customPartyKidUnitOf,
   customPartyLinesProblemOf,
+  customPartyProgrammeExtrasOf,
   customPartyTotalsOf,
   partySettlementLive,
   type CustomPartyLine,
@@ -262,6 +265,23 @@ export async function priceCustomBuild(db: Exec, input: CustomPricingInput): Pro
       case 'typed':
         catalogue = null;
         break;
+      case 'programme_extra_child': {
+        // A programme's extra children: the kids above its limit, at its extra-child price.
+        // The count and the price-list figure are the platform's; staff may set the price.
+        const programme = input.lines.find((l) => l.id.toLowerCase() === (line.source.ref ?? '').toLowerCase())!;
+        options ??= await input.programmes();
+        const option = options.find((o) => o.templateId.toLowerCase() === (programme.source.ref ?? '').toLowerCase());
+        const expected = customPartyExtraChildrenOf(kids!.quantity, option ?? null);
+        if (!option || expected === 0) {
+          throw invalid(`"${programme.name}" has no extra children at ${kids!.quantity} kids. Remove "${line.name}".`, line.id);
+        }
+        if (line.quantity !== expected) {
+          throw invalid(`"${programme.name}" is for up to ${option.maxKids} children: its extra children are ${expected}.`, line.id);
+        }
+        catalogue = option.extraChildSatang;
+        name = customPartyExtraChildNameOf(programme.name);
+        break;
+      }
     }
 
     let unit = line.unitSatang;
@@ -304,6 +324,20 @@ export async function priceCustomBuild(db: Exec, input: CustomPricingInput): Pro
     });
   }
 
+  // A programme whose limit the kids pass carries its extra-child line, so the total staff and
+  // the host read is the bill (the till keeps the line in step with the kids).
+  for (const programme of priced.filter((l) => l.source.kind === 'entertainment_template')) {
+    const option = options?.find((o) => o.templateId.toLowerCase() === (programme.source.ref ?? '').toLowerCase());
+    const expected = customPartyExtraChildrenOf(kids!.quantity, option ?? null);
+    const carried = priced.some((l) => l.source.kind === 'programme_extra_child' && (l.source.ref ?? '').toLowerCase() === programme.id.toLowerCase());
+    if (expected > 0 && !carried) {
+      throw invalid(
+        `"${programme.name}" is for up to ${option!.maxKids} children: its ${expected} extra ${expected === 1 ? 'child is' : 'children are'} missing from the lines. Open the party's lines again.`,
+        programme.id,
+      );
+    }
+  }
+
   const pk = customPartyAdmissionOf(priced);
   const adultsIncluded = customPartyAdultsIncludedOf(pk.kids!.quantity, pk.adults!.quantity, adultRule.freePerKid);
   const totals = customPartyTotalsOf(priced, adultsIncluded);
@@ -311,9 +345,11 @@ export async function priceCustomBuild(db: Exec, input: CustomPricingInput): Pro
   const socksFree = totals.lines
     .filter((l) => l.source.kind === 'shop_product' && isSocks(products.get(l.source.ref ?? '')))
     .reduce((s, l) => s + l.quantity, 0);
+  // A programme's extra-child line is kept as a snapshot item under the programme (CONTRACT D1.2's
+  // store for a priced line), so the BEO and the settlement read its price.
   const itemLines = totals.lines.filter(
     (l) =>
-      ['decoration', 'reservation', 'shop', 'other'].includes(l.category) &&
+      (['decoration', 'reservation', 'shop', 'other'].includes(l.category) || l.source.kind === 'programme_extra_child') &&
       !(l.source.kind === 'shop_product' && isSocks(products.get(l.source.ref ?? ''))),
   );
   const k = pk.kids!;
@@ -357,7 +393,7 @@ export async function priceCustomBuild(db: Exec, input: CustomPricingInput): Pro
       priceSetByName: l.priceSetByName ?? null,
     })),
     programmes: totals.lines
-      .filter((l) => l.category === 'programme')
+      .filter((l) => l.category === 'programme' && l.source.kind !== 'programme_extra_child')
       .map((l) => ({
         lineId: l.id,
         templateId: l.source.ref ?? '',
@@ -453,9 +489,12 @@ async function linesOfBuild(db: Exec, q: { operatorId: string; branchId: string;
     });
   }
   for (const i of c.items) {
-    lines.push({
+    const extraChild = i.sourceKind === 'programme_extra_child';
+    const line: CustomPartyLine = {
       id: i.lineId,
-      category: (['decoration', 'reservation', 'shop', 'other'].includes(i.category) ? i.category : 'other') as CustomPartyLine['category'],
+      category: extraChild
+        ? 'programme'
+        : ((['decoration', 'reservation', 'shop', 'other'].includes(i.category) ? i.category : 'other') as CustomPartyLine['category']),
       source: { kind: i.sourceKind as CustomPartyLine['source']['kind'], ref: i.sourceRef },
       name: i.label,
       quantity: i.quantity,
@@ -465,7 +504,11 @@ async function linesOfBuild(db: Exec, q: { operatorId: string; branchId: string;
       totalSatang: 0,
       note: i.note,
       priceSetByName: i.priceSetByName,
-    });
+    };
+    // A programme's extra children read back under their programme.
+    const under = extraChild ? lines.findIndex((l) => l.id.toLowerCase() === (i.sourceRef ?? '').toLowerCase()) : -1;
+    if (under >= 0) lines.splice(under + 1, 0, line);
+    else lines.push(line);
   }
   const codes = [...(c.food ?? []).map((f) => f.productCode), ...(c.socksFree > 0 ? SOCKS_PRODUCT_CODES : [])];
   const byCode = new Map<string, { id: string; name: string }>();
@@ -582,7 +625,36 @@ export async function readCustomPartyLines(
   if (!deps.directory?.readCustomPartyLines) throw unavailable("the party's lines could not be read");
   const outcome = await deps.directory.readCustomPartyLines(q.eventId);
   if (!outcome.ok) throw customRefusalOf(outcome, "the party's lines could not be read");
-  return answerOf(deps.db, { operatorId: actor.operatorId, branchId, eventId: q.eventId, settled }, outcome.body.custom);
+  const answer = await answerOf(deps.db, { operatorId: actor.operatorId, branchId, eventId: q.eventId, settled }, outcome.body.custom);
+  return settled ? answer : withExtraChildrenShown(deps, q.eventId, answer);
+}
+
+/**
+ * SCRUM-1200 — the party page reads a programme's extra children as the settlement will charge
+ * them: a party booked before they were a line of its own shows them, at the price list's
+ * extra-child price, until Change lines saves them. When the programme list cannot be read the
+ * stored lines are shown as they are.
+ */
+async function withExtraChildrenShown(deps: CustomPartyDeps, eventId: string, answer: CustomPartyLinesAnswer): Promise<CustomPartyLinesAnswer> {
+  if (!answer.lines.some((l) => l.source.kind === 'entertainment_template')) return answer;
+  let options: readonly DirectoryEntertainmentOption[];
+  try {
+    options = await programmesReaderOf(deps.directory)();
+  } catch {
+    return answer;
+  }
+  const byId = new Map(options.map((o) => [o.templateId.toLowerCase(), o]));
+  const synced = customPartyProgrammeExtrasOf(answer.lines, (t) => byId.get(t.toLowerCase()) ?? null, (programmeLineId) => derivedLineId(eventId, `extra-child:${programmeLineId.toLowerCase()}`));
+  const added = synced.filter((l) => !answer.lines.some((was) => was.id === l.id));
+  if (added.length === 0) return answer;
+  // Only the lines the stored build lacks are added, each under its programme; every stored line
+  // reads as it is stored.
+  const lines = [...answer.lines];
+  for (const l of added) {
+    const under = lines.findIndex((p) => p.id.toLowerCase() === (l.source.ref ?? '').toLowerCase());
+    lines.splice(under + 1, 0, { ...l, totalSatang: l.quantity * l.unitSatang });
+  }
+  return { ...answer, lines, totalSatang: lines.reduce((s, l) => s + l.totalSatang, 0) };
 }
 
 /** `GET /parties/booking/programmes` — the programmes a Custom Party can add. */

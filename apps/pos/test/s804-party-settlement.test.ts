@@ -373,12 +373,12 @@ describe('the party page reads the plan the OTO App published', () => {
 });
 
 describe('the Settle form: the actual counts, the plan\'s add-ons, the platform\'s figures', () => {
-  function modal() {
+  function modal(plan: PartyPlan = PLAN) {
     const props = {
       open: true,
       onOpenChange: vi.fn(),
       party: partyOf(),
-      plan: PLAN,
+      plan,
       stationId: TILL,
       resumeSaleId: null,
       onSettled: vi.fn(),
@@ -413,6 +413,24 @@ describe('the Settle form: the actual counts, the plan\'s add-ons, the platform\
     await settle(300);
     expect(previews().at(-1)).toMatchObject({ kids: 11, socksGiven: 11 });
     expect(buttonIn(host.result.current, 'Confirm · ฿28,200 to pay')).not.toBeNull();
+  });
+
+  it("SCRUM-1200: a Custom Party's programme counts its extra children from the kids settled; a fixed package's show as the plan has it", async () => {
+    const custom = modal({ ...PLAN, package: { ...PLAN.package, custom: true } });
+    await settle(300);
+    (withProp(custom.host.result.current, 'label', 'Children')!.props.onChange as (n: number) => void)(12);
+    await settle(300);
+    const show = withProp(custom.host.result.current, 'title', 'Zombie game')!.props as { detail?: string; price: string };
+    expect(show.detail).toBe('+2 extra children');
+    expect(show.price).toBe('฿4,800');
+
+    const fixed = modal();
+    await settle(300);
+    (withProp(fixed.host.result.current, 'label', 'Children')!.props.onChange as (n: number) => void)(12);
+    await settle(300);
+    const plain = withProp(fixed.host.result.current, 'title', 'Zombie game')!.props as { detail?: string; price: string };
+    expect(plain.detail).toBeUndefined();
+    expect(plain.price).toBe('฿4,000');
   });
 
   it('an add-on left out is not sent', async () => {

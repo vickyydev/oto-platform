@@ -4,6 +4,7 @@ import { auditLog, product, ticketPackage } from '@oto/db';
 import {
   customPartyAdultRuleOf,
   customPartyKidUnitOf,
+  customPartyProgrammeExtrasOf,
   newId,
   type CustomPartyLine,
   type CustomPartyLinesAnswer,
@@ -43,6 +44,7 @@ const DECOR_CLASSIC = newId();
 const ADULT_TABLE = newId();
 const MAGIC_SHOW = newId();
 const FROM_SHOW = newId();
+const CLOWN_SHOW = newId();
 
 const bookingCalls: DirectoryPartyBookingBody[] = [];
 const changeCalls: DirectoryCustomPartyLinesChangeBody[] = [];
@@ -109,6 +111,7 @@ const directory: OtoAppDirectory = {
         options: [
           { templateId: MAGIC_SHOW, name: 'ZZ TEST Magic show', category: 'show', unitSatang: 300_000, unit: 'session', priceIsFrom: false, durationMinutes: 45, maxKids: 20, extraChildSatang: null },
           { templateId: FROM_SHOW, name: 'ZZ TEST Science show', category: 'show', unitSatang: 250_000, unit: 'session', priceIsFrom: true, durationMinutes: 45, maxKids: 20, extraChildSatang: null },
+          { templateId: CLOWN_SHOW, name: 'ZZ TEST Clown show', category: 'show', unitSatang: 400_000, unit: 'session', priceIsFrom: false, durationMinutes: 45, maxKids: 10, extraChildSatang: 15_000 },
         ],
       },
     };
@@ -248,7 +251,7 @@ describe('the Custom Party in the package list and the programmes', () => {
   it('serves the programmes', async () => {
     const { status, body } = await call<PartyBookingProgrammesAnswer>('GET', `/parties/booking/programmes?branchId=${central}`);
     expect(status).toBe(200);
-    expect(body.programmes.map((p) => p.name)).toEqual(['ZZ TEST Magic show', 'ZZ TEST Science show']);
+    expect(body.programmes.map((p) => p.name)).toEqual(['ZZ TEST Magic show', 'ZZ TEST Science show', 'ZZ TEST Clown show']);
   });
 });
 
@@ -504,5 +507,115 @@ describe('a booked Custom Party: its lines read and changed', () => {
     const res = await call<CustomPartyLinesAnswer>('GET', `/parties/${other}/custom-lines?branchId=${central}`);
     expect(res.status).toBe(404);
     expect(res.body.error?.code).toBe('PARTY_NOT_CUSTOM');
+  });
+});
+
+describe("SCRUM-1200: a programme's extra children are a line of the party, shown and checked", () => {
+  const clown = (): CustomPartyLine => ({
+    id: newId(), category: 'programme', source: { kind: 'entertainment_template', ref: CLOWN_SHOW }, name: 'ZZ TEST Clown show',
+    quantity: 1, unitSatang: 400_000, priceBasis: 'catalogue', catalogueUnitSatang: 400_000, totalSatang: 400_000,
+  });
+  const limits = (t: string) => (t.toLowerCase() === CLOWN_SHOW.toLowerCase() ? { maxKids: 10, extraChildSatang: 15_000 } : null);
+  const withExtras = (lines: CustomPartyLine[]) => customPartyProgrammeExtrasOf(lines, limits, newId);
+
+  it('12 kids on a show for up to 10: the build carries "<show>: extra child" × 2 at its price, in the total, kept as an item', async () => {
+    const lines = withExtras([...admission('thai', 12, 2), clown()]);
+    const extra = lines.find((l) => l.source.kind === 'programme_extra_child')!;
+    expect(extra).toMatchObject({ name: 'ZZ TEST Clown show: extra child', quantity: 2, unitSatang: 15_000 });
+    const res = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ startTime: '10:00', custom: { guestRate: 'thai', lines } }));
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    const c = bookingCalls[0]!.custom!;
+    expect(c.programmes).toEqual([expect.objectContaining({ templateId: CLOWN_SHOW, unitSatang: 400_000 })]);
+    expect(c.items).toEqual([
+      expect.objectContaining({ category: 'programme', sourceKind: 'programme_extra_child', sourceRef: lines.find((l) => l.name === 'ZZ TEST Clown show')!.id, label: 'ZZ TEST Clown show: extra child', quantity: 2, unitSatang: 15_000, priceBasis: 'catalogue', catalogueUnitSatang: 15_000 }),
+    ]);
+    const kid = customPartyKidUnitOf(fullDay.shape, 'thai', 'weekend');
+    const adult = customPartyAdultRuleOf(fullDay.shape, 'thai', 'weekend');
+    const paidAdults = Math.max(0, 2 - Math.min(2, 12 * adult.freePerKid));
+    expect(res.body.totalSatang).toBe(12 * kid + paidAdults * adult.unitSatang + 400_000 + 2 * 15_000);
+  });
+
+  it('refuses a build whose show passes its limit without the extra-child line, or with the wrong count', async () => {
+    const missing = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ startTime: '10:00', custom: { guestRate: 'thai', lines: [...admission('thai', 12, 2), clown()] } }));
+    expect(missing.status).toBe(422);
+    expect(missing.body.error?.code).toBe('CUSTOM_PARTY_LINE_INVALID');
+    expect(missing.body.error?.message).toContain('ZZ TEST Clown show');
+    const lines = withExtras([...admission('thai', 12, 2), clown()]).map((l) => (l.source.kind === 'programme_extra_child' ? { ...l, quantity: 1 } : l));
+    const wrong = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ startTime: '10:00', custom: { guestRate: 'thai', lines } }));
+    expect(wrong.status).toBe(422);
+    expect(wrong.body.error?.message).toContain('extra children are 2');
+    const price = withExtras([...admission('thai', 12, 2), clown()]).map((l) => (l.source.kind === 'programme_extra_child' ? { ...l, unitSatang: 1_000 } : l));
+    const cheap = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ startTime: '10:00', custom: { guestRate: 'thai', lines: price } }));
+    expect(cheap.status).toBe(409);
+    expect(cheap.body.error).toMatchObject({ code: 'CUSTOM_PARTY_PRICE_CHANGED', details: { unitSatang: 15_000 } });
+    expect(bookingCalls).toHaveLength(0);
+  });
+
+  it('staff may agree its price or mark it free, recorded with who set it; a show marked free still has its extra children', async () => {
+    const free = withExtras([...admission('thai', 12, 2), { ...clown(), priceBasis: 'free', unitSatang: 0, totalSatang: 0 }]);
+    expect(free.find((l) => l.source.kind === 'programme_extra_child')).toMatchObject({ priceBasis: 'catalogue', unitSatang: 15_000 });
+    const agreed = free.map((l) => (l.source.kind === 'programme_extra_child' ? { ...l, priceBasis: 'agreed' as const, unitSatang: 10_000 } : l));
+    const res = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ startTime: '10:00', custom: { guestRate: 'thai', lines: agreed } }));
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(bookingCalls[0]!.custom!.items[0]).toMatchObject({ quantity: 2, unitSatang: 10_000, priceBasis: 'agreed', catalogueUnitSatang: 15_000, priceSetByName: expect.any(String) });
+  });
+
+  it('Change lines: the kids follow into the count, and the line reads back under its show', async () => {
+    const id = newId();
+    const res0 = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ id, startTime: '09:00', custom: { guestRate: 'thai', lines: withExtras([...admission('thai', 12, 2), clown()]) } }));
+    expect(res0.status, JSON.stringify(res0.body)).toBe(201);
+    await ctx.db.execute(sql`
+      insert into otoapp.core_events (
+        id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
+        total_value, prepayment_amount, child_name, parent_name, num_children, num_adults, status, created_at, updated_at)
+      values (
+        ${id}, ${appTenant}, ${appCentral}, 'birthday', 'ZZ TEST Custom Party', ${SATURDAY}, '09:00', '10:00',
+        0, 0, 'ZZ TEST Child', 'ZZ TEST Host', 12, 2, 'upcoming',
+        (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour')`);
+    const read = await call<CustomPartyLinesAnswer>('GET', `/parties/${id}/custom-lines?branchId=${central}`);
+    expect(read.status).toBe(200);
+    const names = read.body.lines.map((l) => l.name);
+    expect(names.indexOf('ZZ TEST Clown show: extra child')).toBe(names.indexOf('ZZ TEST Clown show') + 1);
+    const kids = read.body.lines.find((l) => l.audience === 'kids')!;
+    // 14 kids: the count sent as it was (2) is refused; in step with the kids (4) it is saved.
+    const at14 = read.body.lines.map((l) => (l.id === kids.id ? { ...l, quantity: 14 } : l));
+    const stale = await call<CustomPartyLinesAnswer>('PUT', `/parties/${id}/custom-lines`, { branchId: central, changeId: newId(), guestRate: 'thai', lines: at14 });
+    expect(stale.status).toBe(422);
+    const res = await call<CustomPartyLinesAnswer>('PUT', `/parties/${id}/custom-lines`, { branchId: central, changeId: newId(), guestRate: 'thai', lines: withExtras(at14) });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.lines.find((l) => l.source.kind === 'programme_extra_child')).toMatchObject({ quantity: 4, totalSatang: 60_000 });
+    // Back to 10 kids: the line goes.
+    const at10 = withExtras(res.body.lines.map((l) => (l.audience === 'kids' ? { ...l, quantity: 10 } : l)));
+    expect(at10.some((l) => l.source.kind === 'programme_extra_child')).toBe(false);
+    const back = await call<CustomPartyLinesAnswer>('PUT', `/parties/${id}/custom-lines`, { branchId: central, changeId: newId(), guestRate: 'thai', lines: at10 });
+    expect(back.status, JSON.stringify(back.body)).toBe(200);
+    expect(changeCalls.at(-1)!.custom.items).toEqual([]);
+  });
+
+  it('a party booked before its extra children were a line reads them under the show, at the price list, until saved', async () => {
+    const id = newId();
+    const res0 = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ id, startTime: '08:00', custom: { guestRate: 'thai', lines: withExtras([...admission('thai', 10, 2), clown()]) } }));
+    expect(res0.status, JSON.stringify(res0.body)).toBe(201);
+    await ctx.db.execute(sql`
+      insert into otoapp.core_events (
+        id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
+        total_value, prepayment_amount, child_name, parent_name, num_children, num_adults, status, created_at, updated_at)
+      values (
+        ${id}, ${appTenant}, ${appCentral}, 'birthday', 'ZZ TEST Custom Party', ${SATURDAY}, '08:00', '09:00',
+        0, 0, 'ZZ TEST Child', 'ZZ TEST Host', 12, 2, 'upcoming',
+        (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour')`);
+    // As stored by the build of before: 12 kids on the show for up to 10, no extra-child line.
+    const was = stored.get(id)!;
+    stored.set(id, { ...was, kids: { ...was.kids, quantity: 12 } });
+    const read = await call<CustomPartyLinesAnswer>('GET', `/parties/${id}/custom-lines?branchId=${central}`);
+    expect(read.status, JSON.stringify(read.body)).toBe(200);
+    const names = read.body.lines.map((l) => l.name);
+    expect(names.indexOf('ZZ TEST Clown show: extra child')).toBe(names.indexOf('ZZ TEST Clown show') + 1);
+    const extra = read.body.lines.find((l) => l.source.kind === 'programme_extra_child')!;
+    expect(extra).toMatchObject({ quantity: 2, unitSatang: 15_000, priceBasis: 'catalogue', totalSatang: 30_000 });
+    expect(read.body.totalSatang).toBe(read.body.lines.reduce((s, l) => s + l.totalSatang, 0));
+    // The same read again names the same line, so Change lines saves it as one line.
+    const again = await call<CustomPartyLinesAnswer>('GET', `/parties/${id}/custom-lines?branchId=${central}`);
+    expect(again.body.lines.find((l) => l.source.kind === 'programme_extra_child')!.id).toBe(extra.id);
   });
 });

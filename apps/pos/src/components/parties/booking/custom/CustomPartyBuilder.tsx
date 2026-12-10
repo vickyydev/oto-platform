@@ -24,11 +24,14 @@ import { customPartyApi } from './customPartyApi';
 import {
   customDraftSummaryOf,
   newCustomPartyDraft,
+  programmeLimitsOf,
+  programmeWordsOf,
   ticketShapeOf,
   withGuestRate,
   withItem,
   withKidTicket,
   withPrice,
+  withProgrammeExtras,
   withQuantity,
   withTypedLine,
   withoutLine,
@@ -54,7 +57,7 @@ const toSatang = (baht: number | undefined) => Math.round((Number(baht) || 0) * 
  */
 export function CustomPartyBuilder({
   draft,
-  onChange,
+  onChange: onDraftChange,
   rateMode,
   pkg,
   branchId,
@@ -97,6 +100,19 @@ export function CustomPartyBuilder({
       live = false;
     };
   }, [branchId, programmes]);
+
+  // SCRUM-1200: each programme's extra children follow the kids and the programme, so every change
+  // passes through them once the programme list (its limits and extra-child prices) is read.
+  const limitOf = useMemo(() => (programmes ? programmeLimitsOf(programmes) : null), [programmes]);
+  const onChange = (next: CustomPartyDraft) => onDraftChange(limitOf ? withProgrammeExtras(next, limitOf) : next);
+  // A party opened before its extra children were shown (or on another count) is put in step on opening.
+  useEffect(() => {
+    if (!draft || !limitOf) return;
+    const next = withProgrammeExtras(draft, limitOf);
+    if (next !== draft) onDraftChange(next);
+    // Once, when the programme list arrives: every later change passes through onChange.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [limitOf]);
 
   const tickets: CustomTicketOption[] = useMemo(
     () =>
@@ -363,6 +379,7 @@ export function CustomPartyBuilder({
             onQuantity={(n) => onChange(withQuantity(d, l.id, n))}
             onPrice={(basis, agreed) => onChange(withPrice(d, l.id, basis, agreed))}
             onRemove={() => onChange(withoutLine(d, l.id))}
+            words={programmeWordsOf(l, limitOf)}
           />
         ))}
         </div>

@@ -75963,6 +75963,12 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "custom": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
                             }
                           },
                           "required": [
@@ -80845,6 +80851,12 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "custom": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
                             }
                           },
                           "required": [
@@ -90039,7 +90051,8 @@
                                     "package_line_template",
                                     "menu_product",
                                     "shop_product",
-                                    "typed"
+                                    "typed",
+                                    "programme_extra_child"
                                   ]
                                 },
                                 "ref": {
@@ -90379,7 +90392,8 @@
                                   "package_line_template",
                                   "menu_product",
                                   "shop_product",
-                                  "typed"
+                                  "typed",
+                                  "programme_extra_child"
                                 ]
                               },
                               "ref": {
@@ -90563,7 +90577,8 @@
                                 "package_line_template",
                                 "menu_product",
                                 "shop_product",
-                                "typed"
+                                "typed",
+                                "programme_extra_child"
                               ]
                             },
                             "ref": {
@@ -90726,7 +90741,8 @@
                                   "package_line_template",
                                   "menu_product",
                                   "shop_product",
-                                  "typed"
+                                  "typed",
+                                  "programme_extra_child"
                                 ]
                               },
                               "ref": {
