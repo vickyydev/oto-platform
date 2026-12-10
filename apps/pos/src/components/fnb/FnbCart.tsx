@@ -200,17 +200,26 @@ export function FnbCart({
     (md) => md.scope === 'order' && md.id !== STAFF_BENEFIT_DISCOUNT_ID
   );
 
+  // SCRUM-1236 — in the column the tab is the design's compact card: a 34px
+  // round mark, the name in 13px, the line under it in 11px, on the page's tint.
+  const tabCard = column ? 'rounded-xl border bg-background px-2.5 py-1.5 mb-2.5 shrink-0' : 'rounded-xl border bg-card p-4 mb-4 shrink-0';
+  const tabMark = column
+    ? 'w-[34px] h-[34px] rounded-full border bg-card flex items-center justify-center shrink-0'
+    : 'w-11 h-11 rounded-xl flex items-center justify-center shrink-0';
+  const tabMarkIcon = column ? 'w-4 h-4' : 'w-6 h-6';
+  const tabName = column ? 'text-[13px] font-bold leading-tight' : 'font-bold leading-tight';
+  const tabLine = column ? 'text-[11px] text-muted-foreground' : 'text-xs text-muted-foreground';
   const tabHeader = (
-    <div className="rounded-xl border bg-card p-4 mb-4 shrink-0">
+    <div className={tabCard}>
       {wristband ? (
         <div>
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-primary/20 text-primary flex items-center justify-center shrink-0">
-              <UserRound className="w-6 h-6" />
+            <div className={`${tabMark} bg-primary/20 text-primary`}>
+              <UserRound className={tabMarkIcon} />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="font-bold leading-tight truncate">{wristband.customerNickname}</div>
-              <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
+              <div className={`${tabName} truncate`}>{wristband.customerNickname}</div>
+              <div className={`flex flex-wrap items-center gap-x-1 gap-y-0.5 ${tabLine}`}>
                 <Wallet className="w-3 h-3" />
                 <span className="whitespace-nowrap tabular-nums">฿{bahtText(wristband.creditBalanceTHB)} credit</span>
                 <span className="opacity-50">•</span>
@@ -230,7 +239,7 @@ export function FnbCart({
                   <History className="w-4 h-4" />
                 </Button>
               )}
-              <Button variant="ghost" size="icon" onClick={onSwitchTab} aria-label="Switch tab">
+              <Button variant="ghost" size="icon" className={column ? 'h-11 w-11 shrink-0 text-muted-foreground' : undefined} onClick={onSwitchTab} aria-label="Switch tab">
                 <X className="w-5 h-5" />
               </Button>
             </div>
@@ -269,31 +278,31 @@ export function FnbCart({
         </div>
       ) : chargeTarget ? (
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-primary/20 text-primary flex items-center justify-center shrink-0">
-            <UserRound className="w-6 h-6" />
+          <div className={`${tabMark} bg-primary/20 text-primary`}>
+            <UserRound className={tabMarkIcon} />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="font-bold leading-tight truncate">{chargeTarget.parentName}</div>
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <div className={`${tabName} truncate`}>{chargeTarget.parentName}</div>
+            <div className={`flex items-center gap-1 ${tabLine}`}>
               {chargeTarget.phone && <span className="font-mono">{chargeTarget.phone}</span>}
               {chargeTarget.phone && <span className="opacity-50">•</span>}
               <span className="truncate">{chargeTarget.partyTitle}</span>
             </div>
           </div>
-          <Button variant="ghost" size="icon" onClick={onSwitchTab} aria-label="Switch tab">
+          <Button variant="ghost" size="icon" className={column ? 'h-11 w-11 shrink-0 text-muted-foreground' : undefined} onClick={onSwitchTab} aria-label="Switch tab">
             <X className="w-5 h-5" />
           </Button>
         </div>
       ) : (
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-muted text-muted-foreground flex items-center justify-center shrink-0">
-            <UserRound className="w-6 h-6" />
+          <div className={`${tabMark} ${column ? 'text-muted-foreground' : 'bg-muted text-muted-foreground'}`}>
+            <UserRound className={tabMarkIcon} />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="font-bold leading-tight">Guest order</div>
-            <div className="text-xs text-muted-foreground">No wristband — pay by cash or card</div>
+            <div className={tabName}>Guest order</div>
+            <div className={tabLine}>No wristband — pay by cash or card</div>
           </div>
-          <Button variant="ghost" size="icon" onClick={onSwitchTab} aria-label="Scan wristband">
+          <Button variant="ghost" size="icon" className={column ? 'h-11 w-11 shrink-0 text-muted-foreground' : undefined} onClick={onSwitchTab} aria-label="Scan wristband">
             <X className="w-5 h-5" />
           </Button>
         </div>
@@ -301,11 +310,14 @@ export function FnbCart({
     </div>
   );
 
+  // SCRUM-1236 — in the column Clear is the design's small outlined button, 44px tall for a finger.
   const clearButton = !isEmpty && (
     <button
       type="button"
       onClick={onClear}
-      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors"
+      className={column
+        ? 'flex items-center gap-1.5 h-11 px-3 rounded-lg border bg-card text-xs font-semibold text-muted-foreground hover:text-destructive transition-colors'
+        : 'flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors'}
     >
       <Trash2 className="w-3.5 h-3.5" />
       Clear
@@ -313,13 +325,13 @@ export function FnbCart({
   );
   // SCRUM-1213 — in the column the title row carries the fold, beside Clear.
   const titleEnd = column ? (
-    <div className="flex items-center gap-3 shrink-0">
+    <div className="flex items-center gap-1.5 shrink-0">
       {clearButton}
       <Button
         type="button"
         variant="outline"
         size="icon"
-        className="h-11 w-11 shrink-0"
+        className="h-11 w-11 shrink-0 rounded-xl"
         aria-label="Fold the order panel"
         aria-expanded
         data-testid="order-fold"
@@ -331,9 +343,9 @@ export function FnbCart({
   ) : clearButton;
 
   const orderTitle = (
-    <div className="flex items-center justify-between mb-3 shrink-0">
-      <div className="flex items-center gap-2 font-bold">
-        <ShoppingCart className="w-5 h-5" />
+    <div className={`flex items-center justify-between shrink-0 ${column ? 'mb-2.5' : 'mb-3'}`}>
+      <div className={`flex items-center gap-2 font-bold ${column ? 'text-lg' : ''}`}>
+        <ShoppingCart className={column ? 'w-[18px] h-[18px] text-primary' : 'w-5 h-5'} />
         Order
         {!isEmpty && (
           <span className="text-muted-foreground font-medium">
@@ -360,7 +372,7 @@ export function FnbCart({
         return (
           <div
             key={line.id}
-            className={`rounded-xl border p-2.5 ${isPrepaid ? 'bg-violet-500/10 border-violet-500/40' : 'bg-background'}`}
+            className={`rounded-xl border ${column ? 'px-3 py-2.5' : 'p-2.5'} ${isPrepaid ? 'bg-violet-500/10 border-violet-500/40' : column ? 'bg-card' : 'bg-background'}`}
           >
             <div className="flex items-center gap-2">
               {isPrepaid ? (
@@ -395,7 +407,7 @@ export function FnbCart({
                     <Pencil className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary shrink-0" />
                   </div>
                   {mods.length > 0 ? (
-                    <div className="text-xs text-primary/90 leading-snug truncate">{mods.join(', ')}</div>
+                    <div className={`text-xs leading-snug truncate ${column ? 'text-primary font-semibold' : 'text-primary/90'}`}>{mods.join(', ')}</div>
                   ) : !line.note?.trim() ? (
                     // Walk 2, X14 — once a note is saved it is shown under the line, and this hint goes.
                     <div className="text-xs text-muted-foreground italic truncate">Tap to add a note</div>
@@ -556,7 +568,8 @@ export function FnbCart({
 
       <Button
         size="lg"
-        className="w-full h-16 text-xl font-bold mt-3"
+        // SCRUM-1236 — in the column the design's 56px Charge.
+        className={column ? 'w-full h-14 rounded-[14px] text-[17px] font-bold mt-3' : 'w-full h-16 text-xl font-bold mt-3'}
         disabled={isEmpty || chargeBlocked}
         title={chargeBlockedReason ?? undefined}
         onClick={onCheckout}

@@ -89,22 +89,25 @@ export function PickupCodeModal({
     } finally { if (request === pending.current) setChecking(false); }
   };
 
+  // SCRUM-1236 — the owner's design of 11 December: a 440px window on the
+  // page's tint, the number in a full-width box edged in the till's colour,
+  // the keypad, and Cancel beside the wider Continue at the foot.
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[440px] max-h-[90dvh] overflow-y-auto rounded-[20px] bg-background">
         <DialogHeader>
-          <DialogTitle className="text-2xl">Pick-up Code</DialogTitle>
+          <DialogTitle className="text-[22px] font-extrabold">Pick-up Code</DialogTitle>
           <DialogDescription>
             Key in the pick-up code for this order. It prints on the receipt and goes to the
             kitchen &amp; bar.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center justify-center my-2">
-          <div className="flex items-center gap-2 min-h-16 px-6 rounded-2xl border bg-background min-w-[160px] justify-center">
-            <Hash className="w-6 h-6 text-muted-foreground shrink-0" />
+        <div className="flex items-center justify-center my-1">
+          <div className="flex w-full items-center gap-2.5 min-h-16 px-6 rounded-[14px] border-[1.5px] border-primary bg-card justify-center">
+            <Hash className="w-6 h-6 text-primary shrink-0" />
             {code ? (
-              <span className="text-4xl font-bold tabular-nums tracking-widest">{code}</span>
+              <span className="text-[32px] font-extrabold tabular-nums tracking-widest">{code}</span>
             ) : (
               <span className="text-2xl text-muted-foreground">enter code</span>
             )}
@@ -120,18 +123,18 @@ export function PickupCodeModal({
             }} maxLength={6} />
         </fieldset>
 
-        <div className="flex gap-3 mt-2 min-w-0">
+        <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-2.5 mt-2 min-w-0">
           <Button
             variant="outline"
             size="lg"
-            className="min-h-14 px-3 py-2 whitespace-normal leading-tight"
+            className="min-h-13 rounded-[14px] px-3 py-2 whitespace-normal leading-tight"
             onClick={() => onOpenChange(false)}
           >
             Cancel
           </Button>
           <Button
             size="lg"
-            className="flex-1 min-w-0 min-h-14 px-3 py-2 text-lg font-bold whitespace-normal leading-tight"
+            className="min-w-0 min-h-13 rounded-[14px] px-3 py-2 text-[15px] font-bold whitespace-normal leading-tight"
             disabled={!canConfirm || checking}
             onClick={handleConfirm}
           >
