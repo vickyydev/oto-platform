@@ -161,9 +161,8 @@ async function call<T>(
 }
 
 /** A party in the OTO App, as the app writes it, with no deposit of its own. */
-async function newParty(title: string, status = 'upcoming'): Promise<string> {
+async function newParty(title: string, status = 'upcoming', date = addDaysToIsoDate(T, 10)): Promise<string> {
   const id = newId();
-  const date = addDaysToIsoDate(T, 10);
   await ctx.db.execute(sql`
     insert into otoapp.core_events (
       id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
@@ -515,6 +514,33 @@ describe('SCRUM-1200 — a party the OTO App itself cancelled keeps its deposit 
     const res = await cancel(reception, id, {});
     expect(res.status).toBe(409);
     expect(res.body.error?.code).toBe('PARTY_CANCEL_ALREADY');
+  });
+});
+
+describe('SCRUM-1200 — a party whose guests have arrived is not cancelled', () => {
+  it('a guest wristband issued refuses the cancel, for staff and a manager alike, with nothing cancelled', async () => {
+    const id = await newParty('ZZ TEST guests arrived', 'upcoming', T);
+    const arrived = await call<{ error?: { code: string } }>(
+      'POST',
+      reception,
+      `/parties/${id}/arrivals`,
+      { branchId: central, stationId: till, kind: 'kid', arrivalId: newId() },
+      { 'x-oto-action-id': newId() },
+    );
+    expect(arrived.status, JSON.stringify(arrived.body)).toBe(200);
+    expect((await deposit(id, 20_000)).status).toBe(200);
+    // The deposit's own write-back to the OTO App is not a cancel.
+    editCalls.length = 0;
+
+    const staff = await cancel(reception, id, {});
+    expect(staff.status).toBe(409);
+    expect(staff.body.error?.code).toBe('PARTY_CANCEL_GUESTS_ARRIVED');
+    const boss = await cancel(manager, id, { handBackSatang: 20_000 });
+    expect(boss.status).toBe(409);
+    expect(boss.body.error?.code).toBe('PARTY_CANCEL_GUESTS_ARRIVED');
+    expect(editCalls).toHaveLength(0);
+    expect(await appStatus(id)).toBe('upcoming');
+    expect(await cancellationsOf(id)).toHaveLength(0);
   });
 });
 
