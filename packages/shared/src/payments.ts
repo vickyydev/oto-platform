@@ -249,6 +249,34 @@ export const QR_ROUTES = ['gateway', 'qr_terminal', 'none'] as const;
 /** The drawer is a station DEVICE ROLE, which is why the word is `cash_drawer`. */
 export const CASH_ROUTES = ['cash_drawer', 'none'] as const;
 
+// --- A card confirmed by hand: the reference off its receipt ------------------
+
+/**
+ * SCRUM-1238 — A CARD CONFIRMED BY HAND (a station routed `card: 'manual'`, a
+ * party's deposit or payment by card at the counter) carries the reference
+ * number from the card machine's payment receipt: any letters or numbers, at
+ * least two characters once trimmed. The till asks for it before Confirm and
+ * the platform refuses the payment without it. It is kept where the approval
+ * code off the slip was kept (`payment_attempt.approval_code`), so End of Day,
+ * History and the settlement export read it there. A card machine linked to a
+ * till answers for itself and is not asked.
+ */
+export const CARD_REFERENCE_MIN_LENGTH = 2;
+export const CARD_REFERENCE_MAX_LENGTH = 40;
+
+/** The reference as it is kept: trimmed, or null when it is too short to count. */
+export function cardReferenceOf(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? '';
+  return trimmed.length >= CARD_REFERENCE_MIN_LENGTH ? trimmed : null;
+}
+
+/** The platform's refusal of a card confirmed by hand without its reference. */
+export const CARD_REFERENCE_REQUIRED = {
+  code: 'CARD_REFERENCE_REQUIRED',
+  message:
+    'Type the reference number from the payment receipt (at least 2 letters or numbers) before confirming the card payment. The payment was not recorded.',
+} as const;
+
 /**
  * `core.station.payment_routing`, typed.
  *

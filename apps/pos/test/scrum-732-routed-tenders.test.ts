@@ -533,17 +533,20 @@ describe("a party's balance by QR or card", () => {
     expect(second).toEqual(first);
   });
 
-  it('SCRUM-1224 — a station that keys cards in asks only for Confirm, and the staff confirmation is what is recorded', async () => {
+  it('SCRUM-1238 — a station that keys cards in asks for Confirm with the receipt reference, and both are what is recorded', async () => {
     postMock.mockResolvedValue(started('manual') as never);
     const test = mountTender({ method: 'card' });
     await test.stage().submit();
     await settle();
     expect(test.stage().state.phase).toBe('manual');
     expect(test.record).not.toHaveBeenCalled();
-    await test.stage().manual();
+    await test.stage().manual(' x ');
+    await settle();
+    expect(test.record).not.toHaveBeenCalled();
+    await test.stage().manual(' AB12 ');
     await settle();
     expect(test.record).toHaveBeenCalledTimes(1);
-    expect(test.record.mock.calls[0]![0].slip).toEqual({ staffConfirmed: true });
+    expect(test.record.mock.calls[0]![0].slip).toEqual({ staffConfirmed: true, reference: 'AB12' });
     expect(test.stage().state.phase).toBe('complete');
   });
 

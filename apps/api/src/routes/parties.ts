@@ -424,7 +424,8 @@ export async function partyRoutes(app: App): Promise<void> {
           'PARTY_BALANCE_CHANGED with nothing taken. This call counts as confirmation that the money was taken, so a ' +
           'QR, or a card neither confirmed by staff (`staffConfirmed`, SCRUM-1224) nor keyed in with its approval code, ' +
           'is refused 409 PARTY_TENDER_ROUTED: those go by ' +
-          '/payments/tender. The same payment id again answers what it took, under x-oto-replay, and takes nothing; ' +
+          '/payments/tender. A card confirmed by staff without the reference number from the payment receipt in ' +
+          '`approvalCode` (at least 2 characters, SCRUM-1238) is refused 400 CARD_REFERENCE_REQUIRED. The same payment id again answers what it took, under x-oto-replay, and takes nothing; ' +
           'one whose tender has not been paid is refused 409 PARTY_PAYMENT_NOT_TAKEN.',
         params: PartyParams,
         body: PartyPaymentBodySchema,
@@ -456,7 +457,8 @@ export async function partyRoutes(app: App): Promise<void> {
         description:
           "SCRUM-1100 (H1) — take a party's DEPOSIT at the POS before it is settled: cash, or a configured \"Other\" " +
           "tender such as the park's bank transfer, or (SCRUM-1200) a card confirmed by staff once the card machine approved it " +
-          '(SCRUM-1224 `staffConfirmed`; an approval code and TID are still kept when sent), at a counter. A real tender with no sale behind it (cash opens the ' +
+          '(SCRUM-1224 `staffConfirmed`, with the reference number from its payment receipt in `approvalCode`, at least 2 ' +
+          'characters, SCRUM-1238: 400 CARD_REFERENCE_REQUIRED without it), at a counter. A real tender with no sale behind it (cash opens the ' +
           'drawer), counted by End of Day on the party prepayments line on the day it is taken, never on the cash line. ' +
           "It is added to the party's one deposit in the OTO App (a `pos_deposit` fact written back through the party " +
           'edit path, which never lowers the deposit the app holds; `edit.syncState` says whether the app has it), so ' +

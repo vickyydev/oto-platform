@@ -13,6 +13,8 @@ import {
   type PaymentProvider,
 } from '@oto/db';
 import {
+  CARD_REFERENCE_REQUIRED,
+  cardReferenceOf,
   stationPaymentRoutes,
   stationSellingReadiness,
   type SellingStationSetup,
@@ -2534,9 +2536,10 @@ export interface ManualTenderInput {
   methodCode?: string;
   kind?: string;
   /**
-   * What the terminal's own slip shows, kept when sent. SCRUM-1224 — no longer
-   * asked for: staff press Confirm once the card machine shows the payment
-   * approved, and the record of it is who pressed and when (`payload.manual`,
+   * SCRUM-1238 — on a card, the reference number from the card machine's
+   * payment receipt, required (at least 2 characters once trimmed) and kept in
+   * the approval code's column. Staff press Confirm once the card machine shows
+   * the payment approved; who pressed and when are kept too (`payload.manual`,
    * `payload.takenByAccountId`, the `payment.tender.manual` audit row).
    */
   approvalCode?: string | null;
@@ -2550,8 +2553,9 @@ export interface ManualTenderInput {
  * A tender taken on a terminal the platform cannot reach.
  *
  * `provider = 'manual'`, no device: the staff member confirms the card machine
- * approved it (SCRUM-1224: one press, nothing typed; an approval code and TID
- * are kept only when sent). It is the routing a station declares with
+ * approved it (SCRUM-1224: one press) with the reference number from its
+ * payment receipt (SCRUM-1238: required on a card, refused
+ * CARD_REFERENCE_REQUIRED without it). It is the routing a station declares with
  * `card: 'manual'` and it is also what is left when a terminal is unplugged
  * mid-service — so it is a first-class path rather than a fallback, and it is
  * audited with the account that confirmed it, and when.
@@ -2627,6 +2631,12 @@ export async function recordManualTender(
   }
   const methodCode = input.methodCode ?? 'card';
   const method = await tenderMethodOf(tx, actor.operatorId, methodCode, input.kind);
+  // SCRUM-1238 — a card confirmed by hand is recorded only with the reference
+  // number from the card machine's payment receipt, kept as the approval code was.
+  const approvalCode = method === 'card' ? cardReferenceOf(input.approvalCode) : (input.approvalCode?.trim() || null);
+  if (method === 'card' && !approvalCode) {
+    throw new AppError(400, CARD_REFERENCE_REQUIRED.code, CARD_REFERENCE_REQUIRED.message);
+  }
 
   const opened = await openAttempt(tx, {
     operatorId: saleRow.operatorId,
@@ -2651,7 +2661,7 @@ export async function recordManualTender(
     } satisfies AttemptPayload,
   });
   const settled = await settleAttempt(tx, opened.id, {
-    approvalCode: input.approvalCode ?? null,
+    approvalCode,
     tid: input.tid ?? null,
     last4: input.last4 ?? null,
   });
@@ -2672,9 +2682,9 @@ export async function recordManualTender(
       amountSatang,
       provider: 'manual',
       // A manual entry IS the record of the money: there is no terminal answer
-      // behind it. Who confirmed it is this row's actor, when is its time; a
-      // code typed off the slip (none since SCRUM-1224) is kept beside them.
-      approvalCode: input.approvalCode ?? null,
+      // behind it. Who confirmed it is this row's actor, when is its time; the
+      // reference off the payment receipt (SCRUM-1238) is kept beside them.
+      approvalCode,
       tid: input.tid ?? null,
       takenByAccountId: actor.accountId,
     },

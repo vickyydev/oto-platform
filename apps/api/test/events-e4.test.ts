@@ -242,8 +242,9 @@ function paymentBody(o: {
   kind?: string;
   tendered?: number;
   expected?: number;
-  /** SCRUM-1224 — a card confirmed by staff at the counter, nothing typed off its slip. */
+  /** SCRUM-1224 — a card confirmed by staff at the counter; SCRUM-1238 — with this receipt reference, when given. */
   confirmed?: boolean;
+  reference?: string;
   /** A card sent with neither its slip nor a confirmation. */
   bare?: boolean;
 }) {
@@ -257,7 +258,7 @@ function paymentBody(o: {
       method: o.method ?? 'cash',
       kind: o.kind ?? (o.method === 'card' ? 'card' : o.method === 'promptpay' ? 'qr' : 'cash'),
       ...(o.tendered !== undefined ? { tenderedSatang: o.tendered } : {}),
-      ...(o.method === 'card' && !o.bare ? (o.confirmed ? { staffConfirmed: true as const } : { approvalCode: '000000', tid: 'TID-TEST' }) : {}),
+      ...(o.method === 'card' && !o.bare ? (o.confirmed ? { staffConfirmed: true as const, ...(o.reference !== undefined ? { approvalCode: o.reference } : {}) } : { approvalCode: '000000', tid: 'TID-TEST' }) : {}),
     },
     ...(o.expected !== undefined ? { expectedOutstandingSatang: o.expected } : {}),
   };
@@ -545,15 +546,26 @@ describe('check 3 — the party tab: base price, deposit, POS charges, payments 
     expect(await attemptsOfParty(ev.party)).toHaveLength(before);
   });
 
+  it('SCRUM-1238 — a card confirmed by staff without the receipt reference (under 2 characters) is refused in words, nothing taken', async () => {
+    const before = (await attemptsOfParty(ev.party)).length;
+    for (const reference of [undefined, ' ', 'Z']) {
+      const res = await pay(ev.party, paymentBody({ amount: 10_000, method: 'card', confirmed: true, ...(reference === undefined ? {} : { reference }) }));
+      expect(res.status).toBe(400);
+      expect((res.body as unknown as { error: { code: string } }).error.code).toBe('CARD_REFERENCE_REQUIRED');
+    }
+    expect(await attemptsOfParty(ev.party)).toHaveLength(before);
+  });
+
   it('more than is owed is capped at the balance; then ฿0 is owed and the next payment is refused', async () => {
     const owed = (await getParty(ev.party)).body.event.party!.bill!.outstandingSatang;
-    // SCRUM-1224 — a card the staff member confirmed approved: no approval code, no TID, who and when kept.
-    const res = await pay(ev.party, paymentBody({ amount: owed + 1_000_000, method: 'card', confirmed: true }));
+    // SCRUM-1224 — a card the staff member confirmed approved: no TID, who and when kept;
+    // SCRUM-1238 — with its receipt reference, kept as the approval code was.
+    const res = await pay(ev.party, paymentBody({ amount: owed + 1_000_000, method: 'card', confirmed: true, reference: ' ZZ 1238 ' }));
     expect(res.status).toBe(200);
     expect(res.body.payment!.amountSatang).toBe(owed);
     expect(res.body.party.party!.bill!.outstandingSatang).toBe(0);
     const [confirmedRow] = (await attemptsOfParty(ev.party)).filter((r) => r.payment.id === res.body.payment!.id);
-    expect(confirmedRow!.attempt).toMatchObject({ method: 'card', provider: 'manual', status: 'approved', approvalCode: null, tid: null });
+    expect(confirmedRow!.attempt).toMatchObject({ method: 'card', provider: 'manual', status: 'approved', approvalCode: 'ZZ 1238', tid: null });
     expect((confirmedRow!.attempt.payload as { manual?: { accountId?: string } }).manual?.accountId).toBeTruthy();
     const before = (await attemptsOfParty(ev.party)).length;
     const refused = await pay(ev.party, paymentBody({ amount: 10_000 }));

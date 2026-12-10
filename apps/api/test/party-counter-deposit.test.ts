@@ -780,25 +780,36 @@ describe('SCRUM-1100 H1 — bank transfer, and a write-back that waits', () => {
     expect(await depositRows(id)).toHaveLength(1);
   });
 
-  // SCRUM-1224: one press once the card machine shows it approved — no approval code, no TID; who and when are the record.
-  it('a card confirmed by staff: settled with no code or TID, the confirming account and time on the attempt and in the audit', async () => {
+  // SCRUM-1224: one press once the card machine shows it approved — no TID; who and when are the record.
+  // SCRUM-1238: with the reference number from its payment receipt, required, kept as the approval code was.
+  it('a card confirmed by staff: refused without its receipt reference; with it, settled with the reference and no TID, who and when kept', async () => {
     const id = await newParty({ title: 'ZZ TEST 1224 card', depositThb: 0 });
     const eod = await endOfDay(T);
     const base = depositBody({ amount: 80_000, method: 'card' });
-    const body = { ...base, tender: { ...base.tender, staffConfirmed: true as const } };
+    for (const approvalCode of [undefined, 'Z']) {
+      const refused = await takeDeposit(id, { ...base, paymentId: newId(), tender: { ...base.tender, staffConfirmed: true as const, ...(approvalCode ? { approvalCode } : {}) } });
+      expect(refused.status, JSON.stringify(refused.body)).toBe(400);
+      expect((refused.body as unknown as { error: { code: string } }).error.code).toBe('CARD_REFERENCE_REQUIRED');
+    }
+    expect(await depositRows(id)).toHaveLength(0);
+    const body = { ...base, tender: { ...base.tender, staffConfirmed: true as const, approvalCode: ' ZZ 1238 ' } };
     const res = await takeDeposit(id, body);
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     const [row] = await depositRows(id);
-    expect(row!.attempt).toMatchObject({ method: 'card', stationId: till, approvalCode: null, tid: null });
+    expect(row!.attempt).toMatchObject({ method: 'card', stationId: till, approvalCode: 'ZZ 1238', tid: null });
     expect(PAYMENT_ATTEMPT_TAKEN_STATUSES).toContain(row!.attempt.status);
     const payload = row!.attempt.payload as { manual?: { accountId?: string; at?: string }; takenByAccountId?: string };
     expect(payload.manual?.accountId).toBeTruthy();
     expect(Number.isNaN(Date.parse(payload.manual?.at ?? ''))).toBe(false);
     const after = await endOfDay(T);
     expect(line(after, 'party_prepay')).toBe(line(eod, 'party_prepay') + 80_000);
+    // SCRUM-1238 — End of Day lists it, with its reference, beside Party prepayments.
+    expect(after.lines.find((l) => l.channel === 'party_prepay')?.confirmedCards).toContainEqual(
+      expect.objectContaining({ amountSatang: 80_000, reference: 'ZZ 1238' }),
+    );
     const [audit] = (await auditOf(body.paymentId)).filter((a) => a.action === 'party.deposit');
     expect(audit!.actorAccountId).toBe(payload.manual?.accountId);
-    expect(audit!.after).toMatchObject({ kind: 'card', provider: 'manual', approvalCode: null, tid: null, takenByAccountId: payload.manual?.accountId });
+    expect(audit!.after).toMatchObject({ kind: 'card', provider: 'manual', approvalCode: 'ZZ 1238', tid: null, takenByAccountId: payload.manual?.accountId });
   });
 
   it('the OTO App not answering: the deposit stays in the bill and the quote, and the retry writes it once', async () => {

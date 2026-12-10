@@ -39,9 +39,12 @@ export interface BirthdayDepositState {
   amountText: string;
   method: PartyPaymentMethod | '';
   reference: string;
+  /** SCRUM-1238 — on a card, the reference number from the card machine's payment receipt (required). */
+  cardReference: string;
   /**
    * What "Take deposit" froze: nothing is recorded before "Deposit received".
-   * SCRUM-1224 — a card is confirmed by staff with that press (`slip`), nothing typed.
+   * SCRUM-1224 — a card is confirmed by staff with that press (`slip`), with
+   * its receipt's reference (SCRUM-1238).
    */
   frozen: { amount: number; method: PartyPaymentMethod; deposit: number; reference: string; slip?: PartySlip } | null;
   /**
@@ -101,6 +104,7 @@ export const newDepositState = (): BirthdayDepositState => ({
   amountText: '',
   method: '',
   reference: '',
+  cardReference: '',
   frozen: null,
   ids: null,
   qrIds: null,

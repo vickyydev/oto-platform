@@ -7,6 +7,8 @@ import { and, asc, eq, inArray, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import { branch, partyCharge, partyEdit, partyPayment, paymentAttempt, station, type Db } from '@oto/db';
 import {
+  CARD_REFERENCE_REQUIRED,
+  cardReferenceOf,
   PARTY_DEPOSIT_BELOW_PAID,
   PARTY_DEPOSIT_EDIT_REFUSED,
   PARTY_EDITABLE_FIELDS,
@@ -624,6 +626,10 @@ export async function payParty(
     const handCard = method === 'card' && isHandConfirmedCard(tender);
     if (method === 'qr' || (method === 'card' && !handCard)) {
       throw errors.conflict(PARTY_TENDER_ROUTED.code, PARTY_TENDER_ROUTED.message, { method });
+    }
+    // SCRUM-1238 — and only with the reference number from the card machine's payment receipt.
+    if (handCard && !cardReferenceOf(tender.approvalCode)) {
+      throw new AppError(400, CARD_REFERENCE_REQUIRED.code, CARD_REFERENCE_REQUIRED.message);
     }
     let changeSatang: number | null = null;
     if (tender.tenderedSatang !== undefined) {

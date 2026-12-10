@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BOX_WALLET_REFUSALS, newId, PAYMENT_ATTEMPT_TAKEN_STATUSES, PAYMENT_ATTEMPT_TERMINAL_STATUSES, WALLET_TENDER_CODE, type PaymentAttemptView } from '@oto/shared';
+import { BOX_WALLET_REFUSALS, cardReferenceOf, newId, PAYMENT_ATTEMPT_TAKEN_STATUSES, PAYMENT_ATTEMPT_TERMINAL_STATUSES, WALLET_TENDER_CODE, type PaymentAttemptView } from '@oto/shared';
 import { api, ApiError, NetworkError } from '@/api/client';
 import { apiSaleOfBox, laneSale, spendWalletOnBox, VOUCHER_SALE_NEEDS_INTERNET, type BoxLaneSale } from '@/api/boxSales';
 import { paymentsApi, type ManualPaymentBody, type PaymentConfirmationBody, type PaymentQrMetadata, type PaymentStartBody } from '@/api/payments';
@@ -180,10 +180,11 @@ export interface PaymentStageController {
   confirm: (took: boolean, details?: Omit<PaymentConfirmationBody, 'took'>) => Promise<void>;
   /**
    * SCRUM-1224 — the card on a standalone card machine, confirmed by staff with
-   * one press once it shows approved: nothing is typed off the slip. The
-   * platform records who confirmed it and when.
+   * one press once it shows approved. SCRUM-1238 — with the reference number
+   * from its payment receipt (at least 2 characters once trimmed; nothing is
+   * sent without it). The platform records who confirmed it and when.
    */
-  manual: () => Promise<void>;
+  manual: (reference: string) => Promise<void>;
   /**
    * Abandon the pending gateway QR. Resolves true once the stage is back at
    * "choose a payment method" with the sale still rung up and unpaid; false
@@ -709,14 +710,16 @@ export function usePaymentStage(supplied: PaymentStageOptions): PaymentStageCont
       await refresh(ctx, attemptId);
     }, ctx);
   };
-  const manual: PaymentStageController['manual'] = () => {
+  const manual: PaymentStageController['manual'] = (reference) => {
     const snapshot = stateRef.current;
-    if (!onlineRef.current || snapshot.phase !== 'manual' || !snapshot.saleId || !snapshot.method) return Promise.resolve();
+    // SCRUM-1238 — never sent without the reference from the payment receipt (the platform refuses it too).
+    const approvalCode = cardReferenceOf(reference);
+    if (!onlineRef.current || snapshot.phase !== 'manual' || !snapshot.saleId || !snapshot.method || !approvalCode) return Promise.resolve();
     const method = findPaymentMethod(snapshot.method);
     if (!method?.enabled) return Promise.resolve();
     const ctx = context();
     const body: ManualPaymentBody = {
-      saleId: snapshot.saleId, actionId: newId(), method: method.id, kind: method.kind, amountSatang: snapshot.amountSatang };
+      saleId: snapshot.saleId, actionId: newId(), method: method.id, kind: method.kind, amountSatang: snapshot.amountSatang, approvalCode };
     update({ kind: method.kind });
     return perform(async (ctx) => {
       const result = await paymentsApi.manual(body);

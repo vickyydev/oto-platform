@@ -1226,16 +1226,19 @@ describe('payment request identities', () => {
     expect(onLeftBehind).toHaveBeenCalledWith('sale-1');
   });
 
-  it('SCRUM-1224 — records a card confirmed by staff, with no approval code or TID, using the configured token before a zero-tender close', async () => {
+  it('SCRUM-1238 — records a card confirmed by staff with the reference from its payment receipt (no TID), using the configured token before a zero-tender close', async () => {
     const test = mountPayment();
     test.start.mockResolvedValueOnce({ ...qr, route: 'manual', attempt: null, outstandingSatang: 54_000, replayed: false });
     test.result.current.selectMethod('park-card');
     await test.result.current.submit();
-    await test.result.current.manual();
+    // Nothing is sent without a reference of at least two characters.
+    await test.result.current.manual('');
+    await test.result.current.manual(' 7 ');
+    expect(test.manual).not.toHaveBeenCalled();
+    await test.result.current.manual(' RRN 004512 ');
     expect(test.manual).toHaveBeenCalledTimes(1);
     const body = test.manual.mock.calls[0]![0];
-    expect(body).toMatchObject({ method: 'park-card', amountSatang: 54_000 });
-    expect(body).not.toHaveProperty('approvalCode');
+    expect(body).toMatchObject({ method: 'park-card', amountSatang: 54_000, approvalCode: 'RRN 004512' });
     expect(body).not.toHaveProperty('tid');
     expect(test.finaliseSale.mock.calls[0]![0]).toBeUndefined();
     expect(test.onComplete).toHaveBeenCalledTimes(1);

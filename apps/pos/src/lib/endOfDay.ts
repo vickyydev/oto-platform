@@ -76,8 +76,13 @@ export function recomputeEndOfDay(eod: EndOfDay): EndOfDay {
   };
 }
 
+/** The card line with no terminal: the card payments staff confirmed by hand (`NO_TERMINAL_TID` on the platform). */
+export const NO_TERMINAL_CHANNEL = 'card:NO-TERMINAL';
+
 /** Human label for a reconciliation channel, resolving card TIDs to their terminal. */
 export function channelLabel(channel: string, terminals: EdcTerminal[]): string {
+  // SCRUM-1238 — the owner's words for card money with no terminal behind it.
+  if (channel === NO_TERMINAL_CHANNEL) return 'Card · confirmed by staff';
   if (channel.startsWith('card:')) {
     const tid = channel.slice('card:'.length);
     const term = terminals.find((t) => t.tid === tid);

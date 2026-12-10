@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isIsoDate } from './dates';
+import { CARD_REFERENCE_MAX_LENGTH } from './payments';
 import { PartyCancellationViewSchema } from './party-cancel';
 import { PARTY_PLAN_STATUSES, PartyKitchenPlanSchema, PartyPlanSchema } from './party-settlement';
 import {
@@ -251,9 +252,11 @@ export const PartyPaymentTenderSchema = z.object({
    * A card taken on a terminal the platform cannot reach: the approval code and
    * TID off its slip, kept when sent. Without them, or `staffConfirmed`, a card
    * goes by `/payments/tender`, because this route's call counts as
-   * confirmation that the money was taken.
+   * confirmation that the money was taken. SCRUM-1238 — the reference number
+   * from the card machine's payment receipt, required (at least 2 characters)
+   * on a card confirmed by hand, is sent and kept here.
    */
-  approvalCode: z.string().trim().min(1).max(12).optional(),
+  approvalCode: z.string().trim().max(CARD_REFERENCE_MAX_LENGTH).optional(),
   tid: z.string().trim().max(32).optional(),
   last4: z.string().regex(/^\d{4}$/).optional(),
   /**
@@ -268,7 +271,10 @@ export const PartyPaymentTenderSchema = z.object({
 /**
  * SCRUM-1224 — a card a party route may record as taken: confirmed by the
  * staff member at the counter (`staffConfirmed`) or, as before, with an
- * approval code keyed in off its slip.
+ * approval code keyed in off its slip. SCRUM-1238 — such a card is recorded
+ * only with the reference from the card machine's payment receipt
+ * (`cardReferenceOf(tender.approvalCode)`); without it the route refuses
+ * CARD_REFERENCE_REQUIRED.
  */
 export const isHandConfirmedCard = (tender: { approvalCode?: string | undefined; staffConfirmed?: true | undefined }): boolean =>
   Boolean(tender.approvalCode) || tender.staffConfirmed === true;
@@ -369,9 +375,10 @@ export const PartyDepositBodySchema = z.object({
      * TID off its slip, as a party payment by card keys them in
      * (`PartyPaymentTenderSchema`). The call counts as confirmation that the
      * money was taken, so a card with neither its approval code nor
-     * `staffConfirmed` is refused.
+     * `staffConfirmed` is refused. SCRUM-1238 — the reference from the card
+     * machine's payment receipt, required on a card confirmed by hand.
      */
-    approvalCode: z.string().trim().min(1).max(12).optional(),
+    approvalCode: z.string().trim().max(CARD_REFERENCE_MAX_LENGTH).optional(),
     tid: z.string().trim().max(32).optional(),
     last4: z.string().regex(/^\d{4}$/).optional(),
     /** SCRUM-1224 — confirmed approved on the card machine by the staff member, nothing typed (`PartyPaymentTenderSchema`). */

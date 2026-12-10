@@ -539,7 +539,8 @@ export function PaymentRow({
       ? `฿${satangText(attempt.tenderedSatang ?? 0)} given, ฿${satangText(attempt.changeSatang)} change`
       : null,
     attempt.last4 ? `•••• ${attempt.last4}` : null,
-    attempt.approvalCode ? `Approval ${attempt.approvalCode}` : null,
+    // SCRUM-1238 — a card confirmed by hand keeps the reference from its payment receipt where the approval code was.
+    attempt.approvalCode ? `${attempt.method === 'card' && attempt.provider === 'manual' ? 'Reference' : 'Approval'} ${attempt.approvalCode}` : null,
     attempt.terminalRef ?? attempt.tranRef ?? attempt.invoiceNo,
     shownAmount !== attempt.amountSatang ? `Original allocation THB ${satangText(attempt.amountSatang)}` : null,
     attempt.offline ? 'Taken offline' : null,

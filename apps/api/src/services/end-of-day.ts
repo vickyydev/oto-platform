@@ -36,6 +36,7 @@ import {
   type EndOfDayCloseBody,
   type EndOfDayRecord,
   type EndOfDayReprintBody,
+  type EodConfirmedCard,
   type EodLine,
   type EodOverride,
   type EodProvisionalBox,
@@ -127,6 +128,21 @@ export interface TillAttempt {
   stationId: string | null;
   tid: string | null;
   amountSatang: number;
+  /** SCRUM-1238 — on a card confirmed by hand, the reference from its payment receipt. */
+  approvalCode?: string | null;
+  paidAt?: Date | null;
+}
+
+/**
+ * SCRUM-1238 — the card payments of a set that staff confirmed by hand (the
+ * card line with no terminal), each with the reference number from the card
+ * machine's payment receipt, in the order they were taken. Pure.
+ */
+export function confirmedCardsOf(attempts: readonly TillAttempt[]): EodConfirmedCard[] {
+  return attempts
+    .filter((a) => channelOfAttempt(a) === `card:${NO_TERMINAL_TID}`)
+    .map((a) => ({ amountSatang: a.amountSatang, reference: a.approvalCode?.trim() || null, at: a.paidAt?.toISOString() ?? null }))
+    .sort((a, b) => (a.at ?? '').localeCompare(b.at ?? ''));
 }
 
 export interface ExpectedInputs {
@@ -161,6 +177,8 @@ export interface ExpectedInputs {
    * A line no other money reached that day is still shown, so it never drops.
    */
   partyHandBacks?: readonly { channel: string; amountSatang: number }[];
+  /** SCRUM-1238 — the party payments on `party_prepay` this day that were cards confirmed by hand. */
+  partyCardAttempts?: readonly TillAttempt[];
 }
 
 /**
@@ -223,17 +241,26 @@ export function expectedLinesOf(input: ExpectedInputs): EodLine[] {
     .sort();
   if (tookMoney.has(`card:${NO_TERMINAL_TID}`)) otherCards.push(`card:${NO_TERMINAL_TID}`);
   const methods = [...tookMoney].filter((c) => c.startsWith('method:')).sort();
+  // SCRUM-1238 — each card confirmed by hand, with its receipt's reference, on the line that counts it.
+  const withConfirmedCards = (l: EodLine, attempts: readonly TillAttempt[]): EodLine => {
+    const confirmedCards = confirmedCardsOf(attempts);
+    return confirmedCards.length ? { ...l, confirmedCards } : l;
+  };
 
   return [
     line('cash', sums.get('cash') ?? 0),
     line('promptpay', sums.get('promptpay') ?? 0),
-    ...[...terminalChannels, ...otherCards].map((c) => line(c, sums.get(c) ?? 0)),
+    ...[...terminalChannels, ...otherCards].map((c) =>
+      c === `card:${NO_TERMINAL_TID}` ? withConfirmedCards(line(c, sums.get(c) ?? 0), input.attempts) : line(c, sums.get(c) ?? 0)),
     ...methods.map((c) => line(c, sums.get(c) ?? 0)),
     line('ewallet', 0),
     line('bank_transfer', 0),
     // S2-20 E4 — the prototype's own channel for party money, never folded
     // into cash, card or PromptPay.
-    { ...line('party_prepay', input.partyPrepaySatang ?? 0), ...(input.partyTenders?.length ? { partyTenders: input.partyTenders } : {}) },
+    withConfirmedCards(
+      { ...line('party_prepay', input.partyPrepaySatang ?? 0), ...(input.partyTenders?.length ? { partyTenders: input.partyTenders } : {}) },
+      input.partyCardAttempts ?? [],
+    ),
     line('credit', input.creditSatang),
   ];
 }
@@ -373,6 +400,9 @@ async function expectedInputsOf(db: Exec, operatorId: string, branchId: string, 
       stationId: paymentAttempt.stationId,
       tid: paymentAttempt.tid,
       amountSatang: paymentAttempt.amountSatang,
+      /** SCRUM-1238 — a card confirmed by hand keeps its receipt's reference here. */
+      approvalCode: paymentAttempt.approvalCode,
+      paidAt: paymentAttempt.paidAt,
       /** S2-20 E4 — set when the attempt is a party payment: the OTO App's party it paid. */
       partyEventId: partyPayment.otoappEventId,
       /** SCRUM-1002 — set when that party payment paid an additional bill. */
@@ -430,10 +460,12 @@ async function expectedInputsOf(db: Exec, operatorId: string, branchId: string, 
   const datedEvents = partyPayments.flatMap(a => !isDeposit(a) && a.partyEventId ? [a.partyEventId] : []);
   const partyDay = await partyDaysOf(db, branchId, datedEvents);
   const tenderTotals = new Map<string, number>();
+  const partyCardAttempts: TillAttempt[] = [];
   for (const payment of partyPayments) {
     if (isDeposit(payment) || partyDay.get(payment.partyEventId!) === date) {
       const channel = payment.method === 'cash' && !countsAsTillTakings(payment) ? 'external_cash' : channelOfAttempt(payment);
       tenderTotals.set(channel, (tenderTotals.get(channel) ?? 0) + payment.amountSatang);
+      if (channel === `card:${NO_TERMINAL_TID}`) partyCardAttempts.push(payment);
     } else if (payment.method === 'cash' && countsAsTillTakings(payment)) {
       // A rescheduled party has no prepayment line for this day, but its notes are still in this drawer.
       attempts.push(payment);
@@ -511,6 +543,7 @@ async function expectedInputsOf(db: Exec, operatorId: string, branchId: string, 
     partyPrepaySatang,
     partyTenders,
     ...(partyHandBacks.length ? { partyHandBacks } : {}),
+    ...(partyCardAttempts.length ? { partyCardAttempts } : {}),
   };
 }
 
