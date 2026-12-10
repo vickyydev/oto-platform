@@ -750,8 +750,12 @@ export default function Till() {
   const reviewDisplaySlotsRef = useRef(new Set<string>(recovered?.displaySlots));
   const [consentStaffOnly, setConsentStaffOnly] = useState(recovered?.help ?? false);
   const [staffChecksOpen, setStaffChecksOpen] = useState(false);
-  const [consentPrivateOpen, setConsentPrivateOpen] = useState(false);
-  /** SCRUM-1020 — reception's "Edit details" on the drop-off form: add a child, correct details, ticks kept. */
+  /**
+   * SCRUM-1020 — reception's "Edit details" on the drop-off form: add a child, correct details, ticks kept.
+   * SCRUM-1220 — also the one staff copy of the form: the "Private child details" button opened the same
+   * form and is gone (the owner, 10 December); what only it allowed, the agreement ticks given with the
+   * family when the paired display cannot show the form, is given here (`staffGivesTicks`).
+   */
   const [editDetailsOpen, setEditDetailsOpen] = useState(false);
   const [pickup, setPickup] = useState<{ saleId: string; scope: string } | null>(null);
   const [wearer, setWearer] = useState<{ scan: BandRead; scope: string } | null>(null);
@@ -1186,7 +1190,6 @@ export default function Till() {
     reviewDisplaySlotsRef.current = new Set();
     setConsentStaffOnly(false);
     setStaffChecksOpen(false);
-    setConsentPrivateOpen(false);
     setEditDetailsOpen(false);
     setConsentCompletedScope(null);
     setConsentFinishing(null);
@@ -2694,7 +2697,6 @@ export default function Till() {
     reviewDisplaySlotsRef.current = new Set();
     setConsentStaffOnly(false);
     setStaffChecksOpen(false);
-    setConsentPrivateOpen(false);
     setEditDetailsOpen(false);
     setConsentCompletedScope(null);
     setConsentFinishing(null);
@@ -2749,7 +2751,7 @@ export default function Till() {
    * SCRUM-1018 — staff's answer on a saved child's last photo: it still
    * matches (the stay reuses that stored photo, by reference, once the
    * registration is written) or a new one is taken today (the capture as
-   * before: the family on the display, or staff in Private child details).
+   * before: the family on the display, or staff in Edit details).
    */
   const handlePhotoChoice = (slotId: string, choice: 'matches' | 'new') =>
     setSuperSlots((prev) => prev.map((slot) => {
@@ -3343,7 +3345,7 @@ export default function Till() {
           // Refused, nothing was written: the old photo is let go for these
           // children and not offered again this sale, so the photo check
           // holds Continue until a new one is taken (the family on the
-          // display, or staff in Private child details). The failure is then
+          // display, or staff in Edit details). The failure is then
           // said as any other, below.
           if (photoReuseRefused(err) && reuses.length > 0 && ownSale()) {
             const refused = new Set(reuses.map((item) => item.slotId));
@@ -4610,7 +4612,7 @@ export default function Till() {
    * The family fills each child's name, age and care notes, their own name,
    * the consent and the confirmations on their own screen, in their language,
    * step by step; every step lands here (`fill`), so the staff gate and the
-   * private details follow the form as it is filled and reception can help with
+   * staff copy follow the form as it is filled and reception can help with
    * it. A child from the family's saved profile keeps their care notes off the
    * public screen: the profile holds them, and the screen says to tell the team
    * if anything has changed. The photo, the food choice and the waivers stay
@@ -4910,6 +4912,10 @@ export default function Till() {
   // a price still being worked out), staff go through them with the family here.
   const staffTicks = staffTicksAgreements({ formPublished: !!consent, displayConnected: linkedDisplay.connected.length > 0,
     displaySupported: linkedDisplay.supported, displayError: !!linkedDisplay.error });
+  // SCRUM-1220 — where staff give those ticks with the family: "Edit details", as "Private child
+  // details" let them before (a display paired that cannot show the form). With no display paired
+  // the family ticks on the till's own customer half, as before.
+  const staffGivesTicks = staffTicks && linkedDisplay.connected.length > 0;
   // The paired guest form occupies the staff tablet while the family fills it.
   const consentMirror = step === 7 && !!consent && !staffTicks && !inlineDisplay;
   // SCRUM-943 — staff are told when the family's screen cannot take a photo
@@ -5208,7 +5214,7 @@ export default function Till() {
                   : consentNotSaved
                   ? `The family pressed Done, but it could not be saved: ${consentNotSaved} Check it with them; they press Done again, or press Continue here.`
                   : staffTicks
-                  ? 'The display cannot show the form right now: open Private child details and go through it with the family, agreements included.'
+                  ? 'The display cannot show the form right now: open Edit details and go through it with the family, agreements included.'
                   : consentCandidate.completed
                   ? 'The family has finished the form on the display. Check the photo and details before Continue.'
                   : consentStaffOnly
@@ -5222,10 +5228,10 @@ export default function Till() {
                   </Button>}
                   {consentMirror && <Button variant="outline" className="min-h-11" aria-pressed={staffChecksOpen}
                     onClick={() => setStaffChecksOpen(open => !open)}>{staffChecksOpen ? 'Return to guest form' : 'Staff checks'}</Button>}
-                  {/* SCRUM-1020 — reception's "Edit details", beside the private details. */}
+                  {/* SCRUM-1020 — reception's "Edit details". SCRUM-1220 — the one staff copy of the
+                      form: "Private child details" beside it opened the same form and is gone. */}
                   <Button size="sm" className="min-h-11" variant="outline" disabled={gateSaving} data-testid="edit-details-open"
                     onClick={() => setEditDetailsOpen(true)}>Edit details</Button>
-                  <Button size="sm" className="min-h-11" variant="outline" disabled={gateSaving} onClick={() => setConsentPrivateOpen(true)}>Private child details</Button>
                 </div>
                 {consentCameraLine && <p className="w-full text-sm text-muted-foreground" data-testid="consent-staff-camera">{consentCameraLine}</p>}
               </div>}
@@ -5596,25 +5602,6 @@ export default function Till() {
         )}
       </div>
 
-      <Dialog open={step === 7 && consentPrivateOpen} onOpenChange={setConsentPrivateOpen}>
-        <DialogContent className="max-w-4xl h-[90dvh] min-h-0 flex flex-col p-0 overflow-hidden">
-          <DialogHeader className="px-6 pt-6 shrink-0">
-            <DialogTitle>Private child details</DialogTitle>
-            <DialogDescription>Complete the child and guardian checks on this staff screen before continuing.</DialogDescription>
-          </DialogHeader>
-          <div className="flex-1 min-h-0 dark" inert={gateSaving}>
-            <ConsentCapture staffScreen slots={superSlots} includedCreditTHB={slotIncludedCreditTHB} includedTickOffline={lane === 'box'} ticksReadOnly={!staffTicks} familyFinished={consentCandidate.completed} parentName={superParentName} consentAck={superConsentAck} policy={supervisionPolicy}
-              parentPhone={superParentPhone} parentContactMethod={superParentContactMethod}
-              onParentNameChange={setSuperParentName} onParentPhoneChange={changeGuardianPhone}
-              // SCRUM-1018 — staff change the number and correct the profile's
-              // name here; no confirmation tick is asked (the number is shown).
-              onParentContactMethodChange={changeGuardianChannel} onConsentAckChange={setSuperConsentAck}
-              onUpdateChild={handleUpdateSlot} acknowledgedConfirmationIds={superAcknowledgedConfirmationIds}
-              onToggleConfirmation={handleToggleConfirmation} displayPhoto={displayPhoto} />
-          </div>
-        </DialogContent>
-      </Dialog>
-
       {/* SCRUM-1204 — a found Drop-Off whose photo did not save: the same form asks it, then the payment. */}
       {foundChargeForm && !additionCharge && !locked && can('pos:sale:create') && <FoundDropOffForm key={foundChargeForm.saleId}
         childName={foundChargeForm.charge.childName} bandShortCode={foundChargeForm.charge.handoff.bandShortCode}
@@ -5648,7 +5635,10 @@ export default function Till() {
         <DialogContent className="max-w-4xl h-[90dvh] min-h-0 flex flex-col p-0 overflow-hidden" data-testid="edit-details">
           <DialogHeader className="px-6 pt-6 shrink-0">
             <DialogTitle>Edit details</DialogTitle>
-            <DialogDescription>Add a child, or correct a child's or the guardian's details. What the family has ticked stays ticked.</DialogDescription>
+            {/* SCRUM-1220 — what "Private child details" said when staff go through the agreements with the family. */}
+            <DialogDescription>{staffGivesTicks
+              ? 'The display cannot show the form right now: go through it with the family here, agreements included.'
+              : "Add a child, or correct a child's or the guardian's details. What the family has ticked stays ticked."}</DialogDescription>
           </DialogHeader>
           {editTicketLines.length > 0 && <div className="shrink-0 space-y-2 px-6 pb-3" data-testid="edit-details-add">
             {editTicketLines.map((line) => (
@@ -5665,9 +5655,11 @@ export default function Till() {
             ))}
           </div>}
           <div className="flex-1 min-h-0 dark" inert={gateSaving}>
-            <ConsentCapture staffScreen ticksReadOnly slots={superSlots} includedCreditTHB={slotIncludedCreditTHB} includedTickOffline={lane === 'box'} familyFinished={consentCandidate.completed} parentName={superParentName} consentAck={superConsentAck} policy={supervisionPolicy}
+            <ConsentCapture staffScreen slots={superSlots} ticksReadOnly={!staffGivesTicks} includedCreditTHB={slotIncludedCreditTHB} includedTickOffline={lane === 'box'} familyFinished={consentCandidate.completed} parentName={superParentName} consentAck={superConsentAck} policy={supervisionPolicy}
               parentPhone={superParentPhone} parentContactMethod={superParentContactMethod}
               onParentNameChange={setSuperParentName} onParentPhoneChange={changeGuardianPhone}
+              // SCRUM-1018 — staff change the number and correct the profile's
+              // name here; no confirmation tick is asked (the number is shown).
               onParentContactMethodChange={changeGuardianChannel} onConsentAckChange={setSuperConsentAck}
               onUpdateChild={handleUpdateSlot} acknowledgedConfirmationIds={superAcknowledgedConfirmationIds}
               onToggleConfirmation={handleToggleConfirmation} displayPhoto={displayPhoto} />

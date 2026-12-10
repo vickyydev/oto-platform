@@ -140,7 +140,9 @@ describe('the till follows the form', () => {
     // SCRUM-943 (b), the owner on 12 November: also while the family's Done is saved after staff went Back.
     expect(till).toMatch(/const consent = \(step === 7 \|\| savingAfterBack\) && displayOnline\n/);
     expect(till).toMatch(/<ConsentTicksStatus consentRequired=\{consentRequired\}/);
-    expect(till).toMatch(/ticksReadOnly=\{!staffTicks\}/);
+    // SCRUM-1220 — in "Edit details" now, where "Private child details" gave them.
+    expect(till).toMatch(/ticksReadOnly=\{!staffGivesTicks\}/);
+    expect(till).toContain('const staffGivesTicks = staffTicks && linkedDisplay.connected.length > 0;');
   });
 });
 

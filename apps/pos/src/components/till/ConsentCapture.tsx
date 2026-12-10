@@ -136,7 +136,7 @@ interface ConsentCaptureProps {
   /**
    * SCRUM-1018 — the number is shown, not asked (the owner's answer of 19
    * November): the family's half shows it filled in, with the app to choose
-   * beside it, and only staff change it (Private child details). Absent, the
+   * beside it, and only staff change it (Edit details). Absent, the
    * number is a box to type in, as before (the staff copy, the phone till and
    * the booking site).
    */

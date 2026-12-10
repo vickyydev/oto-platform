@@ -86,8 +86,8 @@ test('a new park enforces its own care rules on both screens before taking payme
     await expect(done).toBeDisabled();
     if (consentProof) await check.screenshot({ path: join(consentProof, 'guest-required-agreement.png') });
     for (const box of await consent.getByRole('checkbox').all()) if (!await box.isChecked()) await box.check();
-    await page.getByRole('button', { name: 'Private child details', exact: true }).click();
-    const privateForm = page.getByRole('dialog', { name: 'Private child details', exact: true });
+    await page.getByRole('button', { name: 'Edit details', exact: true }).click();
+    const privateForm = page.getByRole('dialog', { name: 'Edit details', exact: true });
     await privateForm.getByRole('button', { name: "Use this tablet's camera", exact: true }).click();
     await privateForm.getByRole('button', { name: 'Take photo', exact: true }).click();
     await expect(privateForm.getByAltText('Captured', { exact: true })).toBeVisible();

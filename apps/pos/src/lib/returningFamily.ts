@@ -78,7 +78,7 @@ export function ticketKidsDefault(lines: readonly Pick<CartLine, 'kids'>[], tick
  * them by. Null for a first visit (no member, or one created on this sale:
  * that family's form keeps every step it has today) and for a profile with no
  * name, where the form asks for it as before. Staff can still correct it on
- * the till (Private child details).
+ * the till (Edit details).
  *
  * SCRUM-1019 (R1) — a member still held under their number has no name yet:
  * the form asks for it, as for any profile with no name, and never shows the

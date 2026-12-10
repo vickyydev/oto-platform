@@ -123,11 +123,11 @@ describe('(a) the display tells the till it cannot take the photo', () => {
     expect(said).toEqual(['refused', null]);
 
     expect(staffCameraLine({ photoStillNeeded: true, displayAsked: true, displayCamera: 'none' }))
-      .toBe("The display has no camera. Take each child's photo with the family here, in Private child details.");
+      .toBe("The display has no camera. Take each child's photo with the family here, in Edit details.");
     expect(staffCameraLine({ photoStillNeeded: true, displayAsked: true, displayCamera: 'refused' }))
-      .toBe("The camera on the display was refused. Take each child's photo with the family here, in Private child details.");
+      .toBe("The camera on the display was refused. Take each child's photo with the family here, in Edit details.");
     expect(staffCameraLine({ photoStillNeeded: true, displayAsked: false, displayCamera: null }))
-      .toBe("The display does not take the photo at this station. Take each child's photo with the family here, in Private child details.");
+      .toBe("The display does not take the photo at this station. Take each child's photo with the family here, in Edit details.");
     expect(staffCameraLine({ photoStillNeeded: true, displayAsked: true, displayCamera: null })).toBeNull();
     expect(staffCameraLine({ photoStillNeeded: false, displayAsked: true, displayCamera: 'refused' })).toBeNull();
   });

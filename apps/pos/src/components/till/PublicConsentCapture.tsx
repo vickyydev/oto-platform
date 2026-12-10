@@ -29,7 +29,7 @@ import { cn } from '@/lib/utils';
  * and the till follows it so reception can help. Three steps — the children
  * (name and age, with what each one needs and what it costs), their care notes,
  * and the agreements — each sent to the till as it is finished (`fill`), where
- * the staff gate and the private details show it. Staff may type a child's
+ * the staff gate and "Edit details" show it. Staff may type a child's
  * details on the till when the family asks; those arrive here too, without
  * overwriting anything the family is still typing. The agreement ticks are the
  * family's alone: only this screen gives them.
