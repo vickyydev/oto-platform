@@ -50,6 +50,21 @@ export const PARTY_DEPOSIT_TENDER = {
   kind: 'other',
 } as const;
 
+/**
+ * SCRUM-1200 — THE DEPOSIT BEYOND THE PACKAGE, CARRIED TO THE PARTY'S TAB. A
+ * deposit is a payment towards the party's whole bill (the package and the
+ * guests' orders on its tab). The settlement sale takes the deposit up to its
+ * own total; what is beyond it is carried onto the party's tab as a payment,
+ * once, while the settlement holds the party (`partyLedgersOf`): Take balance
+ * then asks only for what is left. A voided or refunded settlement carries
+ * nothing, so the deposit is the party's again. Never a tender a till names
+ * and never money taken: End of Day and Performance count none of it.
+ */
+export const PARTY_DEPOSIT_CARRY = {
+  code: 'deposit_carried_to_tab',
+  label: "Deposit carried to the party's tab",
+} as const;
+
 /** The package fee's component key on the sale ledger (kind `addon`, taxed as tickets). */
 export const PARTY_PACKAGE_COMPONENT = 'party_package';
 /** Each included item's component key: a 0-baht line under its own label. */
@@ -373,6 +388,11 @@ export const PartySettlementViewSchema = z.object({
   settledAt: z.string().nullable(),
   /** Whether the OTO App holds the sale's id yet; null until the sale is settled. */
   writeBack: z.enum(['synced', 'pending', 'failed']).nullable(),
+  /**
+   * SCRUM-1200 — the deposit beyond the sale's total, carried onto the party's
+   * tab as a payment (`PARTY_DEPOSIT_CARRY`). Absent when none was.
+   */
+  depositCarriedSatang: z.number().int().optional(),
 });
 export type PartySettlementView = z.infer<typeof PartySettlementViewSchema>;
 
@@ -527,6 +547,12 @@ export const PartySettleQuoteSchema = z.object({
   creditSatang: z.number().int(),
   /** The deposit recorded as paid in advance (never more than the total). */
   depositSatang: z.number().int(),
+  /**
+   * SCRUM-1200 — the rest of the deposit, beyond the total: carried onto the
+   * party's tab as a payment when the party is settled (`PARTY_DEPOSIT_CARRY`).
+   * The whole deposit is `depositSatang` plus this. Absent when none is.
+   */
+  depositCarriedSatang: z.number().int().optional(),
   /** What is left to take at the till. */
   balanceSatang: z.number().int(),
   /**

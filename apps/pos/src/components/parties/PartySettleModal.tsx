@@ -141,6 +141,8 @@ export function QuoteSummary({ quote, tabOwedSatang = 0 }: { quote: PartySettleQ
   const named = quote.extras ?? [];
   const charged = named.filter((e) => e.charged);
   const planAddOns = quote.addOnsSatang - charged.reduce((sum, e) => sum + e.totalSatang, 0);
+  // SCRUM-1200 — the deposit beyond the total, carried onto the party's tab as a payment.
+  const carried = quote.depositCarriedSatang ?? 0;
   return (
     <div className="text-sm">
       {row(`${quote.packageName} · ${quote.rateMode === 'weekend' ? 'weekend' : 'weekday'}`, money(quote.packageSatang))}
@@ -162,6 +164,7 @@ export function QuoteSummary({ quote, tabOwedSatang = 0 }: { quote: PartySettleQ
       <div className="border-t mt-1 pt-1">{row('Total', money(quote.totalSatang), true)}</div>
       {quote.creditSatang > 0 && row('F&B credit (voucher on the receipt)', money(quote.creditSatang))}
       {row('Deposit paid', `−${money(quote.depositSatang)}`)}
+      {carried > 0 && row("Deposit carried to the party's tab", money(carried))}
       <div className="flex items-center justify-between mt-2 pt-3 border-t">
         <span className="font-bold">Balance</span>
         <span className="text-3xl font-black tabular-nums text-amber-400">{money(quote.balanceSatang)}</span>
@@ -170,7 +173,8 @@ export function QuoteSummary({ quote, tabOwedSatang = 0 }: { quote: PartySettleQ
       {tabOwedSatang > 0 && (
         <div className="mt-3 rounded-xl bg-amber-500/10 p-3" data-testid="party-settle-tab-owed">
           {row("Also owed on the party's tab (Add F&B to party)", money(tabOwedSatang))}
-          {row('Owed in all', money(quote.balanceSatang + tabOwedSatang), true)}
+          {carried > 0 && row("Less the deposit carried to the tab", `−${money(Math.min(carried, tabOwedSatang))}`)}
+          {row('Owed in all', money(quote.balanceSatang + Math.max(0, tabOwedSatang - carried)), true)}
           <p className="text-xs text-muted-foreground mt-1">
             The tab is not on this receipt. Take it with Take balance on the party page once this balance is paid.
           </p>
@@ -629,8 +633,8 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
             <div className="flex justify-between"><span className="text-white/60">Deposit paid</span><span className="tabular-nums">−{money(quote.depositSatang)}</span></div>
             <div className="flex justify-between font-black text-2xl pt-2"><span>To pay</span><span className="tabular-nums text-sky-300">{money(quote.balanceSatang)}</span></div>
             {/* SCRUM-1200 — the host sees the tab too, as staff do. */}
-            {tabOwedSatang > 0 && (
-              <div className="flex justify-between text-base text-white/60 pt-2"><span>Also on the party's tab</span><span className="tabular-nums">{money(tabOwedSatang)}</span></div>
+            {tabOwedSatang - (quote.depositCarriedSatang ?? 0) > 0 && (
+              <div className="flex justify-between text-base text-white/60 pt-2"><span>Also on the party's tab</span><span className="tabular-nums">{money(tabOwedSatang - (quote.depositCarriedSatang ?? 0))}</span></div>
             )}
           </div>
         )}

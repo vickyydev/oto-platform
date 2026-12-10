@@ -52,11 +52,24 @@ interface PartyDepositModalProps {
   /** The customer display the QR is shown on, as a sale's QR is. */
   displayHandoff?: StationDisplayHandoff;
   /**
-   * SCRUM-1200 — the guests' orders on the party's tab, in baht: never part of
-   * a deposit (the platform refuses it beyond the package's own balance), so
-   * `stillToPay` is the package's balance alone and the window says where these go.
+   * SCRUM-1200 — the guests' orders on the party's tab, in baht, inside
+   * `stillToPay`: a deposit above the package's balance pays them, carried onto
+   * the tab as a payment when the party is settled, and the window says so.
    */
   tabOwed?: number;
+}
+
+/**
+ * SCRUM-1200 — what the deposit window says when guests' orders on the party's
+ * tab are part of what is still to pay: a deposit may cover them too, and what
+ * is above the package's balance is carried onto the tab as a payment.
+ */
+export function partyDepositTabNote(stillToPay: number, tabOwed: number): string {
+  const packageLeft = Math.max(0, Math.round((stillToPay - tabOwed) * 100) / 100);
+  return (
+    `Still to pay includes ฿${bahtText(tabOwed)} of guests' orders on the party's tab. ` +
+    `A deposit above the package's ฿${bahtText(packageLeft)} is carried to the tab as a payment when the party is settled.`
+  );
 }
 
 /**
@@ -240,7 +253,7 @@ export function PartyDepositModal({
               />
               {tabOwed > 0 && (
                 <p className="text-xs text-muted-foreground" data-testid="party-deposit-tab-note">
-                  {`Guests' orders on the party's tab (฿${bahtText(tabOwed)}) are not part of the deposit: they are paid with Take balance once the party is settled.`}
+                  {partyDepositTabNote(stillToPay, tabOwed)}
                 </p>
               )}
             </div>

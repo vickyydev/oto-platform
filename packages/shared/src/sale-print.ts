@@ -187,6 +187,13 @@ export interface SalePrintSnapshot {
   grossSatang: number;
   taxBreakdown: TaxBreakdown;
   tenders: SalePrintTender[];
+  /**
+   * SCRUM-1200 — on a party's settlement only: the deposit beyond the sale's
+   * total, carried onto the party's tab as a payment. Printed under the
+   * tenders as "Deposit carried to the party's tab". Absent everywhere else,
+   * and on a snapshot written before it existed.
+   */
+  partyDepositCarriedSatang?: number;
   /** In the order they were minted. */
   bands: SalePrintBand[];
   orderChildren: SalePrintChild[];
@@ -684,6 +691,10 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
       tenders.push({ label: 'Cash tendered', amount: formatTHB(tender.tenderedSatang) });
       tenders.push({ label: 'Change', amount: formatTHB(tender.changeSatang) });
     }
+  }
+  // SCRUM-1200 — a party's deposit beyond the sale's total, carried to its tab (`PARTY_DEPOSIT_CARRY`'s words).
+  if (snapshot.partyDepositCarriedSatang && snapshot.partyDepositCarriedSatang > 0) {
+    tenders.push({ label: "Deposit carried to the party's tab", amount: formatTHB(snapshot.partyDepositCarriedSatang) });
   }
   const hasFnb = snapshot.lines.some((l) => l.kind === 'fnb_item');
   const vouchers = saleItemVoucherGroups(snapshot.lines);

@@ -639,6 +639,8 @@ function quoteOf(
   const sum = (role: PartyLineRole) => shown.filter((l) => l.role === role).reduce((total, l) => total + l.totalSatang, 0);
   const c = built.composition;
   const depositSatang = Math.min(built.plan.settlement.depositSatang, grossSatang);
+  // SCRUM-1200 — the rest of the whole deposit is carried onto the party's tab as a payment, never dropped.
+  const depositCarriedSatang = Math.max(0, built.plan.settlement.depositSatang - depositSatang);
   return {
     partyDate: built.plan.partyDate,
     rateMode: c.rateMode,
@@ -657,6 +659,7 @@ function quoteOf(
     totalSatang: grossSatang,
     creditSatang: c.addOns.reduce((total, a) => total + a.qty * a.fnbCreditSatang, 0),
     depositSatang,
+    ...(depositCarriedSatang > 0 ? { depositCarriedSatang } : {}),
     balanceSatang: grossSatang - depositSatang,
     walkUps: walkUps.count,
     walkUpsSatang: walkUps.satang,
@@ -892,6 +895,9 @@ async function answerOf(
 /** The deposit's press: one record of it per settlement, whatever retries. */
 const depositActionId = (settlementId: string) => `party-settlement:${settlementId}:deposit`;
 
+/** SCRUM-1200 — the audit action of a deposit carried onto the party's tab at its settlement. */
+export const PARTY_DEPOSIT_CARRIED_ACTION = 'party.deposit_carried_to_tab';
+
 /**
  * `POST /parties/:id/settle` — settle the party as one sale, and leave it at
  * the payment stage for the balance.
@@ -1113,6 +1119,7 @@ export async function settleParty(
         tier: body.tier ?? null,
         grossSatang: gross,
         depositSatang: quote.depositSatang,
+        ...(quote.depositCarriedSatang ? { depositCarriedSatang: quote.depositCarriedSatang } : {}),
         balanceSatang: quote.balanceSatang,
         creditSatang: quote.creditSatang,
         stationId: counter.id,
@@ -1120,6 +1127,27 @@ export async function settleParty(
         ...(held ? { releasedSettlementId: held.id } : {}),
       },
     });
+    // SCRUM-1200 — the deposit beyond the sale's total: carried onto the party's tab as a payment, once,
+    // under this settlement (its stored quote is the record `partyLedgersOf` reads while it holds the party).
+    if (quote.depositCarriedSatang) {
+      await audit.record(tx, {
+        actorAccountId: actor.accountId,
+        operatorId: actor.operatorId,
+        branchId,
+        action: PARTY_DEPOSIT_CARRIED_ACTION,
+        entityType: 'party_settlement',
+        entityId: body.settlementId,
+        actionId,
+        requestId: actor.requestId,
+        after: {
+          eventId: event.id,
+          saleId: committed.sale.id,
+          wholeDepositSatang: quote.depositSatang + quote.depositCarriedSatang,
+          onSaleSatang: quote.depositSatang,
+          carriedSatang: quote.depositCarriedSatang,
+        },
+      });
+    }
     done.row = row!;
 
     // The deposit covers the whole of it: closed here, which prints and settles the party.

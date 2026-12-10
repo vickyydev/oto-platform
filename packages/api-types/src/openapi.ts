@@ -9176,6 +9176,7 @@ export interface paths {
                                 totalSatang: number;
                                 creditSatang: number;
                                 depositSatang: number;
+                                depositCarriedSatang?: number;
                                 balanceSatang: number;
                                 walkUps: number;
                                 walkUpsSatang: number;
@@ -28099,6 +28100,7 @@ export interface paths {
                                         settledAt: string | null;
                                         /** @enum {string|null} */
                                         writeBack: "synced" | "pending" | "failed" | null;
+                                        depositCarriedSatang?: number;
                                     } | null;
                                     additionalBills?: {
                                         id: string;
@@ -28496,6 +28498,7 @@ export interface paths {
                                         settledAt: string | null;
                                         /** @enum {string|null} */
                                         writeBack: "synced" | "pending" | "failed" | null;
+                                        depositCarriedSatang?: number;
                                     } | null;
                                     additionalBills?: {
                                         id: string;
@@ -28827,6 +28830,7 @@ export interface paths {
                                         settledAt: string | null;
                                         /** @enum {string|null} */
                                         writeBack: "synced" | "pending" | "failed" | null;
+                                        depositCarriedSatang?: number;
                                     } | null;
                                     additionalBills?: {
                                         id: string;
@@ -29158,6 +29162,7 @@ export interface paths {
                                         settledAt: string | null;
                                         /** @enum {string|null} */
                                         writeBack: "synced" | "pending" | "failed" | null;
+                                        depositCarriedSatang?: number;
                                     } | null;
                                     additionalBills?: {
                                         id: string;
@@ -29753,6 +29758,7 @@ export interface paths {
                                         settledAt: string | null;
                                         /** @enum {string|null} */
                                         writeBack: "synced" | "pending" | "failed" | null;
+                                        depositCarriedSatang?: number;
                                     } | null;
                                     additionalBills?: {
                                         id: string;
@@ -30195,6 +30201,7 @@ export interface paths {
                                     totalSatang: number;
                                     creditSatang: number;
                                     depositSatang: number;
+                                    depositCarriedSatang?: number;
                                     balanceSatang: number;
                                     walkUps: number;
                                     walkUpsSatang: number;
@@ -30411,6 +30418,7 @@ export interface paths {
                                         settledAt: string | null;
                                         /** @enum {string|null} */
                                         writeBack: "synced" | "pending" | "failed" | null;
+                                        depositCarriedSatang?: number;
                                     } | null;
                                     additionalBills?: {
                                         id: string;
@@ -30904,6 +30912,7 @@ export interface paths {
                                         settledAt: string | null;
                                         /** @enum {string|null} */
                                         writeBack: "synced" | "pending" | "failed" | null;
+                                        depositCarriedSatang?: number;
                                     } | null;
                                     additionalBills?: {
                                         id: string;
@@ -31346,6 +31355,7 @@ export interface paths {
                                     totalSatang: number;
                                     creditSatang: number;
                                     depositSatang: number;
+                                    depositCarriedSatang?: number;
                                     balanceSatang: number;
                                     walkUps: number;
                                     walkUpsSatang: number;
@@ -31472,6 +31482,7 @@ export interface paths {
                                 totalSatang: number;
                                 creditSatang: number;
                                 depositSatang: number;
+                                depositCarriedSatang?: number;
                                 balanceSatang: number;
                                 walkUps: number;
                                 walkUpsSatang: number;
@@ -31593,6 +31604,7 @@ export interface paths {
                                 totalSatang: number;
                                 creditSatang: number;
                                 depositSatang: number;
+                                depositCarriedSatang?: number;
                                 balanceSatang: number;
                                 walkUps: number;
                                 walkUpsSatang: number;
@@ -31627,6 +31639,7 @@ export interface paths {
                                 settledAt: string | null;
                                 /** @enum {string|null} */
                                 writeBack: "synced" | "pending" | "failed" | null;
+                                depositCarriedSatang?: number;
                             };
                             sale: {
                                 id: string;
@@ -31838,6 +31851,7 @@ export interface paths {
                                         settledAt: string | null;
                                         /** @enum {string|null} */
                                         writeBack: "synced" | "pending" | "failed" | null;
+                                        depositCarriedSatang?: number;
                                     } | null;
                                     additionalBills?: {
                                         id: string;
@@ -32254,6 +32268,7 @@ export interface paths {
                                         settledAt: string | null;
                                         /** @enum {string|null} */
                                         writeBack: "synced" | "pending" | "failed" | null;
+                                        depositCarriedSatang?: number;
                                     } | null;
                                     additionalBills?: {
                                         id: string;
@@ -32668,6 +32683,7 @@ export interface paths {
                                         settledAt: string | null;
                                         /** @enum {string|null} */
                                         writeBack: "synced" | "pending" | "failed" | null;
+                                        depositCarriedSatang?: number;
                                     } | null;
                                     additionalBills?: {
                                         id: string;

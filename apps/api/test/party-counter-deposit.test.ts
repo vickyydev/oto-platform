@@ -12,9 +12,11 @@ import {
   paymentAttempt,
   paymentMethod,
   printJob,
+  sale as saleTable,
   station,
 } from '@oto/db';
 import {
+  PARTY_DEPOSIT_CARRY,
   PARTY_DEPOSIT_TENDER,
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
   addDaysToIsoDate,
@@ -27,6 +29,7 @@ import {
   type PartyDepositSlipReprintAnswer,
   newId,
   parseDayStart,
+  saleReceiptDocument,
   type EndOfDayRecord,
   type EventDetailAnswer,
   type PartySettleAnswer,
@@ -41,8 +44,10 @@ import type {
 } from '../src/services/otoapp-directory';
 import { partyFactsOf } from '../src/services/analytics-parties';
 import { partyDepositOf } from '../src/services/party-deposit';
-import { DEPOSIT_SLIP_NO_PRINTER } from '../src/services/party-deposit-slip';
-import { buildPrintDocument } from '../src/services/sale-printing';
+import { liveBill } from '../src/services/parties';
+import { DEPOSIT_SLIP_NO_PRINTER, partyMoneyOf } from '../src/services/party-deposit-slip';
+import { PARTY_DEPOSIT_CARRIED_ACTION } from '../src/services/party-settlement';
+import { buildPrintDocument, salePrintSnapshotOf } from '../src/services/sale-printing';
 import {
   ADMIN,
   CENTRAL_BRANCH_CODE,
@@ -591,9 +596,17 @@ describe('SCRUM-1100 H1 — refused in words, nothing taken', () => {
   });
 });
 
-describe("SCRUM-1200 — a deposit never goes beyond the package's own balance, so none of it is applied nowhere", () => {
-  it("refuses a deposit over the package's balance when the tab holds guests' orders, takes up to it, and the settlement applies all of it", async () => {
-    const id = await newParty({ title: 'ZZ TEST deposit ceiling and tab', depositThb: 2_000 });
+describe("SCRUM-1200 — a deposit pays towards the party's whole bill: beyond the package it is carried to the tab", () => {
+  let id: string;
+  let packageTotal: number;
+  let wholeDeposit: number;
+  let saleId: string;
+  let settlementId: string;
+  const carryOf = (party: EventDetailAnswer['event']['party']) =>
+    (party?.payments ?? []).filter((p) => p.method === PARTY_DEPOSIT_CARRY.code);
+
+  beforeAll(async () => {
+    id = await newParty({ title: 'ZZ TEST deposit carried to the tab', depositThb: 2_000 });
     const charged = await call('POST', reception, `/parties/${id}/charges`, {
       branchId: central,
       stationId: till,
@@ -603,34 +616,111 @@ describe("SCRUM-1200 — a deposit never goes beyond the package's own balance, 
       items: [{ name: 'ZZ TEST guests food', qty: 1, lineTotalSatang: 300_000 }],
     });
     expect(charged.status, JSON.stringify(charged.body)).toBe(200);
-    const quote = (await preview(id)).body.quote;
-    const packageBalance = quote.totalSatang - 200_000;
-    expect(quote.depositSatang).toBe(200_000);
+  });
 
-    // The package's balance and the tab together: refused, in words that send the tab to Take balance.
-    const over = await takeDeposit(id, depositBody({ amount: packageBalance + 300_000 }));
+  it("refuses a deposit above the whole bill (the package's balance and the tab's orders), and takes one above the package", async () => {
+    const quote = (await preview(id)).body.quote;
+    packageTotal = quote.totalSatang;
+    const packageBalance = packageTotal - 200_000;
+    expect(quote.depositSatang).toBe(200_000);
+    expect(quote.depositCarriedSatang).toBeUndefined();
+    const wholeLeft = packageBalance + 300_000;
+
+    // Above the whole bill as it stands: refused in plain words, nothing taken.
+    const over = await takeDeposit(id, depositBody({ amount: wholeLeft + 100 }));
     expect(over.status, JSON.stringify(over.body)).toBe(409);
     expect(over.body.error?.code).toBe('PARTY_DEPOSIT_TOO_MUCH');
-    expect(over.body.error?.message).toContain("left to pay on the party's package");
-    expect(over.body.error?.message).toContain('Take balance');
-    expect(over.body.error?.details).toMatchObject({ stillToPaySatang: packageBalance, packageBalanceSatang: packageBalance, tabStillToPaySatang: 300_000 });
+    expect(over.body.error?.message).toContain(`more than the ฿${(wholeLeft / 100).toLocaleString('en-US')} still to pay`);
+    expect(over.body.error?.details).toMatchObject({ stillToPaySatang: wholeLeft });
     expect(await depositRows(id)).toHaveLength(0);
 
-    // Up to the package's balance: taken.
-    const taken = await takeDeposit(id, depositBody({ amount: packageBalance, tendered: packageBalance }));
+    // Above the package's balance, inside the whole bill: taken.
+    const amount = packageBalance + 100_000;
+    const taken = await takeDeposit(id, depositBody({ amount, tendered: amount }));
     expect(taken.status, JSON.stringify(taken.body)).toBe(200);
-    // Nothing more as a deposit: the tab is what is left, and it is said so.
-    const more = await takeDeposit(id, depositBody({ amount: 100_000 }));
-    expect(more.status, JSON.stringify(more.body)).toBe(409);
-    expect(more.body.error?.code).toBe('PARTY_DEPOSIT_NOTHING_OWED');
-    expect(more.body.error?.message).toContain('package is paid in full');
+    wholeDeposit = 200_000 + amount;
 
-    // Settled: the whole deposit pays the package, and the tab's ฿3,000 is still to take, once.
+    // What is left is the tab's ฿2,000: a deposit above it is refused, the figure named.
+    const more = await takeDeposit(id, depositBody({ amount: 200_100 }));
+    expect(more.status, JSON.stringify(more.body)).toBe(409);
+    expect(more.body.error?.details).toMatchObject({ stillToPaySatang: 200_000 });
+
+    // The preview: the package's total from the deposit, the rest to be carried.
+    const after = (await preview(id)).body.quote;
+    expect(after).toMatchObject({ depositSatang: packageTotal, depositCarriedSatang: 100_000, balanceSatang: 0 });
+  });
+
+  it('settling pays the package from the deposit and carries the rest onto the tab as a payment, once and audited', async () => {
     const settled = await settle(id);
     expect(settled.status, JSON.stringify(settled.body)).toBe(200);
-    expect(settled.body.quote).toMatchObject({ depositSatang: quote.totalSatang, balanceSatang: 0 });
-    const after = await getParty(id);
-    expect(after.body.event.party!.bill).toMatchObject({ outstandingSatang: 300_000 });
+    expect(settled.body.quote).toMatchObject({ depositSatang: packageTotal, depositCarriedSatang: 100_000, balanceSatang: 0 });
+    saleId = settled.body.sale.id;
+    settlementId = settled.body.settlement.id;
+    // Closed at once: the deposit pays the whole sale, and only the package's part is on it.
+    expect(settled.body.sale.status).toBe('finalised');
+    const onSale = (await ctx.db.select().from(paymentAttempt).where(eq(paymentAttempt.saleId, saleId))).filter(
+      (a) => a.methodCode === PARTY_DEPOSIT_TENDER.code,
+    );
+    expect(onSale.map((a) => a.amountSatang)).toEqual([packageTotal]);
+
+    const party = (await getParty(id)).body.event.party!;
+    expect(carryOf(party)).toEqual([expect.objectContaining({ amountSatang: 100_000, takenBy: expect.any(String) })]);
+    expect(party.settlement).toMatchObject({ id: settlementId, depositCarriedSatang: 100_000 });
+    // Take balance asks only for what is left: the tab's ฿3,000 less the ฿1,000 carried.
+    expect(party.bill).toMatchObject({ outstandingSatang: 200_000 });
+
+    const audits = await ctx.db
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.action, PARTY_DEPOSIT_CARRIED_ACTION), eq(auditLog.entityId, settlementId)));
+    expect(audits).toHaveLength(1);
+    expect(audits[0]!.after).toMatchObject({ saleId, wholeDepositSatang: wholeDeposit, onSaleSatang: packageTotal, carriedSatang: 100_000 });
+
+    // A deposit slip composed now (a late QR deposit, a first slip at a reprint) reads the same figure:
+    // the carry is counted once, as the tab's payment, never again from the preview.
+    const money = await partyMoneyOf(ctx.db, { accountId: audits[0]!.actorAccountId!, operatorId }, central, await liveBill(ctx.db, central, id));
+    expect(money.stillToPaySatang).toBe(200_000);
+
+    // The settlement's receipt says it, under the deposit.
+    const [saleRow] = await ctx.db.select().from(saleTable).where(eq(saleTable.id, saleId));
+    const paper = saleReceiptDocument(await salePrintSnapshotOf(ctx.db, saleRow!));
+    expect(paper.tenders).toContainEqual({ label: "Deposit carried to the party's tab", amount: formatTHB(100_000) });
+  });
+
+  it('Take balance takes only what is left, once; the carry is never counted as takings', async () => {
+    const eod = await endOfDay(T);
+    const takeBalance = (amountSatang: number) =>
+      call<{ error?: { code: string }; payment?: { amountSatang: number } }>('POST', reception, `/parties/${id}/payments`, {
+        branchId: central,
+        stationId: till,
+        paymentId: newId(),
+        actionId: newId(),
+        amountSatang,
+        tender: { method: 'cash', kind: 'cash' },
+      });
+    const paid = await takeBalance(200_000);
+    expect(paid.status, JSON.stringify(paid.body)).toBe(200);
+    expect(paid.body.payment).toMatchObject({ amountSatang: 200_000 });
+    expect((await getParty(id)).body.event.party!.bill).toMatchObject({ outstandingSatang: 0 });
+    // Nothing more is owed: a second press takes nothing.
+    const again = await takeBalance(100_000);
+    expect(again.status, JSON.stringify(again.body)).toBe(409);
+    const after = await endOfDay(T);
+    expect(line(after, 'cash')).toBe(line(eod, 'cash') + 200_000);
+  });
+
+  it("a refund of the settlement undoes the carry: the deposit is the party's again, whole", async () => {
+    const refund = await ctx.app.inject({
+      method: 'POST',
+      url: `/sales/${saleId}/refunds`,
+      headers: { cookie: admin, 'idempotency-key': newId() },
+      payload: { mode: 'whole', reason: 'ZZ TEST carry refunded', actionId: newId() },
+    });
+    expect(refund.statusCode, refund.body).toBe(200);
+    const party = (await getParty(id)).body.event.party!;
+    expect(carryOf(party)).toEqual([]);
+    const again = (await preview(id)).body.quote;
+    expect(again.depositSatang + (again.depositCarriedSatang ?? 0)).toBe(wholeDeposit);
   });
 });
 

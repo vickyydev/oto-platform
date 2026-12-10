@@ -21,6 +21,14 @@ import type { PartyDepositConfirmation } from '../PartyDepositModal';
 import { PartyDepositQrActions, PartyDepositQrPanel, usePartyDepositQr } from '../PartyDepositQr';
 import type { BirthdayDepositState } from './birthdaySaleStore';
 
+/**
+ * SCRUM-1200 — what the booking's deposit step says about its ceiling: what the
+ * party owes today (at booking, its package), and where a deposit above the
+ * package goes once guests' orders are on the party's tab.
+ */
+export const BIRTHDAY_DEPOSIT_CEILING_NOTE =
+  "At most what the party owes today. Once guests' orders are on the party's tab, a deposit on the party page may cover them too: what is above the package is carried to the tab when the party is settled.";
+
 /** The words staff read for a deposit with a problem, or null when "Take deposit" may be pressed. */
 export function depositProblemOf(d: BirthdayDepositState, stillToPay: number): string | null {
   const typed = d.amountText.trim() === '' ? null : Number(d.amountText);
@@ -252,6 +260,10 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
               onChange={(e) => set({ amountText: e.target.value })}
               className="h-12 text-lg tabular-nums"
             />
+            {/* SCRUM-1200 — the ceiling is the party's whole bill as it stands; at booking that is the package. */}
+            <p className="text-xs text-muted-foreground" data-testid="birthday-deposit-ceiling-note">
+              {BIRTHDAY_DEPOSIT_CEILING_NOTE}
+            </p>
           </div>
           <div className="space-y-1.5">
             <p className="text-sm font-medium text-muted-foreground">How it was paid</p>

@@ -14,6 +14,7 @@ import {
   member,
   nanny,
   operator,
+  partySettlement,
   partySlipPrint,
   paymentAttempt,
   prepSlipPrint,
@@ -1367,6 +1368,23 @@ async function orderChildren(db: Exec, saleRow: SaleRow) {
  * from its own finalise instead — so the paper is the same whichever end made
  * it. Built at the moment the box asks, so a reprint picks up a correction.
  */
+/**
+ * SCRUM-1200 — on a party's settlement sale, the deposit beyond its total that
+ * the settlement carried onto the party's tab (its stored quote), for the
+ * receipt's "Deposit carried to the party's tab" row. Read only for a sale
+ * with party lines; nothing on any other sale.
+ */
+async function partyDepositCarriedOfSale(
+  db: Exec,
+  saleId: string,
+  lines: readonly { payload: unknown }[],
+): Promise<{ partyDepositCarriedSatang: number } | Record<string, never>> {
+  if (!lines.some((l) => !!(l.payload as { party?: unknown } | null)?.party)) return {};
+  const [held] = await db.select({ plan: partySettlement.plan }).from(partySettlement).where(eq(partySettlement.saleId, saleId)).limit(1);
+  const carried = (held?.plan as { quote?: { depositCarriedSatang?: unknown } } | null)?.quote?.depositCarriedSatang;
+  return typeof carried === 'number' && Number.isSafeInteger(carried) && carried > 0 ? { partyDepositCarriedSatang: carried } : {};
+}
+
 export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<SalePrintSnapshot> {
   // SCRUM-494 — a prepaid line set aside at the close (settled at pickup, or
   // beyond what was left for the child) was not served, so no paper lists it:
@@ -1565,6 +1583,7 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
       tenderedSatang: a.tenderedSatang,
       changeSatang: a.changeSatang,
     })),
+    ...(await partyDepositCarriedOfSale(db, saleRow.id, lines)),
     bands: bandRows.map(({ band: b, childName, allergies, medicalNotes, dietary, stay, nannyName }) => {
       // A supervised child's band reads what the guardian told the counter for
       // THIS stay — the check-in's snapshot — and falls back to the saved
