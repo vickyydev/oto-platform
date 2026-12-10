@@ -134,18 +134,19 @@ describe('SCRUM-1200: the birthday screens', () => {
     expect(early).toContain('Being chosen with the team');
   });
 
-  it('asks the family for the host, phone, birthday child and who pays, with two large answers', () => {
+  it('asks the family for the parent\'s name, phone and birthday child; who pays for guests is not asked (SCRUM-1218)', () => {
     const shown = html(viewOf(documentOf('host', { prompt: { kind: 'birthday_form', requestId: 'form-1' } },
       { form: { hostName: 'ZZ TEST host', phone: '', childName: '', guestOrdersPaidBy: 'host_pays' } })));
-    expect(shown).toContain('Your name');
+    expect(shown).toContain("Parent's name");
+    expect(shown).not.toContain('Your name');
     expect(shown).toContain('ZZ TEST host');
     expect(shown).toContain('Phone Number');
     expect(shown).toContain("Birthday child's name");
-    expect(shown).toContain('Who pays for what guests order during the party?');
-    expect(shown).toContain('Each guest pays their own order');
-    expect(shown).toContain('The host (on the party bill)');
-    expect(shown).toMatch(/aria-pressed="true"[^>]*data-testid="birthday-payer-host_pays"/);
+    expect(shown).not.toContain('Who pays for what guests order during the party?');
+    expect(shown).not.toContain('birthday-payer-');
     expect(shown).not.toContain('ZZ TEST note');
+    // Every language says "Parent's name" in its own words.
+    expect(Object.values(DICTIONARY['display.birthday.hostName'])).not.toContain('Your name');
   });
 
   it('shows the summary with Total, Paid and Balance', () => {

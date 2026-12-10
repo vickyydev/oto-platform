@@ -3,9 +3,6 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Cake, Check, Loader2, PartyPopper
 import {
   PARTY_BOOKING_LABEL_WORDS,
   PARTY_BOOKING_REFUSALS,
-  PARTY_DEPOSIT_RULES,
-  PARTY_DEPOSIT_RULE_QUESTION,
-  PARTY_DEPOSIT_RULE_WORDS,
   PartySlotOverlapSchema,
   partyBookingLabelOf,
   type PartySlotOverlap,
@@ -64,7 +61,19 @@ import {
 } from './birthdaySaleStore';
 import { chosenPackageOf, rateModeOfSale } from './useBirthdayDisplay';
 import { CustomPartyBuilder } from './custom/CustomPartyBuilder';
-import { customBuildOf, customDraftProblemOf, customDraftSummaryOf, customOfSale, customSummaryLinesOf, withPriceListFigure } from './custom/customPartyDraft';
+import { useCustomPartyProgrammes } from './custom/useCustomPartyProgrammes';
+import {
+  customBuildOf,
+  customDraftProblemOf,
+  customDraftSummaryOf,
+  customOfSale,
+  customSummaryLinesOf,
+  programmeLimitsOf,
+  programmeWordsOf,
+  withPriceListFigure,
+  withProgrammeExtras,
+  type CustomPartyDraft,
+} from './custom/customPartyDraft';
 
 const STEPS: { key: Exclude<BirthdaySaleStep, 'booked'>; label: string }[] = [
   { key: 'when', label: 'Date and time' },
@@ -179,6 +188,12 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
   const isCustom = pkg?.pricingMode === 'custom';
   const custom = customOfSale(sale, pkg);
   const customSummary = custom ? customDraftSummaryOf(custom) : null;
+  // SCRUM-1218 — the party's guests: its admission lines' quantities, or (a party with no kids' ticket) the booking's own counts.
+  const guestsFromAdmission = !!customSummary?.hasAdmission;
+  // SCRUM-1218 — the programmes, read here: the order review changes the kids, and each programme's extra children follow them.
+  const programmesRead = useCustomPartyProgrammes(branchId, isCustom);
+  const limitOf = useMemo(() => (programmesRead.programmes ? programmeLimitsOf(programmesRead.programmes) : null), [programmesRead.programmes]);
+  const setCustom = (next: CustomPartyDraft) => update((s) => ({ ...s, custom: limitOf ? withProgrammeExtras(next, limitOf) : next }));
   const steps = isCustom ? CUSTOM_STEPS : STEPS;
   const summary = bookingSummaryOf(pkg, Math.round(sale.deposit.recordedBaht * 100), custom ? customSummaryLinesOf(custom) : null);
   const { approvalAsk, approvedRequestId, approvalRefusal } = sale;
@@ -190,7 +205,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
       const problem = customDraftProblemOf(sale.custom);
       return problem ? [{ field: 'package' as const, message: problem }] : [];
     }
-    if (s === 'host') return problems.filter((p) => ['kids', 'adults', 'phone', 'guestOrdersPaidBy'].includes(p.field));
+    if (s === 'host') return problems.filter((p) => ['kids', 'adults', 'phone'].includes(p.field));
     return problems;
   };
   const goTo = (to: BirthdaySaleStep) => update((s) => ({ ...s, step: to }));
@@ -336,10 +351,13 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
           )}
           {!mayBook && <p className="shrink-0 mb-2 text-sm text-destructive">Booking a party needs the till&apos;s selling access. Ask a manager.</p>}
 
-          {/* Below a desk's width the build step's panes scroll on their own (the builder fills this area). */}
-          <div className={`flex-1 min-h-0 -mx-2 px-2 ${step === 'build' ? 'overflow-hidden xl:overflow-y-auto' : 'overflow-y-auto'}`}>
+          {/* The build step's panes scroll on their own (the builder fills this area at every width). */}
+          <div className={`flex-1 min-h-0 -mx-2 px-2 ${step === 'build' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
             {step === 'when' && (
-              <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+              // SCRUM-1218 — from the counter iPad's width (held sideways, 1133) the day's parties and the
+              // start times stand beside the calendar, reached without scrolling past it. Narrower (1024)
+              // the calendar's day cells need the whole width, and the day panel stays under it.
+              <div className="grid gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]">
                 <PartyCalendar
                   windowStart={sale.windowStart}
                   onWindowStartChange={(date) => update((s) => ({ ...s, windowStart: date }))}
@@ -482,13 +500,16 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
             )}
 
             {step === 'build' && (
-              <div className="max-w-3xl h-full min-h-0 flex flex-col xl:block xl:h-auto" data-testid="birthday-build">
+              // SCRUM-1218 — the party's lines change in the order review on the right; the catalogue takes the width.
+              <div className="h-full min-h-0 flex flex-col" data-testid="birthday-build">
                 <CustomPartyBuilder
                   draft={sale.custom ?? null}
-                  onChange={(next) => update((s) => ({ ...s, custom: next }))}
+                  onChange={setCustom}
                   rateMode={rateMode ?? 'weekday'}
                   pkg={pkg}
                   branchId={branchId}
+                  showLines={false}
+                  programmesRead={programmesRead}
                 />
                 {touched && customDraftProblemOf(sale.custom) && <p className="shrink-0 text-xs text-destructive mt-2">{customDraftProblemOf(sale.custom)}</p>}
               </div>
@@ -506,15 +527,8 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                     <Label htmlFor="booking-child">Birthday child</Label>
                     <Input id="booking-child" value={draft.childName} maxLength={200} onChange={(e) => set('childName', e.target.value)} className="h-12" />
                   </div>
-                  {customSummary ? (
-                    <div className="col-span-2 rounded-xl border p-3 flex items-center justify-between gap-3 text-sm" data-testid="booking-custom-guests">
-                      <span>
-                        {customSummary.kids} kids · {customSummary.adults} adults
-                        <span className="text-muted-foreground"> (from the party&apos;s admission)</span>
-                      </span>
-                      <Button type="button" variant="outline" size="sm" onClick={() => goTo('build')}>Change</Button>
-                    </div>
-                  ) : (
+                  {/* SCRUM-1218 — a Custom Party's guests change on the order review's Guests row, on the right. */}
+                  {!isCustom && (
                   <>
                   <div className="space-y-1.5">
                     {/* SCRUM-1200 — counts are counted, with the ticket step's steppers, never typed as words. */}
@@ -547,23 +561,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                   />
                   {problemOf('phone') && <p className="text-xs text-destructive">{problemOf('phone')}</p>}
                 </div>
-                <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-3">
-                  <p className="font-semibold">{PARTY_DEPOSIT_RULE_QUESTION}</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {PARTY_DEPOSIT_RULES.map((rule) => (
-                      <Button
-                        key={rule}
-                        type="button"
-                        variant={draft.guestOrdersPaidBy === rule ? 'default' : 'outline'}
-                        className="h-12"
-                        onClick={() => set('guestOrdersPaidBy', rule)}
-                      >
-                        {PARTY_DEPOSIT_RULE_WORDS[rule]}
-                      </Button>
-                    ))}
-                  </div>
-                  {problemOf('guestOrdersPaidBy') && <p className="text-xs text-destructive">{problemOf('guestOrdersPaidBy')}</p>}
-                </div>
+                {/* SCRUM-1218 — who pays for what guests order is not asked: every booking is stored as the host paying. */}
                 <div className="space-y-1.5">
                   <Label htmlFor="booking-note">Note (optional)</Label>
                   <Textarea
@@ -585,15 +583,11 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                   {draft.childName.trim() && <SummaryRow label="Birthday child" value={draft.childName.trim()} />}
                   {draft.hostName.trim() && <SummaryRow label="Host" value={draft.hostName.trim()} />}
                   <SummaryRow label="Phone" value={draft.phone.trim()} />
-                  {customSummary ? (
+                  {customSummary && guestsFromAdmission ? (
                     <SummaryRow label="Guests" value={`${customSummary.kids} kids · ${customSummary.adults} adults`} />
                   ) : (draft.kidsText.trim() || draft.adultsText.trim()) && (
                     <SummaryRow label="Guests" value={`${draft.kidsText.trim() || '0'} kids · ${draft.adultsText.trim() || '0'} adults`} />
                   )}
-                  <SummaryRow
-                    label="Who pays for what guests order during the party"
-                    value={draft.guestOrdersPaidBy ? PARTY_DEPOSIT_RULE_WORDS[draft.guestOrdersPaidBy] : '—'}
-                  />
                 </div>
                 <div className="rounded-xl border p-4 space-y-1.5">
                   {summary.lines.map((l, i) => (
@@ -747,7 +741,23 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
       </div>
 
       <div className="w-[360px] min-w-0 bg-sidebar flex flex-col p-6 overflow-y-auto">
-        <BirthdayOrderPanel sale={sale} pkg={pkg} rateMode={rateMode} />
+        <BirthdayOrderPanel
+          sale={sale}
+          pkg={pkg}
+          rateMode={rateMode}
+          // SCRUM-1218 — on Build the party each line opens its controls here; on Build and on Host and
+          // guests the Guests row opens the kids and adults. Every other step reads it only.
+          edit={
+            isCustom && (step === 'build' || step === 'host')
+              ? {
+                  lines: step === 'build',
+                  onCustom: setCustom,
+                  onCounts: (kidsText, adultsText) => update((s) => ({ ...s, draft: { ...s.draft, kidsText, adultsText } })),
+                  wordsOf: (l) => programmeWordsOf(l, limitOf),
+                }
+              : null
+          }
+        />
       </div>
 
       {approvalAsk && branchId && (

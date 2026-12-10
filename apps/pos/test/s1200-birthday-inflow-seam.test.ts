@@ -281,14 +281,14 @@ describe('SCRUM-1200: the till and its customer display, joined', () => {
     await typeInto(onDisplay('birthday-host-name') as HTMLInputElement, 'ZZ TEST Family');
     for (const d of '812345678') await press(displayKey(d));
     await typeInto(onDisplay('birthday-child-name') as HTMLInputElement, 'ZZ TEST Child');
-    await press(onDisplay('birthday-payer-host_pays'));
-    await settle();
+    // SCRUM-1218 — who pays for what guests order is no longer asked on the screen.
+    expect(onDisplay('birthday-payer-host_pays')).toBeNull();
+    await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
     // What the family entered reaches the till, in one cumulative send.
-    expect(sent.at(-1)).toMatchObject({ hostName: 'ZZ TEST Family', childName: 'ZZ TEST Child', guestOrdersPaidBy: 'host_pays' });
+    expect(sent.at(-1)).toMatchObject({ hostName: 'ZZ TEST Family', childName: 'ZZ TEST Child' });
     expect(tillField('booking-host')!.value).toBe('ZZ TEST Family');
     expect(tillField('booking-child')!.value).toBe('ZZ TEST Child');
     expect(tillField('booking-phone')!.value).toContain('812345678');
-    expect(birthdaySale.get()!.draft.guestOrdersPaidBy).toBe('host_pays');
     // The staff note stays on the till.
     await act(async () => birthdaySale.update((s) => ({ ...s, draft: { ...s.draft, note: 'ZZ TEST staff only' } })));
     // Staff type on the till too: the last entry of a field wins, and the display shows it.

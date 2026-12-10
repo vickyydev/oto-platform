@@ -15,6 +15,20 @@ export function rateModeOfSale(s: BirthdaySaleState): 'weekday' | 'weekend' | nu
 }
 
 /**
+ * SCRUM-1218 — the hand-over's key: the till's publisher asks the display
+ * under a new request whenever it changes (`useStationDisplay`). On the host
+ * step it is the booking and the step only: the cart there holds what the
+ * family types, and a key made of it republished the form under a new request
+ * at every letter the till took, so the screen drew the form afresh and its
+ * keyboard closed. The same request keeps the family's answer at the box, so
+ * the last entry still wins. Every other step asks nothing, as before.
+ */
+export function birthdayDisplayKeyOf(cart: BirthdayDisplayPublication['cart'], payment: BirthdayDisplayPublication['payment']): string {
+  if (cart.step === 'host') return `birthday:${cart.bookingKey}:host:form`;
+  return `birthday:${cart.bookingKey}:${cart.step}:${JSON.stringify(cart)}${payment ? `:${JSON.stringify(payment)}` : ''}`;
+}
+
+/**
  * SCRUM-1200 — THE BOOKING ON THE TILL'S CUSTOMER DISPLAY (INFLOW_CONTRACT
  * §2): while a booking is being made, the till hands its display over to it
  * through the page's one publisher (`useTicketDisplay`'s `handover`), as Add
@@ -22,7 +36,8 @@ export function rateModeOfSale(s: BirthdaySaleState): 'weekday' | 'weekend' | nu
  * page above its lock, so a lock keeps the hand-over and the draft.
  *
  * On the Host step the display asks the family for the host's name, the phone
- * number, the birthday child's name and who pays for what guests order; what
+ * number and the birthday child's name (SCRUM-1218: no longer who pays for
+ * what guests order); what
  * they enter comes back as `display.birthday_form` and is laid over the draft
  * field by field, the last entry winning (`applyDisplayEntries`).
  */
@@ -33,7 +48,7 @@ export function useBirthdayDisplay(handover: StationDisplayHandoff | undefined, 
     if (!encoded) return null;
     const { stage, cart, payment } = JSON.parse(encoded) as BirthdayDisplayPublication;
     return {
-      key: `birthday:${cart.bookingKey}:${cart.step}:${JSON.stringify(cart)}${payment ? `:${JSON.stringify(payment)}` : ''}`,
+      key: birthdayDisplayKeyOf(cart, payment),
       supported: true,
       presentation: (requestId) => ({
         stage,

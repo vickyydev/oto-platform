@@ -9,6 +9,7 @@ import {
   customPartyProgrammeExtrasOf,
   customPartyTotalsOf,
   repriceCustomPartyLines,
+  CUSTOM_PARTY_TOTAL_MAX_SATANG,
   type CustomPartyBuild,
   type CustomPartyCategory,
   type CustomPartyLine,
@@ -26,6 +27,16 @@ import {
  * agreed price or free as agreed. No React here, so the unit runner reads it
  * as it is; the arithmetic is the shared one the api checks against.
  */
+
+/**
+ * SCRUM-1218 — whether a Custom Party must hold a kids' ticket (and its adults'
+ * entry). While true the till behaves as before: the kids' ticket is chosen
+ * under Admission before anything else, and its lines are never removed. The
+ * till's paths already take a party with no admission lines (its counts then
+ * come from the booking's Kids and Adults); the server takes one once its own
+ * change lands, and that change sets this to false.
+ */
+export const CUSTOM_PARTY_ADMISSION_REQUIRED: boolean = true;
 
 export interface CustomPartyDraft {
   /** A crm tier code: thai, expat or tourist. */
@@ -85,6 +96,9 @@ export function ticketShapeOf(t: {
 }
 
 const lineTotal = (l: Pick<CustomPartyLine, 'quantity' | 'unitSatang'>) => l.quantity * l.unitSatang;
+
+/** The shared check's words for a party with no kids' ticket (`customPartyLinesProblemOf`). */
+const CUSTOM_PARTY_NO_KIDS_TICKET = 'Choose the kids’ ticket and how many kids come (at least 1).';
 
 /** The kids' ticket chosen (or changed): both admission lines priced for the rate, the counts kept. */
 export function withKidTicket(d: CustomPartyDraft, ticket: CustomTicketOption, rateMode: RateMode): CustomPartyDraft {
@@ -199,8 +213,86 @@ export function withPrice(d: CustomPartyDraft, lineId: string, basis: CustomPart
   };
 }
 
-export function withoutLine(d: CustomPartyDraft, lineId: string): CustomPartyDraft {
+/**
+ * A line taken off the party. An admission line stays while admission is
+ * required; once it is not, the kids' ticket takes its adults' entry with it
+ * (that entry is priced from the ticket).
+ */
+export function withoutLine(d: CustomPartyDraft, lineId: string, admissionRequired: boolean = CUSTOM_PARTY_ADMISSION_REQUIRED): CustomPartyDraft {
+  const line = d.lines.find((l) => l.id === lineId);
+  if (line?.category === 'admission' && !admissionRequired) {
+    if (line.audience === 'kids') {
+      return { ...d, lines: d.lines.filter((l) => l.category !== 'admission'), freePerKid: 0, kidsTicketHasCredit: false };
+    }
+    return { ...d, lines: d.lines.filter((l) => l.id !== lineId) };
+  }
   return { ...d, lines: d.lines.filter((l) => l.id !== lineId || l.category === 'admission') };
+}
+
+// --- What the catalogue offers, by name (SCRUM-1218) -----------------------------------
+
+/** A name as the catalogue compares it: lower case, "&" read as "and", spaces single. */
+export function catalogueNameKey(name: string): string {
+  return name.toLowerCase().replace(/&/g, ' and ').replace(/\s+/g, ' ').trim();
+}
+
+/** Whether a name holds what was typed in the catalogue's search (empty: everything). */
+export function matchesSearch(name: string, search: string): boolean {
+  const q = catalogueNameKey(search);
+  return q === '' || catalogueNameKey(name).includes(q);
+}
+
+/** The kids' tickets a Custom Party is offered: Full Day Pass and Eat & Play. */
+export const CUSTOM_PARTY_ADMISSION_TICKETS = ['Full Day Pass', 'Eat & Play'] as const;
+
+/**
+ * The tickets listed under Admission: those named Full Day Pass or Eat & Play
+ * ("&" or "and", any case); every ticket when none is. The ticket already
+ * chosen stays listed.
+ */
+export function admissionTicketsOf<T extends { id: string; name: string }>(tickets: readonly T[], chosenId: string | null = null): T[] {
+  const keys = CUSTOM_PARTY_ADMISSION_TICKETS.map(catalogueNameKey);
+  const named = tickets.filter((t) => keys.some((k) => catalogueNameKey(t.name).includes(k)));
+  if (named.length === 0) return [...tickets];
+  const chosen = chosenId ? tickets.find((t) => t.id === chosenId && !named.includes(t)) : undefined;
+  return chosen ? [...named, chosen] : named;
+}
+
+/** Food & Drinks' tabs: the top menu categories of these names, in this order. */
+export const CUSTOM_FOOD_TABS = ['Party', 'Food', 'Drinks', 'Special'] as const;
+
+/** Shop's tabs. Today's shop items stand under Merchandise with the menu's own Merchandise. */
+export const CUSTOM_SHOP_TABS = ['Merchandise', 'Workshop', 'Tickets & passes'] as const;
+export type CustomShopTab = (typeof CUSTOM_SHOP_TABS)[number];
+
+const FOOD_TAB_NAMES: readonly RegExp[] = [/^part(y|ies)$/, /^foods?$/, /^drinks?$/, /^specials?$/];
+const SHOP_TAB_NAMES: Record<CustomShopTab, RegExp> = {
+  Merchandise: /^merchandises?$/,
+  Workshop: /^workshops?$/,
+  'Tickets & passes': /^tickets? and pass(es)?$/,
+};
+
+/** The Shop tab a top menu category's items stand under, by its name, or null. */
+export function shopTabOfMenu(name: string): CustomShopTab | null {
+  const key = catalogueNameKey(name);
+  return CUSTOM_SHOP_TABS.find((tab) => SHOP_TAB_NAMES[tab].test(key)) ?? null;
+}
+
+/**
+ * The top menu categories as the builder lays them out: Food & Drinks keeps
+ * those named Party, Food, Drinks and Special (in that order), or, at a branch
+ * with none of them, every top category the Shop does not take; the Shop takes
+ * those named Merchandise, Workshop and Tickets & passes.
+ */
+export function customMenuTabsOf<C extends { id: string; name: string }>(tops: readonly C[]): { food: C[]; shop: Record<CustomShopTab, C[]> } {
+  const shop: Record<CustomShopTab, C[]> = { Merchandise: [], Workshop: [], 'Tickets & passes': [] };
+  for (const c of tops) {
+    const tab = shopTabOfMenu(c.name);
+    if (tab) shop[tab].push(c);
+  }
+  const named = FOOD_TAB_NAMES.flatMap((re) => tops.filter((c) => re.test(catalogueNameKey(c.name))));
+  const food = named.length > 0 ? named : tops.filter((c) => !shopTabOfMenu(c.name));
+  return { food, shop };
 }
 
 /** A programme's limit and extra-child price, by its template id, from the programme list the till read. */
@@ -246,6 +338,8 @@ export function customDraftSummaryOf(d: CustomPartyDraft) {
     totalSatang: totals.totalSatang,
     kids: kids?.quantity ?? 0,
     adults: adults?.quantity ?? 0,
+    /** SCRUM-1218 — false on a party with no kids' ticket: its counts are then the booking's Kids and Adults. */
+    hasAdmission: !!kids,
     creditPreview: customPartyCreditPreviewOf(totals.lines, { adultsIncluded, kidsTicketHasCredit: d.kidsTicketHasCredit }),
   };
 }
@@ -260,11 +354,23 @@ export function customLineLabelOf(l: CustomPartyLine, adultsIncluded: number): s
 }
 
 /** What stops the Build step, in words, or null. */
-export function customDraftProblemOf(d: CustomPartyDraft | null | undefined, opts: { withFood: boolean } = { withFood: true }): string | null {
+export function customDraftProblemOf(
+  d: CustomPartyDraft | null | undefined,
+  opts: { withFood: boolean } = { withFood: true },
+  admissionRequired: boolean = CUSTOM_PARTY_ADMISSION_REQUIRED,
+): string | null {
   const kids = d ? customPartyAdmissionOf(d.lines).kids : null;
-  if (!d || !kids) return 'Choose the kids’ ticket first, under Admission.';
+  if (admissionRequired && (!d || !kids)) return 'Choose the kids’ ticket first, under Admission.';
+  // With admission optional a party still holds something: a booking always carries its build.
+  if (!d || d.lines.length === 0) return 'Add the party’s first line: a ticket under Admission, or anything else it needs.';
   const p = customPartyLinesProblemOf(d.lines, opts);
-  if (p) return p.message;
+  // A party with no admission lines at all (allowed once admission is not required): every line passed
+  // the shared check before it came to admission; the one rule after it left to apply is the total's.
+  const noAdmission = !admissionRequired && !d.lines.some((l) => l.category === 'admission');
+  if (p && !(noAdmission && p.message === CUSTOM_PARTY_NO_KIDS_TICKET)) return p.message;
+  if (noAdmission && d.lines.reduce((s, l) => s + l.quantity * l.unitSatang, 0) > CUSTOM_PARTY_TOTAL_MAX_SATANG) {
+    return `The party’s lines add up to more than ฿${(CUSTOM_PARTY_TOTAL_MAX_SATANG / 100).toLocaleString('en-US')}. Check the prices.`;
+  }
   if (d.lines.some((l) => l.priceBasis === 'agreed' && l.unitSatang === 0)) return 'Type the agreed price, or choose Free as agreed.';
   return null;
 }

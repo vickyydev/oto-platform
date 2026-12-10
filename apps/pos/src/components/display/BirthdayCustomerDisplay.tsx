@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Cake, CalendarDays, CheckCircle2, Clock, PartyPopper, Smartphone, Users } from 'lucide-react';
-import { formatIsoDay, type BirthdayFormEntries, type DisplayBirthdayCart, type DisplayPayment, type PartyDepositRule } from '@oto/shared';
+import { formatIsoDay, type BirthdayFormEntries, type DisplayBirthdayCart, type DisplayPayment } from '@oto/shared';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/shared/PhoneInput';
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
@@ -20,9 +20,10 @@ import {
  *
  * While staff book a party at the till, the family watches it here: the date,
  * time, package and price as they are chosen, a form they fill themselves on
- * the host step (their name, their phone number with this screen's own
- * keypad, the birthday child's name, and who pays for what guests order), the
- * summary, the deposit with its QR, and the booking number. Only this
+ * the host step (the parent's name, their phone number with this screen's own
+ * keypad, and the birthday child's name; SCRUM-1218: who pays for what guests
+ * order is no longer asked), the summary, the deposit with its QR, and the
+ * booking number. Only this
  * booking: the till sends nothing else, and nothing of it stays here once the
  * till moves on (the page keys this component by the booking).
  */
@@ -184,26 +185,30 @@ function BookedScreen({ cart }: { cart: DisplayBirthdayCart }) {
 
 const FIELD_INPUT = 'h-16 mt-2 text-2xl px-5 bg-foreground/5 border-foreground/10 text-foreground placeholder:text-foreground/30';
 
-/** A name on the form: the plain field, or on the counter's touch screen the on-screen keyboard under it. */
-function NameField({ value, onChange, onTouch, placeholder, maxLength, testId }: {
-  value: string; onChange: (next: string) => void; onTouch: () => void; placeholder: string; maxLength: number; testId: string;
+/**
+ * A name on the form: the plain field, or on the counter's touch screen the
+ * on-screen keyboard under it. SCRUM-1218 — the form holds which field the
+ * keyboard is under (one at a time), so a touch on another field moves it there.
+ */
+function NameField({ value, onChange, onTouch, keyboardOpen, onHideKeyboard, autoFocus = false, placeholder, maxLength, testId }: {
+  value: string; onChange: (next: string) => void; onTouch: () => void; keyboardOpen: boolean; onHideKeyboard: () => void;
+  autoFocus?: boolean; placeholder: string; maxLength: number; testId: string;
 }) {
   const { t } = useLanguage();
-  const [open, setOpen] = useState(false);
   const holder = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (open) holder.current?.scrollIntoView({ block: 'nearest' });
-  }, [open]);
+    if (keyboardOpen) holder.current?.scrollIntoView({ block: 'nearest' });
+  }, [keyboardOpen]);
   const change = (next: string) => onChange(next.slice(0, maxLength));
   if (!kioskFlags.screenKeyboard) {
     return <Input value={value} onChange={(event) => change(event.target.value)} onFocus={onTouch} placeholder={placeholder}
       className={FIELD_INPUT} maxLength={maxLength} autoComplete="off" data-testid={testId} />;
   }
   return <div ref={holder}>
-    <Input value={value} onChange={(event) => change(event.target.value)} onClick={() => { onTouch(); setOpen(true); }}
+    <Input value={value} onChange={(event) => change(event.target.value)} onClick={onTouch} autoFocus={autoFocus}
       placeholder={placeholder} className={cn(FIELD_INPUT, 'md:text-2xl')} inputMode="none" autoComplete="off"
       spellCheck={false} maxLength={maxLength} data-testid={testId} />
-    {open && <ScreenKeyboard value={value} onChange={change} onDone={() => setOpen(false)} maxLength={maxLength}
+    {keyboardOpen && <ScreenKeyboard value={value} onChange={change} onDone={onHideKeyboard} maxLength={maxLength}
       doneLabel={t('display.keyboard.hide')} spaceLabel={t('display.keyboard.space')} backspaceLabel={t('display.keyboard.backspace')} />}
   </div>;
 }
@@ -247,14 +252,27 @@ function HostForm({ cart, requestId, answered, sequence, sending, sendEntries }:
     setTaken(current => ({ ...current, [field]: published[field] === value }));
     setNow(atOnce ? Date.now() : 0);
   };
+  /**
+   * SCRUM-1218 — a touch on a field. The form now stays the same form while the
+   * till republishes it (it is no longer drawn afresh at every letter), so a
+   * field the till took from here and staff changed since shows the till's
+   * value when the family comes back to it: theirs was not the last entry.
+   */
+  const touch = (field: BirthdayFormField) => {
+    setActive(field);
+    if (taken[field] && entries[field] !== undefined && published[field] !== entries[field]) {
+      setEntries(current => Object.fromEntries(Object.entries(current).filter(([key]) => key !== field)) as BirthdayFormEntries);
+      setTaken(current => ({ ...current, [field]: false }));
+    }
+  };
+  // SCRUM-1218 — on the counter's touch screen the keyboard opens by itself under the first field,
+  // and moves to the name field the family touches (the phone has its own keypad).
+  const [keyboardOn, setKeyboardOn] = useState<'hostName' | 'childName' | null>(kioskFlags.screenKeyboard ? 'hostName' : null);
+  const touchName = (field: 'hostName' | 'childName') => {
+    touch(field);
+    setKeyboardOn(field);
+  };
   const shown = <F extends BirthdayFormField>(field: F) => shownFieldValue(field, { published, entries, active, taken });
-  const payer = shown('guestOrdersPaidBy');
-  const answer = (rule: PartyDepositRule, words: string) => <button type="button" key={rule}
-    onClick={() => enter('guestOrdersPaidBy', rule, true)} aria-pressed={payer === rule} data-testid={`birthday-payer-${rule}`}
-    className={cn('min-h-24 rounded-3xl border-2 px-6 py-5 text-2xl font-bold text-left transition-colors',
-      payer === rule ? 'border-primary bg-primary text-primary-foreground shadow-xl shadow-primary/30' : 'border-foreground/15 bg-foreground/5')}>
-    {words}
-  </button>;
 
   return <main className="flex-1 min-h-0 overflow-y-auto p-8" data-testid="birthday-host-form">
     <div className="text-center mb-6">
@@ -269,10 +287,11 @@ function HostForm({ cart, requestId, answered, sequence, sending, sendEntries }:
       <BookingCard cart={cart} compact />
       <div>
         <label className="text-foreground/70 text-lg">{t('display.birthday.hostName')}</label>
-        <NameField value={shown('hostName')} onChange={value => enter('hostName', value)} onTouch={() => setActive('hostName')}
+        <NameField value={shown('hostName')} onChange={value => enter('hostName', value)} onTouch={() => touchName('hostName')}
+          keyboardOpen={keyboardOn === 'hostName'} onHideKeyboard={() => setKeyboardOn(null)} autoFocus={kioskFlags.screenKeyboard}
           placeholder={t('display.birthday.hostNamePlaceholder')} maxLength={BIRTHDAY_FIELD_MAX.hostName} testId="birthday-host-name" />
       </div>
-      <div onPointerDownCapture={() => setActive('phone')} onFocusCapture={() => setActive('phone')} data-testid="birthday-phone">
+      <div onPointerDownCapture={() => { touch('phone'); setKeyboardOn(null); }} onFocusCapture={() => touch('phone')} data-testid="birthday-phone">
         <PhoneInput value={shown('phone')} onChange={value => enter('phone', value.slice(0, BIRTHDAY_FIELD_MAX.phone))} showKeypad translate />
       </div>
       <div>
@@ -280,16 +299,11 @@ function HostForm({ cart, requestId, answered, sequence, sending, sendEntries }:
           {t('display.birthday.childName')}{' '}
           <span className="text-foreground/40 text-base">({t('till.identify.optional')})</span>
         </label>
-        <NameField value={shown('childName')} onChange={value => enter('childName', value)} onTouch={() => setActive('childName')}
+        <NameField value={shown('childName')} onChange={value => enter('childName', value)} onTouch={() => touchName('childName')}
+          keyboardOpen={keyboardOn === 'childName'} onHideKeyboard={() => setKeyboardOn(null)}
           placeholder={t('display.birthday.childNamePlaceholder')} maxLength={BIRTHDAY_FIELD_MAX.childName} testId="birthday-child-name" />
       </div>
-      <fieldset className="space-y-3">
-        <legend className="text-2xl font-bold mb-3">{t('display.birthday.payerQuestion')}</legend>
-        <div className="grid gap-4">
-          {answer('guests_pay', t('display.birthday.guestsPay'))}
-          {answer('host_pays', t('display.birthday.hostPays'))}
-        </div>
-      </fieldset>
+      {/* SCRUM-1218 — who pays for what guests order is not asked here: every booking is stored as the host paying. */}
     </div>
   </main>;
 }

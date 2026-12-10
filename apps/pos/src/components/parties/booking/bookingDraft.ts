@@ -1,6 +1,5 @@
 import {
   PARTY_BOOKING_REFUSALS,
-  PARTY_DEPOSIT_RULE_QUESTION,
   PARTY_SLOT_LIMIT,
   normalizePhone,
   type CustomPartyBuild,
@@ -28,9 +27,16 @@ export interface BookingDraft {
   adultsText: string;
   note: string;
   phone: string;
-  /** The host's answer; no default, so staff must ask. */
+  /**
+   * SCRUM-1218 — no longer asked, at the till or on the customer screen: every
+   * booking is stored as `BOOKING_GUEST_ORDERS_PAID_BY`. Kept so the customer
+   * screen's form and the till stay in step on the wire.
+   */
   guestOrdersPaidBy: PartyDepositRule | null;
 }
+
+/** SCRUM-1218 — who pays for what guests order during the party, on every booking: the host (a manager may change it later). */
+export const BOOKING_GUEST_ORDERS_PAID_BY: PartyDepositRule = 'host_pays';
 
 export function newBookingDraft(id: string, date: string): BookingDraft {
   return {
@@ -94,7 +100,6 @@ export function bookingDraftProblems(d: BookingDraft, today: string): BookingPro
   if (guestCountOf(d.adultsText) === 'invalid') out.push({ field: 'adults', message: 'Adults is a whole number.' });
   if (!d.phone.trim()) out.push({ field: 'phone', message: "Type the host's phone number. One number is required." });
   else if (!normalizePhone(d.phone)) out.push({ field: 'phone', message: PARTY_BOOKING_REFUSALS.phone.message });
-  if (!d.guestOrdersPaidBy) out.push({ field: 'guestOrdersPaidBy', message: `Ask the host: ${PARTY_DEPOSIT_RULE_QUESTION}` });
   return out;
 }
 
@@ -110,7 +115,8 @@ export function bookingBodyOf(d: BookingDraft, branchId: string, approvalRequest
     startTime: d.startTime,
     packageTemplateId: d.packageTemplateId ?? '',
     contactPhone: d.phone.trim(),
-    guestOrdersPaidBy: d.guestOrdersPaidBy ?? 'guests_pay',
+    // SCRUM-1218 — never asked now: whatever an older customer screen sent, the booking is stored as the host paying.
+    guestOrdersPaidBy: BOOKING_GUEST_ORDERS_PAID_BY,
   };
   const hostName = text(d.hostName);
   const childName = text(d.childName);
@@ -122,10 +128,13 @@ export function bookingBodyOf(d: BookingDraft, branchId: string, approvalRequest
   if (note) body.note = note;
   if (approvalRequestId) body.approvalRequestId = approvalRequestId;
   // SCRUM-1200 — a Custom Party's lines; its counts are the admission lines' quantities.
+  // SCRUM-1218 — a party with no admission lines keeps the booking's own Kids and Adults.
   if (custom) {
     body.custom = custom;
-    delete body.kids;
-    delete body.adults;
+    if (custom.lines.some((l) => l.category === 'admission')) {
+      delete body.kids;
+      delete body.adults;
+    }
   }
   return body;
 }

@@ -91,8 +91,9 @@ export function birthdayDisplayCartOf(
     endTime: endTime && TIME.test(endTime) ? endTime : null,
     rateMode,
     package: pkg ? { name: clip(pkg.name, 200) || 'Package', priceSatang: customSummary ? customSummary.totalSatang : pkg.priceSatang } : null,
-    kids: customSummary ? customSummary.kids : count(d.kidsText),
-    adults: customSummary ? customSummary.adults : count(d.adultsText),
+    // SCRUM-1218 — a Custom Party with no kids' ticket counts its guests as a fixed package does.
+    kids: customSummary?.hasAdmission ? customSummary.kids : count(d.kidsText),
+    adults: customSummary?.hasAdmission ? customSummary.adults : count(d.adultsText),
     form: {
       hostName: clip(d.hostName, 200),
       phone: clip(d.phone, 40),

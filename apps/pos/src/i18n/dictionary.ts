@@ -692,7 +692,7 @@ export const DICTIONARY: Record<string, Record<SupportedLang, string>> = {
   'display.birthday.notChosen': { en: 'Being chosen with the team', zh: '正在与工作人员一起选择', th: 'กำลังเลือกกับทีมงาน', ru: 'Выбирается вместе с сотрудником', fr: "En cours de choix avec l'équipe" },
   'display.birthday.formTitle': { en: 'Your party details', zh: '您的派对信息', th: 'ข้อมูลงานปาร์ตี้ของคุณ', ru: 'Данные вашего праздника', fr: 'Les informations de votre fête' },
   'display.birthday.formSubtitle': { en: 'Please fill these in. The team sees them as you type.', zh: '请填写以下信息。工作人员会在您输入时看到。', th: 'กรุณากรอกข้อมูลเหล่านี้ ทีมงานจะเห็นข้อมูลขณะที่คุณพิมพ์', ru: 'Пожалуйста, заполните. Сотрудник видит данные по мере ввода.', fr: "Merci de remplir ces informations. L'équipe les voit pendant que vous tapez." },
-  'display.birthday.hostName': { en: 'Your name', zh: '您的姓名', th: 'ชื่อของคุณ', ru: 'Ваше имя', fr: 'Votre nom' },
+  'display.birthday.hostName': { en: "Parent's name", zh: '家长姓名', th: 'ชื่อผู้ปกครอง', ru: 'Имя родителя', fr: 'Nom du parent' },
   'display.birthday.hostNamePlaceholder': { en: 'Name of the person booking', zh: '预订人姓名', th: 'ชื่อผู้จอง', ru: 'Имя того, кто бронирует', fr: 'Nom de la personne qui réserve' },
   'display.birthday.childName': { en: "Birthday child's name", zh: '生日孩子的姓名', th: 'ชื่อเด็กเจ้าของวันเกิด', ru: 'Имя именинника', fr: "Prénom de l'enfant fêté" },
   'display.birthday.childNamePlaceholder': { en: 'Name of the birthday child', zh: '生日孩子的姓名', th: 'ชื่อเด็กเจ้าของวันเกิด', ru: 'Имя именинника', fr: "Prénom de l'enfant fêté" },
