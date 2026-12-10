@@ -72,7 +72,8 @@ import { welcomedMember } from '@/lib/welcomeMember';
 import { savedRateSummary } from '@/lib/tierApproval';
 import { confirmTierAtTill } from '@/lib/thaiRateConfirmation';
 import { saveDeferredVerification } from '@/lib/deferredTierVerification';
-import { routeToPayment } from '@/lib/customerContact';
+import { missingContactDetail, routeToPayment } from '@/lib/customerContact';
+import { payPressAt, stepBehindPayment } from '@/lib/payPress';
 import { messagingPhoneProblem, staffTicksAgreements, takeConsentAction } from '@/lib/consentForm';
 import { consentSlotPhoto, photoWithStaffOnly, staffCameraLine } from '@/lib/consentForm';
 import {
@@ -3632,14 +3633,16 @@ export default function Till() {
     proceedToPayment();
   };
 
+  // SCRUM-1241 — Pay moves the sale on from every step that shows it, the
+  // details step included (once what it waits for is in). Where it may not,
+  // it is not lit and the order column says why (`payPress`, below).
   const handlePay = () => {
-    if (step < 4) {
-      if (!supervisionResolved && evaluateUnaccompanied()) {
-        openSupervisionGate();
-        return;
-      }
-      proceedToPayment();
+    if (payPress.kind !== 'go') return;
+    if (!supervisionResolved && evaluateUnaccompanied()) {
+      openSupervisionGate();
+      return;
     }
+    proceedToPayment();
   };
 
   /**
@@ -3691,12 +3694,17 @@ export default function Till() {
   // evidence against them. Staff carry on to payment while that lands; a
   // failure says so and leaves the verification pending, so Done retries it.
   const finishCustomerContact = (phone: string, nickname: string, channel: ContactChannel) => {
-    if (pendingVerification && !member && phone.trim()) {
+    // SCRUM-1241 — one save at a time for this sale: staff who go Back from
+    // payment and press Pay while it is still landing go on to payment, and
+    // the rate is not recorded twice. A save that failed leaves the next press
+    // free to try again.
+    if (pendingVerification && !member && phone.trim() && deferredSaveRef.current !== saleEpochRef.current) {
       const verification = pendingVerification;
       // The sale this belongs to. If the till has moved on by the time the
       // three round trips finish, the record was still written against the
       // right member — it is only this screen that must not be touched.
       const epoch = saleEpochRef.current;
+      deferredSaveRef.current = epoch;
       void saveDeferredVerification({
         phone,
         nickname,
@@ -3731,10 +3739,15 @@ export default function Till() {
             description: `${err instanceof Error ? err.message : 'Unknown error'} The discount stands on this sale — it is not recorded against a member.`,
             variant: 'destructive',
           });
+        })
+        .finally(() => {
+          if (deferredSaveRef.current === epoch) deferredSaveRef.current = null;
         });
     }
     setStep(5);
   };
+  /** SCRUM-1241 — the sale (its epoch) whose verified rate is being saved to a profile now. */
+  const deferredSaveRef = useRef<number | null>(null);
   const handleCustomerDone = () => finishCustomerContact(customerPhone, customerNickname, customerContactChannel);
   /** SCRUM-762 — the details step opened with the number already given: it is shown, not asked. */
   const [inputPhoneKept, setInputPhoneKept] = useState(false);
@@ -4402,23 +4415,20 @@ export default function Till() {
     if (!cancelled.ok) { setCancelRefusal(cancelled.message); return; }
     if (cancelled.voided) saleWriter.reset();
     setPendingPaymentMethod(null);
-    // SCRUM-1203 — a campaign sale has no details step behind payment: a group
-    // sale goes back to the campaigns, any other to its tickets.
-    if (campaign) {
-      if (campaign.mode === 'group' && !campaign.golden) {
-        setLines([]);
-        setCampaign(null);
-        setTier(null);
-        setDoor('campaigns');
-        setStep(1);
-      } else {
-        setStep(3);
-      }
+    // SCRUM-1203 — a group sale goes back to the campaigns.
+    if (stepBehindPayment(campaign) === 'campaigns') {
+      setLines([]);
+      setCampaign(null);
+      setTier(null);
+      setDoor('campaigns');
+      setStep(1);
       return;
     }
-    // SCRUM-762 — a number already given is shown on the details screen, not asked again.
-    setInputPhoneKept(customerPhone.trim().length > 0);
-    setStep(4);
+    // SCRUM-1241 — every other sale goes back to the order it was built on.
+    // The details step is never behind payment: a family already known, or
+    // whose details are in, is not shown "Waiting for the customer…" again,
+    // and Pay from the order asks for it only for what is still missing.
+    setStep(3);
   };
 
   // The amount due, as the platform quoted it (S2-09a). `cart.quote.source`
@@ -4482,13 +4492,32 @@ export default function Till() {
   const eatAndPlayDiscountOffline =
     lane === 'box' &&
     tillDiscountReachesEatAndPlay({ eatAndPlayLineIds, manualDiscounts, promoCodes: discounts });
+  /**
+   * SCRUM-1241 — what Pay does on this step: it goes on (the drop-off form or
+   * payment), or it is held and the order column says what is missing and
+   * what to do. On the details step it goes on once what that step waits for
+   * is in (the till's own customer half fills it as the family types).
+   */
+  const payPress = payPressAt({
+    step,
+    contactMissing: step === 4 && !campaign ? missingContactDetail({
+      hasMember: member !== null,
+      supervisionResolved,
+      phone: customerPhone.trim(),
+      nickname: customerNickname,
+      verificationPending: pendingVerification !== null,
+    }) : null,
+    dropOffSetupMissing: !allLengthsChosen || !allNanniesAssigned,
+  });
+  const payHeldReason = payPress.kind === 'held' && lines.length > 0 ? payPress.reason : null;
   const canPay =
     (lines.some((l) => l.kids + l.adults > 0) || voucherGift) &&
     allLengthsChosen &&
     allNanniesAssigned &&
     !voucherHoldsPay &&
     !extraCreditOffline &&
-    !eatAndPlayDiscountOffline;
+    !eatAndPlayDiscountOffline &&
+    payPress.kind !== 'held';
 
   // SCRUM-883 — the platform's answer for the finished sale, read once: both
   // halves show the credit it granted, never the till's own list. SCRUM-963 —
@@ -5424,7 +5453,7 @@ export default function Till() {
               ? { payBlockedReason: EXTRA_CREDIT_NEEDS_INTERNET }
               : eatAndPlayDiscountOffline
                 ? { payBlockedReason: EAT_AND_PLAY_DISCOUNT_OFFLINE }
-                : {})}
+                : payHeldReason ? { payBlockedReason: payHeldReason } : {})}
             // SCRUM-889 — a resumed sale's Pay names its balance, as Amount Due
             // does; SCRUM-902 — so does a sale part-paid on this screen.
             {...(payNamesBalance({ resumed: Boolean(resumed), step, paidOnScreenSatang: paidOnScreen }) ? { payLabel: resumedPayLabel(paymentStage.state.outstandingSatang) } : {})}
@@ -5460,6 +5489,13 @@ export default function Till() {
                     <p className="flex items-start gap-2 text-xs text-amber-300" data-testid="eat-and-play-discount-offline">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
                       <span>{EAT_AND_PLAY_DISCOUNT_OFFLINE}</span>
+                    </p>
+                  )}
+                  {/* SCRUM-1241 — a held Pay says what is missing and what to do. */}
+                  {payHeldReason && (
+                    <p className="flex items-start gap-2 text-xs text-amber-300" data-testid="pay-held-reason">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>{payHeldReason}</span>
                     </p>
                   )}
                 </>
