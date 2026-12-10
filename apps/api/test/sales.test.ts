@@ -2063,6 +2063,7 @@ describe('the seam between this and the till', () => {
       // S2-11 — History's band and phone search, a refund, and a reprint.
       '/sales/lookup',
       '/sales/{id}/refunds',
+      '/sales/{id}/undo-entry',
       '/sales/{id}/reprints',
       '/sales/{id}',
       '/sales/{id}/extensions',
@@ -2150,6 +2151,7 @@ describe('the seam between this and the till', () => {
       'POST /sales/:id/reprints pos:print:reprint no-target',
       'POST /sales/:id/resume pos:sale:update no-target',
       'POST /sales/:id/supervision-additions pos:sale:create no-target',
+      'POST /sales/:id/undo-entry pos:refund:create no-target',
       'POST /sales/:id/void pos:sale:void no-target',
       'POST /sales/:id/vouchers dynamic no-target',
       // SCRUM-1205 — Allow exit names the band's branch in the body.
