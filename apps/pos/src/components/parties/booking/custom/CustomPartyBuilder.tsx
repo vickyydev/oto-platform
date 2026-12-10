@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Plus, Search, X } from 'lucide-react';
+import { Check, Info, Loader2, Minus, Plus, Search, X } from 'lucide-react';
 import {
   CUSTOM_PARTY_CATEGORY_WORDS,
   customPartyAdmissionOf,
@@ -70,9 +70,15 @@ const SEARCHED: readonly CustomPartyCategory[] = ['programme', 'decoration', 'fo
  * Drinks, Reservations and Shop finds an item by name across every tab of the
  * section. Food & Drinks keeps its Party, Food, Drinks and Special tabs; the
  * Shop has Merchandise, Workshop and Tickets & passes, the menu's own
- * categories of those names among them (their items are stored as before:
- * menu products under Food & Drinks, so the server and the kitchen plan read
- * them as they did).
+ * categories of those names among them. A menu item picked under the Shop is
+ * a shop line (the owner's answer of 11 Dec): off the kitchen plan, and
+ * changed after booking like the shop's own items.
+ *
+ * SCRUM-1236 — laid out as the design page's "Build the party": the sections
+ * in a sidebar with their counts, the search and the guest rate (a segmented
+ * control) in one toolbar, the sub-categories as chips, and each item a
+ * till-style tile, three a row, that turns tinted with − count + once added.
+ * Every press calls the same draft changes as before.
  */
 export function CustomPartyBuilder({
   draft,
@@ -110,6 +116,14 @@ export function CustomPartyBuilder({
   const [category, setCategoryNow] = useState<CustomPartyCategory>('admission');
   const ownRead = useCustomPartyProgrammes(branchId, !programmesRead);
   const { programmes, error: programmesError } = programmesRead ?? ownRead;
+  const programmeChips = useMemo(() => {
+    const names: string[] = [];
+    for (const p of programmes ?? []) {
+      const c = (p.category ?? '').trim();
+      if (c && !names.includes(c)) names.push(c);
+    }
+    return names.length >= 2 ? names : [];
+  }, [programmes]);
   const [menuTab, setMenuTab] = useState<string | null>(null);
   const [shopTab, setShopTab] = useState<CustomShopTab>('Merchandise');
   // SCRUM-1218 — what is typed in the search box; cleared, the chosen tab shows again.
@@ -119,6 +133,9 @@ export function CustomPartyBuilder({
     setCategoryNow(c);
     setSearch('');
   };
+  // SCRUM-1236 — Programs' chips: All, then each category the programme list names (shown when it names two or more).
+  const [programmeChip, setProgrammeChip] = useState<string | null>(null);
+  const chosenChip = programmeChip !== null && programmeChips.includes(programmeChip) ? programmeChip : null;
   const [typed, setTyped] = useState({ name: '', qty: 1, price: '' });
   const typedPriceProblem = typed.price.trim() === '' ? null : customPartyUnitPriceProblemOf(Math.round(Number(typed.price) * 100));
 
@@ -158,6 +175,11 @@ export function CustomPartyBuilder({
 
   const priceOf = (ww: { weekday: number; weekend: number }) => toSatang(rateMode === 'weekend' ? ww.weekend : ww.weekday);
   const parentOf = (catId: string) => catalog.menuCategories.find((c) => c.id === catId)?.parentId ?? catId;
+  /** SCRUM-1236 — a menu item's tile sub-line: its own menu category, where it sits under a top one. */
+  const subCategoryOf = (catId: string) => {
+    const c = catalog.menuCategories.find((x) => x.id === catId);
+    return c?.parentId ? c.name : null;
+  };
   // SCRUM-1218 — the top menu categories under Food & Drinks (Party, Food, Drinks, Special) and under the Shop's tabs.
   const menuTabs = useMemo(() => customMenuTabsOf(catalog.menuCategories.filter((c) => !c.parentId)), [catalog.menuCategories]);
   const topMenu = menuTabs.food;
@@ -174,8 +196,10 @@ export function CustomPartyBuilder({
   // The shelf's counts, re-read after every sale the till closes.
   useSellableStockVersion();
 
-  /** A menu item as a line to add: stored as before (a menu product under Food & Drinks), whichever tab shows it. */
-  const menuOption = (m: (typeof sellable)[number]): CustomItemOption => ({ category: 'food', kind: 'menu_product', ref: m.id, name: m.name, unitSatang: priceOf(m.price) });
+  /** A menu item under Food & Drinks as a line to add: a menu product, for the kitchen plan. */
+  const menuOption = (m: (typeof sellable)[number]): CustomItemOption => ({
+    category: 'food', kind: 'menu_product', ref: m.id, name: m.name, unitSatang: priceOf(m.price), hint: subCategoryOf(m.category),
+  });
   /** Food & Drinks: one top category's items, or (null) every Food & Drinks tab's. */
   const foodItemsOf = (tab: string | null): CustomItemOption[] => {
     const tops = new Set(topMenu.map((c) => c.id));
@@ -197,7 +221,7 @@ export function CustomPartyBuilder({
         const inv = inventoryFor(a.inventoryItemId);
         return {
           category: 'shop' as const, kind: 'shop_product' as const, ref: a.id, name: a.name, unitSatang: priceOf(a.price), freeOnly: socks,
-          hint: socks ? 'Free pairs as agreed; paid pairs are counted at settlement' : null,
+          hint: socks ? 'Agreed pairs free · extra counted at settlement' : null,
           outOfStock: !!inv && inv.variants.reduce((sum, v) => sum + v.stock, 0) <= 0,
         };
       }),
@@ -209,13 +233,19 @@ export function CustomPartyBuilder({
         outOfStock: isOutOfStock(withPlatformStock(m)),
       })),
   ];
+  /**
+   * SCRUM-1218 — a menu item picked under the Shop is a shop line (the owner's answer of 11 Dec): a shop
+   * product under Shop, so it stays off the kitchen plan and is changed after booking like the shop's own
+   * items. The api prices it from the same product by its id.
+   */
+  const shopMenuOption = (m: (typeof sellable)[number]): CustomItemOption => ({ ...menuOption(m), category: 'shop', kind: 'shop_product' });
   /** The Shop's tab: today's shop items under Merchandise, and the menu's own categories of that name. */
   const shopItemsOf = (tab: CustomShopTab): CustomItemOption[] => [
     ...(tab === 'Merchandise' ? shopProducts() : []),
-    ...sellable.filter((m) => shopTopOf.get(parentOf(m.category)) === tab).map(menuOption),
+    ...sellable.filter((m) => shopTopOf.get(parentOf(m.category)) === tab).map(shopMenuOption),
   ];
 
-  /** The section a line is counted under: a menu product from a Shop tab's category counts under Shop. */
+  /** The section a line is counted under: a menu product from a Shop tab's category (booked before SCRUM-1218's fix) counts under Shop. */
   const sectionOf = (l: CustomPartyLine): CustomPartyCategory => {
     if (l.source.kind !== 'menu_product') return l.category;
     const item = catalog.menuItems.find((m) => m.id === l.source.ref);
@@ -231,16 +261,16 @@ export function CustomPartyBuilder({
     if (!searching) {
       if (c === 'food') return foodItemsOf(chosenMenuTab);
       if (c === 'shop') return shopItemsOf(shopTab);
-      return itemsOf(c);
+      return itemsOf(c, c === 'programme' ? chosenChip : null);
     }
     const all = c === 'food' ? foodItemsOf(null) : c === 'shop' ? CUSTOM_SHOP_TABS.flatMap(shopItemsOf) : itemsOf(c);
     return all.filter((item) => matchesSearch(item.name, search));
   };
 
-  const itemsOf = (c: CustomPartyCategory): CustomItemOption[] => {
+  const itemsOf = (c: CustomPartyCategory, programmeCategory: string | null = null): CustomItemOption[] => {
     switch (c) {
       case 'programme':
-        return (programmes ?? []).map((p) => ({
+        return (programmes ?? []).filter((p) => programmeCategory === null || (p.category ?? '').trim() === programmeCategory).map((p) => ({
           category: 'programme',
           kind: 'entertainment_template',
           ref: p.templateId,
@@ -290,89 +320,178 @@ export function CustomPartyBuilder({
   const lines = d.lines;
   const searchable = SEARCHED.includes(category) && !(category === 'food' && !withFood);
   const shown = category !== 'admission' && category !== 'other' && !(category === 'food' && !withFood) ? shownItemsOf(category) : [];
-  const tabButton = (key: string, label: string, chosen: boolean, choose: () => void) => (
-    <Button
+  const fill = !showLines;
+  // SCRUM-1236 — a section's sub-categories as chips under the search (the chosen one tinted).
+  const tabButton = (key: string, label: string, chosen: boolean, choose: () => void, testId = 'custom-tab') => (
+    <button
       key={key}
       type="button"
-      size="sm"
-      variant={chosen && !searching ? 'default' : 'outline'}
-      className="h-8"
+      aria-pressed={chosen && !searching}
+      className={`h-8 px-3 rounded-full border-[1.5px] text-[13px] whitespace-nowrap transition-colors ${
+        chosen && !searching ? 'border-primary bg-primary/10 text-primary font-bold' : 'border-border bg-card font-semibold hover:bg-muted/50'
+      }`}
       onClick={() => {
         choose();
         setSearch('');
       }}
-      data-testid="custom-tab"
+      data-testid={testId}
     >
       {label}
-    </Button>
+    </button>
   );
 
-  // Below a desk's width (the counter's iPad minis held sideways) the builder fills the height it is
-  // given: the guest rate in one row, then the categories, the catalogue and the party's lines side by
-  // side, each scrolling on its own, so neither hides under the buttons below. At a desk (xl and wider)
-  // it stands as before: the catalogue, then the lines under it. SCRUM-1218 — in the booking (no lines
-  // here) it fills its height at every width, the catalogue beside the categories.
-  const fill = !showLines;
-  return (
-    <div className={fill ? 'h-full min-h-0 flex flex-col gap-2 xl:gap-3' : 'h-full min-h-0 flex flex-col gap-2 xl:block xl:h-auto xl:space-y-3'} data-testid="custom-party-builder">
-      <div className={`shrink-0 rounded-xl border px-3 py-2 flex items-center gap-3 ${fill ? '' : 'xl:block xl:p-3 xl:space-y-2'}`}>
-        <Label className="shrink-0">Guest rate</Label>
-        <div className="flex-1 grid grid-cols-3 gap-2">
-          {tiers.map((t) => (
-            <Button
-              key={t.id}
-              type="button"
-              variant={d.guestRate === t.id ? 'default' : 'outline'}
-              className="h-10 xl:h-11"
-              disabled={readOnlyRate}
-              onClick={() => setRate(t.id)}
-              data-testid={`custom-rate-${t.id}`}
-            >
-              {t.name}
-            </Button>
-          ))}
-        </div>
+  /** The party's lines of one catalogue item (a programme may stand on the party more than once). */
+  const linesOf = (item: CustomItemOption) => d.lines.filter((l) => l.source.kind === item.kind && l.source.ref === item.ref);
+  /** One fewer: the last of its lines down by one, or off the party at one (as the order review's own controls do). */
+  const oneFewer = (ls: readonly CustomPartyLine[]) => {
+    const last = ls.at(-1);
+    if (last) onChange(last.quantity > 1 ? withQuantity(d, last.id, last.quantity - 1) : withoutLine(d, last.id));
+  };
+  /** SCRUM-1236 — the added tile's − count + in its corner. */
+  const countPill = (name: string, count: number, fewer: () => void, more: () => void) => (
+    <div className="absolute right-2.5 bottom-2 h-7 p-px rounded-full bg-primary text-primary-foreground flex items-center" data-testid="custom-item-count">
+      <button type="button" aria-label={`Remove one ${name}`} onClick={fewer} className="w-[26px] h-[26px] rounded-full flex items-center justify-center hover:bg-white/15">
+        <Minus className="w-4 h-4" strokeWidth={2.4} />
+      </button>
+      <span className="min-w-[18px] text-center text-[13px] font-bold tabular-nums">{count}</span>
+      <button type="button" aria-label={`Add one more ${name}`} onClick={more} className="w-[26px] h-[26px] rounded-full flex items-center justify-center hover:bg-white/15">
+        <Plus className="w-4 h-4" strokeWidth={2.4} />
+      </button>
+    </div>
+  );
+  const outTag = (
+    <span className="h-5 px-[7px] rounded-full bg-muted-foreground/15 text-muted-foreground text-[10px] font-bold uppercase tracking-wide flex items-center whitespace-nowrap" data-testid="custom-item-out">
+      Out of stock now
+    </span>
+  );
+  /**
+   * SCRUM-1236 — one catalogue item as a till-style tile: name (two lines at most), its sub-line, its
+   * price and, in the corner, "+"; added, the tile is tinted and the corner holds − count +. A press on
+   * the tile adds one, as before; an item the shelf holds none of today is dimmed with its tag.
+   */
+  const itemTile = (item: CustomItemOption) => {
+    const ls = linesOf(item);
+    const count = ls.reduce((s, l) => s + l.quantity, 0);
+    const added = ls.length > 0;
+    return (
+      <div key={`${item.kind}:${item.ref}`} className="relative">
+        <button
+          type="button"
+          onClick={() => onChange(withItem(d, item))}
+          disabled={needsTicket}
+          className={`w-full h-24 text-left rounded-[14px] px-2.5 pt-2.5 pb-2 flex flex-col justify-between gap-1 transition-colors disabled:opacity-50 ${
+            added ? 'border-[1.5px] border-primary bg-primary/5' : item.outOfStock ? 'border bg-muted opacity-75' : 'border bg-card hover:bg-muted/50'
+          }`}
+          data-testid="custom-item"
+        >
+          <div className="min-w-0 flex flex-col gap-0.5">
+            <span className="text-[13px] font-semibold leading-tight line-clamp-2 break-words">{item.name}</span>
+            {added && item.outOfStock ? <div className="flex">{outTag}</div> : item.hint && <div className="text-[11px] text-muted-foreground truncate">{item.hint}</div>}
+          </div>
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="text-sm font-bold tabular-nums whitespace-nowrap">{item.freeOnly ? 'Free' : item.unitSatang === null ? 'Agreed' : `฿${satangText(item.unitSatang)}`}</div>
+            {added ? (
+              <div aria-hidden="true" className="w-[72px] h-7 shrink-0" />
+            ) : item.outOfStock ? (
+              outTag
+            ) : (
+              <div aria-hidden="true" className="w-[30px] h-[30px] shrink-0 rounded-full border-[1.5px] border-primary bg-card text-primary flex items-center justify-center">
+                <Plus className="w-4 h-4" strokeWidth={2.4} />
+              </div>
+            )}
+          </div>
+        </button>
+        {added && !needsTicket && countPill(item.name, count, () => oneFewer(ls), () => onChange(withItem(d, item)))}
       </div>
+    );
+  };
+  const typedLines = d.lines.filter((l) => l.source.kind === 'typed');
+  const tileGrid = fill ? 'grid-cols-3' : 'grid-cols-2 xl:grid-cols-3';
 
+  // Below a desk's width (the counter's iPad minis held sideways) the builder fills the height it is
+  // given: the categories, the catalogue and the party's lines side by side, each scrolling on its own,
+  // so neither hides under the buttons below. At a desk (xl and wider) it stands as before: the
+  // catalogue, then the lines under it. SCRUM-1218 — in the booking (no lines here) it fills its height
+  // at every width, the catalogue beside the categories. SCRUM-1236 — the guest rate is a segmented
+  // control in the catalogue's toolbar, beside the search.
+  return (
+    <div className={fill ? 'h-full min-h-0 flex flex-col' : 'h-full min-h-0 flex flex-col xl:block xl:h-auto'} data-testid="custom-party-builder">
       <div
         className={
           fill
-            ? 'flex-1 min-h-0 grid grid-cols-[150px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-2 xl:gap-3'
+            ? 'flex-1 min-h-0 grid grid-cols-[150px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-3.5'
             : 'flex-1 min-h-0 grid grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-2 xl:grid-cols-[150px_minmax(0,1fr)] xl:grid-rows-none xl:gap-3'
         }
         data-testid="custom-build-panes"
       >
-        <div className={fill ? 'min-h-0 overflow-y-auto' : 'min-h-0 overflow-y-auto xl:overflow-visible'}>
+        <div className={`min-h-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${fill ? '' : 'xl:overflow-visible'}`}>
           <CustomPartyCategoryList chosen={category} counts={counts} onChoose={setCategory} />
         </div>
-        <div className={`rounded-xl border p-3 min-h-0 flex flex-col gap-2 ${fill ? '' : 'xl:min-h-[180px] xl:max-h-[300px]'}`} data-testid="custom-items">
-          {searchable && (
-            <div className="relative shrink-0">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={`Search ${CUSTOM_PARTY_CATEGORY_WORDS[category]}`}
-                aria-label={`Search ${CUSTOM_PARTY_CATEGORY_WORDS[category]}`}
-                enterKeyHint="search"
-                autoComplete="off"
-                maxLength={100}
-                className="h-10 pl-9 pr-10"
-                data-testid="custom-search"
-              />
-              {searching && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
-                  onClick={() => setSearch('')}
-                  aria-label="Clear the search"
-                  data-testid="custom-search-clear"
-                >
-                  <X className="w-4 h-4" />
-                </Button>
-              )}
+        <section aria-label="Items" className={`min-h-0 flex flex-col gap-2.5 ${fill ? '' : 'xl:min-h-[180px] xl:max-h-[300px]'}`} data-testid="custom-items">
+          <div className={`shrink-0 flex items-center gap-2.5 ${fill ? '' : 'flex-wrap xl:flex-nowrap'}`}>
+            {searchable ? (
+              <div className="relative flex-1 min-w-0">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted-foreground pointer-events-none" />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={`Search ${CUSTOM_PARTY_CATEGORY_WORDS[category]}`}
+                  aria-label={`Search ${CUSTOM_PARTY_CATEGORY_WORDS[category]}`}
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  maxLength={100}
+                  className="h-11 rounded-xl bg-card pl-10 pr-10 text-[15px]"
+                  data-testid="custom-search"
+                />
+                {searching && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9"
+                    onClick={() => setSearch('')}
+                    aria-label="Clear the search"
+                    data-testid="custom-search-clear"
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <p className={`min-w-0 text-[13px] leading-snug text-muted-foreground flex items-center gap-2 ${fill || category === 'other' ? 'flex-1' : 'basis-full xl:basis-auto xl:flex-1'}`}>
+                <Info className="w-4 h-4 shrink-0 text-sky-700" />
+                {category === 'other'
+                  ? 'Anything not on the list: it goes on the party’s bill with the price you type.'
+                  : category === 'food'
+                    ? 'After booking, food and drinks change through the kitchen plan or are ordered on the party’s tab.'
+                    : 'One kids’ ticket for the party. Adults follow that ticket’s adult price at this rate.'}
+              </p>
+            )}
+            {/* Under Other, as the design page draws it, the typed item's card stands alone: the rate is set on the other sections. */}
+            {category !== 'other' && (
+              <div role="group" aria-label="Guest rate" className="shrink-0 ml-auto flex items-center gap-0.5 p-1 rounded-full bg-muted">
+                {tiers.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    aria-pressed={d.guestRate === t.id}
+                    className={`h-9 px-3 rounded-full text-[13px] whitespace-nowrap transition-colors disabled:opacity-60 ${
+                      d.guestRate === t.id ? 'bg-primary text-primary-foreground font-bold' : 'text-muted-foreground font-semibold hover:bg-card/70'
+                    }`}
+                    disabled={readOnlyRate}
+                    onClick={() => setRate(t.id)}
+                    data-testid={`custom-rate-${t.id}`}
+                  >
+                    {t.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {category === 'programme' && programmeChips.length > 0 && (
+            <div className="shrink-0 flex flex-wrap gap-1.5" data-testid="custom-programme-tabs">
+              {tabButton('all', 'All', chosenChip === null, () => setProgrammeChip(null), 'custom-programme-tab')}
+              {programmeChips.map((c) => tabButton(c, c, chosenChip === c, () => setProgrammeChip(c), 'custom-programme-tab'))}
             </div>
           )}
           {category === 'food' && withFood && topMenu.length > 0 && (
@@ -385,24 +504,36 @@ export function CustomPartyBuilder({
               {CUSTOM_SHOP_TABS.map((tab) => tabButton(tab, tab, shopTab === tab, () => setShopTab(tab)))}
             </div>
           )}
-          <div className="flex-1 min-h-0 overflow-y-auto" data-testid="custom-items-list">
+          <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-0.5" data-testid="custom-items-list">
             {category === 'admission' && (
-              <div className="space-y-3">
-                <p className="text-xs text-muted-foreground">One kids&apos; ticket for the party. Adults follow that ticket&apos;s adult price at this rate.</p>
+              <div className="flex flex-col gap-2.5">
                 <div className={`grid gap-2 grid-cols-1 ${fill ? 'sm:grid-cols-2' : 'xl:grid-cols-2'}`}>
-                  {admissionTickets.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => chooseTicket(t)}
-                      aria-pressed={ticket?.id === t.id}
-                      className={`text-left rounded-xl border p-3 transition-colors ${ticket?.id === t.id ? 'border-primary bg-primary/10' : 'hover:bg-muted/50'}`}
-                      data-testid="custom-ticket"
-                    >
-                      <div className="font-bold text-sm">{t.name}</div>
-                      <div className="text-xs text-muted-foreground tabular-nums">฿{satangText(customPartyKidUnitOf(t.shape, d.guestRate, rateMode))} per kid</div>
-                    </button>
-                  ))}
+                  {admissionTickets.map((t) => {
+                    const on = ticket?.id === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => chooseTicket(t)}
+                        aria-pressed={on}
+                        className={`relative min-h-[96px] text-left rounded-[14px] px-3 pt-2.5 pb-2 flex flex-col justify-between gap-1 transition-colors ${
+                          on ? 'border-[1.5px] border-primary bg-primary/5' : 'border bg-card hover:bg-muted/50'
+                        }`}
+                        data-testid="custom-ticket"
+                      >
+                        <div className="font-bold text-sm leading-tight pr-8 line-clamp-2 break-words">{t.name}</div>
+                        <div className="text-sm tabular-nums">
+                          <span className="font-bold">฿{satangText(customPartyKidUnitOf(t.shape, d.guestRate, rateMode))}</span>
+                          <span className="text-xs text-muted-foreground"> per kid</span>
+                        </div>
+                        {on && (
+                          <span aria-hidden="true" className="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
+                            <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
                 {ticket && !CUSTOM_PARTY_ADMISSION_REQUIRED && (
                   <p className="text-xs text-muted-foreground" data-testid="custom-ticket-remove-hint">
@@ -410,9 +541,9 @@ export function CustomPartyBuilder({
                   </p>
                 )}
                 {kids && adults && (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-[14px] border bg-card px-3 py-2.5 grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <Label>Kids</Label>
+                      <Label className="text-[13px] font-semibold">Kids</Label>
                       <QuantityStepper
                         value={kids.quantity}
                         min={CUSTOM_PARTY_ADMISSION_REQUIRED ? 1 : 0}
@@ -422,15 +553,12 @@ export function CustomPartyBuilder({
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label>Adults</Label>
+                      <Label className="text-[13px] font-semibold">Adults</Label>
                       <QuantityStepper value={adults.quantity} min={0} max={500} onChange={(n) => onChange(withQuantity(d, adults.id, n))} ariaLabel="adult" />
                     </div>
                   </div>
                 )}
               </div>
-            )}
-            {category === 'food' && !withFood && (
-              <p className="text-sm text-muted-foreground">After booking, food and drinks change through the kitchen plan or are ordered on the party&apos;s tab.</p>
             )}
             {category === 'programme' && !programmes && (
               <p className="text-sm text-muted-foreground flex items-center gap-2">
@@ -442,63 +570,72 @@ export function CustomPartyBuilder({
               </p>
             )}
             {category === 'other' && (
-              <div className="grid grid-cols-2 xl:grid-cols-[minmax(0,1fr)_90px_110px_auto] gap-2 items-end">
-                <div className="space-y-1 col-span-2 xl:col-span-1">
-                  <Label htmlFor="custom-typed-name">Item</Label>
-                  <Input id="custom-typed-name" value={typed.name} maxLength={200} onChange={(e) => setTyped({ ...typed, name: e.target.value })} className="h-10" />
+              <div className="flex flex-col gap-2.5">
+                <div className={`rounded-2xl border bg-card p-3.5 grid gap-3 items-end ${fill ? 'grid-cols-[minmax(0,1fr)_120px_96px]' : 'grid-cols-2 xl:grid-cols-[minmax(0,1fr)_120px_96px]'}`}>
+                  <div className={`space-y-1.5 min-w-0 ${fill ? '' : 'col-span-2 xl:col-span-1'}`}>
+                    <Label htmlFor="custom-typed-name" className="text-[13px] font-semibold">Item</Label>
+                    <Input id="custom-typed-name" value={typed.name} maxLength={200} onChange={(e) => setTyped({ ...typed, name: e.target.value })} className="h-12 rounded-xl text-[15px]" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="custom-typed-price" className="text-[13px] font-semibold">Price ฿ each</Label>
+                    <Input id="custom-typed-price" type="number" min={0} value={typed.price} onChange={(e) => setTyped({ ...typed, price: e.target.value })} className="h-12 rounded-xl text-[15px] font-semibold tabular-nums" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="custom-typed-qty" className="text-[13px] font-semibold">Quantity</Label>
+                    <Input id="custom-typed-qty" type="number" min={1} value={typed.qty} onChange={(e) => setTyped({ ...typed, qty: Math.max(1, Number(e.target.value) || 1) })} className="h-12 rounded-xl text-[15px] font-semibold tabular-nums" />
+                  </div>
+                  <Button
+                    type="button"
+                    className="col-span-full h-12 rounded-xl gap-2 text-[15px] font-bold"
+                    disabled={!typed.name.trim() || typed.price.trim() === '' || !!typedPriceProblem}
+                    onClick={() => {
+                      onChange(withTypedLine(d, typed.name, typed.qty, Number(typed.price)));
+                      setTyped({ name: '', qty: 1, price: '' });
+                    }}
+                    data-testid="custom-typed-add"
+                  >
+                    <Plus className="w-4 h-4" strokeWidth={2.4} /> Add to the party
+                  </Button>
+                  {typedPriceProblem && (
+                    <p className="col-span-full text-xs text-destructive" role="alert" data-testid="custom-typed-price-problem">
+                      {typedPriceProblem}
+                    </p>
+                  )}
                 </div>
-                <div className="space-y-1">
-                  <Label htmlFor="custom-typed-qty">Quantity</Label>
-                  <Input id="custom-typed-qty" type="number" min={1} value={typed.qty} onChange={(e) => setTyped({ ...typed, qty: Math.max(1, Number(e.target.value) || 1) })} className="h-10" />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="custom-typed-price">Price ฿ each</Label>
-                  <Input id="custom-typed-price" type="number" min={0} value={typed.price} onChange={(e) => setTyped({ ...typed, price: e.target.value })} className="h-10" />
-                </div>
-                <Button
-                  type="button"
-                  className="h-10 gap-1"
-                  disabled={!typed.name.trim() || typed.price.trim() === '' || !!typedPriceProblem}
-                  onClick={() => {
-                    onChange(withTypedLine(d, typed.name, typed.qty, Number(typed.price)));
-                    setTyped({ name: '', qty: 1, price: '' });
-                  }}
-                  data-testid="custom-typed-add"
-                >
-                  <Plus className="w-4 h-4" /> Add
-                </Button>
-                {typedPriceProblem && (
-                  <p className="col-span-full text-xs text-destructive" role="alert" data-testid="custom-typed-price-problem">
-                    {typedPriceProblem}
-                  </p>
+                {fill && typedLines.length > 0 && (
+                  <>
+                    <div className="h-[22px] pt-1 flex items-center justify-between">
+                      <h3 className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Added under Other</h3>
+                      <span className="text-xs text-muted-foreground">
+                        {typedLines.length} {typedLines.length === 1 ? 'item' : 'items'}
+                      </span>
+                    </div>
+                    <div className={`grid gap-2 content-start ${tileGrid}`} data-testid="custom-typed-lines">
+                      {typedLines.map((l) => (
+                        <div key={l.id} className="relative">
+                          <div className="h-24 rounded-[14px] border-[1.5px] border-primary bg-primary/5 px-2.5 pt-2.5 pb-2 flex flex-col justify-between gap-1">
+                            <div className="min-w-0 flex flex-col gap-0.5">
+                              <span className="text-[13px] font-semibold leading-tight line-clamp-2 break-words">{l.name}</span>
+                              <div className="text-[11px] text-muted-foreground truncate">Custom item</div>
+                            </div>
+                            <div className="text-sm font-bold tabular-nums whitespace-nowrap">฿{satangText(l.unitSatang)}</div>
+                          </div>
+                          {countPill(
+                            l.name,
+                            l.quantity,
+                            () => oneFewer([l]),
+                            () => onChange(withQuantity(d, l.id, l.quantity + 1)),
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </>
                 )}
               </div>
             )}
             {category !== 'admission' && category !== 'other' && !(category === 'food' && !withFood) && (
-              <div className={`grid gap-2 grid-cols-1 ${fill ? 'sm:grid-cols-2' : 'xl:grid-cols-2'}`}>
-                {shown.map((item) => (
-                  <button
-                    key={`${item.kind}:${item.ref}`}
-                    type="button"
-                    onClick={() => onChange(withItem(d, item))}
-                    disabled={needsTicket}
-                    className="text-left rounded-xl border p-2.5 hover:bg-muted/50 disabled:opacity-50"
-                    data-testid="custom-item"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="font-semibold text-sm break-words">{item.name}</span>
-                      <span className="text-xs font-bold tabular-nums shrink-0">
-                        {item.freeOnly ? 'Free' : item.unitSatang === null ? 'Agreed' : `฿${satangText(item.unitSatang)}`}
-                      </span>
-                    </div>
-                    {item.hint && <div className="text-[11px] text-muted-foreground mt-0.5">{item.hint}</div>}
-                    {item.outOfStock && (
-                      <div className="text-[11px] text-destructive mt-0.5" data-testid="custom-item-out">
-                        Out of stock now
-                      </div>
-                    )}
-                  </button>
-                ))}
+              <div className={`grid gap-2 content-start ${tileGrid}`}>
+                {shown.map(itemTile)}
                 {shown.length === 0 && (category !== 'programme' || programmes) && (
                   <p className="text-sm text-muted-foreground col-span-full" data-testid="custom-items-none">
                     {searching
@@ -510,7 +647,7 @@ export function CustomPartyBuilder({
             )}
             {needsTicket && category !== 'admission' && <p className="text-xs text-amber-500 mt-2">Choose the kids&apos; ticket under Admission first.</p>}
           </div>
-        </div>
+        </section>
 
         {showLines && (
           <div className="min-h-0 overflow-y-auto space-y-2 xl:col-span-2 xl:overflow-visible" data-testid="custom-lines">

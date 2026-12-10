@@ -6,13 +6,15 @@
 // chosen tab is back); Food & Drinks keeps its Party, Food, Drinks and Special
 // tabs (or, at a branch with none of them, what it has); the Shop has
 // Merchandise, Workshop and Tickets & passes, the menu's own categories of those
-// names among them, their items stored exactly as before; Admission lists Full
+// names among them (a menu item picked there is a shop line since the owner's
+// answer of 11 Dec); Admission lists Full
 // Day Pass and Eat & Play only (every ticket when none is named so), nothing
 // chosen for staff. Every name and figure here is invented test data.
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { customPartyLinesProblemOf } from '@oto/shared';
 
 const BRANCH = '0193f9a0-0000-7000-8000-000000000002';
 const uuid = (n: number) => `0193f9a0-0000-7000-8000-0000000005${String(n).padStart(2, '0')}`;
@@ -209,12 +211,15 @@ describe('SCRUM-1218: the builder in the booking', () => {
     expect(tabs()).not.toContain('Merchandise');
   });
 
-  it('a menu item picked under the Shop is stored exactly as before: a menu product under Food & Drinks; it counts under Shop on screen', async () => {
+  it('a menu item picked under the Shop is a shop line: off the kitchen plan, changeable after booking, counted under Shop (SCRUM-1218)', async () => {
     draw();
     await press(byTestId('custom-category-shop'));
     await press([...host.querySelectorAll('[data-testid="custom-item"]')].find((b) => b.textContent?.includes('ZZ TEST Logo Cup')) ?? null);
     const line = draft.lines.at(-1)!;
-    expect(line).toMatchObject({ category: 'food', source: { kind: 'menu_product', ref: uuid(5) }, name: 'ZZ TEST Logo Cup', unitSatang: 15_000, priceBasis: 'catalogue' });
+    expect(line).toMatchObject({ category: 'shop', source: { kind: 'shop_product', ref: uuid(5) }, name: 'ZZ TEST Logo Cup', unitSatang: 15_000, priceBasis: 'catalogue' });
+    // Not a food line, so the kitchen plan never takes it, and a change after booking (no food) keeps it.
+    expect(draft.lines.some((l) => l.category === 'food')).toBe(false);
+    expect(customPartyLinesProblemOf(draft.lines, { withFood: false })).toBeNull();
     draw();
     // A shop product stays a shop product.
     await press([...host.querySelectorAll('[data-testid="custom-item"]')].find((b) => b.textContent?.includes('ZZ TEST Plush Bear')) ?? null);

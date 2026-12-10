@@ -768,3 +768,39 @@ describe('SCRUM-1218: a Custom Party with no admission lines', () => {
     expect(refused.body.error?.code).toBe('CUSTOM_PARTY_BUILT_AT_POS');
   });
 });
+
+describe('SCRUM-1218: a menu product picked under the Shop is a shop line', () => {
+  it('books off the kitchen plan with the party\'s shop items, reads back under Shop and changes after booking like them', async () => {
+    const eventId = newId();
+    const cup: CustomPartyLine = {
+      id: newId(), category: 'shop', source: { kind: 'shop_product', ref: menuItem.id }, name: menuItem.name,
+      quantity: 2, unitSatang: menuItem.priceSatang, priceBasis: 'catalogue', catalogueUnitSatang: menuItem.priceSatang, totalSatang: 2 * menuItem.priceSatang,
+    };
+    const res = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ id: eventId, startTime: '13:00', kids: 5, adults: 2, custom: { guestRate: 'tourist', lines: [cup] } }));
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    const sent = bookingCalls[0]!.custom!;
+    expect(sent.food ?? []).toEqual([]);
+    expect(sent.items).toEqual([
+      expect.objectContaining({ lineId: cup.id, category: 'shop', sourceKind: 'shop_product', sourceRef: menuItem.id, quantity: 2, unitSatang: menuItem.priceSatang }),
+    ]);
+    expect(res.body.totalSatang).toBe(2 * menuItem.priceSatang);
+
+    await ctx.db.execute(sql`
+      insert into otoapp.core_events (
+        id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
+        total_value, prepayment_amount, child_name, parent_name, num_children, num_adults, status, created_at, updated_at)
+      values (
+        ${eventId}, ${appTenant}, ${appCentral}, 'birthday', 'ZZ TEST Custom Party', ${SATURDAY}, '13:00', '16:00',
+        0, 0, 'ZZ TEST Child', 'ZZ TEST Host', 5, 2, 'upcoming',
+        (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour')`);
+    const read = await call<CustomPartyLinesAnswer>('GET', `/parties/${eventId}/custom-lines?branchId=${central}`);
+    expect(read.status, JSON.stringify(read.body)).toBe(200);
+    expect(read.body.lines.find((l) => l.id === cup.id)).toMatchObject({ category: 'shop', source: { kind: 'shop_product', ref: menuItem.id }, quantity: 2 });
+    // Change lines has no food: the shop line is changed there like any other.
+    const lines = read.body.lines.map((l) => (l.id === cup.id ? { ...l, quantity: 3 } : l));
+    const put = await call<CustomPartyLinesAnswer>('PUT', `/parties/${eventId}/custom-lines`, { branchId: central, changeId: newId(), guestRate: 'tourist', lines });
+    expect(put.status, JSON.stringify(put.body)).toBe(200);
+    expect(changeCalls[0]!.custom.items).toEqual([expect.objectContaining({ lineId: cup.id, category: 'shop', quantity: 3 })]);
+    expect(changeCalls[0]!.custom).not.toHaveProperty('food');
+  });
+});
