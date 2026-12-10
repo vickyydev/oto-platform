@@ -29,6 +29,14 @@ export interface PartyCalendarProps {
   isPickable?: (date: string) => boolean;
   /** "party" / "parties", or "event" / "events". */
   noun?: [string, string];
+  /**
+   * SCRUM-1236 — the booking's date picker as the counter iPad draws it: 42px
+   * days with a dot for each party (up to three), the price legend beside the
+   * 30-day buttons. The same days, choices and rows; each day's party lines
+   * are read out to a screen reader, and the chosen day's parties are listed
+   * in full beside it by the caller.
+   */
+  compact?: boolean;
 }
 
 /**
@@ -51,10 +59,120 @@ export function PartyCalendar({
   error,
   isPickable,
   noun = ['party', 'parties'],
+  compact = false,
 }: PartyCalendarProps) {
   const grid = useMemo(() => calendarGridOf(windowStart), [windowStart]);
   const byDate = useMemo(() => itemsByDate(events), [events]);
   const rateOf = useMemo(() => new Map(days.map((d) => [d.date, d.rateMode])), [days]);
+
+  if (compact) {
+    const nav = 'w-9 h-9 shrink-0 rounded-[10px] border bg-card flex items-center justify-center hover:bg-muted';
+    return (
+      <section className="shrink-0 flex flex-col gap-1.5" aria-label="Pick a date" data-testid="party-calendar">
+        <div className="flex items-center justify-between gap-2 h-9">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              type="button"
+              className={nav}
+              onClick={() => onWindowStartChange(addDaysToIsoDate(windowStart, -CALENDAR_DAYS))}
+              aria-label="Previous 30 days"
+              data-testid="calendar-previous"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <h3 className="mx-1 text-[15px] font-bold tabular-nums whitespace-nowrap text-center">
+              {dayHeadingOf(grid.first)} – {dayHeadingOf(grid.last)}
+            </h3>
+            <button
+              type="button"
+              className={nav}
+              onClick={() => onWindowStartChange(addDaysToIsoDate(windowStart, CALENDAR_DAYS))}
+              aria-label="Next 30 days"
+              data-testid="calendar-next"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            {windowStart !== today && (
+              <button
+                type="button"
+                className="h-9 px-3 ml-1 shrink-0 rounded-[10px] border bg-card text-[13px] font-semibold hover:bg-muted"
+                onClick={() => onWindowStartChange(today)}
+              >
+                Today
+              </button>
+            )}
+            {!loaded && <Loader2 className="w-4 h-4 shrink-0 animate-spin text-muted-foreground" />}
+          </div>
+          <div className="flex items-center gap-2.5 text-xs text-muted-foreground whitespace-nowrap">
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="w-3 h-3 rounded border border-sky-500/30 bg-sky-500/10" /> Weekday price
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="w-3 h-3 rounded border border-violet-500/30 bg-violet-500/10" /> Weekend price
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="w-[5px] h-[5px] rounded-full bg-sky-700" /> 1 {noun[0]}
+            </span>
+          </div>
+        </div>
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <div className="grid grid-cols-7 gap-1 pt-0.5 text-center text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+            <span key={d}>{d}</span>
+          ))}
+        </div>
+        <div className="grid grid-cols-7 gap-1">
+          {grid.weeks.flat().map((date) => {
+            const inWindow = date >= grid.first && date <= grid.last;
+            const pickable = isPickable ? isPickable(date) : true;
+            const rows = byDate.get(date) ?? [];
+            const rate = rateOf.get(date);
+            const isSelected = date === selected;
+            const isToday = date === today;
+            const tint = isSelected
+              ? 'bg-primary text-primary-foreground font-bold'
+              : !pickable
+                ? 'bg-transparent text-muted-foreground/70'
+                : rate === 'weekend'
+                  ? 'bg-violet-500/10 hover:bg-violet-500/20'
+                  : rate === 'weekday'
+                    ? 'bg-sky-500/10 hover:bg-sky-500/20'
+                    : 'bg-card hover:bg-muted';
+            const dot = isSelected ? 'bg-primary-foreground' : rate === 'weekend' ? 'bg-violet-600' : 'bg-sky-700';
+            return (
+              <button
+                key={date}
+                type="button"
+                disabled={!pickable}
+                aria-pressed={isSelected}
+                onClick={() => onSelect(date)}
+                data-testid={`calendar-day-${date}`}
+                className={`h-[42px] min-w-0 rounded-[10px] px-1.5 flex items-center justify-center gap-1.5 text-sm font-semibold tabular-nums whitespace-nowrap transition-colors ${tint} ${
+                  isToday ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''
+                } ${pickable && !inWindow ? 'opacity-45' : ''}`}
+              >
+                <span>{Number(date.slice(8, 10)) === 1 || date === grid.from ? dayHeadingOf(date).replace(/^\w+ /, '') : Number(date.slice(8, 10))}</span>
+                {rows.length > 0 && (
+                  <span aria-hidden="true" className="flex gap-[3px]">
+                    {rows.slice(0, MAX_LINES).map((row) => (
+                      <span key={`${row.id}-${row.date}`} className={`w-[5px] h-[5px] rounded-full ${dot}`} />
+                    ))}
+                  </span>
+                )}
+                {/* What the dots stand for, read out: the count and each party's line, as the full cell wrote them. */}
+                <span className="sr-only">
+                  {isToday ? ', today' : ''}
+                  {rows.length > 0 ? `, ${rows.length} ${rows.length === 1 ? noun[0] : noun[1]}: ` : ''}
+                  {rows.slice(0, MAX_LINES).map((row) => `${calendarLineOf(row)}. `).join('')}
+                  {rows.length > MAX_LINES ? `+${rows.length - MAX_LINES} more` : ''}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <div className="flex flex-col min-h-0" data-testid="party-calendar">

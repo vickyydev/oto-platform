@@ -49,7 +49,9 @@ describe('a birthday booking whose QR deposit waits', () => {
     // The booking is still an open sale: the app does not reload under its QR.
     expect(till).toContain('const birthdayOpen = birthdayKept !== null;');
     const flow = read('../src/components/parties/booking/BirthdaySaleFlow.tsx');
-    expect(flow).toContain("{sale.deposit.stage === 'collect' && sale.deposit.qrIds && (");
+    // SCRUM-1236 — the button stands in the booking pane, shown on the same condition.
+    expect(flow).toContain("const leaveQrShown = sale.deposit.stage === 'collect' && !!sale.deposit.qrIds;");
+    expect(flow).toContain('{leaveQrShown && (');
     expect(flow).toContain('onClick={() => birthdaySale.setAside()} data-testid="birthday-leave-qr"');
     expect(flow).toContain('Leave the QR for now');
   });

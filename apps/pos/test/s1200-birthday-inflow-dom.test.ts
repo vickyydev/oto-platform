@@ -118,7 +118,8 @@ describe('the booking inside the till', () => {
     const day = byTestId('birthday-day-panel')!;
     expect(day.querySelectorAll('[data-testid="birthday-day-party"]').length).toBe(3);
     expect(day.textContent).toContain('B-9003');
-    expect(day.textContent).toContain('Weekend price');
+    // SCRUM-1236 — the day's price is said in the booking pane's Date row and the start time's card.
+    expect(byTestId('birthday-panel-date')!.textContent).toContain('Weekend price');
     // 12:00 overlaps all three: a fourth needs a manager.
     expect(byTestId('birthday-time-12:00')!.getAttribute('title')).toContain('A manager must approve a fourth');
     expect(byTestId('birthday-time-16:00')!.getAttribute('title')).toBeNull();
