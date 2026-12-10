@@ -23,7 +23,13 @@
 //     applying or removing the package is refused on a Custom Party only;
 //   - the programmes a till offers; every new route needs an events:write key;
 //   - the set-up script: created once, a second run changes nothing, a park
-//     group with another per-party package is refused.
+//     group with another per-party package is refused;
+//   - SCRUM-1218, admission optional: a party with no admission lines keeps
+//     the booking's counts, its snapshot carries no free adult and ฿0 for an
+//     extra child and an extra adult, it reads back with no admission and
+//     shows cleanly in the BEO's package total; Change lines adds the pair
+//     and takes it off again (the counts stay); half a pair is refused; AI
+//     Fill writes such a party's counts.
 //
 // Run from apps/oto-app: DATABASE_URL=<migrated scratch> npx tsx tests/custom-party.check.ts
 import assert from "node:assert/strict";
@@ -51,6 +57,8 @@ const { directoryPartyBookingRouter } = await import("../server/directory/partyB
 const { directoryCustomPartyRouter } = await import("../server/directory/customPartyRoutes");
 const { generateDirectoryKey, hashDirectoryKey } = await import("../server/directory/clientAuth");
 const { bookingTitleOf } = await import("../server/directory/partyBookings");
+const { customBuildProblem, customBuildTotalSatang, customPartyBuildSchema, customPartyHasAdmission } = await import("../server/directory/customPartyLines");
+const { partyPackageTotal, partyPackageTotalLines } = await import("../shared/partyPackageTotal");
 const { customLineBasisWords } = await import("../shared/customPartyLine");
 const { pool: appDbPool, db: appDb } = await import("../server/db");
 const { approveBeoAiFill } = await import("../server/lib/beoAiApprove");
@@ -548,6 +556,113 @@ try {
     assert.equal(addOn!.qty, 2, "a fixed party's add-on is written");
   });
 
+  await check("noAdmission", async () => {
+    // SCRUM-1218 — the owner, 10 December 2026: admission tickets are optional on a custom birthday sale.
+    const n = ids();
+    const quick = booking({ startTime: "07:00", childName: "ZZ TEST Quick", kids: 7, adults: 3 });
+    const build = { ...customBuild(n), kids: null, adults: null, food: [] };
+
+    // No database: sound with none, refused with half of the pair; nothing charged for entry.
+    const parsed = customPartyBuildSchema.parse(build);
+    assert.equal(customBuildProblem(parsed), null, "no admission is a sound build");
+    const itemsAndShows = parsed.items.reduce((s, i) => s + i.quantity * i.unitSatang, 0) + parsed.programmes.reduce((s, p) => s + p.unitSatang, 0);
+    assert.equal(customBuildTotalSatang(parsed), itemsAndShows, "the total is the other lines'");
+    const half = customBuildProblem(customPartyBuildSchema.parse({ ...build, kids: customBuild(n).kids }));
+    assert.ok(half && !half.ok && half.status === 422, "half of the pair is refused");
+    assert.equal(customPartyHasAdmission({ guestRate: "thai" }), false);
+    assert.equal(customPartyHasAdmission({ kids: { lineId: n.kids } }), true);
+
+    const res = await call("POST", "/api/directory/party-bookings", { ...quick, custom: build });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const [event] = await q(`select title, num_children, num_adults from core_events where id = $1`, [quick.id]);
+    assert.deepEqual(event, { title: "ZZ TEST Quick's Custom Party", num_children: 7, num_adults: 3 }, "the booking's own counts");
+    const snapOf = async () =>
+      (await q(
+        `select id, kids_included, adults_included, extra_child_weekday, extra_child_weekend, extra_adult_weekday, extra_adult_weekend,
+                custom_party, base_price, price_weekday, price_weekend, hours, socks_included
+           from beo_package_snapshots where event_id = $1`,
+        [quick.id],
+      ))[0]!;
+    const snap = await snapOf();
+    assert.deepEqual(
+      [snap.kids_included, snap.adults_included, snap.extra_child_weekday, snap.extra_child_weekend, snap.extra_adult_weekday, snap.extra_adult_weekend],
+      [0, 0, 0, 0, 0, 0],
+      "no ticket: no free adult, ฿0 for an extra child and an extra adult",
+    );
+    assert.deepEqual([snap.custom_party.kids, snap.custom_party.adults, snap.custom_party.guestRate], [null, null, "thai"]);
+
+    // The BEO's package total reads cleanly: no undefined, no null, entry at ฿0.
+    const reading = partyPackageTotal(
+      {
+        basePrice: snap.base_price, priceWeekday: snap.price_weekday, priceWeekend: snap.price_weekend,
+        kidsIncluded: snap.kids_included, adultsIncluded: snap.adults_included,
+        extraChildWeekday: snap.extra_child_weekday, extraChildWeekend: snap.extra_child_weekend,
+        extraAdultWeekday: snap.extra_adult_weekday, extraAdultWeekend: snap.extra_adult_weekend, items: [],
+      },
+      { eventDate: DAY, numChildren: 7, numAdults: 3 },
+    );
+    const words = partyPackageTotalLines(reading, (s) => `฿${(s / 100).toFixed(2)}`);
+    assert.deepEqual(words.map((w) => [w.label, w.satang]), [
+      ["Package price for Saturday (weekend)", 0],
+      ["Extra children: 7 children × ฿0.00", 0],
+      ["Extra adults: 3 adults × ฿0.00", 0],
+    ]);
+    assert.ok(words.every((w) => !/undefined|null|NaN/.test(w.label)), JSON.stringify(words));
+
+    // The platform's plan: a Custom Party, entry at ฿0, the booking's counts.
+    const [plan] = await q(`select package, counts from otoapp_v.event_packages where event_id = $1`, [quick.id]);
+    assert.deepEqual(
+      [plan!.package.custom, plan!.package.adults_included, plan!.package.extra_child_weekday_satang, plan!.package.extra_adult_weekday_satang, plan!.counts.kids_expected, plan!.counts.adults_expected],
+      [true, 0, 0, 0, 7, 3],
+    );
+
+    const read = await call("GET", `/api/directory/party-bookings/${quick.id}/custom-lines`);
+    assert.equal(read.status, 200, JSON.stringify(read.body));
+    assert.deepEqual([read.body.custom.kids, read.body.custom.adults, read.body.custom.items.length, read.body.custom.programmes.length], [null, null, 5, 2]);
+    const replay = await call("POST", "/api/directory/party-bookings", { ...quick, custom: build });
+    assert.equal(replay.status, 200, JSON.stringify(replay.body));
+    assert.equal(replay.body.replayed, true);
+
+    // Change lines: the pair added later; its quantities are the counts, its prices the snapshot's.
+    const { food: _food, ...lines } = build;
+    void _food;
+    const pair = {
+      kids: { ...customBuild(n).kids, quantity: 4 },
+      adults: { ...customBuild(n).adults, quantity: 2, included: 2 },
+    };
+    const add = await call("PUT", `/api/directory/party-bookings/${quick.id}/custom-lines`, { changeId: randomUUID(), custom: { ...lines, ...pair }, by: { name: "ZZ TEST Reception" } });
+    assert.equal(add.status, 200, JSON.stringify(add.body));
+    assert.deepEqual([add.body.custom.kids.quantity, add.body.custom.adults.quantity, add.body.custom.adults.included], [4, 2, 2]);
+    assert.deepEqual((await q(`select num_children, num_adults from core_events where id = $1`, [quick.id]))[0], { num_children: 4, num_adults: 2 });
+    const withPair = await snapOf();
+    assert.deepEqual([withPair.adults_included, withPair.extra_child_weekday, withPair.extra_adult_weekday, withPair.custom_party.kids.lineId], [2, 72000, 50000, n.kids]);
+
+    // Half of the pair is refused, and nothing changes.
+    const halfPut = await call("PUT", `/api/directory/party-bookings/${quick.id}/custom-lines`, { changeId: randomUUID(), custom: { ...lines, ...pair, adults: null }, by: { name: "ZZ TEST Reception" } });
+    assert.equal(halfPut.status, 422, JSON.stringify(halfPut.body));
+    assert.equal(halfPut.body.error, "custom_line_invalid");
+
+    // And taken off again: no admission, entry at ฿0, the counts as they were.
+    const off = await call("PUT", `/api/directory/party-bookings/${quick.id}/custom-lines`, { changeId: randomUUID(), custom: { ...lines, kids: null, adults: null }, by: { name: "ZZ TEST Reception" } });
+    assert.equal(off.status, 200, JSON.stringify(off.body));
+    assert.deepEqual([off.body.custom.kids, off.body.custom.adults], [null, null]);
+    assert.deepEqual((await q(`select num_children, num_adults from core_events where id = $1`, [quick.id]))[0], { num_children: 4, num_adults: 2 }, "the counts stay");
+    const without = await snapOf();
+    assert.deepEqual([without.adults_included, without.extra_child_weekday, without.extra_adult_weekend, without.custom_party.kids], [0, 0, 0, null]);
+    assert.equal(Number((await q(`select count(*)::int as n from beo_package_snapshot_items where snapshot_id = $1 and pos_line_id is not null`, [without.id]))[0]!.n), 5, "the other lines untouched");
+
+    // AI Fill writes such a party's counts: they are its own, not admission lines.
+    const body = BeoAiApproveBodySchema.parse({
+      expectedState: (await beoReviewState(appDb, quick.id)).version,
+      conversationId: null, messageId: null, package: null, setMenu: null, menuLines: [], entertainment: [], otherLines: [],
+      event: { numChildren: 9, numAdults: 5 }, cake: null, deposit: null, sources: [],
+    });
+    const approved = await approveBeoAiFill(appDb, { event: { id: quick.id, tenantId: tenants.park, branchId: appBranch, title: "ZZ TEST 1200c" }, userId: manager, body, now: new Date(), recordActivity: async () => undefined });
+    assert.equal(approved.ok, true, JSON.stringify(approved));
+    if (approved.ok) assert.equal(approved.notWritten.customParty, undefined);
+    assert.deepEqual((await q(`select num_children, num_adults from core_events where id = $1`, [quick.id]))[0], { num_children: 9, num_adults: 5 });
+  });
+
   await check("programmes", async () => {
     const res = await call("GET", "/api/directory/entertainment-options");
     assert.equal(res.status, 200);
@@ -633,5 +748,5 @@ try {
 }
 
 console.log(JSON.stringify({ results, failures }, null, 2));
-if (Object.values(results).some((ok) => !ok) || Object.keys(results).length !== 15) process.exit(1);
+if (Object.values(results).some((ok) => !ok) || Object.keys(results).length !== 16) process.exit(1);
 process.exit(0);

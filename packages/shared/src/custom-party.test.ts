@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CustomPartyBuildSchema,
   CustomPartyLineSchema,
+  CustomPartyLinesChangeBodySchema,
   CUSTOM_PARTY_TOTAL_MAX_SATANG,
   CUSTOM_PARTY_UNIT_MAX_SATANG,
   customPartyUnitPriceProblemOf,
@@ -9,9 +10,11 @@ import {
   customPartyAdultRuleOf,
   customPartyAdultsIncludedOf,
   customPartyCreditPreviewOf,
+  customPartyHasAdmission,
   customPartyKidUnitOf,
   customPartyLineTotalOf,
   customPartyLinesProblemOf,
+  customPartyProgrammeExtrasOf,
   customPartyTotalsOf,
   repriceCustomPartyLines,
   type CustomPartyLine,
@@ -197,5 +200,55 @@ describe('Custom Party checks', () => {
     expect(isCustomPartyPackage(fixed)).toBe(false);
     expect(isCustomPartyPackage({ pricingMode: 'custom' })).toBe(true);
     expect(customPartyAdmissionOf(admission('thai', 'weekday', 2, 2)).kids?.quantity).toBe(2);
+  });
+});
+
+describe('SCRUM-1218: admission is optional on a Custom Party', () => {
+  const decoration = () => line({ category: 'decoration', source: { kind: 'package_line_template', ref: 'pl-1' }, name: 'ZZ TEST Decoration Classic', unitSatang: 400_000, catalogueUnitSatang: 400_000 });
+  const typed = () => line({ category: 'other', name: 'ZZ TEST Pinata', unitSatang: 80_000, priceBasis: 'agreed' });
+
+  it('a party with no admission lines is sound, with other lines or with none at all', () => {
+    expect(customPartyLinesProblemOf([decoration(), typed()])).toBeNull();
+    expect(customPartyLinesProblemOf([])).toBeNull();
+    expect(customPartyHasAdmission([decoration()])).toBe(false);
+    expect(customPartyHasAdmission(admission('thai', 'weekday', 2, 1))).toBe(true);
+    expect(customPartyAdmissionOf([decoration()])).toEqual({ kids: null, adults: null });
+  });
+
+  it('with admission it is still the whole pair: half of it, or a third line, is refused as before', () => {
+    const [kids, adults] = admission('thai', 'weekday', 3, 1);
+    expect(customPartyLinesProblemOf([kids!, decoration()])?.message).toBe('The adults’ entry line is missing.');
+    expect(customPartyLinesProblemOf([adults!, decoration()])?.message).toBe('Choose the kids’ ticket and how many kids come (at least 1).');
+    expect(customPartyLinesProblemOf([kids!, adults!, { ...adults!, id: ids(77) }])?.message).toBe('A Custom Party has one kids’ ticket and one adults’ entry.');
+    expect(customPartyLinesProblemOf([{ ...kids!, quantity: 0 }, adults!])?.message).toMatch(/at least 1/);
+  });
+
+  it('the booking and Change lines take no admission, one line, or no line', () => {
+    expect(CustomPartyBuildSchema.safeParse({ guestRate: 'tourist', lines: [] }).success).toBe(true);
+    expect(CustomPartyBuildSchema.safeParse({ guestRate: 'tourist', lines: [typed()] }).success).toBe(true);
+    const change = { branchId: ids(20), changeId: ids(21), guestRate: 'tourist' };
+    expect(CustomPartyLinesChangeBodySchema.safeParse({ ...change, lines: [] }).success).toBe(true);
+    expect(CustomPartyLinesChangeBodySchema.safeParse({ ...change, lines: [decoration()] }).success).toBe(true);
+    const body = {
+      id: ids(22), branchId: ids(23), eventDate: '2026-12-12', startTime: '11:00', packageTemplateId: ids(24),
+      contactPhone: '0800000001', guestOrdersPaidBy: 'host_pays', kids: 12, adults: 4,
+      custom: { guestRate: 'tourist', lines: [decoration()] },
+    };
+    expect(PartyBookingBodySchema.safeParse(body).success).toBe(true);
+  });
+
+  it('nothing is charged for entry: the total is the other lines, no free adult, no admission food credit', () => {
+    const lines = [decoration(), typed()];
+    expect(customPartyTotalsOf(lines, 0).totalSatang).toBe(400_000 + 80_000);
+    expect(customPartyCreditPreviewOf(lines, { adultsIncluded: 0, kidsTicketHasCredit: false })).toEqual({ adultsSatang: 0, reservationsSatang: 0, eatAndPlaySatang: 0 });
+  });
+
+  it('a programme carries no extra-child line without admission: the kids are counted on the day', () => {
+    const show = line({ id: ids(30), category: 'programme', source: { kind: 'entertainment_template', ref: 'ent-clown' }, name: 'ZZ TEST Clown show', unitSatang: 400_000, catalogueUnitSatang: 400_000 });
+    const limits = () => ({ maxKids: 2, extraChildSatang: 15_000 });
+    expect(customPartyProgrammeExtrasOf([show], limits, () => ids(31))).toEqual([show]);
+    // The same show with the pair for 5 kids: its 3 extra children are a line, as before.
+    const withPair = customPartyProgrammeExtrasOf([...admission('thai', 'weekday', 5, 1), show], limits, () => ids(31));
+    expect(withPair.find((l) => l.source.kind === 'programme_extra_child')).toMatchObject({ quantity: 3, unitSatang: 15_000 });
   });
 });

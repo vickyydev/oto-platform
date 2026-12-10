@@ -219,9 +219,10 @@ export async function createPartyBooking(
   const id = body.id.toLowerCase();
   const createdByName = await staffNameOf(deps.db, actor.accountId);
   // SCRUM-1200 — a Custom Party's lines, priced here; the counts are its admission quantities.
+  // SCRUM-1218 — a Custom Party with no admission lines keeps the booking's own counts, as a fixed package does.
   const custom = body.custom ? await customBuildOf(deps, actor, { branchId: park.id, body, setByName: createdByName }) : null;
-  const kids = custom ? custom.directory.kids.quantity : body.kids;
-  const adults = custom ? custom.directory.adults.quantity : body.adults;
+  const kids = custom?.directory.kids ? custom.directory.kids.quantity : body.kids;
+  const adults = custom?.directory.adults ? custom.directory.adults.quantity : body.adults;
   const optional = <K extends 'hostName' | 'childName' | 'note'>(key: K) =>
     body[key] && body[key]!.trim() ? { [key]: body[key]!.trim() } : {};
 

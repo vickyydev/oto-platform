@@ -474,6 +474,10 @@ type CustomPriceBasis = 'catalogue' | 'agreed' | 'free';
 export interface DirectoryCustomPartyBuild {
   guestRate: string;
   rateMode: 'weekday' | 'weekend';
+  /**
+   * The admission pair. SCRUM-1218: both null on a party with no admission lines (nothing charged
+   * for entry; its counts are the party's own, as a fixed package's are). Never one without the other.
+   */
   kids: {
     lineId: string;
     ticketPackageId: string;
@@ -483,7 +487,7 @@ export interface DirectoryCustomPartyBuild {
     priceBasis: CustomPriceBasis;
     catalogueUnitSatang: number | null;
     priceSetByName: string | null;
-  };
+  } | null;
   adults: {
     lineId: string;
     name: string;
@@ -494,7 +498,7 @@ export interface DirectoryCustomPartyBuild {
     freePerKid: number;
     included: number;
     priceSetByName: string | null;
-  };
+  } | null;
   socksFree: number;
   items: {
     lineId: string;
@@ -1033,8 +1037,7 @@ export function buildOtoAppDirectory(
     readCustomPartyLines(eventId) {
       return get(
         `/api/directory/party-bookings/${encodeURIComponent(eventId)}/custom-lines`,
-        (answer): answer is DirectoryCustomPartyLinesAnswer =>
-          !!(answer as Partial<DirectoryCustomPartyLinesAnswer> | null)?.custom?.kids,
+        isCustomPartyLinesAnswer,
         "The OTO App answered without the party's lines",
         "This deployment has no OTO App directory configured, so the party's lines cannot be read",
       );
@@ -1043,12 +1046,22 @@ export function buildOtoAppDirectory(
       return post(
         `/api/directory/party-bookings/${encodeURIComponent(eventId)}/custom-lines`,
         body,
-        (answer): answer is DirectoryCustomPartyLinesAnswer =>
-          !!(answer as Partial<DirectoryCustomPartyLinesAnswer> | null)?.custom?.kids,
+        isCustomPartyLinesAnswer,
         "The OTO App answered without the party's lines",
         "This deployment has no OTO App directory configured, so the party's lines were not changed",
         'PUT',
       );
     },
   };
+}
+
+/**
+ * A Custom Party's lines as the app answers them: the build, its admission pair as two objects, or
+ * (SCRUM-1218) as two nulls on a party with no admission lines.
+ */
+function isCustomPartyLinesAnswer(answer: unknown): answer is DirectoryCustomPartyLinesAnswer {
+  const custom = (answer as Partial<DirectoryCustomPartyLinesAnswer> | null)?.custom as Record<string, unknown> | null | undefined;
+  if (!custom || typeof custom !== 'object' || !Array.isArray(custom.items)) return false;
+  // An object, or null; never absent, and never one without the other.
+  return typeof custom.kids === 'object' && typeof custom.adults === 'object' && (custom.kids === null) === (custom.adults === null);
 }

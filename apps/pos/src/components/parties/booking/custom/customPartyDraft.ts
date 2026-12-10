@@ -33,10 +33,10 @@ import {
  * entry). While true the till behaves as before: the kids' ticket is chosen
  * under Admission before anything else, and its lines are never removed. The
  * till's paths already take a party with no admission lines (its counts then
- * come from the booking's Kids and Adults); the server takes one once its own
- * change lands, and that change sets this to false.
+ * come from the booking's Kids and Adults). False since the server takes such a
+ * party: admission is offered, never demanded, and its two lines leave together.
  */
-export const CUSTOM_PARTY_ADMISSION_REQUIRED: boolean = true;
+export const CUSTOM_PARTY_ADMISSION_REQUIRED: boolean = false;
 
 export interface CustomPartyDraft {
   /** A crm tier code: thai, expat or tourist. */

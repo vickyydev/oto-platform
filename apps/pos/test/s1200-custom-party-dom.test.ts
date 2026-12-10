@@ -152,7 +152,8 @@ describe('the Custom Party in the booking', () => {
     expect(byTestId('custom-categories')!.textContent).toContain('Food & Drinks');
     // Nothing chosen yet: Next is held with the reason.
     await press(byTestId('birthday-next'));
-    expect(byTestId('birthday-build')!.textContent).toContain('Choose the kids’ ticket first, under Admission.');
+    // SCRUM-1218: no ticket is needed; an empty party is held until it has a first line.
+    expect(byTestId('birthday-build')!.textContent).toContain('Add the party’s first line');
   });
 
   it('builds a Thai party: free adults, an agreed price, a free decoration, Total in the panel, Save with the lines', async () => {
@@ -182,7 +183,8 @@ describe('the Custom Party in the booking', () => {
     await press(panelLineNamed('Adult entry'));
     expect(lineNamed('Adult entry')!.textContent).toContain('3 free with the kids');
     // An admission line is never removed while admission is required.
-    expect(lineNamed('Adult entry')!.querySelector('[data-testid="custom-line-remove"]')).toBeNull();
+    // SCRUM-1218: admission is optional, so its lines can be taken off.
+    expect(lineNamed('Adult entry')!.querySelector('[data-testid="custom-line-remove"]')).not.toBeNull();
 
     // A programme at an agreed price.
     await press(byTestId('custom-category-programme'));

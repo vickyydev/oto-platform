@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { box, branch, partySettlement, product, saleLine, station, ticketPackage } from '@oto/db';
+import { auditLog, box, branch, partySettlement, product, saleLine, station, ticketPackage } from '@oto/db';
 import {
   businessDate,
   customPartyAdultRuleOf,
@@ -33,6 +33,8 @@ import type {
   DirectoryPartyBookingBody,
   OtoAppDirectory,
 } from '../src/services/otoapp-directory';
+import { liveBill } from '../src/services/parties';
+import { partyMoneyOf } from '../src/services/party-deposit-slip';
 import { readPartyPlan } from '../src/services/party-plan';
 import { CENTRAL_BRANCH_CODE, RECEPTION, branchIdByCode, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
 
@@ -87,23 +89,36 @@ function asOutcome<T>(outcome: AppOutcome<T>): DirectoryOutcome<T> {
 
 const stored = new Map<string, DirectoryCustomPartyBuild>();
 const DEPOSIT_SATANG = 100_000;
+/** The deposit a party is published with: DEPOSIT_SATANG unless a test booked it with none yet. */
+const noDepositYet = new Set<string>();
+const depositOf = (eventId: string) => (noDepositYet.has(eventId) ? 0 : DEPOSIT_SATANG);
 
-/** The view's row for a Custom Party, as the app's writes publish it. */
-async function publishPlan(eventId: string, c: DirectoryCustomPartyBuild) {
+/**
+ * The view's row for a Custom Party, as the app's writes publish it. SCRUM-1218: a party with no
+ * admission lines publishes no free adult and ฿0 for an extra child and an extra adult, and keeps
+ * the party's own counts.
+ */
+async function publishPlan(eventId: string, c: DirectoryCustomPartyBuild, depositSatang = DEPOSIT_SATANG) {
+  if (c.kids && c.adults) {
+    await ctx.db.execute(sql`
+      update otoapp.core_events set num_children = ${c.kids.quantity}, num_adults = ${c.adults.quantity} where id = ${eventId}`);
+  }
+  const held = await ctx.db.execute(sql`select num_children, num_adults from otoapp.core_events where id = ${eventId}`);
+  const counts = held.rows[0] as { num_children: number | null; num_adults: number | null } | undefined;
   const pkg = {
     template_id: CUSTOM_ID,
     name: 'Custom Party',
     custom: true,
     hours: 3,
     kids_included: 0,
-    adults_included: Math.min(c.adults.included, c.adults.quantity),
+    adults_included: c.adults ? Math.min(c.adults.included, c.adults.quantity) : 0,
     socks_included: c.socksFree,
     price_weekday_satang: 0,
     price_weekend_satang: 0,
-    extra_child_weekday_satang: c.kids.unitSatang,
-    extra_child_weekend_satang: c.kids.unitSatang,
-    extra_adult_weekday_satang: c.adults.unitSatang,
-    extra_adult_weekend_satang: c.adults.unitSatang,
+    extra_child_weekday_satang: c.kids?.unitSatang ?? 0,
+    extra_child_weekend_satang: c.kids?.unitSatang ?? 0,
+    extra_adult_weekday_satang: c.adults?.unitSatang ?? 0,
+    extra_adult_weekend_satang: c.adults?.unitSatang ?? 0,
     included_lines: c.items.filter((i) => i.priceBasis === 'free').map((i) => ({ label: i.label })),
   };
   const addOns = c.items
@@ -135,12 +150,10 @@ async function publishPlan(eventId: string, c: DirectoryCustomPartyBuild) {
     insert into zz_party_contract.event_packages values (
       ${eventId}, ${central}::uuid, ${today}::date, '13:00'::time, '16:00'::time,
       ${JSON.stringify(pkg)}::jsonb,
-      ${JSON.stringify({ kids_expected: c.kids.quantity, adults_expected: c.adults.quantity })}::jsonb,
+      ${JSON.stringify({ kids_expected: counts?.num_children ?? null, adults_expected: counts?.num_adults ?? null })}::jsonb,
       ${JSON.stringify(addOns)}::jsonb, ${JSON.stringify(entertainment)}::jsonb, '[]'::jsonb, '[]'::jsonb,
       ${JSON.stringify({ kids_food_time: null, adults_food_time: null, ready_offset_minutes: 20, slips_time: null })}::jsonb,
-      ${JSON.stringify({ deposit_satang: DEPOSIT_SATANG, pos_sale_id: null })}::jsonb)`);
-  await ctx.db.execute(sql`
-    update otoapp.core_events set num_children = ${c.kids.quantity}, num_adults = ${c.adults.quantity} where id = ${eventId}`);
+      ${JSON.stringify({ deposit_satang: depositSatang, pos_sale_id: null })}::jsonb)`);
 }
 
 const pkgRow = (o: Partial<DirectoryBirthdayPackagesAnswer['packages'][number]>) => ({
@@ -206,15 +219,18 @@ const directory: OtoAppDirectory = {
     const replayed = stored.has(body.id);
     if (!replayed && body.custom) {
       stored.set(body.id, body.custom);
+      // SCRUM-1218: the counts are the admission's, else the booking's own (as the app's booking door writes them).
+      const kids = body.custom.kids?.quantity ?? body.kids ?? null;
+      const adults = body.custom.adults?.quantity ?? body.adults ?? null;
       await ctx.db.execute(sql`
         insert into otoapp.core_events (
           id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
           total_value, prepayment_amount, child_name, parent_name, num_children, num_adults, status, created_at, updated_at)
         values (
           ${body.id}, ${appTenant}, ${appCentral}, 'birthday', 'ZZ TEST Custom Party', ${body.eventDate}, '13:00', '16:00',
-          0, ${DEPOSIT_SATANG / 100}, 'ZZ TEST Child', 'ZZ TEST Host', ${body.custom.kids.quantity}, ${body.custom.adults.quantity}, 'upcoming',
+          0, ${depositOf(body.id) / 100}, 'ZZ TEST Child', 'ZZ TEST Host', ${kids}, ${adults}, 'upcoming',
           (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour')`);
-      await publishPlan(body.id, body.custom);
+      await publishPlan(body.id, body.custom, depositOf(body.id));
     }
     return {
       ok: true as const,
@@ -250,7 +266,7 @@ const directory: OtoAppDirectory = {
     if (!was) return { ok: false as const, status: 404, code: 'OTOAPP_NOT_CUSTOM_PARTY', message: 'not a custom party', retryable: false };
     const next = { ...body.custom, food: was.food };
     stored.set(eventId, next);
-    await publishPlan(eventId, next);
+    await publishPlan(eventId, next, depositOf(eventId));
     return { ok: true as const, status: 200, body: { custom: next } };
   },
 };
@@ -540,5 +556,103 @@ describe("SCRUM-1200: a programme's extra children, from the till's total to the
     expect(preview.status, JSON.stringify(preview.body)).toBe(200);
     // 4 kids arrived on a show for up to 2: 2 extra children at the agreed ฿100.
     expect(preview.body.quote.entertainmentSatang).toBe(400_000 + 2 * 10_000);
+  });
+});
+
+describe('SCRUM-1218: a Custom Party with no admission, from the booking to the bill', () => {
+  const eventId = newId();
+  // A programme, a free decoration, a reservation and a typed line: no ticket, no food.
+  const lines = (): CustomPartyLine[] =>
+    tillLines('weekday').filter((l) => l.category !== 'admission' && l.category !== 'food' && l.category !== 'shop');
+  let booked: CustomPartyLine[];
+  const linesTotal = (ls: readonly CustomPartyLine[]) => ls.reduce((s, l) => s + l.quantity * l.unitSatang, 0);
+  /** Settle party's preview with these counts (the form's own defaults otherwise). */
+  const preview = async (counts: { expectedKids: number; expectedAdults: number }) => {
+    const { plan } = await readPartyPlan(ctx.db, { branchId: central, eventId });
+    const form = { ...partySettleFormDefaults(plan!, counts), kids: counts.expectedKids, adults: counts.expectedAdults };
+    return call<PartySettlePreviewAnswer>('POST', `/parties/${eventId}/settle/preview`, { branchId: central, stationId: till, ...form });
+  };
+
+  it('books with no ticket and the counts staff typed: the total is the lines\'', async () => {
+    noDepositYet.add(eventId);
+    booked = lines();
+    const res = await call<PartyBookingAnswer>('POST', '/parties/bookings', {
+      id: eventId, branchId: central, eventDate: today, startTime: '18:00', packageTemplateId: CUSTOM_ID,
+      contactPhone: '0800000003', hostName: 'ZZ TEST Host', childName: 'ZZ TEST Child', guestOrdersPaidBy: 'host_pays',
+      kids: 5, adults: 2,
+      custom: { guestRate: 'tourist', lines: booked },
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(stored.get(eventId)).toMatchObject({ kids: null, adults: null });
+    expect(res.body.totalSatang).toBe(linesTotal(booked));
+    const { plan } = await readPartyPlan(ctx.db, { branchId: central, eventId });
+    expect(plan!.package).toMatchObject({ custom: true, kidsIncluded: 0, adultsIncluded: 0, extraChildWeekdaySatang: 0, extraAdultWeekdaySatang: 0 });
+    expect(plan!.counts).toEqual({ kidsExpected: 5, adultsExpected: 2 });
+  });
+
+  it('the settle preview counts the kids and adults and prices their entry at nothing: the bill is the lines\'', async () => {
+    const res = await preview({ expectedKids: 5, expectedAdults: 2 });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.quote).toMatchObject({ packageSatang: 0, extraChildren: 5, extraChildrenSatang: 0, totalSatang: linesTotal(booked) });
+  });
+
+  it('the most a deposit may take is the lines\' total', async () => {
+    const [made] = await ctx.db.select({ actor: auditLog.actorAccountId, operatorId: auditLog.operatorId }).from(auditLog)
+      .where(and(eq(auditLog.action, 'party.booking.create'), eq(auditLog.entityId, eventId)));
+    const money = await partyMoneyOf(ctx.db, { accountId: made!.actor!, operatorId: made!.operatorId! }, central, await liveBill(ctx.db, central, eventId));
+    expect(money).toMatchObject({ totalSatang: linesTotal(booked), paidSatang: 0, stillToPaySatang: linesTotal(booked), depositRoomSatang: linesTotal(booked) });
+  });
+
+  it('the door rule stays: children are not settled without an adult', async () => {
+    const res = await preview({ expectedKids: 5, expectedAdults: 0 });
+    expect(res.status).toBe(409);
+    expect(res.body.error?.code).toBe('SALE_KIDS_WITHOUT_REGISTRATION');
+  });
+
+  it('the pair added later is charged at the till\'s figure; taken off again, the bill is the lines\' once more', async () => {
+    const read = await call<CustomPartyLinesAnswer>('GET', `/parties/${eventId}/custom-lines?branchId=${central}`);
+    expect(read.status, JSON.stringify(read.body)).toBe(200);
+    const pair = tillLines('weekday').filter((l) => l.category === 'admission');
+    const add = async (mode: RateMode) => {
+      const priced = tillLines(mode).filter((l) => l.category === 'admission').map((l, i) => ({ ...l, id: pair[i]!.id }));
+      return call<CustomPartyLinesAnswer>('PUT', `/parties/${eventId}/custom-lines`, {
+        branchId: central, changeId: newId(), guestRate: 'thai', expectedVersion: read.body.version, lines: [...priced, ...read.body.lines],
+      });
+    };
+    // The lines keep the rate they were booked at: weekday on a weekday, else the weekend's.
+    let res = await add(read.body.rateMode);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.adultsIncluded).toBe(3);
+    const withPair = await preview({ expectedKids: 3, expectedAdults: 4 });
+    expect(withPair.status, JSON.stringify(withPair.body)).toBe(200);
+    expect(withPair.body.quote.totalSatang).toBe(res.body.totalSatang);
+    expect(withPair.body.quote.totalSatang).toBeGreaterThan(linesTotal(booked));
+
+    res = await call<CustomPartyLinesAnswer>('PUT', `/parties/${eventId}/custom-lines`, {
+      branchId: central, changeId: newId(), guestRate: 'thai', expectedVersion: res.body.version,
+      lines: res.body.lines.filter((l) => l.category !== 'admission'),
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(stored.get(eventId)).toMatchObject({ kids: null, adults: null });
+    expect(res.body.totalSatang).toBe(linesTotal(booked));
+    // The counts the pair set stay with the party; their entry is priced at nothing again.
+    const { plan } = await readPartyPlan(ctx.db, { branchId: central, eventId });
+    expect(plan!.counts).toEqual({ kidsExpected: 3, adultsExpected: 4 });
+    const back = await preview({ expectedKids: 3, expectedAdults: 4 });
+    expect(back.status, JSON.stringify(back.body)).toBe(200);
+    expect(back.body.quote.totalSatang).toBe(linesTotal(booked));
+  });
+
+  it('the guests arrive on bands as at any party, and their entry is still priced at nothing', async () => {
+    let last: PartyArrivalAnswer | null = null;
+    for (const kind of ['kid', 'kid', 'adult'] as const) {
+      const res = await call<PartyArrivalAnswer>('POST', `/parties/${eventId}/arrivals`, { branchId: central, stationId: till, kind, arrivalId: newId() });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      last = res.body;
+    }
+    expect(last!.arrivals).toMatchObject({ kidsArrived: 2, adultsArrived: 1, kidsBooked: 3, adultsBooked: 4 });
+    const res = await preview({ expectedKids: 3, expectedAdults: 4 });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.quote.totalSatang).toBe(linesTotal(booked));
   });
 });

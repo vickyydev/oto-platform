@@ -18,6 +18,13 @@ import { priceForTier, type PackagePricingShape } from './pricing';
  *
  * The till and the api read the same shapes and the same arithmetic here, so
  * the summary staff read is the bill the api works out. Money is satang.
+ *
+ * SCRUM-1218 — admission is optional (the owner, 10 December 2026: "it is
+ * optional and can be skipped"). A Custom Party holds either no admission
+ * line or exactly the pair (one kids' ticket, one adults' entry). Without
+ * them nothing is charged for entry when the party is booked; its guest
+ * counts are the booking's own, as a fixed package's are, and the kids are
+ * counted on the party's day.
  */
 
 export const CUSTOM_PARTY_CATEGORIES = ['admission', 'programme', 'decoration', 'food', 'reservation', 'shop', 'other'] as const;
@@ -123,11 +130,14 @@ export type CustomPartyLine = z.infer<typeof CustomPartyLineSchema>;
 /** The guest rate is a crm tier code (thai, expat, tourist). */
 export const CustomPartyGuestRateSchema = z.string().trim().min(1).max(40);
 
-/** What the till sends with a Custom Party's booking (CONTRACT §7.2). */
+/**
+ * What the till sends with a Custom Party's booking (CONTRACT §7.2). SCRUM-1218: the admission pair
+ * is optional, so a build may hold any number of lines up to the bound, none included.
+ */
 export const CustomPartyBuildSchema = z
   .object({
     guestRate: CustomPartyGuestRateSchema,
-    lines: z.array(CustomPartyLineSchema).min(2).max(300),
+    lines: z.array(CustomPartyLineSchema).max(300),
   })
   .strict();
 export type CustomPartyBuild = z.infer<typeof CustomPartyBuildSchema>;
@@ -168,7 +178,10 @@ export function customPartyAdultsIncludedOf(kids: number, adults: number, freePe
   return Math.max(0, Math.min(adults, kids * Math.max(0, freePerKid)));
 }
 
-/** The kids' and the adults' admission lines, or null when one is missing. */
+/**
+ * The kids' and the adults' admission lines, or null when one is missing. SCRUM-1218: a party with
+ * no admission (both null) is a sound one; one with only half of the pair is not.
+ */
 export function customPartyAdmissionOf(lines: readonly CustomPartyLine[]): {
   kids: CustomPartyLine | null;
   adults: CustomPartyLine | null;
@@ -177,6 +190,11 @@ export function customPartyAdmissionOf(lines: readonly CustomPartyLine[]): {
     kids: lines.find((l) => l.category === 'admission' && l.audience === 'kids') ?? null,
     adults: lines.find((l) => l.category === 'admission' && l.audience === 'adults') ?? null,
   };
+}
+
+/** SCRUM-1218 — whether the lines carry admission at all (any admission line). */
+export function customPartyHasAdmission(lines: readonly Pick<CustomPartyLine, 'category'>[]): boolean {
+  return lines.some((l) => l.category === 'admission');
 }
 
 /**
@@ -379,13 +397,17 @@ export function customPartyLinesProblemOf(
     }
     if (l.category !== 'admission' && l.quantity < 1) return { lineId: l.id, message: `"${l.name}" needs a quantity of at least 1.` };
   }
-  const { kids, adults } = customPartyAdmissionOf(lines);
+  // SCRUM-1218: admission is optional. With none, the party's guests are counted on its day; with
+  // any, it is the pair as before: one kids' ticket (at least one kid) and one adults' entry.
   const admissions = lines.filter((l) => l.category === 'admission');
-  if (!kids || kids.source.kind !== 'ticket_package' || kids.quantity < 1) {
-    return { lineId: kids?.id ?? null, message: 'Choose the kids’ ticket and how many kids come (at least 1).' };
+  if (admissions.length > 0) {
+    const { kids, adults } = customPartyAdmissionOf(lines);
+    if (!kids || kids.source.kind !== 'ticket_package' || kids.quantity < 1) {
+      return { lineId: kids?.id ?? null, message: 'Choose the kids’ ticket and how many kids come (at least 1).' };
+    }
+    if (!adults || adults.source.kind !== 'adult_entry') return { lineId: adults?.id ?? null, message: 'The adults’ entry line is missing.' };
+    if (admissions.length !== 2) return { lineId: null, message: 'A Custom Party has one kids’ ticket and one adults’ entry.' };
   }
-  if (!adults || adults.source.kind !== 'adult_entry') return { lineId: adults?.id ?? null, message: 'The adults’ entry line is missing.' };
-  if (admissions.length !== 2) return { lineId: null, message: 'A Custom Party has one kids’ ticket and one adults’ entry.' };
   const programmeIds = new Set(lines.filter((l) => l.source.kind === 'entertainment_template').map((l) => l.id.toLowerCase()));
   const extraOf = new Set<string>();
   for (const l of lines.filter(isExtraChildLine)) {
@@ -428,13 +450,16 @@ export const CustomPartyLinesAnswerSchema = z.object({
 });
 export type CustomPartyLinesAnswer = z.infer<typeof CustomPartyLinesAnswerSchema>;
 
-/** `PUT /parties/:id/custom-lines`: the party's whole set of non-food lines after the change. */
+/**
+ * `PUT /parties/:id/custom-lines`: the party's whole set of non-food lines after the change.
+ * SCRUM-1218: with or without the admission pair, so none to the pair and back both pass here.
+ */
 export const CustomPartyLinesChangeBodySchema = z
   .object({
     branchId: z.string().uuid(),
     changeId: z.string().uuid(),
     guestRate: CustomPartyGuestRateSchema,
-    lines: z.array(CustomPartyLineSchema).min(2).max(300),
+    lines: z.array(CustomPartyLineSchema).max(300),
     /** The `version` the window read: when the stored lines changed since, the change is refused (stale). */
     expectedVersion: z.string().min(1).max(128).optional(),
   })

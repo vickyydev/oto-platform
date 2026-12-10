@@ -86,7 +86,7 @@ describe('the Custom Party draft', () => {
     expect(customDraftProblemOf(d)).toMatch(/agreed price/);
   });
 
-  it('adds one more on the same price-list item, adds typed lines, never removes admission', () => {
+  it('adds one more on the same price-list item, adds typed lines, takes admission off as a pair', () => {
     let d = thaiSaturday(2, 1);
     const item = { category: 'shop' as const, kind: 'shop_product' as const, ref: 'p-1', name: 'ZZ TEST Balloon', unitSatang: 5_000 };
     d = withItem(withItem(d, item), item);
@@ -94,7 +94,9 @@ describe('the Custom Party draft', () => {
     expect(d.lines.find((l) => l.source.ref === 'p-1')!.quantity).toBe(2);
     d = withTypedLine(d, 'ZZ TEST Pinata', 1, 800);
     expect(d.lines.at(-1)).toMatchObject({ category: 'other', priceBasis: 'agreed', unitSatang: 80_000, catalogueUnitSatang: null });
-    expect(withoutLine(d, kidsOf(d).id).lines).toHaveLength(d.lines.length);
+    // SCRUM-1218: admission is optional, so its two lines leave together; while it was required they stayed.
+    expect(withoutLine(d, kidsOf(d).id).lines).toHaveLength(d.lines.length - 2);
+    expect(withoutLine(d, kidsOf(d).id, true).lines).toHaveLength(d.lines.length);
     expect(customDraftProblemOf(d)).toBeNull();
   });
 

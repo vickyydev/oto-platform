@@ -38,7 +38,7 @@ import { loadBeoCatalogue, type BeoCatalogue } from "./beoCatalogueFill";
 import { tillItemsForFill } from "./beoFillTillMenu";
 import type { TillMenuItem } from "@shared/tillMenu";
 import { applyPackageSnapshot, type DbExecutor } from "./packageSnapshot";
-import { CUSTOM_PARTY_BUILT_AT_POS } from "../directory/customPartyLines";
+import { CUSTOM_PARTY_BUILT_AT_POS, customPartyHasAdmission } from "../directory/customPartyLines";
 import { decideDepositSave, expectedDepositOf, lowersDeliberately, noDepositDay, type GatewayFloor } from "./depositSaveGuard";
 import { currentDeposit, writePartyDeposit, type PartyDeposit } from "./partyDeposit";
 import { resolveSetMenuLines, type SetMenuChoice } from "./setMenuResolve";
@@ -784,6 +784,8 @@ export async function approveBeoAiFill(
     // review writes no package over them and no programme a till line carries; it says so instead.
     const [heldSnapshot] = await tx.select({ customParty: beoPackageSnapshots.customParty }).from(beoPackageSnapshots).where(eq(beoPackageSnapshots.eventId, event.id));
     const builtAtPos = !!heldSnapshot?.customParty;
+    // SCRUM-1218: a Custom Party booked with no admission lines has counts of its own, as a fixed package's.
+    const countsAreTillLines = builtAtPos && customPartyHasAdmission(heldSnapshot?.customParty);
     const keptForTill = (part: string) => {
       const held = notWritten.customParty ?? { reason: "custom_party_built_at_pos" as const, message: CUSTOM_PARTY_BUILT_AT_POS, parts: [] };
       if (!held.parts.includes(part)) held.parts.push(part);
@@ -796,7 +798,7 @@ export async function approveBeoAiFill(
     for (const key of ["childName", "numChildren", "numAdults", "startTime", "endTime", "eventDate", "kidTurningAge", "whatsappPhoneRaw"] as const) {
       const v = body.event[key];
       // SCRUM-1200 (D3.3): a Custom Party's kids and adults are its admission lines; they change at the POS.
-      if (builtAtPos && (key === "numChildren" || key === "numAdults") && v !== undefined && v !== ev?.[key]) {
+      if (countsAreTillLines && (key === "numChildren" || key === "numAdults") && v !== undefined && v !== ev?.[key]) {
         keptForTill("the counts of kids and adults");
         continue;
       }

@@ -207,13 +207,21 @@ const isSocks = (p: ProductRow | undefined) => !!p?.code && SOCKS_PRODUCT_CODES.
 export async function priceCustomBuild(db: Exec, input: CustomPricingInput): Promise<PricedCustomBuild> {
   const problem = customPartyLinesProblemOf(input.lines, { withFood: input.withFood });
   if (problem) throw invalid(problem.message, problem.lineId);
+  // SCRUM-1218: admission is optional. The shared check has made sure it is the whole pair or none.
   const { kids, adults } = customPartyAdmissionOf(input.lines);
-  const ticket = await kidTicketOf(db, { operatorId: input.operatorId, branchId: input.branchId, ticketPackageId: kids!.source.ref ?? '' });
-  if (!ticket) throw invalid('The kids’ ticket is no longer on sale at this branch. Choose another.', kids!.id);
-  if ((adults!.source.ref ?? '').toLowerCase() !== ticket.id.toLowerCase()) {
-    throw invalid('The adults’ entry must follow the kids’ ticket. Choose the ticket again.', adults!.id);
+  let ticket: Awaited<ReturnType<typeof kidTicketOf>> = null;
+  if (kids && adults) {
+    ticket = await kidTicketOf(db, { operatorId: input.operatorId, branchId: input.branchId, ticketPackageId: kids.source.ref ?? '' });
+    if (!ticket) throw invalid('The kids’ ticket is no longer on sale at this branch. Choose another.', kids.id);
+    if ((adults.source.ref ?? '').toLowerCase() !== ticket.id.toLowerCase()) {
+      throw invalid('The adults’ entry must follow the kids’ ticket. Choose the ticket again.', adults.id);
+    }
   }
-  const adultRule = customPartyAdultRuleOf(ticket.shape, input.guestRate, input.rateMode);
+  // No ticket on the party: no adult rule, no free adult, nothing charged for entry.
+  const adultRule = ticket ? customPartyAdultRuleOf(ticket.shape, input.guestRate, input.rateMode) : { unitSatang: 0, freePerKid: 0 };
+  // The kids a programme's extra children are counted from at booking: the kids' line's, else none
+  // (a party with no admission counts its kids on the day, and the settlement charges them then).
+  const kidsBooked = kids?.quantity ?? 0;
 
   const productIds = input.lines
     .filter((l) => l.source.kind === 'menu_product' || l.source.kind === 'shop_product')
@@ -229,9 +237,11 @@ export async function priceCustomBuild(db: Exec, input: CustomPricingInput): Pro
     let name = line.name;
     switch (line.source.kind) {
       case 'ticket_package':
+        if (!ticket) throw invalid(`"${line.name}" is a kids’ ticket: add it under Admission.`, line.id);
         catalogue = customPartyKidUnitOf(ticket.shape, input.guestRate, input.rateMode);
         break;
       case 'adult_entry':
+        if (!ticket) throw invalid(`"${line.name}" is an adults’ entry: add it under Admission.`, line.id);
         catalogue = adultRule.unitSatang;
         break;
       case 'entertainment_template': {
@@ -271,9 +281,9 @@ export async function priceCustomBuild(db: Exec, input: CustomPricingInput): Pro
         const programme = input.lines.find((l) => l.id.toLowerCase() === (line.source.ref ?? '').toLowerCase())!;
         options ??= await input.programmes();
         const option = options.find((o) => o.templateId.toLowerCase() === (programme.source.ref ?? '').toLowerCase());
-        const expected = customPartyExtraChildrenOf(kids!.quantity, option ?? null);
+        const expected = customPartyExtraChildrenOf(kidsBooked, option ?? null);
         if (!option || expected === 0) {
-          throw invalid(`"${programme.name}" has no extra children at ${kids!.quantity} kids. Remove "${line.name}".`, line.id);
+          throw invalid(`"${programme.name}" has no extra children at ${kidsBooked} kids. Remove "${line.name}".`, line.id);
         }
         if (line.quantity !== expected) {
           throw invalid(`"${programme.name}" is for up to ${option.maxKids} children: its extra children are ${expected}.`, line.id);
@@ -328,7 +338,7 @@ export async function priceCustomBuild(db: Exec, input: CustomPricingInput): Pro
   // the host read is the bill (the till keeps the line in step with the kids).
   for (const programme of priced.filter((l) => l.source.kind === 'entertainment_template')) {
     const option = options?.find((o) => o.templateId.toLowerCase() === (programme.source.ref ?? '').toLowerCase());
-    const expected = customPartyExtraChildrenOf(kids!.quantity, option ?? null);
+    const expected = customPartyExtraChildrenOf(kidsBooked, option ?? null);
     const carried = priced.some((l) => l.source.kind === 'programme_extra_child' && (l.source.ref ?? '').toLowerCase() === programme.id.toLowerCase());
     if (expected > 0 && !carried) {
       throw invalid(
@@ -339,7 +349,7 @@ export async function priceCustomBuild(db: Exec, input: CustomPricingInput): Pro
   }
 
   const pk = customPartyAdmissionOf(priced);
-  const adultsIncluded = customPartyAdultsIncludedOf(pk.kids!.quantity, pk.adults!.quantity, adultRule.freePerKid);
+  const adultsIncluded = pk.kids && pk.adults ? customPartyAdultsIncludedOf(pk.kids.quantity, pk.adults.quantity, adultRule.freePerKid) : 0;
   const totals = customPartyTotalsOf(priced, adultsIncluded);
 
   const socksFree = totals.lines
@@ -352,32 +362,38 @@ export async function priceCustomBuild(db: Exec, input: CustomPricingInput): Pro
       (['decoration', 'reservation', 'shop', 'other'].includes(l.category) || l.source.kind === 'programme_extra_child') &&
       !(l.source.kind === 'shop_product' && isSocks(products.get(l.source.ref ?? ''))),
   );
-  const k = pk.kids!;
-  const a = pk.adults!;
+  const k = pk.kids;
+  const a = pk.adults;
+  const admitted = k && a && ticket ? { k, a, ticket } : null;
   const directory: DirectoryCustomPartyBuild = {
     guestRate: input.guestRate,
     rateMode: input.rateMode,
-    kids: {
-      lineId: k.id,
-      ticketPackageId: ticket.id,
-      name: k.name,
-      quantity: k.quantity,
-      unitSatang: k.unitSatang,
-      priceBasis: k.priceBasis,
-      catalogueUnitSatang: k.catalogueUnitSatang,
-      priceSetByName: k.priceSetByName ?? null,
-    },
-    adults: {
-      lineId: a.id,
-      name: a.name,
-      quantity: a.quantity,
-      unitSatang: a.unitSatang,
-      priceBasis: a.priceBasis,
-      catalogueUnitSatang: a.catalogueUnitSatang,
-      freePerKid: adultRule.freePerKid,
-      included: adultsIncluded,
-      priceSetByName: a.priceSetByName ?? null,
-    },
+    // SCRUM-1218: no admission lines, no admission on the party (both null).
+    kids: admitted
+      ? {
+          lineId: admitted.k.id,
+          ticketPackageId: admitted.ticket.id,
+          name: admitted.k.name,
+          quantity: admitted.k.quantity,
+          unitSatang: admitted.k.unitSatang,
+          priceBasis: admitted.k.priceBasis,
+          catalogueUnitSatang: admitted.k.catalogueUnitSatang,
+          priceSetByName: admitted.k.priceSetByName ?? null,
+        }
+      : null,
+    adults: admitted
+      ? {
+          lineId: admitted.a.id,
+          name: admitted.a.name,
+          quantity: admitted.a.quantity,
+          unitSatang: admitted.a.unitSatang,
+          priceBasis: admitted.a.priceBasis,
+          catalogueUnitSatang: admitted.a.catalogueUnitSatang,
+          freePerKid: adultRule.freePerKid,
+          included: adultsIncluded,
+          priceSetByName: admitted.a.priceSetByName ?? null,
+        }
+      : null,
     socksFree,
     items: itemLines.map((l) => ({
       lineId: l.id,
@@ -422,7 +438,7 @@ export async function priceCustomBuild(db: Exec, input: CustomPricingInput): Pro
         };
       });
   }
-  return { lines: totals.lines, adultsIncluded, totalSatang: totals.totalSatang, kidsTicketHasCredit: ticket.hasCredit, directory };
+  return { lines: totals.lines, adultsIncluded, totalSatang: totals.totalSatang, kidsTicketHasCredit: ticket?.hasCredit ?? false, directory };
 }
 
 /** The programmes reader the pricing uses: the app's list, or a refusal in words. */
@@ -445,34 +461,38 @@ function derivedLineId(eventId: string, what: string): string {
 
 /** The app's stored build as the till's lines. Food lines are read back by code. */
 async function linesOfBuild(db: Exec, q: { operatorId: string; branchId: string; eventId: string }, c: DirectoryCustomPartyBuild): Promise<CustomPartyLine[]> {
-  const lines: CustomPartyLine[] = [
-    {
-      id: c.kids.lineId,
-      category: 'admission',
-      audience: 'kids',
-      source: { kind: 'ticket_package', ref: c.kids.ticketPackageId },
-      name: c.kids.name,
-      quantity: c.kids.quantity,
-      unitSatang: c.kids.unitSatang,
-      priceBasis: c.kids.priceBasis,
-      catalogueUnitSatang: c.kids.catalogueUnitSatang,
-      totalSatang: 0,
-      priceSetByName: c.kids.priceSetByName,
-    },
-    {
-      id: c.adults.lineId,
-      category: 'admission',
-      audience: 'adults',
-      source: { kind: 'adult_entry', ref: c.kids.ticketPackageId },
-      name: c.adults.name,
-      quantity: c.adults.quantity,
-      unitSatang: c.adults.unitSatang,
-      priceBasis: c.adults.priceBasis,
-      catalogueUnitSatang: c.adults.catalogueUnitSatang,
-      totalSatang: 0,
-      priceSetByName: c.adults.priceSetByName,
-    },
-  ];
+  // SCRUM-1218: a party with no admission has no admission lines to read back.
+  const lines: CustomPartyLine[] =
+    c.kids && c.adults
+      ? [
+          {
+            id: c.kids.lineId,
+            category: 'admission',
+            audience: 'kids',
+            source: { kind: 'ticket_package', ref: c.kids.ticketPackageId },
+            name: c.kids.name,
+            quantity: c.kids.quantity,
+            unitSatang: c.kids.unitSatang,
+            priceBasis: c.kids.priceBasis,
+            catalogueUnitSatang: c.kids.catalogueUnitSatang,
+            totalSatang: 0,
+            priceSetByName: c.kids.priceSetByName,
+          },
+          {
+            id: c.adults.lineId,
+            category: 'admission',
+            audience: 'adults',
+            source: { kind: 'adult_entry', ref: c.kids.ticketPackageId },
+            name: c.adults.name,
+            quantity: c.adults.quantity,
+            unitSatang: c.adults.unitSatang,
+            priceBasis: c.adults.priceBasis,
+            catalogueUnitSatang: c.adults.catalogueUnitSatang,
+            totalSatang: 0,
+            priceSetByName: c.adults.priceSetByName,
+          },
+        ]
+      : [];
   for (const p of c.programmes) {
     lines.push({
       id: p.lineId,
@@ -554,7 +574,7 @@ async function linesOfBuild(db: Exec, q: { operatorId: string; branchId: string;
       note: f.note,
     });
   }
-  return customPartyTotalsOf(lines, c.adults.included).lines;
+  return customPartyTotalsOf(lines, c.adults?.included ?? 0).lines;
 }
 
 /** The branch, inside the caller's operator, or 404. */
@@ -594,16 +614,17 @@ async function answerOf(
   c: DirectoryCustomPartyBuild,
 ): Promise<CustomPartyLinesAnswer> {
   const lines = await linesOfBuild(db, q, c);
-  const ticket = await kidTicketOf(db, { operatorId: q.operatorId, branchId: q.branchId, ticketPackageId: c.kids.ticketPackageId });
+  const ticket = c.kids ? await kidTicketOf(db, { operatorId: q.operatorId, branchId: q.branchId, ticketPackageId: c.kids.ticketPackageId }) : null;
+  const adultsIncluded = c.adults?.included ?? 0;
   return {
     eventId: q.eventId,
     guestRate: c.guestRate,
     rateMode: c.rateMode,
     lines,
-    adultsIncluded: c.adults.included,
+    adultsIncluded,
     totalSatang: lines.reduce((s, l) => s + l.totalSatang, 0),
     settled: q.settled,
-    creditPreview: customPartyCreditPreviewOf(lines, { adultsIncluded: c.adults.included, kidsTicketHasCredit: ticket?.hasCredit ?? false }),
+    creditPreview: customPartyCreditPreviewOf(lines, { adultsIncluded, kidsTicketHasCredit: ticket?.hasCredit ?? false }),
     version: customPartyLinesVersionOf(c),
   };
 }
