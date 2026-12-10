@@ -109,6 +109,8 @@ const TIME_FULL = 'border-amber-500/60 bg-card text-amber-600 font-semibold hove
 /** SCRUM-1236 — the booking pane's two buttons: Back (or the lesser choice) and the step's main press. */
 const BACK_BUTTON = 'h-14 px-3 rounded-[14px] gap-2 text-[15px] font-semibold whitespace-normal leading-tight';
 const MAIN_BUTTON = 'h-14 px-3 rounded-[14px] gap-2 text-base font-bold whitespace-normal leading-tight';
+/** SCRUM-1236 — the Host and guests fields as the counter iPad draws them. */
+const FIELD = 'h-14 rounded-xl bg-card text-base';
 
 const fmtDate = (iso: string) => dayHeadingOf(iso, true);
 
@@ -594,30 +596,39 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
             )}
 
             {step === 'host' && (
-              <div className="space-y-4 max-w-3xl">
-                <p className="text-sm text-muted-foreground">The family can fill in the host&apos;s details on the customer screen. What they enter shows here.</p>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="booking-host">Host name</Label>
-                    <Input id="booking-host" value={draft.hostName} maxLength={200} onChange={(e) => set('hostName', e.target.value)} className="h-12" />
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-0.5">
+                  <h3 className="text-[15px] font-bold">Host and guests</h3>
+                  <p className="text-[13px] text-muted-foreground">The family can fill in the host&apos;s details on the customer screen. What they enter shows here.</p>
+                </div>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="booking-host" className="text-sm font-semibold">Host name</Label>
+                    <Input id="booking-host" value={draft.hostName} maxLength={200} onChange={(e) => set('hostName', e.target.value)} className={FIELD} />
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="booking-child">Birthday child</Label>
-                    <Input id="booking-child" value={draft.childName} maxLength={200} onChange={(e) => set('childName', e.target.value)} className="h-12" />
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="booking-child" className="text-sm font-semibold">Birthday child</Label>
+                    <Input id="booking-child" value={draft.childName} maxLength={200} onChange={(e) => set('childName', e.target.value)} className={FIELD} />
                   </div>
                   {/* SCRUM-1218 — a Custom Party's guests change on the order review's Guests row, on the right. */}
                   {!isCustom && (
                   <>
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     {/* SCRUM-1200 — counts are counted, with the ticket step's steppers, never typed as words. */}
-                    <Label htmlFor="booking-kids">Kids</Label>
+                    <Label htmlFor="booking-kids" className="text-sm font-semibold">
+                      Kids
+                      {pkg?.kidsIncluded != null && <span className="font-normal text-muted-foreground"> · package includes {pkg.kidsIncluded}</span>}
+                    </Label>
                     <div id="booking-kids">
                       <QuantityStepper value={countShown(draft.kidsText)} onChange={(n) => set('kidsText', n > 0 ? String(n) : '')} max={500} ariaLabel="kid" />
                     </div>
                     {problemOf('kids') && <p className="text-xs text-destructive">{problemOf('kids')}</p>}
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="booking-adults">Adults</Label>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="booking-adults" className="text-sm font-semibold">
+                      Adults
+                      {pkg?.adultsIncluded != null && <span className="font-normal text-muted-foreground"> · package includes {pkg.adultsIncluded}</span>}
+                    </Label>
                     <div id="booking-adults">
                       <QuantityStepper value={countShown(draft.adultsText)} onChange={(n) => set('adultsText', n > 0 ? String(n) : '')} max={500} ariaLabel="adult" />
                     </div>
@@ -625,31 +636,38 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                   </div>
                   </>
                   )}
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="booking-phone">Host phone (required)</Label>
-                  <Input
-                    id="booking-phone"
-                    type="tel"
-                    inputMode="tel"
-                    placeholder="081 234 5678"
-                    value={draft.phone}
-                    onChange={(e) => set('phone', e.target.value)}
-                    className="h-12 text-lg"
-                  />
-                  {problemOf('phone') && <p className="text-xs text-destructive">{problemOf('phone')}</p>}
-                </div>
-                {/* SCRUM-1218 — who pays for what guests order is not asked: every booking is stored as the host paying. */}
-                <div className="space-y-1.5">
-                  <Label htmlFor="booking-note">Note (optional)</Label>
-                  <Textarea
-                    id="booking-note"
-                    rows={2}
-                    maxLength={2000}
-                    placeholder={BOOKING_NOTE_HINT}
-                    value={draft.note}
-                    onChange={(e) => set('note', e.target.value)}
-                  />
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="booking-phone" className="text-sm font-semibold">Host phone (required)</Label>
+                    <Input
+                      id="booking-phone"
+                      type="tel"
+                      inputMode="tel"
+                      placeholder="081 234 5678"
+                      value={draft.phone}
+                      onChange={(e) => set('phone', e.target.value)}
+                      aria-invalid={problemOf('phone') ? true : undefined}
+                      className={`${FIELD} text-lg ${problemOf('phone') ? 'border-[1.5px] border-destructive' : ''}`}
+                    />
+                    {problemOf('phone') && (
+                      <p className="text-xs text-destructive flex items-center gap-1.5">
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                        {problemOf('phone')}
+                      </p>
+                    )}
+                  </div>
+                  {/* SCRUM-1218 — who pays for what guests order is not asked: every booking is stored as the host paying. */}
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="booking-note" className="text-sm font-semibold">Note (optional)</Label>
+                    <Textarea
+                      id="booking-note"
+                      rows={2}
+                      maxLength={2000}
+                      placeholder={BOOKING_NOTE_HINT}
+                      value={draft.note}
+                      onChange={(e) => set('note', e.target.value)}
+                      className="min-h-14 rounded-xl bg-card text-base"
+                    />
+                  </div>
                 </div>
               </div>
             )}
