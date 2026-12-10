@@ -158,7 +158,7 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
         <ProvisionalBanner boxes={provisional} canRequestStop={!closeBlocked} onRecheck={() => void recheck()} />
 
         {/* SCRUM-774 — the day's held and part-paid sales, beside the summary bar */}
-        <div className={cn('grid gap-2.5', !readOnly && '@3xl/eod:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]')}>
+        <div className={cn('grid gap-2.5 [&>*:only-child]:col-span-full', !readOnly && '@3xl/eod:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]')}>
           {!readOnly && <OpenSalesCard openSales={apiRecord.openSales} />}
           <ReconSummary record={record} look="till" />
         </div>
