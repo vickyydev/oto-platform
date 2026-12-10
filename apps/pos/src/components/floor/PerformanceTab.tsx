@@ -12,6 +12,7 @@ import {
 import type { FloorReport } from '@/types';
 import { Banknote, Users, PartyPopper, Baby, Ticket } from 'lucide-react';
 import { groupedBahtText } from '@/lib/bahtText';
+import { cn } from '@/lib/utils';
 
 /**
  * Performance tab of the "Today" section: a small, glanceable per-day snapshot for any
@@ -71,7 +72,7 @@ export function PerformanceView({
   const { report, error } = performance;
   if (!report) {
     return (
-      <Card className="p-5 bg-card/50">
+      <Card className={TILL_CARD}>
         <p role="status" className={error ? 'text-sm text-amber-600' : 'text-sm text-muted-foreground'}>
           {error ? `The figures could not be read from the platform — ${error}` : 'Loading Performance…'}
         </p>
@@ -79,19 +80,22 @@ export function PerformanceView({
     );
   }
   return (
-    <div>
+    <div className="flex flex-col gap-2.5">
       <PerformanceFreshness
         provisional={performance.provisional}
         updatedAt={performance.updatedAt}
         timezone={performance.timezone}
         today={performance.today ?? (isToday ? report.date : null)}
         dayStart={performance.businessDayStart ?? null}
-        className="mb-3"
+        className={performance.provisional ? 'text-amber-800 dark:text-amber-300' : undefined}
       />
       <PerformanceFigures report={report} dropOffInPark={dropOffInPark} isToday={isToday} />
     </div>
   );
 }
+
+/** SCRUM-1236 — a card of the Today tab as the owner's design draws it. */
+const TILL_CARD = 'rounded-[14px] bg-card shadow-none px-4 py-3.5';
 
 function PerformanceFigures({
   report,
@@ -106,12 +110,15 @@ function PerformanceFigures({
   const totalGuests = guests.kids + guests.adults;
   const hasTicketMix = ticketMix.oneHour + ticketMix.twoHour + ticketMix.fullDay > 0;
 
+  // SCRUM-1236 — the four figures in one row, the split and the ticket mix side by side
+  // under them (the owner's design); two to a row, one under another, where the
+  // screen is narrower than an iPad mini held sideways.
   return (
-    <div>
-      {/* Headline: revenue + guests */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+    <div className="flex flex-col gap-2.5">
+      {/* Headline: revenue + guests, then live operations */}
+      <div className="grid grid-cols-2 @3xl/today:grid-cols-4 gap-2.5">
         <StatCard
-          className="sm:col-span-2"
+          look="till"
           size="lg"
           icon={<Banknote className="w-5 h-5" />}
           label="Revenue"
@@ -126,22 +133,21 @@ function PerformanceFigures({
           }
         />
         <StatCard
+          look="till"
           icon={<Users className="w-5 h-5" />}
           label="Guests checked in"
           value={totalGuests.toLocaleString('en-US')}
           sub={`${guests.kids} kids · ${guests.adults} adults`}
         />
-      </div>
-
-      {/* Live operations */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
         <StatCard
+          look="till"
           icon={<PartyPopper className="w-5 h-5" />}
           label={isToday ? 'Parties today' : 'Parties'}
           value={report.partiesToday.toLocaleString('en-US')}
           sub={report.partiesToday === 0 ? 'None booked' : 'Booked for this day'}
         />
         <StatCard
+          look="till"
           icon={<Baby className="w-5 h-5" />}
           label="Drop-off kids in park"
           value={dropOffInPark === null ? '—' : dropOffInPark.toLocaleString('en-US')}
@@ -149,36 +155,41 @@ function PerformanceFigures({
         />
       </div>
 
-      {/* Revenue split */}
-      <div className="mb-4">
-        <RevenueBars buckets={report.revenueSplit} />
+      <div
+        className={cn(
+          'grid gap-2.5 items-start',
+          hasTicketMix && '@3xl/today:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]',
+        )}
+      >
+        {/* Revenue split */}
+        <RevenueBars buckets={report.revenueSplit} look="till" />
+
+        {/* Ticket mix (optional) */}
+        {hasTicketMix && (
+          <Card className={TILL_CARD}>
+            <div className="flex items-center gap-2 text-[13px] font-bold mb-3">
+              <Ticket className="w-4 h-4 text-primary" />
+              Ticket mix
+              <span className="font-medium text-muted-foreground">· guests by play length</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { label: '1 hour', value: ticketMix.oneHour },
+                { label: '2 hours', value: ticketMix.twoHour },
+                { label: 'Full day', value: ticketMix.fullDay },
+              ].map((m) => (
+                <div key={m.label} className="rounded-xl bg-background px-2 py-3.5 text-center">
+                  <div className="text-3xl font-extrabold tabular-nums">{m.value}</div>
+                  <div className="text-xs text-muted-foreground mt-1">{m.label}</div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
       </div>
 
-      {/* Ticket mix (optional) */}
-      {hasTicketMix && (
-        <Card className="p-5 bg-card/50">
-          <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground mb-4">
-            <Ticket className="w-4 h-4 text-primary" />
-            Ticket mix
-            <span className="font-normal">· guests by play length</span>
-          </div>
-          <div className="grid grid-cols-3 gap-4">
-            {[
-              { label: '1 hour', value: ticketMix.oneHour },
-              { label: '2 hours', value: ticketMix.twoHour },
-              { label: 'Full day', value: ticketMix.fullDay },
-            ].map((m) => (
-              <div key={m.label} className="rounded-xl bg-muted/50 px-4 py-3 text-center">
-                <div className="text-2xl font-bold tabular-nums">{m.value}</div>
-                <div className="text-sm text-muted-foreground mt-0.5">{m.label}</div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-
       {report.netRevenueTHB === 0 && report.txnCount === 0 && (
-        <p className="text-center text-muted-foreground mt-6">
+        <p className="text-center text-muted-foreground mt-2">
           No sales recorded for {isToday ? 'today' : 'this day'} yet.
         </p>
       )}

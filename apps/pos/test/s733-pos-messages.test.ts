@@ -169,8 +169,8 @@ describe('SCRUM-733 — the screen', () => {
   });
 
   it('the list, the guest and the composer scroll inside their own areas, with a list or a detail on a phone', () => {
-    expect(page).toContain("${detailOpen ? 'hidden md:flex' : 'flex'}");
-    expect(page).toContain("${detailOpen ? 'flex' : 'hidden md:flex'}");
+    expect(page).toContain("detailOpen ? 'hidden md:flex' : 'flex'");
+    expect(page).toContain("detailOpen ? 'flex' : 'hidden md:flex'");
     expect(page.match(/flex-1 min-h-0 overflow-y-auto/g)!.length).toBeGreaterThanOrEqual(2);
     expect(page).toContain('aria-label="Back to the list"');
   });

@@ -10,7 +10,12 @@ import { groupedBahtText } from '@/lib/bahtText';
  * with a single verdict — green "balanced", red flag when any channel is off, amber
  * while counts are still outstanding.
  */
-export function ReconSummary({ record }: { record: EndOfDay }) {
+export function ReconSummary({ record, look }: {
+  record: EndOfDay;
+  /** SCRUM-1236 — the iPad's End of Day as the owner's design draws it; the phone keeps its own. */
+  look?: 'till';
+}) {
+  const till = look === 'till';
   const verdict = reconVerdict(record);
   const over = record.totalDifferenceTHB;
   const countedLines = record.lines.filter((line) => line.actualTHB !== null).length;
@@ -24,32 +29,36 @@ export function ReconSummary({ record }: { record: EndOfDay }) {
     pending: { ring: 'border-amber-500/40 bg-amber-500/10', text: 'text-amber-400', Icon: Hourglass, label: 'Counts outstanding' },
   }[verdict];
 
+  // The design's darker words on the light tint, where the phone keeps its own.
+  const textClass = till
+    ? { ok: 'text-emerald-700 dark:text-emerald-300', off: 'text-rose-700 dark:text-rose-300', pending: 'text-amber-800 dark:text-amber-300' }[verdict]
+    : styles.text;
   const { Icon } = styles;
   const overText = `${over > 0 ? '+' : over < 0 ? '-' : ''}฿${groupedBahtText(Math.abs(over))}`;
 
   return (
-    <Card className={cn('p-5 border', styles.ring)}>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className={cn('flex items-center gap-2 font-semibold', styles.text)}>
+    <Card className={cn(till ? 'rounded-[14px] shadow-none px-4 py-3 border' : 'p-5 border', styles.ring)}>
+      <div className={cn('flex flex-wrap items-center justify-between', till ? 'gap-3 h-full' : 'gap-4')}>
+        <div className={cn('flex items-center gap-2', till ? 'text-sm font-bold' : 'font-semibold', textClass)}>
           <Icon className="w-5 h-5" />
           {styles.label}
         </div>
-        <div className="flex items-center gap-6 text-sm">
+        <div className={cn('flex items-center text-sm', till ? 'gap-5' : 'gap-6')}>
           <div className="text-right">
-            <div className="text-muted-foreground">Expected</div>
-            <div className="text-lg font-bold tabular-nums">
+            <div className={cn('text-muted-foreground', till && 'text-[11px]')}>Expected</div>
+            <div className={cn('tabular-nums', till ? 'text-base font-extrabold whitespace-nowrap' : 'text-lg font-bold')}>
               ฿{groupedBahtText(record.totalExpectedTHB)}
             </div>
           </div>
           <div className="text-right">
-            <div className="text-muted-foreground">{partialCount ? 'Counted so far' : 'Actual'}</div>
-            <div className="text-lg font-bold tabular-nums">
+            <div className={cn('text-muted-foreground', till && 'text-[11px]')}>{partialCount ? 'Counted so far' : 'Actual'}</div>
+            <div className={cn('tabular-nums', till ? 'text-base font-extrabold whitespace-nowrap' : 'text-lg font-bold')}>
               {hasCount ? `฿${groupedBahtText(record.totalActualTHB)}` : 'Awaiting count'}
             </div>
           </div>
           <div className="text-right">
-            <div className="text-muted-foreground">{partialCount ? 'Over / short so far' : 'Over / short'}</div>
-            <div className={cn('text-lg font-bold tabular-nums', styles.text)}>{hasCount ? overText : 'Awaiting count'}</div>
+            <div className={cn('text-muted-foreground', till && 'text-[11px]')}>{partialCount ? 'Over / short so far' : 'Over / short'}</div>
+            <div className={cn('tabular-nums', till ? 'text-base font-extrabold whitespace-nowrap' : 'text-lg font-bold', textClass)}>{hasCount ? overText : 'Awaiting count'}</div>
           </div>
         </div>
       </div>

@@ -34,16 +34,18 @@ export function CashCountCard({
   const diff = drawerDifference(income, expectedCashTHB);
   const flag = differenceFlag(diff);
 
+  // SCRUM-1236 — as the owner's design draws it: the count and the carried
+  // float side by side, the three figures under them, the notes after.
   return (
-    <Card className="p-5 bg-card/50">
-      <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground mb-4">
+    <Card className="rounded-[14px] bg-card shadow-none px-4 pt-3 pb-3.5">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-bold mb-2.5">
         <Banknote className="w-4 h-4 text-primary" />
         Cash count
-        <span className="font-normal">· whole branch drawer</span>
+        <span className="text-xs font-medium text-muted-foreground">· whole branch drawer</span>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+      <div className="grid grid-cols-2 gap-2 items-end">
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
           Counted cash
           <AmountInput
             ariaLabel="Counted cash"
@@ -52,38 +54,39 @@ export function CashCountCard({
             onChange={onCounted}
           />
         </label>
-        <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-          Float (start of day)
+        <div className="flex flex-col gap-1 text-xs text-muted-foreground min-w-0">
+          <span>
+            Float (start of day) · <span>{floatSourceLabel}</span>
+          </span>
           <div
-            className="h-11 rounded-xl bg-muted/30 border border-border/60 px-4 flex items-center justify-end text-base text-foreground tabular-nums"
+            className="h-11 rounded-[10px] bg-muted/30 border border-border/60 px-3 flex items-center justify-end text-base font-semibold text-foreground tabular-nums"
             aria-label="Start-of-day float (carried over)"
           >
             ฿{groupedBahtText(cashCount.floatTHB ?? 0)}
           </div>
-          <span className="text-xs text-muted-foreground">{floatSourceLabel}</span>
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
-        <div className="rounded-xl bg-muted/50 px-4 py-3">
-          <div className="text-muted-foreground">Cash income</div>
-          <div className="text-lg font-bold tabular-nums">
+      <div className="mt-2.5 grid grid-cols-3 gap-2">
+        <div className="rounded-[10px] bg-background px-3 py-2.5">
+          <div className="text-xs text-muted-foreground">Cash income</div>
+          <div className="text-xl font-extrabold tabular-nums">
             {income === null ? '—' : `฿${groupedBahtText(income)}`}
           </div>
-          <div className="text-xs text-muted-foreground">counted − float</div>
+          <div className="text-[11px] text-muted-foreground">counted − float</div>
         </div>
-        <div className="rounded-xl bg-muted/50 px-4 py-3">
-          <div className="text-muted-foreground">Expected cash</div>
-          <div className="text-lg font-bold tabular-nums">฿{groupedBahtText(expectedCashTHB)}</div>
-          <div className="text-xs text-muted-foreground">from POS</div>
+        <div className="rounded-[10px] bg-primary/10 px-3 py-2.5">
+          <div className="text-xs text-muted-foreground">Expected cash</div>
+          <div className="text-xl font-extrabold tabular-nums">฿{groupedBahtText(expectedCashTHB)}</div>
+          <div className="text-[11px] text-muted-foreground">from POS</div>
         </div>
-        <div className="rounded-xl bg-muted/50 px-4 py-3">
-          <div className="text-muted-foreground">Difference</div>
+        <div className="rounded-[10px] bg-background px-3 py-2.5">
+          <div className="text-xs text-muted-foreground">Difference</div>
           <div
             className={cn(
-              'text-lg font-bold tabular-nums',
-              flag === 'ok' && 'text-emerald-400',
-              flag === 'off' && 'text-rose-400',
+              'text-xl font-extrabold tabular-nums',
+              flag === 'ok' && 'text-emerald-700 dark:text-emerald-400',
+              flag === 'off' && 'text-rose-700 dark:text-rose-400',
               flag === 'pending' && 'text-muted-foreground',
             )}
           >
@@ -91,7 +94,7 @@ export function CashCountCard({
               ? '—'
               : `${diff > 0 ? '+' : diff < 0 ? '-' : ''}฿${groupedBahtText(Math.abs(diff))}`}
           </div>
-          <div className="text-xs text-muted-foreground">
+          <div className="text-[11px] text-muted-foreground">
             {drawerDifferenceLabel(diff)}
           </div>
         </div>
