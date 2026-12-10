@@ -81,6 +81,8 @@ import { useSaleWriter, type SaleWriteOutcome } from '@/lib/saleWriter';
 import { CANCELLED_AT_THE_TILL } from '@/lib/tillVoucher';
 import { TillRefusalNotice } from '@/components/till/RedeemVoucher';
 import { usePaymentStage, type PaymentSettlement } from '@/lib/usePaymentStage';
+import { changeToGive, type CashChange } from '@/lib/changeToGive';
+import { ChangeToGiveNotice } from '@/components/till/ChangeToGiveNotice';
 import { cartBodyIdentity } from '@/lib/paymentScope';
 import { useTicketDisplay } from '@/lib/displaySession';
 import { guestLanguageChoice, guestLanguageFor, withGuestLanguage, type GuestLanguageChoice } from '@/lib/guestLanguage';
@@ -151,11 +153,14 @@ function MobileConfirmation({
   sale,
   saleNumber,
   onNewSale,
+  change = null,
 }: {
   sale: Sale;
   /** The platform's answer about this sale's number — see `SaleNumber`. */
   saleNumber: SaleNumber;
   onNewSale: () => void;
+  /** SCRUM-1232 — the change still to hand back (`changeToGive`), under the paid line. */
+  change?: CashChange | null;
 }) {
   const braceletRows = sale.lines.flatMap((line) => {
     const rows: { id: string; kind: 'child' | 'adult'; count: number; ticket: string; duration: string }[] = [];
@@ -187,6 +192,7 @@ function MobileConfirmation({
             .filter(Boolean)
             .join(' · ')}
         </p>
+        <ChangeToGiveNotice change={change} className="mt-3" />
         {taxRows.length > 0 && (
           <p className="text-muted-foreground/70 mt-0.5 text-[11px]">
             {taxRows.map((r) => `${r.label} ฿${bahtText(r.amount)}`).join(' · ')}
@@ -414,6 +420,8 @@ export default function MobileTill() {
   const [showManualDiscountModal, setShowManualDiscountModal] = useState(false);
   const [showAddDropOff, setShowAddDropOff] = useState(false);
   const [saleResult, setSaleResult] = useState<Sale | null>(null);
+  /** SCRUM-1232 — the change to hand back from the completed sale's cash, for its confirmation. */
+  const [saleChange, setSaleChange] = useState<CashChange | null>(null);
   /** What the platform calls the finished sale, for the confirmation (SCRUM-203). */
   const [saleNumber, setSaleNumber] = useState<SaleNumber>({ kind: 'unknown' });
   const [pendingPaymentMethod, setPendingPaymentMethod] = useState<string | null>(null);
@@ -737,6 +745,7 @@ export default function MobileTill() {
     setCustomerContactChannel('whatsapp');
     setActiveLineId(null);
     setSaleResult(null);
+    setSaleChange(null);
     setSaleNumber({ kind: 'unknown' });
     setPendingPaymentMethod(null);
     setMember(null);
@@ -1906,6 +1915,8 @@ export default function MobileTill() {
       if (finalizeSale(recorded.id, quotedPricing(cart.quote, recorded), saleNumberOf(recorded), method)) {
         completedPaymentRef.current = recorded.id;
         setCompletionRetry(null);
+        // SCRUM-1232 — set on every completion, the retried one included.
+        setSaleChange(changeToGive(settlements));
       } else {
         setCompletionRetry({ sale: recorded, settlements, epoch, scope });
       }
@@ -2743,7 +2754,7 @@ export default function MobileTill() {
           <div className="flex h-full min-h-0 flex-col">
             <SaleNotSavedNotice state={saleWriter.state} />
             <div className="min-h-0 flex-1">
-              <MobileConfirmation sale={shownResult} saleNumber={saleNumber} onNewSale={resetSale} />
+              <MobileConfirmation sale={shownResult} saleNumber={saleNumber} onNewSale={resetSale} change={saleChange} />
             </div>
           </div>
         ) : null;

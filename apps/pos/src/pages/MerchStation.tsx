@@ -22,6 +22,8 @@ import { takeShopAddition, type ShopAdditionCustomer } from '@/lib/correctedOrde
 import { shopListedItems, takeCampaignShopSale } from '@/lib/campaigns';
 import { useAddedSaleLink } from '@/lib/orderAddition';
 import { usePaymentStage, type PaymentSettlement } from '@/lib/usePaymentStage';
+import { changeToGive, type CashChange } from '@/lib/changeToGive';
+import { ChangeToGiveNotice } from '@/components/till/ChangeToGiveNotice';
 import { CANCELLED_AT_THE_TILL } from '@/lib/tillVoucher';
 import { TillRefusalNotice } from '@/components/till/RedeemVoucher';
 import { ORDER_RAIL_FRAME, useOrderPanelFold } from '@/lib/orderPanelFold';
@@ -129,6 +131,8 @@ export default function MerchStation() {
   /** The refusal for the last code entered, drawn under the entry. */
   const [promoError, setPromoError] = useState('');
   const [completedOrder, setCompletedOrder] = useState<MerchOrder | null>(null);
+  /** SCRUM-1232 — the change to hand back from the completed sale's cash, for its confirmation. */
+  const [saleChange, setSaleChange] = useState<CashChange | null>(null);
   const [newBalance, setNewBalance] = useState<number | null>(null);
   /** The same writer the till and the F&B station use — see `lib/saleWriter.ts`. */
   const saleWriter = useSaleWriter();
@@ -632,6 +636,7 @@ export default function MerchStation() {
     setPromoCodes([]);
     setPromoError('');
     setCompletedOrder(null);
+    setSaleChange(null);
     setNewBalance(null);
     setSoldEpoch((n) => n + 1); // re-read on-hand stock after the sale's decrement
   };
@@ -743,6 +748,8 @@ export default function MerchStation() {
     if (completedSaleRef.current === written.id) return;
     completedSaleRef.current = written.id;
     if (saleIdentity) forgetShopPayment(saleIdentity.branchId, saleIdentity.stationId, written.id);
+    // SCRUM-1232 — both confirmations below say the change still to hand back.
+    setSaleChange(changeToGive(settlements));
     if (recovered) {
       setPlatformSale(written);
       setStage('confirmation');
@@ -1010,6 +1017,7 @@ export default function MerchStation() {
         {stage === 'confirmation' && recovered && platformSale && (
           <div role="status" className="mx-auto max-w-xl space-y-3 p-6">
             <h2 className="text-xl font-semibold">Shop payment confirmed</h2>
+            <ChangeToGiveNotice change={saleChange} />
             <p>Receipt {platformSale.receiptNumber} · ฿{(platformSale.totals.grossSatang / 100).toFixed(2)}</p>
             <Button onClick={resetOrder}>New sale</Button>
           </div>
@@ -1025,6 +1033,7 @@ export default function MerchStation() {
               onNewOrder={resetOrder}
               receiptNumber={platformSale?.receiptNumber ?? null}
               saleId={platformSale?.id ?? null}
+              change={saleChange}
             />
           </div>
         )}

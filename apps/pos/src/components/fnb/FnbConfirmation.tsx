@@ -11,6 +11,8 @@ import { getPrintTemplate } from '@/mockApi';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { StaffBenefitBreakdown } from '@/components/fnb/StaffBenefitBreakdown';
+import { ChangeToGiveNotice } from '@/components/till/ChangeToGiveNotice';
+import type { CashChange } from '@/lib/changeToGive';
 import {
   CheckCircle2,
   ChefHat,
@@ -64,6 +66,11 @@ interface FnbConfirmationProps {
   platformPrintJobs?: readonly ApiSalePrintJob[] | null;
   platformSaleId?: string | null;
   mayReprint?: boolean;
+  /**
+   * SCRUM-1232 — the change still to hand back from the cash taken
+   * (`changeToGive`), shown large under the heading. Null or left out: nothing.
+   */
+  change?: CashChange | null;
 }
 
 /**
@@ -109,6 +116,7 @@ export function FnbConfirmation({
   platformPrintJobs = null,
   platformSaleId,
   mayReprint = false,
+  change = null,
 }: FnbConfirmationProps) {
   const { payment } = order;
   const bounded = !flowLayout;
@@ -150,6 +158,7 @@ export function FnbConfirmation({
             <CheckCircle2 className="w-11 h-11" />
           </div>
           <h2 className="text-3xl font-bold tracking-tight">Order Confirmed</h2>
+          <ChangeToGiveNotice change={change} className="mt-3 w-full" />
           {/* Said only for the prep stations that actually printed (SCRUM-208).
               An order of nothing the kitchen or bar makes — a Lucky Wheel
               hand-over prize on its own (C2), or one whose only prep ticket the
