@@ -2072,6 +2072,8 @@ describe('the seam between this and the till', () => {
       '/sales/{id}/extensions/{extensionId}/bands',
       // SCRUM-1204 — Add Drop-Off for a child already inside, and its list on the sale.
       '/sales/{id}/supervision-additions',
+      // SCRUM-1204 — an abandoned Add Drop-Off resumed by any staff member at that till.
+      '/sales/{id}/supervision-addition/resume',
       // SCRUM-1204 — Edit order: a sale added to a paid order, and the order's added sales.
       '/sales/{id}/additions',
       // SCRUM-772 — the Thai rate approved by hand, and the Console's count
@@ -2154,6 +2156,8 @@ describe('the seam between this and the till', () => {
       'POST /sales/:id/refunds pos:refund:create no-target',
       'POST /sales/:id/reprints pos:print:reprint no-target',
       'POST /sales/:id/resume pos:sale:update no-target',
+      // SCRUM-1204 — the resume of an abandoned Add Drop-Off checks the branch on the sale row, as the charge does.
+      'POST /sales/:id/supervision-addition/resume pos:sale:create no-target',
       'POST /sales/:id/supervision-additions pos:sale:create no-target',
       'POST /sales/:id/undo-entry pos:refund:create no-target',
       'POST /sales/:id/void pos:sale:void no-target',
