@@ -24,6 +24,8 @@ import { platformId, taxRowsOf, ticketTotals } from '@/lib/cartWire';
 import { QrCode } from './QrCode';
 import { bahtText } from '@/lib/bahtText';
 import { SalePrintStatus } from '@/components/printing/SalePrintStatus';
+import type { CashChange } from '@/lib/changeToGive';
+import { ChangeToGiveNotice } from './ChangeToGiveNotice';
 
 /**
  * WHAT THIS SALE IS CALLED — SCRUM-203.
@@ -199,6 +201,11 @@ interface StepConfirmationProps {
    * with "Bands did not come out? Print again". Left out, nothing is shown.
    */
   printing?: { stationId: string | null; mayReprint: boolean };
+  /**
+   * SCRUM-1232 — the change still to hand back from the cash taken
+   * (`changeToGive`), shown large under the paid line. Null or left out: nothing.
+   */
+  change?: CashChange | null;
 }
 
 /** One band "Check in now" issued: the stay, its code and the child it names. */
@@ -361,7 +368,7 @@ function CreditGrantRow({ voucher: grant, index, qrCode }: { voucher: CreditGran
   );
 }
 
-export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, issue: given, checkedIn = [], printing }: StepConfirmationProps) {
+export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, issue: given, checkedIn = [], printing, change = null }: StepConfirmationProps) {
   const asked = useSaleIssue(given ? '' : sale.id, saleNumber, given ? null : boxIssue);
   const issue = given ? (saleNumber ? { ...given, number: saleNumber } : given) : asked;
   // SCRUM-883 — the credit rows are the platform's grants, never the till's own list.
@@ -461,6 +468,7 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
         <p className="text-muted-foreground mt-2 text-xl">
           {paidLineOf(sale, issue.number)}
         </p>
+        <ChangeToGiveNotice change={change} className="mt-3" />
         {showTaxBreakdown && taxRows.length > 0 && (
           <p className="text-muted-foreground/80 mt-1 text-sm">
             {taxRows.map((r) => `${r.label} ฿${bahtText(r.amount)}`).join(' · ')}

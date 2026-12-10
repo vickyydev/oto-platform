@@ -146,6 +146,7 @@ import { paymentMethodLabel } from '@/lib/payments';
 import { useCartQuote } from '@/lib/cartQuote';
 import { useSaleWriter, type SaleWriteInput, type SaleWriteOutcome } from '@/lib/saleWriter';
 import { usePaymentStage, type PaymentSettlement } from '@/lib/usePaymentStage';
+import { changeToGive, type CashChange } from '@/lib/changeToGive';
 import { cartBodyIdentity } from '@/lib/paymentScope';
 import { readTabScan, readVoucherScan, useStationScans, type StationScanEvent } from '@/lib/scanChannel';
 import { ticketTillTabScanWords } from '@/lib/tabScan';
@@ -293,6 +294,8 @@ export default function Till() {
     epoch: number;
     scope: string;
   } | null>(null);
+  /** SCRUM-1232 — the change to hand back from the completed sale's cash, for its paid screen. */
+  const [saleChange, setSaleChange] = useState<CashChange | null>(null);
   /**
    * S2-10b (SCRUM-207) — the Lucky Wheel voucher on this cart: looked up and
    * held by the platform, priced by the quote, used up when the sale is paid
@@ -1147,6 +1150,7 @@ export default function Till() {
     // SCRUM-1077 — the next guest chooses their own; the new name alone would already tell them apart.
     setGuestLanguage(null);
     setCompletionRetry(null);
+    setSaleChange(null);
     voucher.reset();
     setVoucherUsed(null);
     setCancelRefusal(null);
@@ -4004,6 +4008,8 @@ export default function Till() {
     if (finalizeSale(recorded.id, quotedPricing(cart.quote, recorded), method)) {
       completedPaymentRef.current = recorded.id;
       setCompletionRetry(null);
+      // SCRUM-1232 — set on every completion, the retried one included, from the settlements it closed with.
+      setSaleChange(changeToGive(settlements));
       const held = voucher.current();
       if (held && recorded.id === held.saleId) {
         setVoucherUsed(held);
@@ -5349,6 +5355,8 @@ export default function Till() {
                   checkedIn={checkedInBands.saleId === shownResult.id ? checkedInBands.bands : undefined}
                   // SCRUM-1208 — each kind of paper's honest state, and "Print again".
                   printing={{ stationId: station?.stationId ?? null, mayReprint: can('pos:print:reprint') }}
+                  // SCRUM-1232 — the change still to hand back, large under the paid line.
+                  change={saleChange}
                 />
               </div>
             </div>

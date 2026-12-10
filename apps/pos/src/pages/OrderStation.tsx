@@ -31,6 +31,7 @@ import { validateItemPromoCode } from '@/lib/itemPromo';
 import { useItemCartQuote } from '@/lib/cartQuote';
 import { useSaleWriter, type SaleWriteInput, type SaleWriteOutcome } from '@/lib/saleWriter';
 import { usePaymentStage, type PaymentSettlement } from '@/lib/usePaymentStage';
+import { changeToGive, type CashChange } from '@/lib/changeToGive';
 import { useFnbDisplay } from '@/lib/fnbDisplaySession';
 import { useFoodCardCheckpoint, useRecalledFoodPayment } from '@/lib/recalledFoodPayment';
 import { hasBridgeOrigin } from '@/api/bridge';
@@ -165,6 +166,8 @@ export default function OrderStation() {
   /** The refusal for the last code entered, drawn under the entry. */
   const [promoError, setPromoError] = useState('');
   const [completedOrder, setCompletedOrder] = useState<FnbOrder | null>(null);
+  /** SCRUM-1232 — the change to hand back from the completed order's cash, for its confirmation. */
+  const [orderChange, setOrderChange] = useState<CashChange | null>(null);
   const [newBalance, setNewBalance] = useState<number | null>(null);
   /**
    * WRITING THE ORDER — the same writer the till uses (`lib/saleWriter.ts`), so
@@ -1201,6 +1204,7 @@ export default function OrderStation() {
     setBenefit(null);
     setShowBenefitScan(false);
     setCompletedOrder(null);
+    setOrderChange(null);
     setNewBalance(null);
     setPickupCode('');
     setPickupClaimId(null);
@@ -1515,6 +1519,7 @@ export default function OrderStation() {
     recordFnbOrder(record, { decrementStock: false });
     void refreshSellableStock();
     setCompletedOrder(record);
+    setOrderChange(changeToGive(settlements));
     setNewBalance(balanceAfter);
     setStage('confirmation');
     // S2-11 — the platform printed the receipt and one prep ticket per station
@@ -1909,6 +1914,7 @@ export default function OrderStation() {
               mayReprint={can('pos:print:reprint')}
               flowLayout
               note={voucherUsed ? <VoucherUsedNote held={voucherUsed} /> : undefined}
+              change={orderChange}
             />
           </div>
         )}

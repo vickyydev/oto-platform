@@ -38,6 +38,7 @@ import { buildItemCartPayload, offLedgerOnly, type ApiSale, type ItemCartIdentit
 import { useItemCartQuote } from '@/lib/cartQuote';
 import { useSaleWriter, type SaleWriteOutcome } from '@/lib/saleWriter';
 import { usePaymentStage, type PaymentSettlement } from '@/lib/usePaymentStage';
+import { changeToGive, type CashChange } from '@/lib/changeToGive';
 import { rungUpSaleOf, setPaymentContextLocked, setSaleAtStake, setSaleOpen, setSaleRungUp } from '@/pwa/openSale';
 import { PriceSourceNote } from '@/components/till/SaleWriteStatus';
 import { toast } from '@/hooks/use-toast';
@@ -116,6 +117,8 @@ export function MobileOrderStation() {
   const [manualDiscounts, setManualDiscounts] = useState<ManualDiscount[]>([]);
   const [showDiscountModal, setShowDiscountModal] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<FnbOrder | null>(null);
+  /** SCRUM-1232 — the change to hand back from the completed order's cash, for its confirmation. */
+  const [orderChange, setOrderChange] = useState<CashChange | null>(null);
   const [receiptNumber, setReceiptNumber] = useState<string | null>(null);
   const [platformPrintJobs, setPlatformPrintJobs] = useState<ApiSalePrintJob[] | null>(null);
   const [newBalance, setNewBalance] = useState<number | null>(null);
@@ -363,6 +366,7 @@ export function MobileOrderStation() {
     setOrderNote('');
     setManualDiscounts([]);
     setCompletedOrder(null);
+    setOrderChange(null);
     setReceiptNumber(null);
     setPlatformPrintJobs(null);
     setNewBalance(null);
@@ -451,6 +455,7 @@ export function MobileOrderStation() {
     };
     recordFnbOrder(order);
     setCompletedOrder(order);
+    setOrderChange(changeToGive(settlements));
     setReceiptNumber(written.receiptNumber ?? null);
     setNewBalance(balanceAfter);
     setHandoffMode(null);
@@ -712,6 +717,7 @@ export function MobileOrderStation() {
             platformPrintJobs={platformPrintJobs}
             onNewOrder={resetOrder}
             flowLayout
+            change={orderChange}
           />
         </div>
       )}

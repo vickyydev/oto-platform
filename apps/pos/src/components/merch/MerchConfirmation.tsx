@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SoldVoucherCodesOf } from '@/components/till/SoldVoucherCodes';
+import { ChangeToGiveNotice } from '@/components/till/ChangeToGiveNotice';
+import type { CashChange } from '@/lib/changeToGive';
 import {
   CheckCircle2,
   ShoppingBag,
@@ -33,6 +35,11 @@ interface MerchConfirmationProps {
    * shown in full under the receipt number.
    */
   saleId?: string | null;
+  /**
+   * SCRUM-1232 — the change still to hand back from the cash taken
+   * (`changeToGive`), shown large under the heading. Null or left out: nothing.
+   */
+  change?: CashChange | null;
 }
 
 export function MerchConfirmation({
@@ -41,6 +48,7 @@ export function MerchConfirmation({
   onNewOrder,
   receiptNumber = null,
   saleId = null,
+  change = null,
 }: MerchConfirmationProps) {
   const { payment } = order;
   // Printout CONTENT follows the active receipt template (routing is unchanged).
@@ -63,6 +71,7 @@ export function MerchConfirmation({
             <CheckCircle2 className="w-11 h-11" />
           </div>
           <h2 className="text-3xl font-bold tracking-tight">Sale Confirmed</h2>
+          <ChangeToGiveNotice change={change} className="mt-3 w-full" />
           <div className="flex items-center gap-2 text-primary mt-2 text-lg font-medium">
             <ShoppingBag className="w-5 h-5" />
             Items handed over at the till
