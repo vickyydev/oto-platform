@@ -70,9 +70,9 @@ const SEARCHED: readonly CustomPartyCategory[] = ['programme', 'decoration', 'fo
  * Drinks, Reservations and Shop finds an item by name across every tab of the
  * section. Food & Drinks keeps its Party, Food, Drinks and Special tabs; the
  * Shop has Merchandise, Workshop and Tickets & passes, the menu's own
- * categories of those names among them (their items are stored as before:
- * menu products under Food & Drinks, so the server and the kitchen plan read
- * them as they did).
+ * categories of those names among them. A menu item picked under the Shop is
+ * a shop line (the owner's answer of 11 Dec): off the kitchen plan, and
+ * changed after booking like the shop's own items.
  *
  * SCRUM-1236 — laid out as the design page's "Build the party": the sections
  * in a sidebar with their counts, the search and the guest rate (a segmented
@@ -196,7 +196,7 @@ export function CustomPartyBuilder({
   // The shelf's counts, re-read after every sale the till closes.
   useSellableStockVersion();
 
-  /** A menu item as a line to add: stored as before (a menu product under Food & Drinks), whichever tab shows it. */
+  /** A menu item under Food & Drinks as a line to add: a menu product, for the kitchen plan. */
   const menuOption = (m: (typeof sellable)[number]): CustomItemOption => ({
     category: 'food', kind: 'menu_product', ref: m.id, name: m.name, unitSatang: priceOf(m.price), hint: subCategoryOf(m.category),
   });
@@ -233,13 +233,19 @@ export function CustomPartyBuilder({
         outOfStock: isOutOfStock(withPlatformStock(m)),
       })),
   ];
+  /**
+   * SCRUM-1218 — a menu item picked under the Shop is a shop line (the owner's answer of 11 Dec): a shop
+   * product under Shop, so it stays off the kitchen plan and is changed after booking like the shop's own
+   * items. The api prices it from the same product by its id.
+   */
+  const shopMenuOption = (m: (typeof sellable)[number]): CustomItemOption => ({ ...menuOption(m), category: 'shop', kind: 'shop_product' });
   /** The Shop's tab: today's shop items under Merchandise, and the menu's own categories of that name. */
   const shopItemsOf = (tab: CustomShopTab): CustomItemOption[] => [
     ...(tab === 'Merchandise' ? shopProducts() : []),
-    ...sellable.filter((m) => shopTopOf.get(parentOf(m.category)) === tab).map(menuOption),
+    ...sellable.filter((m) => shopTopOf.get(parentOf(m.category)) === tab).map(shopMenuOption),
   ];
 
-  /** The section a line is counted under: a menu product from a Shop tab's category counts under Shop. */
+  /** The section a line is counted under: a menu product from a Shop tab's category (booked before SCRUM-1218's fix) counts under Shop. */
   const sectionOf = (l: CustomPartyLine): CustomPartyCategory => {
     if (l.source.kind !== 'menu_product') return l.category;
     const item = catalog.menuItems.find((m) => m.id === l.source.ref);
