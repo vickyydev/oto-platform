@@ -712,6 +712,13 @@ describe('SCRUM-1203 — undo a ฿0 entry from History', () => {
     // No refund receipt and no drawer copy: no money went back.
     const refundId = res.json().refund.id as string;
     expect(await ctx.db.select().from(printJob).where(eq(printJob.subjectId, refundId))).toEqual([]);
+    // The free socks it gave go back on the shelf.
+    const socksLines = await ctx.db.select().from(saleLine).where(and(eq(saleLine.saleId, saleId), eq(saleLine.kind, 'socks')));
+    expect(socksLines.length).toBeGreaterThan(0);
+    const [undoRow] = await ctx.db.select().from(refund).where(eq(refund.saleId, saleId));
+    for (const socks of socksLines) {
+      expect(undoRow!.lines).toContainEqual(expect.objectContaining({ saleLineId: socks.id, restock: true }));
+    }
     // Its wristbands stop.
     const bands = await ctx.db.select().from(band).where(eq(band.saleId, saleId));
     expect(bands.every((row) => row.status !== 'active')).toBe(true);

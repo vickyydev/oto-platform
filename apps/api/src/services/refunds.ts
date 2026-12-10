@@ -415,7 +415,8 @@ export async function refundSale(
       coveredLineIds: covered.map((l) => l.id),
       allLineIds: lines.filter((l) => l.quantity > 0).map((l) => l.id),
       alreadyRestocked: restocked,
-      earlierFullScope: row.refundedSatang >= row.grossSatang,
+      // SCRUM-1203 — a ฿0 entry has had no refund at all: its free items (the socks) go back on the shelf.
+      earlierFullScope: !undo && row.refundedSatang >= row.grossSatang,
     }),
   );
   const coveredIds = new Set(covered.map((l) => l.id));
