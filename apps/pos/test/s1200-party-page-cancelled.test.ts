@@ -331,10 +331,20 @@ describe('W11. a cancelled party offers neither Take balance nor Settle party', 
     expect(flat(block)).toContain('Party cancelled');
   });
 
+  it('offers neither Edit party nor Message parent (owner, 11 Dec)', async () => {
+    const shown = page(partyOf('cancelled'));
+    await settle();
+    const buttons = buttonTexts(shown.result.current);
+    expect(buttons).not.toContain('Edit party');
+    expect(buttons).not.toContain('Message parent');
+  });
+
   it('an open party still offers both', async () => {
     const shown = page(partyOf('upcoming'));
     await settle();
     const buttons = buttonTexts(shown.result.current);
+    expect(buttons).toContain('Edit party');
+    expect(buttons).toContain('Message parent');
     expect(buttons).toContain('Settle party');
     expect(buttons.some((t) => t.startsWith('Take balance'))).toBe(true);
     expect(buttons).not.toContain('Party cancelled');

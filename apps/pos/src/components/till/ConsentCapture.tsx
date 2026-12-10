@@ -512,6 +512,7 @@ export function ConsentCapture({
                         onCapture={(dataUrl) => onUpdateChild(slot.id, { childPhotoUrl: dataUrl })}
                         onClear={() => onUpdateChild(slot.id, { childPhotoUrl: undefined })}
                         display={staffScreen && displayPhoto ? { offer: displayPhoto, subject: 'child_with_guardian' } : undefined}
+                        preferBackCamera={!!staffScreen}
                       />
                     )}
                   </div>}

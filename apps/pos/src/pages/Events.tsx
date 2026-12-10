@@ -8,6 +8,8 @@ import { useBranch } from '@/branch/BranchContext';
 import { PARTY_STATUS_LABELS } from '@/lib/party';
 import { partyListFigure, usePartyPlannedQuote } from '@/lib/partySettlementBill';
 import { useStation } from '@/station/StationContext';
+import { FNB_STATION_NO_TICKETS, isFnbStation } from '@/lib/fnbStation';
+import { toast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -107,6 +109,7 @@ export default function Events() {
   const search = useSearch();
   const surface: 'till' | 'fnb' = search.includes('surface=fnb') ? 'fnb' : 'till';
   const { branch } = useBranch();
+  const { station } = useStation();
 
   // SCRUM-1200 — a booking made on the till's first screen opens here on its own date.
   const [date, setDate] = useState(() => {
@@ -132,6 +135,11 @@ export default function Events() {
    * (`BirthdaySaleFlow`), on the day chosen here (today for a day gone by).
    */
   const newBooking = () => {
+    // SCRUM-1239 — the booking opens in the Tickets screen, which an F&B station does not have.
+    if (isFnbStation(station)) {
+      toast({ title: 'New booking', description: FNB_STATION_NO_TICKETS, variant: 'destructive' });
+      return;
+    }
     const today = todayISO();
     birthdaySale.open(view === 'day' && date >= today ? date : today);
     navigate('/');

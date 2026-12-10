@@ -1280,24 +1280,30 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
           </div>
           {/* SCRUM-953 — the row wraps inside its column (six buttons with a settlement open overflowed it). */}
           <div className={PARTY_ACTIONS_ROW}>
-            <Button
-              variant="outline"
-              size="lg"
-              className="gap-2 h-12"
-              onClick={() => setShowMessage(true)}
-            >
-              <MessageCircle className="w-5 h-5" />
-              Message parent
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              className="gap-2 h-12"
-              onClick={() => openUnlessBlocked(() => setEditing(true))}
-            >
-              <Pencil className="w-5 h-5" />
-              Edit party
-            </Button>
+            {/* SCRUM-1200 — a cancelled party is not edited and its parent is not messaged from here;
+                the page already says it is cancelled. */}
+            {!partyCancelled && (
+              <>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="gap-2 h-12"
+                  onClick={() => setShowMessage(true)}
+                >
+                  <MessageCircle className="w-5 h-5" />
+                  Message parent
+                </Button>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="gap-2 h-12"
+                  onClick={() => openUnlessBlocked(() => setEditing(true))}
+                >
+                  <Pencil className="w-5 h-5" />
+                  Edit party
+                </Button>
+              </>
+            )}
             {/* SCRUM-1200 — a cancelled party is never settled: no Settle party (a settled one keeps its receipt). */}
             {plan && partyCancelled && settlement?.state !== 'settled' ? null : plan ? (
               <Button

@@ -86,6 +86,7 @@ export function FoundDropOffForm({
             onCapture={(dataUrl) => { setPhoto(dataUrl); setProblem(null); }}
             onClear={() => setPhoto(undefined)}
             unavailableNote="The camera cannot be used here. Take the photo on the customer display, or Cancel this Drop-Off."
+            preferBackCamera
           />
         </div>
         {problem && (

@@ -13,6 +13,8 @@ import { sellableRestockAlerts, useSellableStockVersion } from '@/api/stock';
 import { UnreadBadge } from '@/components/mobile/messaging/UnreadBadge';
 import { useInboxAttention } from '@/hooks/useInboxAttention';
 import { seesCheckIn } from '@/lib/checkInAccess';
+import { isFnbStation } from '@/lib/fnbStation';
+import { useStation } from '@/station/StationContext';
 import { focusApplies, useFocusMode } from '@/lib/focusMode';
 import { attentionCount, linkNeedsAttention, needAttentionWords, settingsButtonName } from '@/lib/tillAttention';
 import { pairedDisplayNotice } from '@/lib/customerDisplayPref';
@@ -253,6 +255,8 @@ export function StationHeader({ active, customerScreen }: StationHeaderProps) {
   // SCRUM-1213 — the Check-in tab and its overdue count, for managers only.
   const showCheckIn = seesCheckIn(operator);
   const overstay = useOverstayCounts({ enabled: showCheckIn });
+  // SCRUM-1239 — an F&B station has no Tickets tab; every other tab as on a counter till.
+  const showTickets = !isFnbStation(useStation().station);
 
   // From the F&B surface, Parties carries the surface hint so PartyDetail leads
   // with kitchen/bar emphasis. Everywhere else it's the plain reception view.
@@ -310,13 +314,13 @@ export function StationHeader({ active, customerScreen }: StationHeaderProps) {
             Exit focus
           </button>
           <nav className="flex items-center gap-0.5 rounded-xl bg-muted" aria-label="Selling screens">
-            {active === 'tickets' ? (
+            {showTickets && (active === 'tickets' ? (
               <span className={switchBtn(true)}>Tickets</span>
             ) : (
               <Link href="/">
                 <button type="button" className={switchBtn(false)}>Tickets</button>
               </Link>
-            )}
+            ))}
             {active === 'fnb' ? (
               <span className={switchBtn(true)}>F&amp;B</span>
             ) : (
@@ -378,13 +382,13 @@ export function StationHeader({ active, customerScreen }: StationHeaderProps) {
             then scrolls to the active tab. */}
         <div className="flex min-w-0 grow justify-center lg:shrink-0">
           <nav ref={navRef} className="min-w-0 max-w-full overflow-x-auto flex items-center gap-0.5 rounded-full bg-muted p-0.5">
-            {active === 'tickets' ? (
+            {showTickets && (active === 'tickets' ? (
               <span className={activeBtn}>Tickets</span>
             ) : (
               <Link href="/">
                 <button type="button" className={idleBtn}>Tickets</button>
               </Link>
-            )}
+            ))}
 
             {active === 'fnb' ? (
               <span className={activeBtn}>F&amp;B</span>
