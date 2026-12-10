@@ -131,7 +131,8 @@ export function MobilePartyDetail({
   // SCRUM-906 — the party's kitchen plan, read on opening, on focus and every minute while open,
   // laid over the party in the page's own words (every line, the cake, the bar).
   // SCRUM-936 — the same read prices the bill: undefined until it answers.
-  const planRead = usePartyPlanReadState(given);
+  // SCRUM-1200 — at this till, so the read answers the bill too.
+  const planRead = usePartyPlanReadState(given, { stationId });
   const kitchenPlan = planRead?.kitchenPlan ?? planRead?.plan ?? null;
   const party = withPartyKitchen(given, kitchenPlan);
   // SCRUM-1100 (H3, R7) — the programme rows the BEO's view publishes, where the Activities box was.

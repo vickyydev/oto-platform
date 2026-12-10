@@ -234,7 +234,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
   // held still while a settlement or an edit is in progress.
   // SCRUM-936 — the one read feeds the kitchen sections and the bill: undefined
   // until it answers, null when it answered with nothing.
-  const planRead = usePartyPlanReadState(party, { paused: showSettle || editing, nonce: planNonce });
+  const planRead = usePartyPlanReadState(party, { paused: showSettle || editing, nonce: planNonce, stationId: station?.stationId ?? null });
   // SCRUM-967 — the read the BEO moved past (a kitchen write landed, or the OTO App said "read the
   // party again"), set by `markPlanStale`: while it is still the page's read, nothing is priced on it.
   const [planBehind, setPlanBehind] = useState<{ read: typeof planRead } | null>(null);

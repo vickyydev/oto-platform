@@ -18,6 +18,7 @@ import {
   PARTY_SETTLE_REFUSALS,
   composePartySettlement,
   partySettleCountsFromArrivals,
+  partySettleFormDefaults,
   deriveId,
   getRateModeForDate,
   isPartyMenuCode,
@@ -27,6 +28,7 @@ import {
   type PartyLineRole,
   type PartyLineSource,
   type PartyMenuAudience,
+  type PartyOpeningQuote,
   type PartyPlan,
   type PartySettleAnswer,
   type PartySettleBody,
@@ -701,6 +703,57 @@ export async function previewPartySettlement(
   const db = deps.db;
   const { branchId, event, plan } = await partyAndPlan(db, actor, body, partyId);
   return { quote: await quotePartySettlement(db, actor, { branchId, event, plan, body }, now, { stock: true }) };
+}
+
+/**
+ * SCRUM-1200 — THE BILL ON THE PARTY PAGE'S FIRST READ. The page used to read
+ * the party with its plan (`GET /parties/:id`) and only then ask the preview
+ * on the plan's counts, which read the OTO App's plan a second time. The first
+ * read now answers that preview itself: the counts the till's Settle form
+ * opens on (`partySettleFormDefaults`, from the party as that read shows it),
+ * priced by `quotePartySettlement` with the stock check exactly as
+ * `previewPartySettlement` prices them, from the plan the read has just read
+ * (`partyAndPlan`'s own: the event and the plan as the OTO App's views hold
+ * them). Nothing is kept: the next read works it out again.
+ *
+ * Shown only. Settle party (`settleParty`) and Take balance read the plan and
+ * price again exactly as before. Null where the preview would not answer a
+ * price — a refusal the till then hears from the preview in its own words.
+ */
+export async function openingPartyQuote(
+  db: Exec,
+  actor: SaleActor,
+  q: {
+    branchId: string;
+    /** The party as the OTO App's view holds it (`partyOf`'s answer). */
+    event: SeamEvent;
+    /** The party as the read shows it, the till's edits laid over: whose counts the form opens on. */
+    shown: { expectedKids: number | null; expectedAdults: number | null };
+    plan: PartyPlan;
+    stationId?: string | null;
+  },
+  now: Date = new Date(),
+): Promise<PartyOpeningQuote | null> {
+  // The till's party carries 0 for a count the OTO App does not hold (`toOtoEvent`).
+  const form = partySettleFormDefaults(q.plan, {
+    expectedKids: q.shown.expectedKids ?? 0,
+    expectedAdults: q.shown.expectedAdults ?? 0,
+  });
+  const body: PartySettlePreviewBody = {
+    branchId: q.branchId,
+    ...(q.stationId ? { stationId: q.stationId } : {}),
+    ...form,
+  };
+  try {
+    const quote = await quotePartySettlement(db, actor, { branchId: q.branchId, event: q.event, plan: q.plan, body }, now, {
+      stock: true,
+    });
+    return { stationId: q.stationId ?? null, form, quote };
+  } catch {
+    // A refusal by name (409, a station elsewhere) or a fault: the page asks the preview,
+    // which says it in its own words, as it did. The party read itself never fails for it.
+    return null;
+  }
 }
 
 type PartyStockShort = NonNullable<PartySettleQuote['stockShort']>;

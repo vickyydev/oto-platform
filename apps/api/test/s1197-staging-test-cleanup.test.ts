@@ -5,8 +5,8 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { box, branch, product, station, ticketPackage } from '@oto/db';
 import { syncGoldenTicket } from '@oto/db/seed';
-import { businessDate, newId, parseDayStart, type DirectoryEventEditAnswer, type DirectoryEventEditBody } from '@oto/shared';
-import type { DirectoryOutcome, OtoAppDirectory } from '../src/services/otoapp-directory';
+import { businessDate, newId, parseDayStart } from '@oto/shared';
+import type { DirectoryEventEditAnswer, DirectoryEventEditBody, DirectoryOutcome, OtoAppDirectory } from '../src/services/otoapp-directory';
 import { ADMIN, BRANCH_MANAGER, RECEPTION, createTestContext, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
 
 /**
@@ -199,8 +199,8 @@ beforeAll(async () => {
   T = businessDate(new Date(), hkt!.timezone, parseDayStart(hkt!.businessDayStart));
   // The station the checks used on staging has a name of its own; here Till 1 takes one.
   await ctx.db.update(station).set({ name: 'ZZ TEST SCRUM-1197 till' }).where(and(eq(station.branchId, central), eq(station.codePrefix, 'T1')));
-  [t1] = await ctx.db.select().from(station).where(and(eq(station.branchId, central), eq(station.codePrefix, 'T1')));
-  [t2] = await ctx.db.select().from(station).where(and(eq(station.branchId, central), eq(station.codePrefix, 'T2')));
+  t1 = (await ctx.db.select().from(station).where(and(eq(station.branchId, central), eq(station.codePrefix, 'T1'))))[0]!;
+  t2 = (await ctx.db.select().from(station).where(and(eq(station.branchId, central), eq(station.codePrefix, 'T2'))))[0]!;
   for (const s of [t1, t2]) if (s!.boxId) await ctx.db.update(box).set({ registeredAt: new Date(), status: 'online' }).where(eq(box.id, s!.boxId));
   const packages = await ctx.db.select().from(ticketPackage).where(eq(ticketPackage.operatorId, operatorId));
   fullDay = packages.find((p) => p.branchId === central && p.name === 'Full Day Pass')!.id;

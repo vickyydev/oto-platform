@@ -576,6 +576,31 @@ export type PartySettleAnswer = z.infer<typeof PartySettleAnswerSchema>;
 export const PartySettlePreviewAnswerSchema = z.object({ quote: PartySettleQuoteSchema });
 export type PartySettlePreviewAnswer = z.infer<typeof PartySettlePreviewAnswerSchema>;
 
+/**
+ * SCRUM-1200 — THE BILL ON THE PARTY PAGE'S FIRST READ (`GET /parties/:id`'s
+ * `settleQuote`): what the till's preview answers for the counts Settle party
+ * opens on (`partySettleFormDefaults`) at the station named, worked out by the
+ * preview's own code from the plan that same read returns, so the page shows
+ * its bill without reading the OTO App's plan a second time. Shown only, never
+ * charged: Settle party and Take balance price the party again. Absent for a
+ * party with no plan, a settlement open or settled, a refusal (the till asks
+ * the preview, which says why), or an account that may not ask the preview.
+ */
+export const PartyOpeningQuoteSchema = z.object({
+  /** The station the quote was asked at; null for none. */
+  stationId: z.string().uuid().nullable(),
+  /** The counts it was priced on, as the till's preview would send them. */
+  form: z.object({
+    kids: z.number().int(),
+    adults: z.number().int(),
+    socksGiven: z.number().int(),
+    addOnIds: z.array(z.string()),
+    entertainmentIds: z.array(z.string()),
+  }),
+  quote: PartySettleQuoteSchema,
+});
+export type PartyOpeningQuote = z.infer<typeof PartyOpeningQuoteSchema>;
+
 // --- The refusals, by name -------------------------------------------------------------
 
 export const PARTY_SETTLE_REFUSALS = {

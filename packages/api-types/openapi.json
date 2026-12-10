@@ -74490,7 +74490,7 @@
     },
     "/parties/{id}": {
       "get": {
-        "description": "One of the branch's parties: the OTO App's booking and bill, laid under the edits a till made that the app has not taken yet, with the tab's POS ledgers — the walk-ups, the charges and the payments — the till's edit stamp and the bill (total = base + charges; outstanding = total − deposit − payments, never below zero). 404 for anything that is not one of the branch's parties. SCRUM-804 — with the plan the OTO App published for it (`plan`: the package with its limits and prices, the counts, the add-ons, the entertainment, the set menu, the food times and the deposit, money in satang), or null and the reason (`planStatus`); and its settlement sale (`event.party.settlement`): while the package and its deposit are that sale's, the bill is the tab's own charges and payments. SCRUM-805 — and its kitchen and bar slips on its day (`slips`: the slip time, the station the park names for them, the newest slip per station and every run), null for a party with no plan. SCRUM-906 — and its whole kitchen plan (`kitchenPlan`: every food line, coded or typed, with where it came from, its entered price and whether the till sells it; the bar lines; the cake; the food, bar and slip times), with or without a package, null when the OTO App has none; a party with a kitchen plan and no package has its slips too. SCRUM-1100 (H3, D36 A) — and its programme rows (`programme`: each activity of the BEO's programme not hidden from its timeline, with its time, its name and whether an outside company runs it, timed rows by minute, then the rest), `[]` with none, absent where the OTO App's view does not publish them.",
+        "description": "One of the branch's parties: the OTO App's booking and bill, laid under the edits a till made that the app has not taken yet, with the tab's POS ledgers — the walk-ups, the charges and the payments — the till's edit stamp and the bill (total = base + charges; outstanding = total − deposit − payments, never below zero). 404 for anything that is not one of the branch's parties. SCRUM-804 — with the plan the OTO App published for it (`plan`: the package with its limits and prices, the counts, the add-ons, the entertainment, the set menu, the food times and the deposit, money in satang), or null and the reason (`planStatus`); and its settlement sale (`event.party.settlement`): while the package and its deposit are that sale's, the bill is the tab's own charges and payments. SCRUM-805 — and its kitchen and bar slips on its day (`slips`: the slip time, the station the park names for them, the newest slip per station and every run), null for a party with no plan. SCRUM-906 — and its whole kitchen plan (`kitchenPlan`: every food line, coded or typed, with where it came from, its entered price and whether the till sells it; the bar lines; the cake; the food, bar and slip times), with or without a package, null when the OTO App has none; a party with a kitchen plan and no package has its slips too. SCRUM-1100 (H3, D36 A) — and its programme rows (`programme`: each activity of the BEO's programme not hidden from its timeline, with its time, its name and whether an outside company runs it, timed rows by minute, then the rest), `[]` with none, absent where the OTO App's view does not publish them. SCRUM-1200 — and, for a party with a plan and no settlement open or settled, asked by an account holding pos:party:charge at the branch, the bill Settle party's preview would show (`settleQuote`: the counts its form opens on, priced by the preview's own code at `stationId` from the plan this read returns), so the page shows its bill without reading the plan twice. Shown only: Settle party prices it again. Absent where the preview would refuse, which then says why.",
         "parameters": [
           {
             "schema": {
@@ -74508,6 +74508,15 @@
             },
             "in": "query",
             "name": "date",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "stationId",
             "required": false
           },
           {
@@ -76962,6 +76971,319 @@
                       ],
                       "additionalProperties": false,
                       "nullable": true
+                    },
+                    "settleQuote": {
+                      "type": "object",
+                      "properties": {
+                        "stationId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "form": {
+                          "type": "object",
+                          "properties": {
+                            "kids": {
+                              "type": "integer"
+                            },
+                            "adults": {
+                              "type": "integer"
+                            },
+                            "socksGiven": {
+                              "type": "integer"
+                            },
+                            "addOnIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "entertainmentIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "kids",
+                            "adults",
+                            "socksGiven",
+                            "addOnIds",
+                            "entertainmentIds"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "quote": {
+                          "type": "object",
+                          "properties": {
+                            "partyDate": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            },
+                            "rateMode": {
+                              "type": "string",
+                              "enum": [
+                                "weekday",
+                                "weekend"
+                              ]
+                            },
+                            "packageName": {
+                              "type": "string"
+                            },
+                            "lines": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "package",
+                                      "included",
+                                      "guests",
+                                      "extra_children",
+                                      "extra_adults",
+                                      "socks",
+                                      "add_on",
+                                      "entertainment"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "quantity": {
+                                    "type": "integer"
+                                  },
+                                  "unitSatang": {
+                                    "type": "integer"
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "source": {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "package",
+                                          "included",
+                                          "guests",
+                                          "extra_children",
+                                          "extra_adults",
+                                          "socks",
+                                          "add_on",
+                                          "show",
+                                          "beo_line"
+                                        ]
+                                      },
+                                      "planId": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "extraChildren": {
+                                        "type": "boolean"
+                                      },
+                                      "beoLines": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "lineId": {
+                                              "type": "string",
+                                              "nullable": true
+                                            },
+                                            "area": {
+                                              "type": "string",
+                                              "enum": [
+                                                "food",
+                                                "bar"
+                                              ]
+                                            },
+                                            "audience": {
+                                              "type": "string",
+                                              "enum": [
+                                                "kids",
+                                                "adults"
+                                              ],
+                                              "nullable": true
+                                            },
+                                            "qty": {
+                                              "type": "integer"
+                                            }
+                                          },
+                                          "required": [
+                                            "lineId",
+                                            "area",
+                                            "audience",
+                                            "qty"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "planId"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "role",
+                                  "label",
+                                  "quantity",
+                                  "unitSatang",
+                                  "totalSatang"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "packageSatang": {
+                              "type": "integer"
+                            },
+                            "extraChildren": {
+                              "type": "integer"
+                            },
+                            "extraChildrenSatang": {
+                              "type": "integer"
+                            },
+                            "extraAdults": {
+                              "type": "integer"
+                            },
+                            "extraAdultsSatang": {
+                              "type": "integer"
+                            },
+                            "freeSocks": {
+                              "type": "integer"
+                            },
+                            "paidSocks": {
+                              "type": "integer"
+                            },
+                            "socksSatang": {
+                              "type": "integer"
+                            },
+                            "addOnsSatang": {
+                              "type": "integer"
+                            },
+                            "entertainmentSatang": {
+                              "type": "integer"
+                            },
+                            "totalSatang": {
+                              "type": "integer"
+                            },
+                            "creditSatang": {
+                              "type": "integer"
+                            },
+                            "depositSatang": {
+                              "type": "integer"
+                            },
+                            "balanceSatang": {
+                              "type": "integer"
+                            },
+                            "walkUps": {
+                              "type": "integer"
+                            },
+                            "walkUpsSatang": {
+                              "type": "integer"
+                            },
+                            "extras": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "productCode": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "qty": {
+                                    "type": "integer"
+                                  },
+                                  "unitSatang": {
+                                    "type": "integer",
+                                    "nullable": true
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "charged": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "productCode",
+                                  "qty",
+                                  "unitSatang",
+                                  "totalSatang",
+                                  "charged"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "stockShort": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "requested": {
+                                    "type": "integer"
+                                  },
+                                  "available": {
+                                    "type": "integer"
+                                  },
+                                  "socks": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "requested",
+                                  "available",
+                                  "socks"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "partyDate",
+                            "rateMode",
+                            "packageName",
+                            "lines",
+                            "packageSatang",
+                            "extraChildren",
+                            "extraChildrenSatang",
+                            "extraAdults",
+                            "extraAdultsSatang",
+                            "freeSocks",
+                            "paidSocks",
+                            "socksSatang",
+                            "addOnsSatang",
+                            "entertainmentSatang",
+                            "totalSatang",
+                            "creditSatang",
+                            "depositSatang",
+                            "balanceSatang",
+                            "walkUps",
+                            "walkUpsSatang"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "stationId",
+                        "form",
+                        "quote"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -81522,6 +81844,319 @@
                       ],
                       "additionalProperties": false,
                       "nullable": true
+                    },
+                    "settleQuote": {
+                      "type": "object",
+                      "properties": {
+                        "stationId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "form": {
+                          "type": "object",
+                          "properties": {
+                            "kids": {
+                              "type": "integer"
+                            },
+                            "adults": {
+                              "type": "integer"
+                            },
+                            "socksGiven": {
+                              "type": "integer"
+                            },
+                            "addOnIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "entertainmentIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "kids",
+                            "adults",
+                            "socksGiven",
+                            "addOnIds",
+                            "entertainmentIds"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "quote": {
+                          "type": "object",
+                          "properties": {
+                            "partyDate": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            },
+                            "rateMode": {
+                              "type": "string",
+                              "enum": [
+                                "weekday",
+                                "weekend"
+                              ]
+                            },
+                            "packageName": {
+                              "type": "string"
+                            },
+                            "lines": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "package",
+                                      "included",
+                                      "guests",
+                                      "extra_children",
+                                      "extra_adults",
+                                      "socks",
+                                      "add_on",
+                                      "entertainment"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "quantity": {
+                                    "type": "integer"
+                                  },
+                                  "unitSatang": {
+                                    "type": "integer"
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "source": {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "package",
+                                          "included",
+                                          "guests",
+                                          "extra_children",
+                                          "extra_adults",
+                                          "socks",
+                                          "add_on",
+                                          "show",
+                                          "beo_line"
+                                        ]
+                                      },
+                                      "planId": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "extraChildren": {
+                                        "type": "boolean"
+                                      },
+                                      "beoLines": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "lineId": {
+                                              "type": "string",
+                                              "nullable": true
+                                            },
+                                            "area": {
+                                              "type": "string",
+                                              "enum": [
+                                                "food",
+                                                "bar"
+                                              ]
+                                            },
+                                            "audience": {
+                                              "type": "string",
+                                              "enum": [
+                                                "kids",
+                                                "adults"
+                                              ],
+                                              "nullable": true
+                                            },
+                                            "qty": {
+                                              "type": "integer"
+                                            }
+                                          },
+                                          "required": [
+                                            "lineId",
+                                            "area",
+                                            "audience",
+                                            "qty"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "planId"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "role",
+                                  "label",
+                                  "quantity",
+                                  "unitSatang",
+                                  "totalSatang"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "packageSatang": {
+                              "type": "integer"
+                            },
+                            "extraChildren": {
+                              "type": "integer"
+                            },
+                            "extraChildrenSatang": {
+                              "type": "integer"
+                            },
+                            "extraAdults": {
+                              "type": "integer"
+                            },
+                            "extraAdultsSatang": {
+                              "type": "integer"
+                            },
+                            "freeSocks": {
+                              "type": "integer"
+                            },
+                            "paidSocks": {
+                              "type": "integer"
+                            },
+                            "socksSatang": {
+                              "type": "integer"
+                            },
+                            "addOnsSatang": {
+                              "type": "integer"
+                            },
+                            "entertainmentSatang": {
+                              "type": "integer"
+                            },
+                            "totalSatang": {
+                              "type": "integer"
+                            },
+                            "creditSatang": {
+                              "type": "integer"
+                            },
+                            "depositSatang": {
+                              "type": "integer"
+                            },
+                            "balanceSatang": {
+                              "type": "integer"
+                            },
+                            "walkUps": {
+                              "type": "integer"
+                            },
+                            "walkUpsSatang": {
+                              "type": "integer"
+                            },
+                            "extras": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "productCode": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "qty": {
+                                    "type": "integer"
+                                  },
+                                  "unitSatang": {
+                                    "type": "integer",
+                                    "nullable": true
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "charged": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "productCode",
+                                  "qty",
+                                  "unitSatang",
+                                  "totalSatang",
+                                  "charged"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "stockShort": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "requested": {
+                                    "type": "integer"
+                                  },
+                                  "available": {
+                                    "type": "integer"
+                                  },
+                                  "socks": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "requested",
+                                  "available",
+                                  "socks"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "partyDate",
+                            "rateMode",
+                            "packageName",
+                            "lines",
+                            "packageSatang",
+                            "extraChildren",
+                            "extraChildrenSatang",
+                            "extraAdults",
+                            "extraAdultsSatang",
+                            "freeSocks",
+                            "paidSocks",
+                            "socksSatang",
+                            "addOnsSatang",
+                            "entertainmentSatang",
+                            "totalSatang",
+                            "creditSatang",
+                            "depositSatang",
+                            "balanceSatang",
+                            "walkUps",
+                            "walkUpsSatang"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "stationId",
+                        "form",
+                        "quote"
+                      ],
+                      "additionalProperties": false
                     },
                     "kitchenEdit": {
                       "type": "object",
