@@ -163,7 +163,7 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
       </div>
       {padInto && <div className={field ? 'flex flex-col gap-2' : 'hidden @xl:flex @xl:flex-col @xl:gap-2'}>
         <div className="min-h-0 flex-1"><NumberKeypad size="fill" value={text ?? ''} onChange={(next) => enter(next, padInto)} maxLength={10} /></div>
-        <Button type="button" variant="outline" className="h-10 w-full rounded-xl bg-background" disabled={(text ?? '').includes('.')} onClick={() => enter(`${text || '0'}.`, padInto)}>{label('decimalPoint')}</Button>
+        <Button type="button" variant="outline" className="h-10 compact:h-9 w-full rounded-xl bg-background" disabled={(text ?? '').includes('.')} onClick={() => enter(`${text || '0'}.`, padInto)}>{label('decimalPoint')}</Button>
       </div>}
     </div>}
     {qrCard && <section aria-label="PromptPay QR" className="flex flex-col items-center gap-4 rounded-2xl border bg-card p-4 @xl:flex-1 @xl:flex-row @xl:gap-6 @xl:px-6 @xl:py-5">

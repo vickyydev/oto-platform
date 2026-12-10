@@ -26,7 +26,7 @@ export function NumberKeypad({ value, onChange, maxLength = 10, clearLabel = 'Cl
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
   const fill = size === 'fill';
   const md = size === 'md' || fill;
-  const key = fill ? 'h-full min-h-[54px] rounded-xl' : md ? 'h-14 rounded-xl' : 'h-20 rounded-2xl';
+  const key = fill ? 'h-full min-h-[54px] compact:min-h-10 rounded-xl' : md ? 'h-14 rounded-xl' : 'h-20 rounded-2xl';
   const digit = fill ? 'text-[22px]' : md ? 'text-3xl' : 'text-4xl';
   // The till's payment step: white keys on the card, Clear and Backspace on the page's tint.
   const face = fill ? 'bg-card border border-border' : 'bg-foreground/5 border border-foreground/10';
