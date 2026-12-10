@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Check, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getEnabledPaymentMethods, paymentMethodIcon, paymentMethodKind } from '@/lib/payments';
-import type { PaymentMethodKind } from '@/types';
 import type { PaymentStageController } from '@/lib/usePaymentStage';
 import { voucherPriceUnavailableLine } from '@/lib/tillVoucher';
 import { PaymentTenderPanel, paymentSubmitLabel } from './PaymentTenderPanel';
@@ -74,6 +73,12 @@ interface StepPaymentProps {
    */
   holdControls?: ReactNode;
   /**
+   * SCRUM-1236 — drawn at the right of the step's title row, where the owner's
+   * design puts Hold sale (the counter till passes its compact Hold buttons
+   * here instead of `holdControls`).
+   */
+  headerActions?: ReactNode;
+  /**
    * SCRUM-884 — Back and Confirm stay at the panel's foot in the split view
    * (the counter till's column under @xl, below). Only the counter till's
    * column turns this on: the party modals draw this step in their own
@@ -89,42 +94,21 @@ interface StepPaymentProps {
   saveRefusal?: string | null;
 }
 
-// Visual accent per method KIND (the tender list itself is configured in Admin).
-const KIND_STYLE: Record<
-  PaymentMethodKind,
-  { accent: string; ring: string; hover: string; iconBg: string; iconColor: string }
-> = {
-  cash: {
-    accent: 'bg-emerald-500',
-    ring: 'border-emerald-500 ring-1 ring-emerald-500 bg-emerald-500/10',
-    hover: 'hover:border-emerald-500 hover:bg-emerald-500/5',
-    iconBg: 'bg-emerald-500/20',
-    iconColor: 'text-emerald-500',
-  },
-  card: {
-    accent: 'bg-blue-500',
-    ring: 'border-blue-500 ring-1 ring-blue-500 bg-blue-500/10',
-    hover: 'hover:border-blue-500 hover:bg-blue-500/5',
-    iconBg: 'bg-blue-500/20',
-    iconColor: 'text-blue-500',
-  },
-  qr: {
-    accent: 'bg-violet-500',
-    ring: 'border-violet-500 ring-1 ring-violet-500 bg-violet-500/10',
-    hover: 'hover:border-violet-500 hover:bg-violet-500/5',
-    iconBg: 'bg-violet-500/20',
-    iconColor: 'text-violet-500',
-  },
-  other: {
-    accent: 'bg-slate-500',
-    ring: 'border-slate-400 ring-1 ring-slate-400 bg-slate-400/10',
-    hover: 'hover:border-slate-400 hover:bg-slate-400/5',
-    iconBg: 'bg-slate-400/20',
-    iconColor: 'text-slate-300',
-  },
-};
+/**
+ * SCRUM-1236 — THE METHOD TILES AS THE OWNER'S DESIGN DRAWS THEM, from the
+ * step's @xl (a panel 576px wide and more): before a method is chosen, tall
+ * tiles with the icon over the name; once one is chosen, a row of 64px tiles
+ * with the icon beside the name and a tick on the chosen one. One accent for
+ * every kind, the till's own colour. Under @xl (the split view's panel, the
+ * phone, the party modals) the tiles stand as before: two columns, the icon
+ * over the name, names whole (SCRUM-882).
+ */
+const TILE = 'relative min-w-0 flex flex-col items-center justify-center gap-2 p-3 rounded-[14px] border bg-card shadow-none cursor-pointer transition-all';
+const TILE_OPEN = '@xl:h-[120px] @xl:gap-2.5';
+const TILE_ROW = '@xl:h-16 @xl:flex-row @xl:gap-2.5 @xl:py-2';
+const TILE_CHOSEN = 'border-[1.5px] border-primary bg-primary/10';
 
-export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete, onBack, notice, busy, busyLabel, unpriced, pricePending, priceUnavailable, nothingToPay, paymentStage, fixedAmount, holdControls, stickyFoot = true, saveRefusal = null }: StepPaymentProps) {
+export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete, onBack, notice, busy, busyLabel, unpriced, pricePending, priceUnavailable, nothingToPay, paymentStage, fixedAmount, holdControls, headerActions, stickyFoot = true, saveRefusal = null }: StepPaymentProps) {
   const methods = getEnabledPaymentMethods();
   if (paymentStage) {
     selectedMethod = paymentStage.state.method;
@@ -149,27 +133,40 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
    */
   const footRefusal = stickyFoot && paymentStage ? (paymentStage.state.error ?? saveRefusal) : null;
 
+  const chosen = Boolean(selectedMethod);
+  const chosenLabel = selectedMethod ? methods.find((m) => m.id === selectedMethod)?.label ?? null : null;
+
   return (
     /* On an iPad held sideways (under 760px tall) the amount and the method
        tiles are drawn tighter, so Hold sale stands above the foot on the first
        view at 744; below that (660) it is reached by the step's own scroll,
        which keeps a foot's height clear at its end (`scroll-pb-28`), so a
        control scrolled to is never left under Back and Confirm. 1440 x 900
-       is as before. */
+       is as before.
+       SCRUM-1236 — the owner's design: a title row ("Payment", the chosen
+       method, the till's Hold sale at its right), Amount Due in a card, the
+       method tiles, then the tender; Back and Confirm stay at the foot. */
     <div data-testid="payment-step" className={`@container flex flex-col min-w-0 w-full h-full overflow-y-auto animate-in fade-in slide-in-from-right-4 duration-300${stickyFoot ? ' md:max-xl:scroll-pb-28' : ''}`}>
-      <div className={`mb-4 @xl:mb-8 text-center${stickyFoot ? ' [@media(max-height:760px)]:@xl:mb-3' : ''}`}>
-        <h2 className={`text-4xl font-bold tracking-tight mb-2${stickyFoot ? ' [@media(max-height:760px)]:text-3xl [@media(max-height:760px)]:mb-1' : ''}`}>Amount Due</h2>
-        <div className={`text-5xl sm:text-6xl break-words font-black text-primary${stickyFoot ? ' [@media(max-height:760px)]:sm:text-5xl' : ''}`}>{amountUnavailable ? '—' : balanceUnread ? '—' : `฿${bahtText(total)}`}</div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 @xl:min-h-9">
+        <p className="flex min-w-0 items-baseline gap-2.5">
+          <span className="text-[22px] font-bold leading-tight">Payment</span>
+          {chosenLabel && !free && <span className="ml-1.5 text-sm text-muted-foreground">{chosenLabel}</span>}
+        </p>
+        {headerActions}
+      </div>
+      <div className="mb-3 rounded-2xl border bg-card px-[18px] py-3.5">
+        <h2 className="text-xs font-bold uppercase tracking-[0.5px] text-muted-foreground">Amount Due</h2>
+        <div className="mt-0.5 break-words text-[40px] font-extrabold leading-none text-primary tabular-nums">{amountUnavailable ? '—' : balanceUnread ? '—' : `฿${bahtText(total)}`}</div>
       </div>
 
       {free ? (
-        <Card className="p-6 border-primary/40 bg-primary/5" data-testid="no-payment-needed">
+        <Card className="rounded-2xl p-5 border-primary/40 bg-primary/5 shadow-none" data-testid="no-payment-needed">
           <div className="flex items-center gap-4">
-            <div className="h-14 w-14 rounded-full bg-primary/20 text-primary flex items-center justify-center shrink-0">
-              <CheckCircle2 className="h-7 w-7" />
+            <div className="h-12 w-12 rounded-full bg-primary/20 text-primary flex items-center justify-center shrink-0">
+              <CheckCircle2 className="h-6 w-6" />
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="text-xl font-bold">No payment needed</h3>
+              <h3 className="text-lg font-bold">No payment needed</h3>
               <p className="text-muted-foreground">
                 This sale is fully covered — nothing to collect.
               </p>
@@ -178,51 +175,51 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
         </Card>
       ) : (
         <>
-          <h3 className="text-xl font-bold mb-4">Select Payment Method</h3>
+          <h3 className={cn('mb-2.5 text-[13px] font-bold uppercase tracking-[0.5px] text-muted-foreground', chosen && 'sr-only')}>Select Payment Method</h3>
           {/* SCRUM-882 — the tiles follow the PANEL's width (`@container` on
               the step), as the customer-type cards do, not the window's: in
               the split till view the panel is ~310px on a 1440px screen, and
               three `sm:` tiles there broke "PromptPay", even "Cash", mid-word
               and pushed Confirm below the window. Below `@xl` they are the
-              phone's two columns and sizes; from `@xl` (576px, where three
-              prototype tiles hold "PromptPay" and "Наличные" whole) the
-              prototype's row. Labels wrap only between words. Below `@xl`
-              the amount's margin, Back's width and Confirm's padding and type
-              tighten too, so Confirm reads on two lines and stays on screen
-              at 1440x900. */}
+              phone's two columns; from `@xl` (576px, where three tiles hold
+              "PromptPay" and "Наличные" whole) the design's row. Labels wrap
+              only between words. Below `@xl` Back's width and Confirm's
+              padding and type tighten too, so Confirm reads on two lines and
+              stays on screen at 1440x900. */}
           <div
-            className={cn('grid gap-3 @xl:gap-4', methods.length > 1 ? 'grid-cols-2' : 'grid-cols-1',
+            className={cn('grid gap-3 grid-cols-2', chosen ? '@xl:gap-2.5' : '@xl:gap-3', methods.length === 1 && 'grid-cols-1',
               methods.length >= 4 ? '@3xl:grid-cols-4' : methods.length === 3 ? '@xl:grid-cols-3' : '')}
           >
             {methods.map((m) => {
               const Icon = paymentMethodIcon(m.kind);
-              const style = KIND_STYLE[m.kind] ?? KIND_STYLE.other;
               const selected = selectedMethod === m.id;
               return (
                 <Card
                   key={m.id}
-                  className={cn(
-                    'relative min-w-0 flex flex-col items-center justify-center p-3 @xl:p-6 cursor-pointer transition-all',
-                    stickyFoot && '[@media(max-height:760px)]:@xl:p-3',
-                    selected ? style.ring : style.hover
-                  )}
+                  className={cn(TILE, chosen ? TILE_ROW : TILE_OPEN, selected ? TILE_CHOSEN : 'hover:border-primary/60')}
                   onClick={() => { if (paymentStage?.locked || amountUnavailable) return; paymentStage?.selectMethod(m.id); onSelectMethod(m.id); }}
                   aria-disabled={paymentStage?.locked || busy || amountUnavailable}
                 >
                   {selected && (
-                    <div className={cn('absolute top-3 right-3 w-7 h-7 rounded-full flex items-center justify-center text-foreground', style.accent)}>
-                      <Check className="w-4 h-4" />
+                    <div className="absolute top-2 right-2 w-5 h-5 rounded-full flex items-center justify-center bg-primary text-primary-foreground">
+                      <Check className="w-3 h-3" strokeWidth={3} />
                     </div>
                   )}
-                  <div className={cn('h-14 w-14 @xl:h-20 @xl:w-20 rounded-full flex items-center justify-center mb-3 @xl:mb-4',
-                    stickyFoot && '[@media(max-height:760px)]:@xl:h-14 [@media(max-height:760px)]:@xl:w-14 [@media(max-height:760px)]:@xl:mb-2', style.iconBg)}>
-                    <Icon className={cn('h-10 w-10', style.iconColor)} />
-                  </div>
-                  <h3 className="max-w-full text-center text-lg @xl:text-2xl font-bold">{m.label}</h3>
+                  <Icon aria-hidden="true" className={cn('h-6 w-6 shrink-0 @xl:h-[22px] @xl:w-[22px]', selected ? 'text-primary' : 'text-muted-foreground')} />
+                  <h3 className={cn('max-w-full text-center text-lg font-bold', chosen ? '@xl:text-[15px]' : '@xl:text-base')}>{m.label}</h3>
                 </Card>
               );
             })}
           </div>
+
+          {/* SCRUM-1236 — nothing chosen yet: the space the tender takes says what Confirm is waiting for. */}
+          {!chosen && !amountUnavailable && (
+            <div className="mt-3 hidden flex-1 flex-col items-center justify-center gap-2.5 rounded-2xl border bg-card p-5 text-center @xl:flex" data-testid="payment-no-method">
+              <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-full bg-background text-muted-foreground/70"><Wallet className="h-6 w-6" /></span>
+              <span className="text-[15px] font-bold">No payment method selected</span>
+              <span className="text-[13px] text-muted-foreground">Pick one to continue</span>
+            </div>
+          )}
 
           {isQrPending && !paymentStage && (
             <div className="mt-6 rounded-xl border border-violet-500/30 bg-violet-500/10 p-4 text-sm text-muted-foreground">
@@ -234,10 +231,10 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
       )}
 
       {pricePending && (priceUnavailable
-        ? <div role="alert" className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" data-testid="voucher-price-unavailable">{voucherPriceUnavailableLine(priceUnavailable)}</div>
-        : <p role="status" className="mb-4 text-sm text-muted-foreground">Waiting for the voucher price...</p>)}
+        ? <div role="alert" className="mt-3 mb-4 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" data-testid="voucher-price-unavailable">{voucherPriceUnavailableLine(priceUnavailable)}</div>
+        : <p role="status" className="mt-3 mb-4 text-sm text-muted-foreground">Waiting for the voucher price...</p>)}
       {notice}
-      {paymentStage && !amountUnavailable && <PaymentTenderPanel stage={paymentStage} showSubmit={false} {...(fixedAmount ? { fixedAmount } : {})} {...(stickyFoot ? { errorShownElsewhere: true } : {})} />}
+      {paymentStage && !amountUnavailable && <PaymentTenderPanel stage={paymentStage} showSubmit={false} look="till" {...(fixedAmount ? { fixedAmount } : {})} {...(stickyFoot ? { errorShownElsewhere: true } : {})} />}
       {holdControls}
 
       {/* SCRUM-884 — in the split view at 1440x900 the tender (Partial
@@ -256,14 +253,15 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
         : ''}${footRefusal ? ' flex-wrap' : ''}`}>
         {/* While a gateway QR is pending, Back is the way out of it: the QR is
             cancelled and this step stays, back at "Select Payment Method". */}
-        <Button variant="outline" size="lg" className="w-full sm:w-24 @xl:w-32 shrink-0 h-16"
+        <Button variant="outline" size="lg" className="w-full sm:w-24 @xl:w-[84px] shrink-0 h-16 @xl:h-14 gap-2 rounded-[14px] @xl:px-2 @xl:text-[15px] font-semibold"
           onClick={paymentStage?.canCancel ? () => { void paymentStage.cancel(); } : onBack}
           disabled={busy || (paymentStage && !paymentStage.canBack && !paymentStage.canCancel)}>
+          <ArrowLeft aria-hidden="true" className="hidden h-[18px] w-[18px] @xl:block" />
           Back
         </Button>
         <Button
           size="lg"
-          className="min-w-0 sm:flex-1 min-h-16 h-auto py-3 px-4 @xl:px-8 whitespace-normal text-lg @xl:text-xl font-bold"
+          className="min-w-0 sm:flex-1 min-h-16 @xl:min-h-14 h-auto py-3 px-4 @xl:px-2 whitespace-normal text-lg @xl:text-[15px] font-bold rounded-[14px]"
           disabled={(paymentStage ? !paymentStage.canSubmit : (!selectedMethod && !free)) || busy || amountUnavailable}
           onClick={paymentStage ? () => { void paymentStage.submit(); } : onComplete}
         >

@@ -45,14 +45,15 @@ describe('SCRUM-882 — the classes', () => {
   it('the step is the container and the tiles key to it, not to the window', () => {
     const markup = html();
     expect(markup).toMatch(/data-testid="payment-step" class="@container /);
-    expect(markup).toContain('grid gap-3 @xl:gap-4 grid-cols-2 @xl:grid-cols-3');
-    expect(markup).toContain('p-3 @xl:p-6');
-    expect(markup).toContain('text-lg @xl:text-2xl');
+    // SCRUM-1236 — the owner's design from @xl: 120px tiles before a method is chosen, 15-16px names.
+    expect(markup).toContain('grid gap-3 grid-cols-2 @xl:gap-3 @xl:grid-cols-3');
+    expect(markup).toContain('gap-2 p-3 rounded-[14px]');
+    expect(markup).toContain('@xl:h-[120px]');
+    expect(markup).toContain('text-lg font-bold @xl:text-base');
     expect(markup).not.toMatch(/sm:(grid-cols|p-6|h-20|text-2xl)/);
-    // Below @xl the amount, Back and Confirm tighten so Confirm stays on screen.
-    expect(markup).toContain('mb-4 @xl:mb-8 text-center');
-    expect(markup).toContain('sm:w-24 @xl:w-32');
-    expect(markup).toContain('px-4 @xl:px-8 whitespace-normal text-lg @xl:text-xl');
+    // Below @xl Back and Confirm tighten so Confirm stays on screen.
+    expect(markup).toContain('sm:w-24 @xl:w-[84px]');
+    expect(markup).toContain('px-4 @xl:px-2 whitespace-normal text-lg @xl:text-[15px]');
   });
 
   it('a method name has no mid-word break opportunity', () => {
@@ -156,9 +157,9 @@ describe.skipIf(!markup)('SCRUM-882 — measured: every name whole, every langua
 
   it('the defect: with the old window-keyed classes, the split view broke the names mid-word', async () => {
     const old = html()
-      .replace('grid gap-3 @xl:gap-4 grid-cols-2 @xl:grid-cols-3', 'grid gap-3 gap-4 grid-cols-3')
-      .replaceAll('p-3 @xl:p-6', 'p-6')
-      .replaceAll('text-lg @xl:text-2xl', 'break-words text-2xl');
+      .replace('grid gap-3 grid-cols-2 @xl:gap-3 @xl:grid-cols-3', 'grid gap-3 gap-4 grid-cols-3')
+      .replaceAll('gap-2 p-3 rounded-[14px]', 'gap-2 p-6 rounded-[14px]')
+      .replaceAll('text-lg font-bold @xl:text-base', 'break-words text-2xl font-bold');
     await page.place(old, 310);
     const lines = await page.page.evaluate(() => Array.from(document.querySelectorAll('#markup .grid h3')).map((h) =>
       Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight))));

@@ -1302,78 +1302,111 @@
   ],
   "payment@1024x768": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 24,
-     "top": 230,
-     "right": 639,
-     "bottom": 270,
-     "width": 615,
-     "height": 40
+     "top": 234.3,
+     "right": 118.5,
+     "bottom": 261.8,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 43,
+     "top": 293,
+     "right": 620,
+     "bottom": 309,
+     "width": 577,
+     "height": 16
     }
    },
    {
     "key": "div|฿1040|1",
     "box": {
-     "left": 24,
-     "top": 278,
-     "right": 639,
-     "bottom": 338,
-     "width": 615,
-     "height": 60
+     "left": 43,
+     "top": 311,
+     "right": 620,
+     "bottom": 351,
+     "width": 577,
+     "height": 40
     }
    },
    {
     "key": "h3|Select Payment Method|1",
     "box": {
      "left": 24,
-     "top": 370,
+     "top": 378,
      "right": 639,
-     "bottom": 398,
+     "bottom": 397.5,
      "width": 615,
-     "height": 28
+     "height": 19.5
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
-     "left": 91.1,
-     "top": 535,
-     "right": 151.2,
-     "bottom": 567,
-     "width": 60.1,
-     "height": 32
+     "left": 102.5,
+     "top": 471.5,
+     "right": 142.5,
+     "bottom": 495.5,
+     "width": 40,
+     "height": 24
     }
    },
    {
     "key": "h3|Card|1",
     "box": {
-     "left": 303.5,
-     "top": 535,
-     "right": 359.5,
-     "bottom": 567,
-     "width": 56,
-     "height": 32
+     "left": 312.8,
+     "top": 471.5,
+     "right": 350.2,
+     "bottom": 495.5,
+     "width": 37.3,
+     "height": 24
     }
    },
    {
     "key": "h3|PromptPay|1",
     "box": {
-     "left": 477.5,
-     "top": 535,
-     "right": 606.1,
-     "bottom": 567,
-     "width": 128.6,
-     "height": 32
+     "left": 497.6,
+     "top": 471.5,
+     "right": 583.3,
+     "bottom": 495.5,
+     "width": 85.7,
+     "height": 24
+    }
+   },
+   {
+    "key": "span|No payment method selected|1",
+    "box": {
+     "left": 224,
+     "top": 626.5,
+     "right": 438.9,
+     "bottom": 649,
+     "width": 214.9,
+     "height": 22.5
+    }
+   },
+   {
+    "key": "span|Pick one to continue|1",
+    "box": {
+     "left": 268.9,
+     "top": 659,
+     "right": 394.1,
+     "bottom": 678.5,
+     "width": 125.2,
+     "height": 19.5
     }
    },
    {
     "key": "button|Hold sale|1",
     "box": {
      "left": 24,
-     "top": 640,
+     "top": 735.5,
      "right": 325.5,
-     "bottom": 696,
+     "bottom": 791.5,
      "width": 301.5,
      "height": 56
     }
@@ -1382,143 +1415,308 @@
     "key": "button|Back|1",
     "box": {
      "left": 24,
-     "top": 676,
-     "right": 152,
+     "top": 684,
+     "right": 108,
      "bottom": 740,
-     "width": 128,
-     "height": 64
+     "width": 84,
+     "height": 56
     }
    },
    {
     "key": "button|Confirm Payment Received|1",
     "box": {
-     "left": 168,
-     "top": 676,
+     "left": 124,
+     "top": 684,
      "right": 639,
      "bottom": 740,
-     "width": 471,
-     "height": 64
+     "width": 515,
+     "height": 56
     }
    }
   ],
   "payment+Cash@1024x768": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 24,
-     "top": 230,
-     "right": 639,
-     "bottom": 270,
-     "width": 615,
-     "height": 40
+     "top": 234.3,
+     "right": 118.5,
+     "bottom": 261.8,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "span|Cash|1",
+    "box": {
+     "left": 134.5,
+     "top": 240.3,
+     "right": 168.3,
+     "bottom": 260.3,
+     "width": 33.8,
+     "height": 20
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 43,
+     "top": 293,
+     "right": 620,
+     "bottom": 309,
+     "width": 577,
+     "height": 16
     }
    },
    {
     "key": "div|฿1040|1",
     "box": {
-     "left": 24,
-     "top": 278,
-     "right": 639,
-     "bottom": 338,
-     "width": 615,
-     "height": 60
-    }
-   },
-   {
-    "key": "h3|Select Payment Method|1",
-    "box": {
-     "left": 24,
-     "top": 370,
-     "right": 639,
-     "bottom": 398,
-     "width": 615,
-     "height": 28
+     "left": 43,
+     "top": 311,
+     "right": 620,
+     "bottom": 351,
+     "width": 577,
+     "height": 40
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
-     "left": 91.1,
-     "top": 535,
-     "right": 151.2,
-     "bottom": 567,
-     "width": 60.1,
-     "height": 32
+     "left": 120.4,
+     "top": 398.3,
+     "right": 157.9,
+     "bottom": 421.7,
+     "width": 37.5,
+     "height": 23.3
     }
    },
    {
     "key": "h3|Card|1",
     "box": {
-     "left": 303.5,
-     "top": 535,
-     "right": 359.5,
-     "bottom": 567,
-     "width": 56,
-     "height": 32
+     "left": 330,
+     "top": 398.3,
+     "right": 365,
+     "bottom": 421.7,
+     "width": 35,
+     "height": 23.3
     }
    },
    {
     "key": "h3|PromptPay|1",
     "box": {
-     "left": 477.5,
-     "top": 535,
-     "right": 606.1,
-     "bottom": 567,
-     "width": 128.6,
-     "height": 32
-    }
-   },
-   {
-    "key": "button|Partial payment|1",
-    "box": {
-     "left": 24,
-     "top": 638,
-     "right": 325.5,
-     "bottom": 676,
-     "width": 301.5,
-     "height": 38
+     "left": 515.6,
+     "top": 398.3,
+     "right": 596,
+     "bottom": 421.7,
+     "width": 80.3,
+     "height": 23.3
     }
    },
    {
     "key": "label|Cash received|1",
     "box": {
-     "left": 337.5,
-     "top": 620,
-     "right": 433.3,
-     "bottom": 637,
-     "width": 95.8,
-     "height": 17
+     "left": 24,
+     "top": 456.3,
+     "right": 113.8,
+     "bottom": 475.8,
+     "width": 89.8,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "button|Partial payment|1",
+    "box": {
+     "left": 273.8,
+     "top": 454,
+     "right": 375,
+     "bottom": 478,
+     "width": 101.2,
+     "height": 24
     }
    },
    {
     "key": "input|input|1",
     "box": {
-     "left": 337.5,
-     "top": 640,
-     "right": 639,
-     "bottom": 676,
-     "width": 301.5,
-     "height": 36
+     "left": 24,
+     "top": 484,
+     "right": 375,
+     "bottom": 544,
+     "width": 351,
+     "height": 60
     }
    },
    {
-    "key": "p|Change ฿ 0.00|1",
+    "key": "span|Change|1",
     "box": {
-     "left": 24,
-     "top": 688,
+     "left": 41,
+     "top": 699.5,
+     "right": 94.1,
+     "bottom": 719.5,
+     "width": 53.1,
+     "height": 20
+    }
+   },
+   {
+    "key": "span|฿ 0.00|1",
+    "box": {
+     "left": 285.5,
+     "top": 690,
+     "right": 358,
+     "bottom": 729,
+     "width": 72.5,
+     "height": 39
+    }
+   },
+   {
+    "key": "button|1|1",
+    "box": {
+     "left": 389,
+     "top": 454,
+     "right": 467,
+     "bottom": 508,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|2|1",
+    "box": {
+     "left": 475,
+     "top": 454,
+     "right": 553,
+     "bottom": 508,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|3|1",
+    "box": {
+     "left": 561,
+     "top": 454,
      "right": 639,
-     "bottom": 716,
-     "width": 615,
-     "height": 28
+     "bottom": 508,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|4|1",
+    "box": {
+     "left": 389,
+     "top": 516,
+     "right": 467,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|5|1",
+    "box": {
+     "left": 475,
+     "top": 516,
+     "right": 553,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|6|1",
+    "box": {
+     "left": 561,
+     "top": 516,
+     "right": 639,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|7|1",
+    "box": {
+     "left": 389,
+     "top": 578,
+     "right": 467,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|8|1",
+    "box": {
+     "left": 475,
+     "top": 578,
+     "right": 553,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|9|1",
+    "box": {
+     "left": 561,
+     "top": 578,
+     "right": 639,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|Clear|1",
+    "box": {
+     "left": 389,
+     "top": 640,
+     "right": 467,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|0|1",
+    "box": {
+     "left": 475,
+     "top": 640,
+     "right": 553,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|Backspace|1",
+    "box": {
+     "left": 561,
+     "top": 640,
+     "right": 639,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|Decimal point|1",
+    "box": {
+     "left": 389,
+     "top": 702,
+     "right": 639,
+     "bottom": 742,
+     "width": 250,
+     "height": 40
     }
    },
    {
     "key": "button|Hold sale|1",
     "box": {
      "left": 24,
-     "top": 756,
+     "top": 766,
      "right": 325.5,
-     "bottom": 812,
+     "bottom": 822,
      "width": 301.5,
      "height": 56
     }
@@ -1527,308 +1725,330 @@
     "key": "button|Back|1",
     "box": {
      "left": 24,
-     "top": 676,
-     "right": 152,
+     "top": 684,
+     "right": 108,
      "bottom": 740,
-     "width": 128,
-     "height": 64
+     "width": 84,
+     "height": 56
     }
    },
    {
     "key": "button|Confirm Payment Received|1",
     "box": {
-     "left": 168,
-     "top": 676,
+     "left": 124,
+     "top": 684,
      "right": 639,
      "bottom": 740,
-     "width": 471,
-     "height": 64
+     "width": 515,
+     "height": 56
     }
    }
   ],
   "payment+Cash+Partial payment@1024x768": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 24,
-     "top": 70,
-     "right": 639,
-     "bottom": 110,
-     "width": 615,
-     "height": 40
+     "top": 234.3,
+     "right": 118.5,
+     "bottom": 261.8,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "span|Cash|1",
+    "box": {
+     "left": 134.5,
+     "top": 240.3,
+     "right": 168.3,
+     "bottom": 260.3,
+     "width": 33.8,
+     "height": 20
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 43,
+     "top": 293,
+     "right": 620,
+     "bottom": 309,
+     "width": 577,
+     "height": 16
     }
    },
    {
     "key": "div|฿1040|1",
     "box": {
-     "left": 24,
-     "top": 118,
-     "right": 639,
-     "bottom": 178,
-     "width": 615,
-     "height": 60
-    }
-   },
-   {
-    "key": "h3|Select Payment Method|1",
-    "box": {
-     "left": 24,
-     "top": 210,
-     "right": 639,
-     "bottom": 238,
-     "width": 615,
-     "height": 28
+     "left": 43,
+     "top": 311,
+     "right": 620,
+     "bottom": 351,
+     "width": 577,
+     "height": 40
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
-     "left": 91.1,
-     "top": 375,
-     "right": 151.2,
-     "bottom": 407,
-     "width": 60.1,
-     "height": 32
+     "left": 120.4,
+     "top": 398.3,
+     "right": 157.9,
+     "bottom": 421.7,
+     "width": 37.5,
+     "height": 23.3
     }
    },
    {
     "key": "h3|Card|1",
     "box": {
-     "left": 303.5,
-     "top": 375,
-     "right": 359.5,
-     "bottom": 407,
-     "width": 56,
-     "height": 32
+     "left": 330,
+     "top": 398.3,
+     "right": 365,
+     "bottom": 421.7,
+     "width": 35,
+     "height": 23.3
     }
    },
    {
     "key": "h3|PromptPay|1",
     "box": {
-     "left": 477.5,
-     "top": 375,
-     "right": 606.1,
-     "bottom": 407,
-     "width": 128.6,
-     "height": 32
+     "left": 515.6,
+     "top": 398.3,
+     "right": 596,
+     "bottom": 421.7,
+     "width": 80.3,
+     "height": 23.3
     }
    },
    {
     "key": "label|Payment amount|1",
     "box": {
      "left": 24,
-     "top": 457,
-     "right": 136.7,
-     "bottom": 471,
-     "width": 112.7,
-     "height": 14
+     "top": 456.3,
+     "right": 130,
+     "bottom": 475.8,
+     "width": 106,
+     "height": 19.5
     }
    },
    {
     "key": "button|Full amount|1",
     "box": {
-     "left": 259.1,
-     "top": 456,
-     "right": 325.5,
-     "bottom": 472,
-     "width": 66.4,
-     "height": 16
+     "left": 295.4,
+     "top": 454,
+     "right": 375,
+     "bottom": 478,
+     "width": 79.6,
+     "height": 24
     }
    },
    {
     "key": "input|input|1",
     "box": {
      "left": 24,
-     "top": 472,
-     "right": 325.5,
-     "bottom": 508,
-     "width": 301.5,
-     "height": 36
+     "top": 484,
+     "right": 375,
+     "bottom": 536,
+     "width": 351,
+     "height": 52
     }
    },
    {
     "key": "label|Cash received|1",
     "box": {
-     "left": 337.5,
-     "top": 460,
-     "right": 433.3,
-     "bottom": 477,
-     "width": 95.8,
-     "height": 17
+     "left": 24,
+     "top": 546,
+     "right": 113.8,
+     "bottom": 565.5,
+     "width": 89.8,
+     "height": 19.5
     }
    },
    {
     "key": "input|input|2",
     "box": {
-     "left": 337.5,
-     "top": 480,
-     "right": 639,
-     "bottom": 516,
-     "width": 301.5,
-     "height": 36
+     "left": 24,
+     "top": 571.5,
+     "right": 375,
+     "bottom": 631.5,
+     "width": 351,
+     "height": 60
     }
    },
    {
-    "key": "p|Change ฿ 0.00|1",
+    "key": "span|Change|1",
     "box": {
-     "left": 24,
-     "top": 528,
-     "right": 639,
-     "bottom": 556,
-     "width": 615,
-     "height": 28
+     "left": 41,
+     "top": 699.5,
+     "right": 94.1,
+     "bottom": 719.5,
+     "width": 53.1,
+     "height": 20
+    }
+   },
+   {
+    "key": "span|฿ 0.00|1",
+    "box": {
+     "left": 285.5,
+     "top": 690,
+     "right": 358,
+     "bottom": 729,
+     "width": 72.5,
+     "height": 39
     }
    },
    {
     "key": "button|1|1",
     "box": {
-     "left": 107.5,
-     "top": 568,
-     "right": 248.8,
-     "bottom": 648,
-     "width": 141.3,
-     "height": 80
+     "left": 389,
+     "top": 454,
+     "right": 467,
+     "bottom": 508,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|2|1",
     "box": {
-     "left": 260.8,
-     "top": 568,
-     "right": 402.2,
-     "bottom": 648,
-     "width": 141.3,
-     "height": 80
+     "left": 475,
+     "top": 454,
+     "right": 553,
+     "bottom": 508,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|3|1",
     "box": {
-     "left": 414.2,
-     "top": 568,
-     "right": 555.5,
-     "bottom": 648,
-     "width": 141.3,
-     "height": 80
+     "left": 561,
+     "top": 454,
+     "right": 639,
+     "bottom": 508,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|4|1",
     "box": {
-     "left": 107.5,
-     "top": 660,
-     "right": 248.8,
-     "bottom": 740,
-     "width": 141.3,
-     "height": 80
+     "left": 389,
+     "top": 516,
+     "right": 467,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|5|1",
     "box": {
-     "left": 260.8,
-     "top": 660,
-     "right": 402.2,
-     "bottom": 740,
-     "width": 141.3,
-     "height": 80
+     "left": 475,
+     "top": 516,
+     "right": 553,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|6|1",
     "box": {
-     "left": 414.2,
-     "top": 660,
-     "right": 555.5,
-     "bottom": 740,
-     "width": 141.3,
-     "height": 80
+     "left": 561,
+     "top": 516,
+     "right": 639,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|7|1",
     "box": {
-     "left": 107.5,
-     "top": 752,
-     "right": 248.8,
-     "bottom": 832,
-     "width": 141.3,
-     "height": 80
+     "left": 389,
+     "top": 578,
+     "right": 467,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|8|1",
     "box": {
-     "left": 260.8,
-     "top": 752,
-     "right": 402.2,
-     "bottom": 832,
-     "width": 141.3,
-     "height": 80
+     "left": 475,
+     "top": 578,
+     "right": 553,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|9|1",
     "box": {
-     "left": 414.2,
-     "top": 752,
-     "right": 555.5,
-     "bottom": 832,
-     "width": 141.3,
-     "height": 80
+     "left": 561,
+     "top": 578,
+     "right": 639,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|Clear|1",
     "box": {
-     "left": 107.5,
-     "top": 844,
-     "right": 248.8,
-     "bottom": 924,
-     "width": 141.3,
-     "height": 80
+     "left": 389,
+     "top": 640,
+     "right": 467,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|0|1",
     "box": {
-     "left": 260.8,
-     "top": 844,
-     "right": 402.2,
-     "bottom": 924,
-     "width": 141.3,
-     "height": 80
+     "left": 475,
+     "top": 640,
+     "right": 553,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|Backspace|1",
     "box": {
-     "left": 414.2,
-     "top": 844,
-     "right": 555.5,
-     "bottom": 924,
-     "width": 141.3,
-     "height": 80
+     "left": 561,
+     "top": 640,
+     "right": 639,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|Decimal point|1",
     "box": {
-     "left": 24,
-     "top": 936,
+     "left": 389,
+     "top": 702,
      "right": 639,
-     "bottom": 984,
-     "width": 615,
-     "height": 48
+     "bottom": 742,
+     "width": 250,
+     "height": 40
     }
    },
    {
     "key": "button|Hold sale|1",
     "box": {
      "left": 24,
-     "top": 1024,
+     "top": 766,
      "right": 325.5,
-     "bottom": 1080,
+     "bottom": 822,
      "width": 301.5,
      "height": 56
     }
@@ -1837,9 +2057,9 @@
     "key": "button|Save as partly paid|1",
     "box": {
      "left": 337.5,
-     "top": 1024,
+     "top": 766,
      "right": 639,
-     "bottom": 1080,
+     "bottom": 822,
      "width": 301.5,
      "height": 56
     }
@@ -1848,22 +2068,22 @@
     "key": "button|Back|1",
     "box": {
      "left": 24,
-     "top": 676,
-     "right": 152,
+     "top": 684,
+     "right": 108,
      "bottom": 740,
-     "width": 128,
-     "height": 64
+     "width": 84,
+     "height": 56
     }
    },
    {
     "key": "button|Confirm Payment Received|1",
     "box": {
-     "left": 168,
-     "top": 676,
+     "left": 124,
+     "top": 684,
      "right": 639,
      "bottom": 740,
-     "width": 471,
-     "height": 64
+     "width": 515,
+     "height": 56
     }
    }
   ],
@@ -3168,78 +3388,111 @@
   ],
   "payment@1280x800": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 24,
-     "top": 230,
-     "right": 895,
-     "bottom": 270,
-     "width": 871,
-     "height": 40
+     "top": 234.3,
+     "right": 118.5,
+     "bottom": 261.8,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 43,
+     "top": 293,
+     "right": 876,
+     "bottom": 309,
+     "width": 833,
+     "height": 16
     }
    },
    {
     "key": "div|฿1040|1",
     "box": {
-     "left": 24,
-     "top": 278,
-     "right": 895,
-     "bottom": 338,
-     "width": 871,
-     "height": 60
+     "left": 43,
+     "top": 311,
+     "right": 876,
+     "bottom": 351,
+     "width": 833,
+     "height": 40
     }
    },
    {
     "key": "h3|Select Payment Method|1",
     "box": {
      "left": 24,
-     "top": 370,
+     "top": 378,
      "right": 895,
-     "bottom": 398,
+     "bottom": 397.5,
      "width": 871,
-     "height": 28
+     "height": 19.5
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
-     "left": 133.8,
-     "top": 535,
-     "right": 193.9,
-     "bottom": 567,
-     "width": 60.1,
-     "height": 32
+     "left": 145.1,
+     "top": 471.5,
+     "right": 185.2,
+     "bottom": 495.5,
+     "width": 40,
+     "height": 24
     }
    },
    {
     "key": "h3|Card|1",
     "box": {
-     "left": 431.5,
-     "top": 535,
-     "right": 487.5,
-     "bottom": 567,
-     "width": 56,
-     "height": 32
+     "left": 440.8,
+     "top": 471.5,
+     "right": 478.2,
+     "bottom": 495.5,
+     "width": 37.3,
+     "height": 24
     }
    },
    {
     "key": "h3|PromptPay|1",
     "box": {
-     "left": 690.9,
-     "top": 535,
-     "right": 819.4,
-     "bottom": 567,
-     "width": 128.6,
-     "height": 32
+     "left": 711,
+     "top": 471.5,
+     "right": 796.7,
+     "bottom": 495.5,
+     "width": 85.7,
+     "height": 24
+    }
+   },
+   {
+    "key": "span|No payment method selected|1",
+    "box": {
+     "left": 352,
+     "top": 626.5,
+     "right": 566.9,
+     "bottom": 649,
+     "width": 214.9,
+     "height": 22.5
+    }
+   },
+   {
+    "key": "span|Pick one to continue|1",
+    "box": {
+     "left": 396.9,
+     "top": 659,
+     "right": 522.1,
+     "bottom": 678.5,
+     "width": 125.2,
+     "height": 19.5
     }
    },
    {
     "key": "button|Hold sale|1",
     "box": {
      "left": 24,
-     "top": 640,
+     "top": 735.5,
      "right": 453.5,
-     "bottom": 696,
+     "bottom": 791.5,
      "width": 429.5,
      "height": 56
     }
@@ -3248,143 +3501,308 @@
     "key": "button|Back|1",
     "box": {
      "left": 24,
-     "top": 720,
-     "right": 152,
-     "bottom": 784,
-     "width": 128,
-     "height": 64
+     "top": 815.5,
+     "right": 108,
+     "bottom": 871.5,
+     "width": 84,
+     "height": 56
     }
    },
    {
     "key": "button|Confirm Payment Received|1",
     "box": {
-     "left": 168,
-     "top": 720,
+     "left": 124,
+     "top": 815.5,
      "right": 895,
-     "bottom": 784,
-     "width": 727,
-     "height": 64
+     "bottom": 871.5,
+     "width": 771,
+     "height": 56
     }
    }
   ],
   "payment+Cash@1280x800": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 24,
-     "top": 230,
-     "right": 895,
-     "bottom": 270,
-     "width": 871,
-     "height": 40
+     "top": 234.3,
+     "right": 118.5,
+     "bottom": 261.8,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "span|Cash|1",
+    "box": {
+     "left": 134.5,
+     "top": 240.3,
+     "right": 168.3,
+     "bottom": 260.3,
+     "width": 33.8,
+     "height": 20
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 43,
+     "top": 293,
+     "right": 876,
+     "bottom": 309,
+     "width": 833,
+     "height": 16
     }
    },
    {
     "key": "div|฿1040|1",
     "box": {
-     "left": 24,
-     "top": 278,
-     "right": 895,
-     "bottom": 338,
-     "width": 871,
-     "height": 60
-    }
-   },
-   {
-    "key": "h3|Select Payment Method|1",
-    "box": {
-     "left": 24,
-     "top": 370,
-     "right": 895,
-     "bottom": 398,
-     "width": 871,
-     "height": 28
+     "left": 43,
+     "top": 311,
+     "right": 876,
+     "bottom": 351,
+     "width": 833,
+     "height": 40
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
-     "left": 133.8,
-     "top": 535,
-     "right": 193.9,
-     "bottom": 567,
-     "width": 60.1,
-     "height": 32
+     "left": 163,
+     "top": 398.3,
+     "right": 200.6,
+     "bottom": 421.7,
+     "width": 37.5,
+     "height": 23.3
     }
    },
    {
     "key": "h3|Card|1",
     "box": {
-     "left": 431.5,
-     "top": 535,
-     "right": 487.5,
-     "bottom": 567,
-     "width": 56,
-     "height": 32
+     "left": 458,
+     "top": 398.3,
+     "right": 493,
+     "bottom": 421.7,
+     "width": 35,
+     "height": 23.3
     }
    },
    {
     "key": "h3|PromptPay|1",
     "box": {
-     "left": 690.9,
-     "top": 535,
-     "right": 819.4,
-     "bottom": 567,
-     "width": 128.6,
-     "height": 32
-    }
-   },
-   {
-    "key": "button|Partial payment|1",
-    "box": {
-     "left": 24,
-     "top": 638,
-     "right": 453.5,
-     "bottom": 676,
-     "width": 429.5,
-     "height": 38
+     "left": 729,
+     "top": 398.3,
+     "right": 809.3,
+     "bottom": 421.7,
+     "width": 80.3,
+     "height": 23.3
     }
    },
    {
     "key": "label|Cash received|1",
     "box": {
-     "left": 465.5,
-     "top": 620,
-     "right": 561.3,
-     "bottom": 637,
-     "width": 95.8,
-     "height": 17
+     "left": 24,
+     "top": 456.3,
+     "right": 113.8,
+     "bottom": 475.8,
+     "width": 89.8,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "button|Partial payment|1",
+    "box": {
+     "left": 529.8,
+     "top": 454,
+     "right": 631,
+     "bottom": 478,
+     "width": 101.2,
+     "height": 24
     }
    },
    {
     "key": "input|input|1",
     "box": {
-     "left": 465.5,
-     "top": 640,
-     "right": 895,
-     "bottom": 676,
-     "width": 429.5,
-     "height": 36
+     "left": 24,
+     "top": 484,
+     "right": 631,
+     "bottom": 544,
+     "width": 607,
+     "height": 60
     }
    },
    {
-    "key": "p|Change ฿ 0.00|1",
+    "key": "span|Change|1",
     "box": {
-     "left": 24,
-     "top": 688,
+     "left": 41,
+     "top": 699.5,
+     "right": 94.1,
+     "bottom": 719.5,
+     "width": 53.1,
+     "height": 20
+    }
+   },
+   {
+    "key": "span|฿ 0.00|1",
+    "box": {
+     "left": 541.5,
+     "top": 690,
+     "right": 614,
+     "bottom": 729,
+     "width": 72.5,
+     "height": 39
+    }
+   },
+   {
+    "key": "button|1|1",
+    "box": {
+     "left": 645,
+     "top": 454,
+     "right": 723,
+     "bottom": 508,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|2|1",
+    "box": {
+     "left": 731,
+     "top": 454,
+     "right": 809,
+     "bottom": 508,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|3|1",
+    "box": {
+     "left": 817,
+     "top": 454,
      "right": 895,
-     "bottom": 716,
-     "width": 871,
-     "height": 28
+     "bottom": 508,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|4|1",
+    "box": {
+     "left": 645,
+     "top": 516,
+     "right": 723,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|5|1",
+    "box": {
+     "left": 731,
+     "top": 516,
+     "right": 809,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|6|1",
+    "box": {
+     "left": 817,
+     "top": 516,
+     "right": 895,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|7|1",
+    "box": {
+     "left": 645,
+     "top": 578,
+     "right": 723,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|8|1",
+    "box": {
+     "left": 731,
+     "top": 578,
+     "right": 809,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|9|1",
+    "box": {
+     "left": 817,
+     "top": 578,
+     "right": 895,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|Clear|1",
+    "box": {
+     "left": 645,
+     "top": 640,
+     "right": 723,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|0|1",
+    "box": {
+     "left": 731,
+     "top": 640,
+     "right": 809,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|Backspace|1",
+    "box": {
+     "left": 817,
+     "top": 640,
+     "right": 895,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|Decimal point|1",
+    "box": {
+     "left": 645,
+     "top": 702,
+     "right": 895,
+     "bottom": 742,
+     "width": 250,
+     "height": 40
     }
    },
    {
     "key": "button|Hold sale|1",
     "box": {
      "left": 24,
-     "top": 756,
+     "top": 766,
      "right": 453.5,
-     "bottom": 812,
+     "bottom": 822,
      "width": 429.5,
      "height": 56
     }
@@ -3393,308 +3811,330 @@
     "key": "button|Back|1",
     "box": {
      "left": 24,
-     "top": 836,
-     "right": 152,
-     "bottom": 900,
-     "width": 128,
-     "height": 64
+     "top": 846,
+     "right": 108,
+     "bottom": 902,
+     "width": 84,
+     "height": 56
     }
    },
    {
     "key": "button|Confirm Payment Received|1",
     "box": {
-     "left": 168,
-     "top": 836,
+     "left": 124,
+     "top": 846,
      "right": 895,
-     "bottom": 900,
-     "width": 727,
-     "height": 64
+     "bottom": 902,
+     "width": 771,
+     "height": 56
     }
    }
   ],
   "payment+Cash+Partial payment@1280x800": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 24,
-     "top": 230,
-     "right": 895,
-     "bottom": 270,
-     "width": 871,
-     "height": 40
+     "top": 234.3,
+     "right": 118.5,
+     "bottom": 261.8,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "span|Cash|1",
+    "box": {
+     "left": 134.5,
+     "top": 240.3,
+     "right": 168.3,
+     "bottom": 260.3,
+     "width": 33.8,
+     "height": 20
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 43,
+     "top": 293,
+     "right": 876,
+     "bottom": 309,
+     "width": 833,
+     "height": 16
     }
    },
    {
     "key": "div|฿1040|1",
     "box": {
-     "left": 24,
-     "top": 278,
-     "right": 895,
-     "bottom": 338,
-     "width": 871,
-     "height": 60
-    }
-   },
-   {
-    "key": "h3|Select Payment Method|1",
-    "box": {
-     "left": 24,
-     "top": 370,
-     "right": 895,
-     "bottom": 398,
-     "width": 871,
-     "height": 28
+     "left": 43,
+     "top": 311,
+     "right": 876,
+     "bottom": 351,
+     "width": 833,
+     "height": 40
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
-     "left": 133.8,
-     "top": 535,
-     "right": 193.9,
-     "bottom": 567,
-     "width": 60.1,
-     "height": 32
+     "left": 163,
+     "top": 398.3,
+     "right": 200.6,
+     "bottom": 421.7,
+     "width": 37.5,
+     "height": 23.3
     }
    },
    {
     "key": "h3|Card|1",
     "box": {
-     "left": 431.5,
-     "top": 535,
-     "right": 487.5,
-     "bottom": 567,
-     "width": 56,
-     "height": 32
+     "left": 458,
+     "top": 398.3,
+     "right": 493,
+     "bottom": 421.7,
+     "width": 35,
+     "height": 23.3
     }
    },
    {
     "key": "h3|PromptPay|1",
     "box": {
-     "left": 690.9,
-     "top": 535,
-     "right": 819.4,
-     "bottom": 567,
-     "width": 128.6,
-     "height": 32
+     "left": 729,
+     "top": 398.3,
+     "right": 809.3,
+     "bottom": 421.7,
+     "width": 80.3,
+     "height": 23.3
     }
    },
    {
     "key": "label|Payment amount|1",
     "box": {
      "left": 24,
-     "top": 617,
-     "right": 136.7,
-     "bottom": 631,
-     "width": 112.7,
-     "height": 14
+     "top": 456.3,
+     "right": 130,
+     "bottom": 475.8,
+     "width": 106,
+     "height": 19.5
     }
    },
    {
     "key": "button|Full amount|1",
     "box": {
-     "left": 387.1,
-     "top": 616,
-     "right": 453.5,
-     "bottom": 632,
-     "width": 66.4,
-     "height": 16
+     "left": 551.4,
+     "top": 454,
+     "right": 631,
+     "bottom": 478,
+     "width": 79.6,
+     "height": 24
     }
    },
    {
     "key": "input|input|1",
     "box": {
      "left": 24,
-     "top": 632,
-     "right": 453.5,
-     "bottom": 668,
-     "width": 429.5,
-     "height": 36
+     "top": 484,
+     "right": 631,
+     "bottom": 536,
+     "width": 607,
+     "height": 52
     }
    },
    {
     "key": "label|Cash received|1",
     "box": {
-     "left": 465.5,
-     "top": 620,
-     "right": 561.3,
-     "bottom": 637,
-     "width": 95.8,
-     "height": 17
+     "left": 24,
+     "top": 546,
+     "right": 113.8,
+     "bottom": 565.5,
+     "width": 89.8,
+     "height": 19.5
     }
    },
    {
     "key": "input|input|2",
     "box": {
-     "left": 465.5,
-     "top": 640,
-     "right": 895,
-     "bottom": 676,
-     "width": 429.5,
-     "height": 36
+     "left": 24,
+     "top": 571.5,
+     "right": 631,
+     "bottom": 631.5,
+     "width": 607,
+     "height": 60
     }
    },
    {
-    "key": "p|Change ฿ 0.00|1",
+    "key": "span|Change|1",
     "box": {
-     "left": 24,
-     "top": 688,
-     "right": 895,
-     "bottom": 716,
-     "width": 871,
-     "height": 28
+     "left": 41,
+     "top": 699.5,
+     "right": 94.1,
+     "bottom": 719.5,
+     "width": 53.1,
+     "height": 20
+    }
+   },
+   {
+    "key": "span|฿ 0.00|1",
+    "box": {
+     "left": 541.5,
+     "top": 690,
+     "right": 614,
+     "bottom": 729,
+     "width": 72.5,
+     "height": 39
     }
    },
    {
     "key": "button|1|1",
     "box": {
-     "left": 235.5,
-     "top": 728,
-     "right": 376.8,
-     "bottom": 808,
-     "width": 141.3,
-     "height": 80
+     "left": 645,
+     "top": 454,
+     "right": 723,
+     "bottom": 508,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|2|1",
     "box": {
-     "left": 388.8,
-     "top": 728,
-     "right": 530.2,
-     "bottom": 808,
-     "width": 141.3,
-     "height": 80
+     "left": 731,
+     "top": 454,
+     "right": 809,
+     "bottom": 508,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|3|1",
     "box": {
-     "left": 542.2,
-     "top": 728,
-     "right": 683.5,
-     "bottom": 808,
-     "width": 141.3,
-     "height": 80
+     "left": 817,
+     "top": 454,
+     "right": 895,
+     "bottom": 508,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|4|1",
     "box": {
-     "left": 235.5,
-     "top": 820,
-     "right": 376.8,
-     "bottom": 900,
-     "width": 141.3,
-     "height": 80
+     "left": 645,
+     "top": 516,
+     "right": 723,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|5|1",
     "box": {
-     "left": 388.8,
-     "top": 820,
-     "right": 530.2,
-     "bottom": 900,
-     "width": 141.3,
-     "height": 80
+     "left": 731,
+     "top": 516,
+     "right": 809,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|6|1",
     "box": {
-     "left": 542.2,
-     "top": 820,
-     "right": 683.5,
-     "bottom": 900,
-     "width": 141.3,
-     "height": 80
+     "left": 817,
+     "top": 516,
+     "right": 895,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|7|1",
     "box": {
-     "left": 235.5,
-     "top": 912,
-     "right": 376.8,
-     "bottom": 992,
-     "width": 141.3,
-     "height": 80
+     "left": 645,
+     "top": 578,
+     "right": 723,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|8|1",
     "box": {
-     "left": 388.8,
-     "top": 912,
-     "right": 530.2,
-     "bottom": 992,
-     "width": 141.3,
-     "height": 80
+     "left": 731,
+     "top": 578,
+     "right": 809,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|9|1",
     "box": {
-     "left": 542.2,
-     "top": 912,
-     "right": 683.5,
-     "bottom": 992,
-     "width": 141.3,
-     "height": 80
+     "left": 817,
+     "top": 578,
+     "right": 895,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|Clear|1",
     "box": {
-     "left": 235.5,
-     "top": 1004,
-     "right": 376.8,
-     "bottom": 1084,
-     "width": 141.3,
-     "height": 80
+     "left": 645,
+     "top": 640,
+     "right": 723,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|0|1",
     "box": {
-     "left": 388.8,
-     "top": 1004,
-     "right": 530.2,
-     "bottom": 1084,
-     "width": 141.3,
-     "height": 80
+     "left": 731,
+     "top": 640,
+     "right": 809,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|Backspace|1",
     "box": {
-     "left": 542.2,
-     "top": 1004,
-     "right": 683.5,
-     "bottom": 1084,
-     "width": 141.3,
-     "height": 80
+     "left": 817,
+     "top": 640,
+     "right": 895,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|Decimal point|1",
     "box": {
-     "left": 24,
-     "top": 1096,
+     "left": 645,
+     "top": 702,
      "right": 895,
-     "bottom": 1144,
-     "width": 871,
-     "height": 48
+     "bottom": 742,
+     "width": 250,
+     "height": 40
     }
    },
    {
     "key": "button|Hold sale|1",
     "box": {
      "left": 24,
-     "top": 1184,
+     "top": 766,
      "right": 453.5,
-     "bottom": 1240,
+     "bottom": 822,
      "width": 429.5,
      "height": 56
     }
@@ -3703,9 +4143,9 @@
     "key": "button|Save as partly paid|1",
     "box": {
      "left": 465.5,
-     "top": 1184,
+     "top": 766,
      "right": 895,
-     "bottom": 1240,
+     "bottom": 822,
      "width": 429.5,
      "height": 56
     }
@@ -3714,22 +4154,22 @@
     "key": "button|Back|1",
     "box": {
      "left": 24,
-     "top": 1264,
-     "right": 152,
-     "bottom": 1328,
-     "width": 128,
-     "height": 64
+     "top": 846,
+     "right": 108,
+     "bottom": 902,
+     "width": 84,
+     "height": 56
     }
    },
    {
     "key": "button|Confirm Payment Received|1",
     "box": {
-     "left": 168,
-     "top": 1264,
+     "left": 124,
+     "top": 846,
      "right": 895,
-     "bottom": 1328,
-     "width": 727,
-     "height": 64
+     "bottom": 902,
+     "width": 771,
+     "height": 56
     }
    }
   ],
@@ -5034,78 +5474,111 @@
   ],
   "payment@1440x900": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 24,
-     "top": 230,
-     "right": 1055,
-     "bottom": 270,
-     "width": 1031,
-     "height": 40
+     "top": 234.3,
+     "right": 118.5,
+     "bottom": 261.8,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 43,
+     "top": 293,
+     "right": 1036,
+     "bottom": 309,
+     "width": 993,
+     "height": 16
     }
    },
    {
     "key": "div|฿1040|1",
     "box": {
-     "left": 24,
-     "top": 278,
-     "right": 1055,
-     "bottom": 338,
-     "width": 1031,
-     "height": 60
+     "left": 43,
+     "top": 311,
+     "right": 1036,
+     "bottom": 351,
+     "width": 993,
+     "height": 40
     }
    },
    {
     "key": "h3|Select Payment Method|1",
     "box": {
      "left": 24,
-     "top": 370,
+     "top": 378,
      "right": 1055,
-     "bottom": 398,
+     "bottom": 397.5,
      "width": 1031,
-     "height": 28
+     "height": 19.5
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
-     "left": 160.5,
-     "top": 535,
-     "right": 220.5,
-     "bottom": 567,
-     "width": 60.1,
-     "height": 32
+     "left": 171.8,
+     "top": 471.5,
+     "right": 211.8,
+     "bottom": 495.5,
+     "width": 40,
+     "height": 24
     }
    },
    {
     "key": "h3|Card|1",
     "box": {
-     "left": 511.5,
-     "top": 535,
-     "right": 567.5,
-     "bottom": 567,
-     "width": 56,
-     "height": 32
+     "left": 520.8,
+     "top": 471.5,
+     "right": 558.2,
+     "bottom": 495.5,
+     "width": 37.3,
+     "height": 24
     }
    },
    {
     "key": "h3|PromptPay|1",
     "box": {
-     "left": 824.2,
-     "top": 535,
-     "right": 952.8,
-     "bottom": 567,
-     "width": 128.6,
-     "height": 32
+     "left": 844.3,
+     "top": 471.5,
+     "right": 930,
+     "bottom": 495.5,
+     "width": 85.7,
+     "height": 24
+    }
+   },
+   {
+    "key": "span|No payment method selected|1",
+    "box": {
+     "left": 432,
+     "top": 626.5,
+     "right": 646.9,
+     "bottom": 649,
+     "width": 214.9,
+     "height": 22.5
+    }
+   },
+   {
+    "key": "span|Pick one to continue|1",
+    "box": {
+     "left": 476.9,
+     "top": 659,
+     "right": 602.1,
+     "bottom": 678.5,
+     "width": 125.2,
+     "height": 19.5
     }
    },
    {
     "key": "button|Hold sale|1",
     "box": {
      "left": 24,
-     "top": 640,
+     "top": 740,
      "right": 533.5,
-     "bottom": 696,
+     "bottom": 796,
      "width": 509.5,
      "height": 56
     }
@@ -5114,143 +5587,308 @@
     "key": "button|Back|1",
     "box": {
      "left": 24,
-     "top": 812,
-     "right": 152,
+     "top": 820,
+     "right": 108,
      "bottom": 876,
-     "width": 128,
-     "height": 64
+     "width": 84,
+     "height": 56
     }
    },
    {
     "key": "button|Confirm Payment Received|1",
     "box": {
-     "left": 168,
-     "top": 812,
+     "left": 124,
+     "top": 820,
      "right": 1055,
      "bottom": 876,
-     "width": 887,
-     "height": 64
+     "width": 931,
+     "height": 56
     }
    }
   ],
   "payment+Cash@1440x900": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 24,
-     "top": 230,
-     "right": 1055,
-     "bottom": 270,
-     "width": 1031,
-     "height": 40
+     "top": 234.3,
+     "right": 118.5,
+     "bottom": 261.8,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "span|Cash|1",
+    "box": {
+     "left": 134.5,
+     "top": 240.3,
+     "right": 168.3,
+     "bottom": 260.3,
+     "width": 33.8,
+     "height": 20
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 43,
+     "top": 293,
+     "right": 1036,
+     "bottom": 309,
+     "width": 993,
+     "height": 16
     }
    },
    {
     "key": "div|฿1040|1",
     "box": {
-     "left": 24,
-     "top": 278,
-     "right": 1055,
-     "bottom": 338,
-     "width": 1031,
-     "height": 60
-    }
-   },
-   {
-    "key": "h3|Select Payment Method|1",
-    "box": {
-     "left": 24,
-     "top": 370,
-     "right": 1055,
-     "bottom": 398,
-     "width": 1031,
-     "height": 28
+     "left": 43,
+     "top": 311,
+     "right": 1036,
+     "bottom": 351,
+     "width": 993,
+     "height": 40
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
-     "left": 160.5,
-     "top": 535,
-     "right": 220.5,
-     "bottom": 567,
-     "width": 60.1,
-     "height": 32
+     "left": 189.7,
+     "top": 398.3,
+     "right": 227.3,
+     "bottom": 421.7,
+     "width": 37.5,
+     "height": 23.3
     }
    },
    {
     "key": "h3|Card|1",
     "box": {
-     "left": 511.5,
-     "top": 535,
-     "right": 567.5,
-     "bottom": 567,
-     "width": 56,
-     "height": 32
+     "left": 538,
+     "top": 398.3,
+     "right": 573,
+     "bottom": 421.7,
+     "width": 35,
+     "height": 23.3
     }
    },
    {
     "key": "h3|PromptPay|1",
     "box": {
-     "left": 824.2,
-     "top": 535,
-     "right": 952.8,
-     "bottom": 567,
-     "width": 128.6,
-     "height": 32
-    }
-   },
-   {
-    "key": "button|Partial payment|1",
-    "box": {
-     "left": 24,
-     "top": 638,
-     "right": 533.5,
-     "bottom": 676,
-     "width": 509.5,
-     "height": 38
+     "left": 862.3,
+     "top": 398.3,
+     "right": 942.7,
+     "bottom": 421.7,
+     "width": 80.3,
+     "height": 23.3
     }
    },
    {
     "key": "label|Cash received|1",
     "box": {
-     "left": 545.5,
-     "top": 620,
-     "right": 641.3,
-     "bottom": 637,
-     "width": 95.8,
-     "height": 17
+     "left": 24,
+     "top": 456.3,
+     "right": 113.8,
+     "bottom": 475.8,
+     "width": 89.8,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "button|Partial payment|1",
+    "box": {
+     "left": 689.8,
+     "top": 454,
+     "right": 791,
+     "bottom": 478,
+     "width": 101.2,
+     "height": 24
     }
    },
    {
     "key": "input|input|1",
     "box": {
-     "left": 545.5,
-     "top": 640,
-     "right": 1055,
-     "bottom": 676,
-     "width": 509.5,
-     "height": 36
+     "left": 24,
+     "top": 484,
+     "right": 791,
+     "bottom": 544,
+     "width": 767,
+     "height": 60
     }
    },
    {
-    "key": "p|Change ฿ 0.00|1",
+    "key": "span|Change|1",
     "box": {
-     "left": 24,
-     "top": 688,
+     "left": 41,
+     "top": 699.5,
+     "right": 94.1,
+     "bottom": 719.5,
+     "width": 53.1,
+     "height": 20
+    }
+   },
+   {
+    "key": "span|฿ 0.00|1",
+    "box": {
+     "left": 701.5,
+     "top": 690,
+     "right": 774,
+     "bottom": 729,
+     "width": 72.5,
+     "height": 39
+    }
+   },
+   {
+    "key": "button|1|1",
+    "box": {
+     "left": 805,
+     "top": 454,
+     "right": 883,
+     "bottom": 508,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|2|1",
+    "box": {
+     "left": 891,
+     "top": 454,
+     "right": 969,
+     "bottom": 508,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|3|1",
+    "box": {
+     "left": 977,
+     "top": 454,
      "right": 1055,
-     "bottom": 716,
-     "width": 1031,
-     "height": 28
+     "bottom": 508,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|4|1",
+    "box": {
+     "left": 805,
+     "top": 516,
+     "right": 883,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|5|1",
+    "box": {
+     "left": 891,
+     "top": 516,
+     "right": 969,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|6|1",
+    "box": {
+     "left": 977,
+     "top": 516,
+     "right": 1055,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|7|1",
+    "box": {
+     "left": 805,
+     "top": 578,
+     "right": 883,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|8|1",
+    "box": {
+     "left": 891,
+     "top": 578,
+     "right": 969,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|9|1",
+    "box": {
+     "left": 977,
+     "top": 578,
+     "right": 1055,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|Clear|1",
+    "box": {
+     "left": 805,
+     "top": 640,
+     "right": 883,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|0|1",
+    "box": {
+     "left": 891,
+     "top": 640,
+     "right": 969,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|Backspace|1",
+    "box": {
+     "left": 977,
+     "top": 640,
+     "right": 1055,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
+    }
+   },
+   {
+    "key": "button|Decimal point|1",
+    "box": {
+     "left": 805,
+     "top": 702,
+     "right": 1055,
+     "bottom": 742,
+     "width": 250,
+     "height": 40
     }
    },
    {
     "key": "button|Hold sale|1",
     "box": {
      "left": 24,
-     "top": 756,
+     "top": 766,
      "right": 533.5,
-     "bottom": 812,
+     "bottom": 822,
      "width": 509.5,
      "height": 56
     }
@@ -5259,308 +5897,330 @@
     "key": "button|Back|1",
     "box": {
      "left": 24,
-     "top": 836,
-     "right": 152,
-     "bottom": 900,
-     "width": 128,
-     "height": 64
+     "top": 846,
+     "right": 108,
+     "bottom": 902,
+     "width": 84,
+     "height": 56
     }
    },
    {
     "key": "button|Confirm Payment Received|1",
     "box": {
-     "left": 168,
-     "top": 836,
+     "left": 124,
+     "top": 846,
      "right": 1055,
-     "bottom": 900,
-     "width": 887,
-     "height": 64
+     "bottom": 902,
+     "width": 931,
+     "height": 56
     }
    }
   ],
   "payment+Cash+Partial payment@1440x900": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 24,
-     "top": 230,
-     "right": 1055,
-     "bottom": 270,
-     "width": 1031,
-     "height": 40
+     "top": 234.3,
+     "right": 118.5,
+     "bottom": 261.8,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "span|Cash|1",
+    "box": {
+     "left": 134.5,
+     "top": 240.3,
+     "right": 168.3,
+     "bottom": 260.3,
+     "width": 33.8,
+     "height": 20
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 43,
+     "top": 293,
+     "right": 1036,
+     "bottom": 309,
+     "width": 993,
+     "height": 16
     }
    },
    {
     "key": "div|฿1040|1",
     "box": {
-     "left": 24,
-     "top": 278,
-     "right": 1055,
-     "bottom": 338,
-     "width": 1031,
-     "height": 60
-    }
-   },
-   {
-    "key": "h3|Select Payment Method|1",
-    "box": {
-     "left": 24,
-     "top": 370,
-     "right": 1055,
-     "bottom": 398,
-     "width": 1031,
-     "height": 28
+     "left": 43,
+     "top": 311,
+     "right": 1036,
+     "bottom": 351,
+     "width": 993,
+     "height": 40
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
-     "left": 160.5,
-     "top": 535,
-     "right": 220.5,
-     "bottom": 567,
-     "width": 60.1,
-     "height": 32
+     "left": 189.7,
+     "top": 398.3,
+     "right": 227.3,
+     "bottom": 421.7,
+     "width": 37.5,
+     "height": 23.3
     }
    },
    {
     "key": "h3|Card|1",
     "box": {
-     "left": 511.5,
-     "top": 535,
-     "right": 567.5,
-     "bottom": 567,
-     "width": 56,
-     "height": 32
+     "left": 538,
+     "top": 398.3,
+     "right": 573,
+     "bottom": 421.7,
+     "width": 35,
+     "height": 23.3
     }
    },
    {
     "key": "h3|PromptPay|1",
     "box": {
-     "left": 824.2,
-     "top": 535,
-     "right": 952.8,
-     "bottom": 567,
-     "width": 128.6,
-     "height": 32
+     "left": 862.3,
+     "top": 398.3,
+     "right": 942.7,
+     "bottom": 421.7,
+     "width": 80.3,
+     "height": 23.3
     }
    },
    {
     "key": "label|Payment amount|1",
     "box": {
      "left": 24,
-     "top": 617,
-     "right": 136.7,
-     "bottom": 631,
-     "width": 112.7,
-     "height": 14
+     "top": 456.3,
+     "right": 130,
+     "bottom": 475.8,
+     "width": 106,
+     "height": 19.5
     }
    },
    {
     "key": "button|Full amount|1",
     "box": {
-     "left": 467.1,
-     "top": 616,
-     "right": 533.5,
-     "bottom": 632,
-     "width": 66.4,
-     "height": 16
+     "left": 711.4,
+     "top": 454,
+     "right": 791,
+     "bottom": 478,
+     "width": 79.6,
+     "height": 24
     }
    },
    {
     "key": "input|input|1",
     "box": {
      "left": 24,
-     "top": 632,
-     "right": 533.5,
-     "bottom": 668,
-     "width": 509.5,
-     "height": 36
+     "top": 484,
+     "right": 791,
+     "bottom": 536,
+     "width": 767,
+     "height": 52
     }
    },
    {
     "key": "label|Cash received|1",
     "box": {
-     "left": 545.5,
-     "top": 620,
-     "right": 641.3,
-     "bottom": 637,
-     "width": 95.8,
-     "height": 17
+     "left": 24,
+     "top": 546,
+     "right": 113.8,
+     "bottom": 565.5,
+     "width": 89.8,
+     "height": 19.5
     }
    },
    {
     "key": "input|input|2",
     "box": {
-     "left": 545.5,
-     "top": 640,
-     "right": 1055,
-     "bottom": 676,
-     "width": 509.5,
-     "height": 36
+     "left": 24,
+     "top": 571.5,
+     "right": 791,
+     "bottom": 631.5,
+     "width": 767,
+     "height": 60
     }
    },
    {
-    "key": "p|Change ฿ 0.00|1",
+    "key": "span|Change|1",
     "box": {
-     "left": 24,
-     "top": 688,
-     "right": 1055,
-     "bottom": 716,
-     "width": 1031,
-     "height": 28
+     "left": 41,
+     "top": 699.5,
+     "right": 94.1,
+     "bottom": 719.5,
+     "width": 53.1,
+     "height": 20
+    }
+   },
+   {
+    "key": "span|฿ 0.00|1",
+    "box": {
+     "left": 701.5,
+     "top": 690,
+     "right": 774,
+     "bottom": 729,
+     "width": 72.5,
+     "height": 39
     }
    },
    {
     "key": "button|1|1",
     "box": {
-     "left": 315.5,
-     "top": 728,
-     "right": 456.8,
-     "bottom": 808,
-     "width": 141.3,
-     "height": 80
+     "left": 805,
+     "top": 454,
+     "right": 883,
+     "bottom": 508,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|2|1",
     "box": {
-     "left": 468.8,
-     "top": 728,
-     "right": 610.2,
-     "bottom": 808,
-     "width": 141.3,
-     "height": 80
+     "left": 891,
+     "top": 454,
+     "right": 969,
+     "bottom": 508,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|3|1",
     "box": {
-     "left": 622.2,
-     "top": 728,
-     "right": 763.5,
-     "bottom": 808,
-     "width": 141.3,
-     "height": 80
+     "left": 977,
+     "top": 454,
+     "right": 1055,
+     "bottom": 508,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|4|1",
     "box": {
-     "left": 315.5,
-     "top": 820,
-     "right": 456.8,
-     "bottom": 900,
-     "width": 141.3,
-     "height": 80
+     "left": 805,
+     "top": 516,
+     "right": 883,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|5|1",
     "box": {
-     "left": 468.8,
-     "top": 820,
-     "right": 610.2,
-     "bottom": 900,
-     "width": 141.3,
-     "height": 80
+     "left": 891,
+     "top": 516,
+     "right": 969,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|6|1",
     "box": {
-     "left": 622.2,
-     "top": 820,
-     "right": 763.5,
-     "bottom": 900,
-     "width": 141.3,
-     "height": 80
+     "left": 977,
+     "top": 516,
+     "right": 1055,
+     "bottom": 570,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|7|1",
     "box": {
-     "left": 315.5,
-     "top": 912,
-     "right": 456.8,
-     "bottom": 992,
-     "width": 141.3,
-     "height": 80
+     "left": 805,
+     "top": 578,
+     "right": 883,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|8|1",
     "box": {
-     "left": 468.8,
-     "top": 912,
-     "right": 610.2,
-     "bottom": 992,
-     "width": 141.3,
-     "height": 80
+     "left": 891,
+     "top": 578,
+     "right": 969,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|9|1",
     "box": {
-     "left": 622.2,
-     "top": 912,
-     "right": 763.5,
-     "bottom": 992,
-     "width": 141.3,
-     "height": 80
+     "left": 977,
+     "top": 578,
+     "right": 1055,
+     "bottom": 632,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|Clear|1",
     "box": {
-     "left": 315.5,
-     "top": 1004,
-     "right": 456.8,
-     "bottom": 1084,
-     "width": 141.3,
-     "height": 80
+     "left": 805,
+     "top": 640,
+     "right": 883,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|0|1",
     "box": {
-     "left": 468.8,
-     "top": 1004,
-     "right": 610.2,
-     "bottom": 1084,
-     "width": 141.3,
-     "height": 80
+     "left": 891,
+     "top": 640,
+     "right": 969,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|Backspace|1",
     "box": {
-     "left": 622.2,
-     "top": 1004,
-     "right": 763.5,
-     "bottom": 1084,
-     "width": 141.3,
-     "height": 80
+     "left": 977,
+     "top": 640,
+     "right": 1055,
+     "bottom": 694,
+     "width": 78,
+     "height": 54
     }
    },
    {
     "key": "button|Decimal point|1",
     "box": {
-     "left": 24,
-     "top": 1096,
+     "left": 805,
+     "top": 702,
      "right": 1055,
-     "bottom": 1144,
-     "width": 1031,
-     "height": 48
+     "bottom": 742,
+     "width": 250,
+     "height": 40
     }
    },
    {
     "key": "button|Hold sale|1",
     "box": {
      "left": 24,
-     "top": 1184,
+     "top": 766,
      "right": 533.5,
-     "bottom": 1240,
+     "bottom": 822,
      "width": 509.5,
      "height": 56
     }
@@ -5569,9 +6229,9 @@
     "key": "button|Save as partly paid|1",
     "box": {
      "left": 545.5,
-     "top": 1184,
+     "top": 766,
      "right": 1055,
-     "bottom": 1240,
+     "bottom": 822,
      "width": 509.5,
      "height": 56
     }
@@ -5580,22 +6240,22 @@
     "key": "button|Back|1",
     "box": {
      "left": 24,
-     "top": 1264,
-     "right": 152,
-     "bottom": 1328,
-     "width": 128,
-     "height": 64
+     "top": 846,
+     "right": 108,
+     "bottom": 902,
+     "width": 84,
+     "height": 56
     }
    },
    {
     "key": "button|Confirm Payment Received|1",
     "box": {
-     "left": 168,
-     "top": 1264,
+     "left": 124,
+     "top": 846,
      "right": 1055,
-     "bottom": 1328,
-     "width": 887,
-     "height": 64
+     "bottom": 902,
+     "width": 931,
+     "height": 56
     }
    }
   ],
@@ -6900,78 +7560,111 @@
   ],
   "payment@1680x1050": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 24,
-     "top": 230,
-     "right": 1295,
-     "bottom": 270,
-     "width": 1271,
-     "height": 40
+     "top": 234.3,
+     "right": 118.5,
+     "bottom": 261.8,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 43,
+     "top": 293,
+     "right": 1276,
+     "bottom": 309,
+     "width": 1233,
+     "height": 16
     }
    },
    {
     "key": "div|฿1040|1",
     "box": {
-     "left": 24,
-     "top": 278,
-     "right": 1295,
-     "bottom": 338,
-     "width": 1271,
-     "height": 60
+     "left": 43,
+     "top": 311,
+     "right": 1276,
+     "bottom": 351,
+     "width": 1233,
+     "height": 40
     }
    },
    {
     "key": "h3|Select Payment Method|1",
     "box": {
      "left": 24,
-     "top": 370,
+     "top": 378,
      "right": 1295,
-     "bottom": 398,
+     "bottom": 397.5,
      "width": 1271,
-     "height": 28
+     "height": 19.5
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
-     "left": 200.5,
-     "top": 535,
-     "right": 260.5,
-     "bottom": 567,
-     "width": 60.1,
-     "height": 32
+     "left": 211.8,
+     "top": 471.5,
+     "right": 251.8,
+     "bottom": 495.5,
+     "width": 40,
+     "height": 24
     }
    },
    {
     "key": "h3|Card|1",
     "box": {
-     "left": 631.5,
-     "top": 535,
-     "right": 687.5,
-     "bottom": 567,
-     "width": 56,
-     "height": 32
+     "left": 640.8,
+     "top": 471.5,
+     "right": 678.2,
+     "bottom": 495.5,
+     "width": 37.3,
+     "height": 24
     }
    },
    {
     "key": "h3|PromptPay|1",
     "box": {
-     "left": 1024.2,
-     "top": 535,
-     "right": 1152.8,
-     "bottom": 567,
-     "width": 128.6,
-     "height": 32
+     "left": 1044.3,
+     "top": 471.5,
+     "right": 1130,
+     "bottom": 495.5,
+     "width": 85.7,
+     "height": 24
+    }
+   },
+   {
+    "key": "span|No payment method selected|1",
+    "box": {
+     "left": 552,
+     "top": 635.6,
+     "right": 766.9,
+     "bottom": 658.1,
+     "width": 214.9,
+     "height": 22.5
+    }
+   },
+   {
+    "key": "span|Pick one to continue|1",
+    "box": {
+     "left": 596.9,
+     "top": 668.1,
+     "right": 722.1,
+     "bottom": 687.6,
+     "width": 125.2,
+     "height": 19.5
     }
    },
    {
     "key": "button|Hold sale|1",
     "box": {
      "left": 24,
-     "top": 640,
+     "top": 890,
      "right": 653.5,
-     "bottom": 696,
+     "bottom": 946,
      "width": 629.5,
      "height": 56
     }
@@ -6980,143 +7673,308 @@
     "key": "button|Back|1",
     "box": {
      "left": 24,
-     "top": 962,
-     "right": 152,
+     "top": 970,
+     "right": 108,
      "bottom": 1026,
-     "width": 128,
-     "height": 64
+     "width": 84,
+     "height": 56
     }
    },
    {
     "key": "button|Confirm Payment Received|1",
     "box": {
-     "left": 168,
-     "top": 962,
+     "left": 124,
+     "top": 970,
      "right": 1295,
      "bottom": 1026,
-     "width": 1127,
-     "height": 64
+     "width": 1171,
+     "height": 56
     }
    }
   ],
   "payment+Cash@1680x1050": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 24,
-     "top": 230,
-     "right": 1295,
-     "bottom": 270,
-     "width": 1271,
-     "height": 40
+     "top": 234.3,
+     "right": 118.5,
+     "bottom": 261.8,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "span|Cash|1",
+    "box": {
+     "left": 134.5,
+     "top": 240.3,
+     "right": 168.3,
+     "bottom": 260.3,
+     "width": 33.8,
+     "height": 20
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 43,
+     "top": 293,
+     "right": 1276,
+     "bottom": 309,
+     "width": 1233,
+     "height": 16
     }
    },
    {
     "key": "div|฿1040|1",
     "box": {
-     "left": 24,
-     "top": 278,
-     "right": 1295,
-     "bottom": 338,
-     "width": 1271,
-     "height": 60
-    }
-   },
-   {
-    "key": "h3|Select Payment Method|1",
-    "box": {
-     "left": 24,
-     "top": 370,
-     "right": 1295,
-     "bottom": 398,
-     "width": 1271,
-     "height": 28
+     "left": 43,
+     "top": 311,
+     "right": 1276,
+     "bottom": 351,
+     "width": 1233,
+     "height": 40
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
-     "left": 200.5,
-     "top": 535,
-     "right": 260.5,
-     "bottom": 567,
-     "width": 60.1,
-     "height": 32
+     "left": 229.7,
+     "top": 398.3,
+     "right": 267.3,
+     "bottom": 421.7,
+     "width": 37.5,
+     "height": 23.3
     }
    },
    {
     "key": "h3|Card|1",
     "box": {
-     "left": 631.5,
-     "top": 535,
-     "right": 687.5,
-     "bottom": 567,
-     "width": 56,
-     "height": 32
+     "left": 658,
+     "top": 398.3,
+     "right": 693,
+     "bottom": 421.7,
+     "width": 35,
+     "height": 23.3
     }
    },
    {
     "key": "h3|PromptPay|1",
     "box": {
-     "left": 1024.2,
-     "top": 535,
-     "right": 1152.8,
-     "bottom": 567,
-     "width": 128.6,
-     "height": 32
-    }
-   },
-   {
-    "key": "button|Partial payment|1",
-    "box": {
-     "left": 24,
-     "top": 638,
-     "right": 653.5,
-     "bottom": 676,
-     "width": 629.5,
-     "height": 38
+     "left": 1062.3,
+     "top": 398.3,
+     "right": 1142.7,
+     "bottom": 421.7,
+     "width": 80.3,
+     "height": 23.3
     }
    },
    {
     "key": "label|Cash received|1",
     "box": {
-     "left": 665.5,
-     "top": 620,
-     "right": 761.3,
-     "bottom": 637,
-     "width": 95.8,
-     "height": 17
+     "left": 24,
+     "top": 456.3,
+     "right": 113.8,
+     "bottom": 475.8,
+     "width": 89.8,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "button|Partial payment|1",
+    "box": {
+     "left": 929.8,
+     "top": 454,
+     "right": 1031,
+     "bottom": 478,
+     "width": 101.2,
+     "height": 24
     }
    },
    {
     "key": "input|input|1",
     "box": {
-     "left": 665.5,
-     "top": 640,
-     "right": 1295,
-     "bottom": 676,
-     "width": 629.5,
-     "height": 36
+     "left": 24,
+     "top": 484,
+     "right": 1031,
+     "bottom": 544,
+     "width": 1007,
+     "height": 60
     }
    },
    {
-    "key": "p|Change ฿ 0.00|1",
+    "key": "span|Change|1",
     "box": {
-     "left": 24,
-     "top": 688,
+     "left": 41,
+     "top": 823.5,
+     "right": 94.1,
+     "bottom": 843.5,
+     "width": 53.1,
+     "height": 20
+    }
+   },
+   {
+    "key": "span|฿ 0.00|1",
+    "box": {
+     "left": 941.5,
+     "top": 814,
+     "right": 1014,
+     "bottom": 853,
+     "width": 72.5,
+     "height": 39
+    }
+   },
+   {
+    "key": "button|1|1",
+    "box": {
+     "left": 1045,
+     "top": 454,
+     "right": 1123,
+     "bottom": 539,
+     "width": 78,
+     "height": 85
+    }
+   },
+   {
+    "key": "button|2|1",
+    "box": {
+     "left": 1131,
+     "top": 454,
+     "right": 1209,
+     "bottom": 539,
+     "width": 78,
+     "height": 85
+    }
+   },
+   {
+    "key": "button|3|1",
+    "box": {
+     "left": 1217,
+     "top": 454,
      "right": 1295,
-     "bottom": 716,
-     "width": 1271,
-     "height": 28
+     "bottom": 539,
+     "width": 78,
+     "height": 85
+    }
+   },
+   {
+    "key": "button|4|1",
+    "box": {
+     "left": 1045,
+     "top": 547,
+     "right": 1123,
+     "bottom": 632,
+     "width": 78,
+     "height": 85
+    }
+   },
+   {
+    "key": "button|5|1",
+    "box": {
+     "left": 1131,
+     "top": 547,
+     "right": 1209,
+     "bottom": 632,
+     "width": 78,
+     "height": 85
+    }
+   },
+   {
+    "key": "button|6|1",
+    "box": {
+     "left": 1217,
+     "top": 547,
+     "right": 1295,
+     "bottom": 632,
+     "width": 78,
+     "height": 85
+    }
+   },
+   {
+    "key": "button|7|1",
+    "box": {
+     "left": 1045,
+     "top": 640,
+     "right": 1123,
+     "bottom": 725,
+     "width": 78,
+     "height": 85
+    }
+   },
+   {
+    "key": "button|8|1",
+    "box": {
+     "left": 1131,
+     "top": 640,
+     "right": 1209,
+     "bottom": 725,
+     "width": 78,
+     "height": 85
+    }
+   },
+   {
+    "key": "button|9|1",
+    "box": {
+     "left": 1217,
+     "top": 640,
+     "right": 1295,
+     "bottom": 725,
+     "width": 78,
+     "height": 85
+    }
+   },
+   {
+    "key": "button|Clear|1",
+    "box": {
+     "left": 1045,
+     "top": 733,
+     "right": 1123,
+     "bottom": 818,
+     "width": 78,
+     "height": 85
+    }
+   },
+   {
+    "key": "button|0|1",
+    "box": {
+     "left": 1131,
+     "top": 733,
+     "right": 1209,
+     "bottom": 818,
+     "width": 78,
+     "height": 85
+    }
+   },
+   {
+    "key": "button|Backspace|1",
+    "box": {
+     "left": 1217,
+     "top": 733,
+     "right": 1295,
+     "bottom": 818,
+     "width": 78,
+     "height": 85
+    }
+   },
+   {
+    "key": "button|Decimal point|1",
+    "box": {
+     "left": 1045,
+     "top": 826,
+     "right": 1295,
+     "bottom": 866,
+     "width": 250,
+     "height": 40
     }
    },
    {
     "key": "button|Hold sale|1",
     "box": {
      "left": 24,
-     "top": 756,
+     "top": 890,
      "right": 653.5,
-     "bottom": 812,
+     "bottom": 946,
      "width": 629.5,
      "height": 56
     }
@@ -7125,308 +7983,330 @@
     "key": "button|Back|1",
     "box": {
      "left": 24,
-     "top": 962,
-     "right": 152,
+     "top": 970,
+     "right": 108,
      "bottom": 1026,
-     "width": 128,
-     "height": 64
+     "width": 84,
+     "height": 56
     }
    },
    {
     "key": "button|Confirm Payment Received|1",
     "box": {
-     "left": 168,
-     "top": 962,
+     "left": 124,
+     "top": 970,
      "right": 1295,
      "bottom": 1026,
-     "width": 1127,
-     "height": 64
+     "width": 1171,
+     "height": 56
     }
    }
   ],
   "payment+Cash+Partial payment@1680x1050": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 24,
-     "top": 230,
-     "right": 1295,
-     "bottom": 270,
-     "width": 1271,
-     "height": 40
+     "top": 234.3,
+     "right": 118.5,
+     "bottom": 261.8,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "span|Cash|1",
+    "box": {
+     "left": 134.5,
+     "top": 240.3,
+     "right": 168.3,
+     "bottom": 260.3,
+     "width": 33.8,
+     "height": 20
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 43,
+     "top": 293,
+     "right": 1276,
+     "bottom": 309,
+     "width": 1233,
+     "height": 16
     }
    },
    {
     "key": "div|฿1040|1",
     "box": {
-     "left": 24,
-     "top": 278,
-     "right": 1295,
-     "bottom": 338,
-     "width": 1271,
-     "height": 60
-    }
-   },
-   {
-    "key": "h3|Select Payment Method|1",
-    "box": {
-     "left": 24,
-     "top": 370,
-     "right": 1295,
-     "bottom": 398,
-     "width": 1271,
-     "height": 28
+     "left": 43,
+     "top": 311,
+     "right": 1276,
+     "bottom": 351,
+     "width": 1233,
+     "height": 40
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
-     "left": 200.5,
-     "top": 535,
-     "right": 260.5,
-     "bottom": 567,
-     "width": 60.1,
-     "height": 32
+     "left": 229.7,
+     "top": 398.3,
+     "right": 267.3,
+     "bottom": 421.7,
+     "width": 37.5,
+     "height": 23.3
     }
    },
    {
     "key": "h3|Card|1",
     "box": {
-     "left": 631.5,
-     "top": 535,
-     "right": 687.5,
-     "bottom": 567,
-     "width": 56,
-     "height": 32
+     "left": 658,
+     "top": 398.3,
+     "right": 693,
+     "bottom": 421.7,
+     "width": 35,
+     "height": 23.3
     }
    },
    {
     "key": "h3|PromptPay|1",
     "box": {
-     "left": 1024.2,
-     "top": 535,
-     "right": 1152.8,
-     "bottom": 567,
-     "width": 128.6,
-     "height": 32
+     "left": 1062.3,
+     "top": 398.3,
+     "right": 1142.7,
+     "bottom": 421.7,
+     "width": 80.3,
+     "height": 23.3
     }
    },
    {
     "key": "label|Payment amount|1",
     "box": {
      "left": 24,
-     "top": 617,
-     "right": 136.7,
-     "bottom": 631,
-     "width": 112.7,
-     "height": 14
+     "top": 456.3,
+     "right": 130,
+     "bottom": 475.8,
+     "width": 106,
+     "height": 19.5
     }
    },
    {
     "key": "button|Full amount|1",
     "box": {
-     "left": 587.1,
-     "top": 616,
-     "right": 653.5,
-     "bottom": 632,
-     "width": 66.4,
-     "height": 16
+     "left": 951.4,
+     "top": 454,
+     "right": 1031,
+     "bottom": 478,
+     "width": 79.6,
+     "height": 24
     }
    },
    {
     "key": "input|input|1",
     "box": {
      "left": 24,
-     "top": 632,
-     "right": 653.5,
-     "bottom": 668,
-     "width": 629.5,
-     "height": 36
+     "top": 484,
+     "right": 1031,
+     "bottom": 536,
+     "width": 1007,
+     "height": 52
     }
    },
    {
     "key": "label|Cash received|1",
     "box": {
-     "left": 665.5,
-     "top": 620,
-     "right": 761.3,
-     "bottom": 637,
-     "width": 95.8,
-     "height": 17
+     "left": 24,
+     "top": 546,
+     "right": 113.8,
+     "bottom": 565.5,
+     "width": 89.8,
+     "height": 19.5
     }
    },
    {
     "key": "input|input|2",
     "box": {
-     "left": 665.5,
-     "top": 640,
-     "right": 1295,
-     "bottom": 676,
-     "width": 629.5,
-     "height": 36
+     "left": 24,
+     "top": 571.5,
+     "right": 1031,
+     "bottom": 631.5,
+     "width": 1007,
+     "height": 60
     }
    },
    {
-    "key": "p|Change ฿ 0.00|1",
+    "key": "span|Change|1",
     "box": {
-     "left": 24,
-     "top": 688,
-     "right": 1295,
-     "bottom": 716,
-     "width": 1271,
-     "height": 28
+     "left": 41,
+     "top": 823.5,
+     "right": 94.1,
+     "bottom": 843.5,
+     "width": 53.1,
+     "height": 20
+    }
+   },
+   {
+    "key": "span|฿ 0.00|1",
+    "box": {
+     "left": 941.5,
+     "top": 814,
+     "right": 1014,
+     "bottom": 853,
+     "width": 72.5,
+     "height": 39
     }
    },
    {
     "key": "button|1|1",
     "box": {
-     "left": 435.5,
-     "top": 728,
-     "right": 576.8,
-     "bottom": 808,
-     "width": 141.3,
-     "height": 80
+     "left": 1045,
+     "top": 454,
+     "right": 1123,
+     "bottom": 539,
+     "width": 78,
+     "height": 85
     }
    },
    {
     "key": "button|2|1",
     "box": {
-     "left": 588.8,
-     "top": 728,
-     "right": 730.2,
-     "bottom": 808,
-     "width": 141.3,
-     "height": 80
+     "left": 1131,
+     "top": 454,
+     "right": 1209,
+     "bottom": 539,
+     "width": 78,
+     "height": 85
     }
    },
    {
     "key": "button|3|1",
     "box": {
-     "left": 742.2,
-     "top": 728,
-     "right": 883.5,
-     "bottom": 808,
-     "width": 141.3,
-     "height": 80
+     "left": 1217,
+     "top": 454,
+     "right": 1295,
+     "bottom": 539,
+     "width": 78,
+     "height": 85
     }
    },
    {
     "key": "button|4|1",
     "box": {
-     "left": 435.5,
-     "top": 820,
-     "right": 576.8,
-     "bottom": 900,
-     "width": 141.3,
-     "height": 80
+     "left": 1045,
+     "top": 547,
+     "right": 1123,
+     "bottom": 632,
+     "width": 78,
+     "height": 85
     }
    },
    {
     "key": "button|5|1",
     "box": {
-     "left": 588.8,
-     "top": 820,
-     "right": 730.2,
-     "bottom": 900,
-     "width": 141.3,
-     "height": 80
+     "left": 1131,
+     "top": 547,
+     "right": 1209,
+     "bottom": 632,
+     "width": 78,
+     "height": 85
     }
    },
    {
     "key": "button|6|1",
     "box": {
-     "left": 742.2,
-     "top": 820,
-     "right": 883.5,
-     "bottom": 900,
-     "width": 141.3,
-     "height": 80
+     "left": 1217,
+     "top": 547,
+     "right": 1295,
+     "bottom": 632,
+     "width": 78,
+     "height": 85
     }
    },
    {
     "key": "button|7|1",
     "box": {
-     "left": 435.5,
-     "top": 912,
-     "right": 576.8,
-     "bottom": 992,
-     "width": 141.3,
-     "height": 80
+     "left": 1045,
+     "top": 640,
+     "right": 1123,
+     "bottom": 725,
+     "width": 78,
+     "height": 85
     }
    },
    {
     "key": "button|8|1",
     "box": {
-     "left": 588.8,
-     "top": 912,
-     "right": 730.2,
-     "bottom": 992,
-     "width": 141.3,
-     "height": 80
+     "left": 1131,
+     "top": 640,
+     "right": 1209,
+     "bottom": 725,
+     "width": 78,
+     "height": 85
     }
    },
    {
     "key": "button|9|1",
     "box": {
-     "left": 742.2,
-     "top": 912,
-     "right": 883.5,
-     "bottom": 992,
-     "width": 141.3,
-     "height": 80
+     "left": 1217,
+     "top": 640,
+     "right": 1295,
+     "bottom": 725,
+     "width": 78,
+     "height": 85
     }
    },
    {
     "key": "button|Clear|1",
     "box": {
-     "left": 435.5,
-     "top": 1004,
-     "right": 576.8,
-     "bottom": 1084,
-     "width": 141.3,
-     "height": 80
+     "left": 1045,
+     "top": 733,
+     "right": 1123,
+     "bottom": 818,
+     "width": 78,
+     "height": 85
     }
    },
    {
     "key": "button|0|1",
     "box": {
-     "left": 588.8,
-     "top": 1004,
-     "right": 730.2,
-     "bottom": 1084,
-     "width": 141.3,
-     "height": 80
+     "left": 1131,
+     "top": 733,
+     "right": 1209,
+     "bottom": 818,
+     "width": 78,
+     "height": 85
     }
    },
    {
     "key": "button|Backspace|1",
     "box": {
-     "left": 742.2,
-     "top": 1004,
-     "right": 883.5,
-     "bottom": 1084,
-     "width": 141.3,
-     "height": 80
+     "left": 1217,
+     "top": 733,
+     "right": 1295,
+     "bottom": 818,
+     "width": 78,
+     "height": 85
     }
    },
    {
     "key": "button|Decimal point|1",
     "box": {
-     "left": 24,
-     "top": 1096,
+     "left": 1045,
+     "top": 826,
      "right": 1295,
-     "bottom": 1144,
-     "width": 1271,
-     "height": 48
+     "bottom": 866,
+     "width": 250,
+     "height": 40
     }
    },
    {
     "key": "button|Hold sale|1",
     "box": {
      "left": 24,
-     "top": 1184,
+     "top": 890,
      "right": 653.5,
-     "bottom": 1240,
+     "bottom": 946,
      "width": 629.5,
      "height": 56
     }
@@ -7435,9 +8315,9 @@
     "key": "button|Save as partly paid|1",
     "box": {
      "left": 665.5,
-     "top": 1184,
+     "top": 890,
      "right": 1295,
-     "bottom": 1240,
+     "bottom": 946,
      "width": 629.5,
      "height": 56
     }
@@ -7446,66 +8326,77 @@
     "key": "button|Back|1",
     "box": {
      "left": 24,
-     "top": 1264,
-     "right": 152,
-     "bottom": 1328,
-     "width": 128,
-     "height": 64
+     "top": 970,
+     "right": 108,
+     "bottom": 1026,
+     "width": 84,
+     "height": 56
     }
    },
    {
     "key": "button|Confirm Payment Received|1",
     "box": {
-     "left": 168,
-     "top": 1264,
+     "left": 124,
+     "top": 970,
      "right": 1295,
-     "bottom": 1328,
-     "width": 1127,
-     "height": 64
+     "bottom": 1026,
+     "width": 1171,
+     "height": 56
     }
    }
   ],
   "party-payment@1024x768": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 288,
      "top": 80,
-     "right": 736,
-     "bottom": 120,
-     "width": 448,
-     "height": 40
+     "right": 382.5,
+     "bottom": 107.5,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 307,
+     "top": 134.5,
+     "right": 717,
+     "bottom": 150.5,
+     "width": 410,
+     "height": 16
     }
    },
    {
     "key": "div|฿1500|1",
     "box": {
-     "left": 288,
-     "top": 128,
-     "right": 736,
-     "bottom": 188,
-     "width": 448,
-     "height": 60
+     "left": 307,
+     "top": 152.5,
+     "right": 717,
+     "bottom": 192.5,
+     "width": 410,
+     "height": 40
     }
    },
    {
     "key": "h3|Select Payment Method|1",
     "box": {
      "left": 288,
-     "top": 204,
+     "top": 219.5,
      "right": 736,
-     "bottom": 232,
+     "bottom": 239,
      "width": 448,
-     "height": 28
+     "height": 19.5
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
      "left": 374.5,
-     "top": 329,
+     "top": 294,
      "right": 419.5,
-     "bottom": 357,
+     "bottom": 322,
      "width": 45.1,
      "height": 28
     }
@@ -7514,9 +8405,9 @@
     "key": "h3|Card|1",
     "box": {
      "left": 606,
-     "top": 329,
+     "top": 294,
      "right": 648,
-     "bottom": 357,
+     "bottom": 322,
      "width": 42,
      "height": 28
     }
@@ -7525,9 +8416,9 @@
     "key": "h3|PromptPay|1",
     "box": {
      "left": 348.8,
-     "top": 463,
+     "top": 392,
      "right": 445.2,
-     "bottom": 491,
+     "bottom": 420,
      "width": 96.4,
      "height": 28
     }
@@ -7557,45 +8448,56 @@
   ],
   "party-payment@1440x900": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 496,
      "top": 80,
-     "right": 944,
-     "bottom": 120,
-     "width": 448,
-     "height": 40
+     "right": 590.5,
+     "bottom": 107.5,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 515,
+     "top": 134.5,
+     "right": 925,
+     "bottom": 150.5,
+     "width": 410,
+     "height": 16
     }
    },
    {
     "key": "div|฿1500|1",
     "box": {
-     "left": 496,
-     "top": 128,
-     "right": 944,
-     "bottom": 188,
-     "width": 448,
-     "height": 60
+     "left": 515,
+     "top": 152.5,
+     "right": 925,
+     "bottom": 192.5,
+     "width": 410,
+     "height": 40
     }
    },
    {
     "key": "h3|Select Payment Method|1",
     "box": {
      "left": 496,
-     "top": 204,
+     "top": 219.5,
      "right": 944,
-     "bottom": 232,
+     "bottom": 239,
      "width": 448,
-     "height": 28
+     "height": 19.5
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
      "left": 582.5,
-     "top": 329,
+     "top": 294,
      "right": 627.5,
-     "bottom": 357,
+     "bottom": 322,
      "width": 45.1,
      "height": 28
     }
@@ -7604,9 +8506,9 @@
     "key": "h3|Card|1",
     "box": {
      "left": 814,
-     "top": 329,
+     "top": 294,
      "right": 856,
-     "bottom": 357,
+     "bottom": 322,
      "width": 42,
      "height": 28
     }
@@ -7615,9 +8517,9 @@
     "key": "h3|PromptPay|1",
     "box": {
      "left": 556.8,
-     "top": 463,
+     "top": 392,
      "right": 653.2,
-     "bottom": 491,
+     "bottom": 420,
      "width": 96.4,
      "height": 28
     }
@@ -7647,45 +8549,56 @@
   ],
   "party-payment@1680x1050": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 616,
      "top": 80,
-     "right": 1064,
-     "bottom": 120,
-     "width": 448,
-     "height": 40
+     "right": 710.5,
+     "bottom": 107.5,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 635,
+     "top": 134.5,
+     "right": 1045,
+     "bottom": 150.5,
+     "width": 410,
+     "height": 16
     }
    },
    {
     "key": "div|฿1500|1",
     "box": {
-     "left": 616,
-     "top": 128,
-     "right": 1064,
-     "bottom": 188,
-     "width": 448,
-     "height": 60
+     "left": 635,
+     "top": 152.5,
+     "right": 1045,
+     "bottom": 192.5,
+     "width": 410,
+     "height": 40
     }
    },
    {
     "key": "h3|Select Payment Method|1",
     "box": {
      "left": 616,
-     "top": 204,
+     "top": 219.5,
      "right": 1064,
-     "bottom": 232,
+     "bottom": 239,
      "width": 448,
-     "height": 28
+     "height": 19.5
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
      "left": 702.5,
-     "top": 329,
+     "top": 294,
      "right": 747.5,
-     "bottom": 357,
+     "bottom": 322,
      "width": 45.1,
      "height": 28
     }
@@ -7694,9 +8607,9 @@
     "key": "h3|Card|1",
     "box": {
      "left": 934,
-     "top": 329,
+     "top": 294,
      "right": 976,
-     "bottom": 357,
+     "bottom": 322,
      "width": 42,
      "height": 28
     }
@@ -7705,9 +8618,9 @@
     "key": "h3|PromptPay|1",
     "box": {
      "left": 676.8,
-     "top": 463,
+     "top": 392,
      "right": 773.2,
-     "bottom": 491,
+     "bottom": 420,
      "width": 96.4,
      "height": 28
     }
@@ -7737,45 +8650,56 @@
   ],
   "party-payment@1440x900 split": [
    {
-    "key": "h2|Amount Due|1",
+    "key": "span|Payment|1",
     "box": {
      "left": 135.5,
      "top": 80,
-     "right": 583.5,
-     "bottom": 120,
-     "width": 448,
-     "height": 40
+     "right": 230,
+     "bottom": 107.5,
+     "width": 94.5,
+     "height": 27.5
+    }
+   },
+   {
+    "key": "h2|Amount Due|1",
+    "box": {
+     "left": 154.5,
+     "top": 134.5,
+     "right": 564.5,
+     "bottom": 150.5,
+     "width": 410,
+     "height": 16
     }
    },
    {
     "key": "div|฿1500|1",
     "box": {
-     "left": 135.5,
-     "top": 128,
-     "right": 583.5,
-     "bottom": 188,
-     "width": 448,
-     "height": 60
+     "left": 154.5,
+     "top": 152.5,
+     "right": 564.5,
+     "bottom": 192.5,
+     "width": 410,
+     "height": 40
     }
    },
    {
     "key": "h3|Select Payment Method|1",
     "box": {
      "left": 135.5,
-     "top": 204,
+     "top": 219.5,
      "right": 583.5,
-     "bottom": 232,
+     "bottom": 239,
      "width": 448,
-     "height": 28
+     "height": 19.5
     }
    },
    {
     "key": "h3|Cash|1",
     "box": {
      "left": 222,
-     "top": 329,
+     "top": 294,
      "right": 267,
-     "bottom": 357,
+     "bottom": 322,
      "width": 45.1,
      "height": 28
     }
@@ -7784,9 +8708,9 @@
     "key": "h3|Card|1",
     "box": {
      "left": 453.5,
-     "top": 329,
+     "top": 294,
      "right": 495.5,
-     "bottom": 357,
+     "bottom": 322,
      "width": 42,
      "height": 28
     }
@@ -7795,9 +8719,9 @@
     "key": "h3|PromptPay|1",
     "box": {
      "left": 196.3,
-     "top": 463,
+     "top": 392,
      "right": 292.7,
-     "bottom": 491,
+     "bottom": 420,
      "width": 96.4,
      "height": 28
     }
@@ -8083,28 +9007,43 @@
    "Local pricing": 1
   },
   "payment@1024x768": {
+   "Payment": 1,
    "Amount Due": 1,
    "฿1040": 1,
    "Select Payment Method": 1,
    "Cash": 1,
    "Card": 1,
    "PromptPay": 1,
+   "No payment method selected": 1,
+   "Pick one to continue": 1,
    "Hold sale": 1,
    "Back": 1,
    "Confirm Payment Received": 1
   },
   "payment+Cash@1024x768": {
+   "0": 1,
+   "1": 1,
+   "2": 1,
+   "3": 1,
+   "4": 1,
+   "5": 1,
+   "6": 1,
+   "7": 1,
+   "8": 1,
+   "9": 1,
+   "Payment": 1,
+   "Cash": 1,
    "Amount Due": 1,
    "฿1040": 1,
-   "Select Payment Method": 1,
-   "Cash": 1,
    "Card": 1,
    "PromptPay": 1,
-   "Partial payment": 1,
    "Cash received": 1,
+   "Partial payment": 1,
    "Change": 1,
    "฿": 1,
    "0.00": 1,
+   "Clear": 1,
+   "Decimal point": 1,
    "Hold sale": 1,
    "Back": 1,
    "Confirm Payment Received": 1
@@ -8120,10 +9059,10 @@
    "7": 1,
    "8": 1,
    "9": 1,
+   "Payment": 1,
+   "Cash": 1,
    "Amount Due": 1,
    "฿1040": 1,
-   "Select Payment Method": 1,
-   "Cash": 1,
    "Card": 1,
    "PromptPay": 1,
    "Payment amount": 1,
@@ -8250,28 +9189,43 @@
    "Local pricing": 1
   },
   "payment@1280x800": {
+   "Payment": 1,
    "Amount Due": 1,
    "฿1040": 1,
    "Select Payment Method": 1,
    "Cash": 1,
    "Card": 1,
    "PromptPay": 1,
+   "No payment method selected": 1,
+   "Pick one to continue": 1,
    "Hold sale": 1,
    "Back": 1,
    "Confirm Payment Received": 1
   },
   "payment+Cash@1280x800": {
+   "0": 1,
+   "1": 1,
+   "2": 1,
+   "3": 1,
+   "4": 1,
+   "5": 1,
+   "6": 1,
+   "7": 1,
+   "8": 1,
+   "9": 1,
+   "Payment": 1,
+   "Cash": 1,
    "Amount Due": 1,
    "฿1040": 1,
-   "Select Payment Method": 1,
-   "Cash": 1,
    "Card": 1,
    "PromptPay": 1,
-   "Partial payment": 1,
    "Cash received": 1,
+   "Partial payment": 1,
    "Change": 1,
    "฿": 1,
    "0.00": 1,
+   "Clear": 1,
+   "Decimal point": 1,
    "Hold sale": 1,
    "Back": 1,
    "Confirm Payment Received": 1
@@ -8287,10 +9241,10 @@
    "7": 1,
    "8": 1,
    "9": 1,
+   "Payment": 1,
+   "Cash": 1,
    "Amount Due": 1,
    "฿1040": 1,
-   "Select Payment Method": 1,
-   "Cash": 1,
    "Card": 1,
    "PromptPay": 1,
    "Payment amount": 1,
@@ -8417,28 +9371,43 @@
    "Local pricing": 1
   },
   "payment@1440x900": {
+   "Payment": 1,
    "Amount Due": 1,
    "฿1040": 1,
    "Select Payment Method": 1,
    "Cash": 1,
    "Card": 1,
    "PromptPay": 1,
+   "No payment method selected": 1,
+   "Pick one to continue": 1,
    "Hold sale": 1,
    "Back": 1,
    "Confirm Payment Received": 1
   },
   "payment+Cash@1440x900": {
+   "0": 1,
+   "1": 1,
+   "2": 1,
+   "3": 1,
+   "4": 1,
+   "5": 1,
+   "6": 1,
+   "7": 1,
+   "8": 1,
+   "9": 1,
+   "Payment": 1,
+   "Cash": 1,
    "Amount Due": 1,
    "฿1040": 1,
-   "Select Payment Method": 1,
-   "Cash": 1,
    "Card": 1,
    "PromptPay": 1,
-   "Partial payment": 1,
    "Cash received": 1,
+   "Partial payment": 1,
    "Change": 1,
    "฿": 1,
    "0.00": 1,
+   "Clear": 1,
+   "Decimal point": 1,
    "Hold sale": 1,
    "Back": 1,
    "Confirm Payment Received": 1
@@ -8454,10 +9423,10 @@
    "7": 1,
    "8": 1,
    "9": 1,
+   "Payment": 1,
+   "Cash": 1,
    "Amount Due": 1,
    "฿1040": 1,
-   "Select Payment Method": 1,
-   "Cash": 1,
    "Card": 1,
    "PromptPay": 1,
    "Payment amount": 1,
@@ -8584,28 +9553,43 @@
    "Local pricing": 1
   },
   "payment@1680x1050": {
+   "Payment": 1,
    "Amount Due": 1,
    "฿1040": 1,
    "Select Payment Method": 1,
    "Cash": 1,
    "Card": 1,
    "PromptPay": 1,
+   "No payment method selected": 1,
+   "Pick one to continue": 1,
    "Hold sale": 1,
    "Back": 1,
    "Confirm Payment Received": 1
   },
   "payment+Cash@1680x1050": {
+   "0": 1,
+   "1": 1,
+   "2": 1,
+   "3": 1,
+   "4": 1,
+   "5": 1,
+   "6": 1,
+   "7": 1,
+   "8": 1,
+   "9": 1,
+   "Payment": 1,
+   "Cash": 1,
    "Amount Due": 1,
    "฿1040": 1,
-   "Select Payment Method": 1,
-   "Cash": 1,
    "Card": 1,
    "PromptPay": 1,
-   "Partial payment": 1,
    "Cash received": 1,
+   "Partial payment": 1,
    "Change": 1,
    "฿": 1,
    "0.00": 1,
+   "Clear": 1,
+   "Decimal point": 1,
    "Hold sale": 1,
    "Back": 1,
    "Confirm Payment Received": 1
@@ -8621,10 +9605,10 @@
    "7": 1,
    "8": 1,
    "9": 1,
+   "Payment": 1,
+   "Cash": 1,
    "Amount Due": 1,
    "฿1040": 1,
-   "Select Payment Method": 1,
-   "Cash": 1,
    "Card": 1,
    "PromptPay": 1,
    "Payment amount": 1,
@@ -8641,6 +9625,7 @@
    "Confirm Payment Received": 1
   },
   "party-payment@1024x768": {
+   "Payment": 1,
    "Amount Due": 1,
    "฿1500": 1,
    "Select Payment Method": 1,
@@ -8651,6 +9636,7 @@
    "Confirm Payment Received": 1
   },
   "party-payment@1440x900": {
+   "Payment": 1,
    "Amount Due": 1,
    "฿1500": 1,
    "Select Payment Method": 1,
@@ -8661,6 +9647,7 @@
    "Confirm Payment Received": 1
   },
   "party-payment@1680x1050": {
+   "Payment": 1,
    "Amount Due": 1,
    "฿1500": 1,
    "Select Payment Method": 1,
@@ -8671,6 +9658,7 @@
    "Confirm Payment Received": 1
   },
   "party-payment@1440x900 split": {
+   "Payment": 1,
    "Amount Due": 1,
    "฿1500": 1,
    "Select Payment Method": 1,
