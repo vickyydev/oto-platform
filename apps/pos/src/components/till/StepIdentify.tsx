@@ -47,9 +47,12 @@ interface StepIdentifyProps {
  * SCRUM-1236 — drawn as the owner's design draws them: a soft tile, the icon in a round well.
  */
 const IDENTIFY_CARD =
-  'rounded-2xl bg-background shadow-none px-4 py-3.5 flex items-center gap-3.5 text-left md:@max-xl/identify:p-3 md:@max-xl/identify:gap-3';
+  'rounded-2xl bg-background shadow-none px-4 py-3.5 flex items-center gap-3.5 text-left md:@max-xl/identify:p-3 md:@max-xl/identify:gap-3 compact:rounded-xl compact:px-3 compact:py-2 compact:gap-2.5 md:@max-xl/identify:compact:px-3 md:@max-xl/identify:compact:py-2';
+/** SCRUM-1236 — on a small screen (the owner's responsive note) the icon well is 36px. */
 const IDENTIFY_ICON =
-  'w-11 h-11 rounded-full border bg-card flex items-center justify-center text-foreground shrink-0 md:@max-xl/identify:w-10 md:@max-xl/identify:h-10';
+  'w-11 h-11 rounded-full border bg-card flex items-center justify-center text-foreground shrink-0 md:@max-xl/identify:w-10 md:@max-xl/identify:h-10 compact:w-9 compact:h-9 md:@max-xl/identify:compact:w-9 md:@max-xl/identify:compact:h-9';
+/** The value under Phone and Nickname: 18px, 15px on a small screen. */
+const IDENTIFY_VALUE = 'text-lg font-bold truncate compact:text-[15px]';
 
 /**
  * SCRUM-1236 — the row of doors pinned to the foot of the step: three equal
@@ -59,6 +62,8 @@ const IDENTIFY_ICON =
  */
 const DOORS =
   'grid grid-flow-col auto-cols-fr gap-3 [&>button]:h-14 [&>button]:w-full [&>button]:min-w-0 [&>button]:px-3 [&>button]:justify-center [&>button]:rounded-[14px] [&>button]:border-[1.5px] [&>button]:border-primary [&>button]:bg-card [&>button]:text-[15px] [&>button]:font-semibold [&>button]:text-primary ' +
+  // SCRUM-1236 — on a small screen (the owner's responsive note) the doors are 44px, still one row.
+  'compact:[&>button]:h-11 compact:[&>button]:rounded-xl ' +
   'md:@max-xl/identify:flex md:@max-xl/identify:flex-wrap md:@max-xl/identify:[&>button]:w-auto md:@max-xl/identify:[&>button]:px-6';
 const DOOR = 'flex items-center gap-2 hover:bg-primary/5 hover:text-primary';
 
@@ -78,23 +83,26 @@ export function StepIdentify({
   const autoTier = member ? resolveAutoTier(member) : null;
 
   return (
-    <div className="@container/identify flex flex-col gap-5 h-full animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <div className="@container/identify flex flex-col gap-(--gap) h-full animate-in fade-in slide-in-from-bottom-4 duration-300">
       {/* SCRUM-1236 — the owner's design draws no heading, description or
           child-safety sentence here: the waiting block stands at the top. The
           step keeps its name for a screen reader (and for the checks that wait
           for the till to be ready), drawn for nobody to see.
-          On an iPad held sideways (a window under 760px tall: 744, 690 and 660
-          inside Safari) the waiting block is drawn tighter, so it and the
-          event passes fit above the row of doors without a scroll. */}
+          On an iPad held sideways (a window under 760px tall: 744 inside
+          Safari) the waiting block is drawn tighter, and on a small screen
+          (the owner's responsive note: 1000px wide or less, or 700px tall or
+          less, so 690 and 660 too) tighter still, as his 900x600 frame draws
+          it, so it and the event passes fit above the row of doors without a
+          scroll. */}
       <h2 className="sr-only" data-testid="identify-head">Membership Check</h2>
 
       <ScrollArea className="flex-1 min-h-0 -mx-2 px-2" data-testid="identify-scroll">
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-(--gap)">
           {progress && <IdentifyCoach progress={progress} />}
           {kioskDesk}
           {member ? (
             /* Recognised member — identity + tier + saved children shown in place. */
-            <div className="flex flex-col items-center text-center py-6">
+            <div className="flex flex-col items-center text-center py-6 compact:py-2">
               <div className="flex items-center gap-4 rounded-xl border bg-card p-4 w-full max-w-xl text-left">
                 <div className="w-14 h-14 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold text-xl shrink-0">
                   {member.nickname.charAt(0).toUpperCase()}
@@ -145,15 +153,15 @@ export function StepIdentify({
             /* SCRUM-1236 — the waiting block, in its own card at the top of the step. */
             <section
               aria-label="Membership lookup"
-              className="rounded-[20px] border bg-card px-7 pt-8 pb-7 flex flex-col items-center gap-7 [@media(max-height:760px)]:pt-5 [@media(max-height:760px)]:pb-5 [@media(max-height:760px)]:gap-4 md:@max-xl/identify:px-4"
+              className="rounded-[20px] border bg-card px-7 pt-8 pb-7 flex flex-col items-center gap-7 short:pt-5 short:pb-5 short:gap-4 md:@max-xl/identify:px-4 compact:rounded-2xl compact:px-[18px] compact:py-4 compact:gap-3"
             >
-              <div className="flex flex-col items-center gap-3 text-center [@media(max-height:760px)]:gap-2">
-                <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-3 [@media(max-height:760px)]:w-16 [@media(max-height:760px)]:h-16 [@media(max-height:760px)]:mb-1">
-                  <Loader2 className="w-11 h-11 animate-spin [@media(max-height:760px)]:w-8 [@media(max-height:760px)]:h-8" />
+              <div className="flex flex-col items-center gap-3 text-center short:gap-2 compact:gap-1.5">
+                <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-3 short:w-16 short:h-16 short:mb-1 compact:w-14 compact:h-14 compact:mb-0">
+                  <Loader2 className="w-11 h-11 animate-spin short:w-8 short:h-8 compact:w-7 compact:h-7" />
                 </div>
-                <p className="text-2xl font-bold leading-tight">Waiting for the customer…</p>
-                <p className="text-muted-foreground text-base flex items-center gap-2">
-                  <IdCard className="w-5 h-5" />
+                <p className="text-2xl font-bold leading-tight compact:text-lg">Waiting for the customer…</p>
+                <p className="text-muted-foreground text-base flex items-center gap-2 compact:text-[13px]">
+                  <IdCard className="w-5 h-5 compact:w-4 compact:h-4" />
                   Enter phone to look up membership
                 </p>
               </div>
@@ -163,14 +171,14 @@ export function StepIdentify({
                   "Nickname" ran 5px past its card (staging's 20b; the
                   prototype's own cards are the same): there the cards are 12px
                   deep and the icon tile 40px. Full width is as it was. */}
-              <div className="grid grid-cols-2 gap-4 w-full">
+              <div className="grid grid-cols-2 gap-4 w-full compact:gap-3">
                 <Card className={IDENTIFY_CARD}>
                   <div className={IDENTIFY_ICON}>
                     <Smartphone className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
                     <div className="text-[13px] font-semibold text-muted-foreground">Phone</div>
-                    <div className="text-lg font-bold truncate">
+                    <div className={IDENTIFY_VALUE}>
                       {formatStoredPhone(phone) || <span className="text-muted-foreground/50">—</span>}
                     </div>
                   </div>
@@ -181,7 +189,7 @@ export function StepIdentify({
                   </div>
                   <div className="min-w-0">
                     <div className="text-[13px] font-semibold text-muted-foreground">Nickname</div>
-                    <div className="text-lg font-bold truncate">
+                    <div className={IDENTIFY_VALUE}>
                       {nickname || <span className="text-muted-foreground/50">—</span>}
                     </div>
                   </div>
@@ -195,9 +203,12 @@ export function StepIdentify({
               the column is narrow — the test harness's customer display open
               beside the till at 1600 px (SCRUM-436); with room, as there always
               is with the display closed, they lay out exactly as before.
-              SCRUM-1236 — compact, as the owner's design draws it. */}
-          <div>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mb-2.5">
+              SCRUM-1236 — compact, as the owner's design draws it; on a small
+              screen the box keeps its own height (about 60px) and never
+              grows, and where the window is shorter still its helper line is
+              the first thing to go (the owner's responsive note). */}
+          <div className="shrink-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mb-2.5 compact:mb-2">
               <Ticket className="w-4 h-4 text-primary" />
               <h3 className="text-[13px] font-bold uppercase tracking-wider text-foreground">
                 Event Passes
@@ -209,9 +220,9 @@ export function StepIdentify({
               </span>
             </div>
             {eventPasses.length === 0 || !onSellEventPass ? (
-              <Card className="px-4 py-5 rounded-2xl text-center bg-transparent shadow-none border-[1.5px] border-dashed">
+              <Card className="px-4 py-5 rounded-2xl text-center bg-transparent shadow-none border-[1.5px] border-dashed compact:min-h-[60px] compact:px-3 compact:py-2.5 compact:rounded-xl compact:flex compact:flex-col compact:justify-center">
                 <p className="text-[15px] font-semibold text-foreground">No active events</p>
-                <p className="text-[13px] mt-1 text-muted-foreground">
+                <p className="text-[13px] mt-1 text-muted-foreground compact:mt-0.5 [@media(max-height:540px)]:hidden">
                   Today's camp sessions and upcoming events appear here.
                 </p>
               </Card>
