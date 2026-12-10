@@ -44,7 +44,8 @@ import type {
 } from '../src/services/otoapp-directory';
 import { partyFactsOf } from '../src/services/analytics-parties';
 import { partyDepositOf } from '../src/services/party-deposit';
-import { DEPOSIT_SLIP_NO_PRINTER } from '../src/services/party-deposit-slip';
+import { liveBill } from '../src/services/parties';
+import { DEPOSIT_SLIP_NO_PRINTER, partyMoneyOf } from '../src/services/party-deposit-slip';
 import { PARTY_DEPOSIT_CARRIED_ACTION } from '../src/services/party-settlement';
 import { buildPrintDocument, salePrintSnapshotOf } from '../src/services/sale-printing';
 import {
@@ -674,6 +675,11 @@ describe("SCRUM-1200 — a deposit pays towards the party's whole bill: beyond t
       .where(and(eq(auditLog.action, PARTY_DEPOSIT_CARRIED_ACTION), eq(auditLog.entityId, settlementId)));
     expect(audits).toHaveLength(1);
     expect(audits[0]!.after).toMatchObject({ saleId, wholeDepositSatang: wholeDeposit, onSaleSatang: packageTotal, carriedSatang: 100_000 });
+
+    // A deposit slip composed now (a late QR deposit, a first slip at a reprint) reads the same figure:
+    // the carry is counted once, as the tab's payment, never again from the preview.
+    const money = await partyMoneyOf(ctx.db, { accountId: audits[0]!.actorAccountId!, operatorId }, central, await liveBill(ctx.db, central, id));
+    expect(money.stillToPaySatang).toBe(200_000);
 
     // The settlement's receipt says it, under the deposit.
     const [saleRow] = await ctx.db.select().from(saleTable).where(eq(saleTable.id, saleId));

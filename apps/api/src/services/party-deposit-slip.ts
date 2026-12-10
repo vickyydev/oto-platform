@@ -5,6 +5,7 @@ import {
   newId,
   partyDepositSlipDocument,
   partySettleFormDefaults,
+  partySettlementLive,
   receiptTenderLabel,
   reprintRootOf,
   type PartyDepositSlipReprintAnswer,
@@ -116,7 +117,10 @@ export async function partyMoneyOf(
         const totalSatang = quote.totalSatang + bill.chargesSatang;
         // The WHOLE deposit, never the part the package's total caps (`quoteOf`): the rest is carried
         // onto the party's tab as a payment when it is settled.
-        const paidSatang = quote.depositSatang + (quote.depositCarriedSatang ?? 0) + bill.paidSatang;
+        // Once a settlement holds the party its carry is already a payment on the tab (`partyLedgersOf`,
+        // in `bill.paidSatang`), so it is counted there and only there.
+        const carriedSatang = partySettlementLive(live.ledgers.settlement) ? 0 : (quote.depositCarriedSatang ?? 0);
+        const paidSatang = quote.depositSatang + carriedSatang + bill.paidSatang;
         const stillToPaySatang = Math.max(0, totalSatang - paidSatang);
         return {
           totalSatang,
