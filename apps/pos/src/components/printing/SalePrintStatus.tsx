@@ -4,10 +4,12 @@ import { Button } from '@/components/ui/button';
 import { ApiError, NetworkError } from '@/api/client';
 import { newActionId, reprintSale, type ApiSalePrintJob } from '@/api/history';
 import { printApi, type ApiPanelJob, type ApiPanelPrinter } from '@/api/platform';
-import { JOB_STATE_LABEL, ROLES_OF_REPRINT, type JobState } from '@/lib/printingState';
+import { useOperator } from '@/auth/OperatorContext';
+import { JOB_STATE_LABEL, ROLES_OF_REPRINT, jobStateOf, type JobState } from '@/lib/printingState';
 import {
   PRINT_AGAIN_LABEL,
   reprintFlash,
+  reprintNoteWords,
   salePrintCounts,
   salePrintGroups,
   salePrintWaiting,
@@ -23,7 +25,9 @@ import { useReprintGuard } from './ReprintGuard';
  * For each kind of paper the sale sent to a printer — child bands, adult
  * bands, the receipt — its honest state (Waiting, Sent not confirmed, Printed,
  * Not printed), read from the station's printing read the Printing panel uses
- * and read again every few seconds while anything is still waiting. Under each,
+ * and read again every few seconds while anything is still waiting (SCRUM-1231:
+ * a band the box reported printed reads Printed; the reading stops when
+ * nothing waits, when the till locks, and when the screen closes). Under each,
  * "Bands did not come out? Print again" (or the receipt's), which reprints that
  * kind for this sale through the sale's own reprint, asking first where the
  * reprint window would (`useReprintGuard`).
@@ -58,7 +62,12 @@ export function SalePrintStatus({ saleId, stationId, mayReprint, kidBandIds, adu
   /** The jobs this screen's own reprints made, until the station's read lists them. */
   const [madeHere, setMadeHere] = useState<ApiSalePrintJob[]>([]);
   const [busy, setBusy] = useState<SalePrintGroupKind | null>(null);
-  const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
+  /**
+   * The answer to the last Print again. SCRUM-1231: a sent one names the jobs
+   * it handed to a printer, and its words follow them ("Printed again.").
+   */
+  const [note, setNote] = useState<{ text: string; bad: boolean; jobIds?: string[]; notes?: string[] } | null>(null);
+  const { locked } = useOperator();
   /** One key per kind until a press has a definite answer: a lost answer is the same reprint again. */
   const keys = useRef(new Map<SalePrintGroupKind, string>());
   const { guard, dialog } = useReprintGuard(stationId);
@@ -106,11 +115,12 @@ export function SalePrintStatus({ saleId, stationId, mayReprint, kidBandIds, adu
   });
   const waiting = salePrintWaiting(groups);
 
+  // SCRUM-1231 — a locked till keeps this screen under the lock: it does not read while locked.
   useEffect(() => {
-    if (!waiting || !stationId) return;
+    if (!waiting || !stationId || locked) return;
     const timer = setInterval(() => void read(), SALE_PRINT_POLL_MS);
     return () => clearInterval(timer);
-  }, [waiting, stationId, read]);
+  }, [waiting, stationId, locked, read]);
 
   const printAgain = (kind: SalePrintGroupKind) =>
     guard(ROLES_OF_REPRINT[kind], () => {
@@ -124,12 +134,11 @@ export function SalePrintStatus({ saleId, stationId, mayReprint, kidBandIds, adu
           setMadeHere((prev) => [...prev, ...answer.jobs]);
           // SCRUM-1210 — "sent" only for paper a printer was handed: a job skipped for want of a printer is not one.
           const flash = reprintFlash([answer]);
+          // SCRUM-1231 — "Sent to the printer again." while it waits, "Printed again." once it has.
+          const sentIds = answer.jobs.filter((j) => jobStateOf(j).state !== 'not_printed').map((j) => j.id);
           setNote(
             flash.tone === 'ok'
-              ? {
-                  text: `Sent to the printer again — not confirmed yet.${answer.notes.length ? ` ${answer.notes.join(' ')}` : ''}`,
-                  bad: false,
-                }
+              ? { text: reprintNoteWords([], [], [], answer.notes), bad: false, jobIds: sentIds, notes: [...answer.notes] }
               : { text: flash.text, bad: true },
           );
         })
@@ -150,6 +159,8 @@ export function SalePrintStatus({ saleId, stationId, mayReprint, kidBandIds, adu
     });
 
   if (groups.length === 0) return null;
+  const noteText =
+    note && !note.bad && note.jobIds ? reprintNoteWords(note.jobIds, jobs, printers, note.notes ?? []) : note?.text;
 
   return (
     <div className="bg-background border rounded-xl p-4 shrink-0 space-y-3" data-testid="sale-print-status">
@@ -204,7 +215,7 @@ export function SalePrintStatus({ saleId, stationId, mayReprint, kidBandIds, adu
           }`}
           data-testid="sale-print-note"
         >
-          {note.text}
+          {noteText}
         </p>
       )}
       {dialog}

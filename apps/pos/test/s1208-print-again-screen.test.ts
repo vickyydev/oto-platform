@@ -13,9 +13,9 @@ import type { CartLine, Sale, TicketType } from '@/types';
  * SCRUM-1208 — THE PAID SCREEN AND HISTORY, AS DRAWN.
  *
  * The payment confirmation carries the sale's printing rows only where the
- * till gives it its station (`printing`): a band on a printer that cannot
- * confirm reads "Sent, not confirmed", never "Printed", with "Bands did not
- * come out? Print again" and the receipt's. Left out — every screen that drew
+ * till gives it its station (`printing`): SCRUM-1231 — a band the box
+ * reported printed reads "Printed", with "Bands did not come out? Print
+ * again" and the receipt's. Left out — every screen that drew
  * it before — nothing changes. History's reprint list has a Refresh button.
  */
 
@@ -96,14 +96,15 @@ const issue: SaleIssue = {
 };
 
 describe('the payment confirmation’s printing rows', () => {
-  it('a band reads Sent, not confirmed — never Printed — with a Print again for bands and for the receipt', () => {
+  it('SCRUM-1231: a band the box reported printed reads Printed, with a Print again for bands and for the receipt', () => {
     const html = markup(
       createElement(StepConfirmation, { sale, onNewSale: () => undefined, issue, printing: { stationId: null, mayReprint: true } }),
     );
     expect(html).toContain('data-testid="sale-print-status"');
     const kids = html.slice(html.indexOf('data-testid="sale-print-kids_bands"'), html.indexOf('data-testid="sale-print-receipt"'));
-    expect(kids).toContain('Sent, not confirmed');
-    expect(kids).not.toContain('>Printed<');
+    expect(kids).toContain('>Printed<');
+    expect(kids).not.toContain('Sent, not confirmed');
+    expect(kids).not.toContain('check it came out');
     expect(kids).toContain('Bands did not come out? Print again');
     expect(html).toContain('Receipt did not come out? Print again');
     // The layout above it is as before.
@@ -141,11 +142,20 @@ describe('History’s reprint list', () => {
     );
   });
 
-  it('a band copy the box called printed reads Sent, not confirmed', () => {
+  it('SCRUM-1231: a band copy the box called printed reads Printed; one the printer went silent after does not', () => {
     const html = markup(
       createElement(ReprintHistory, { jobs: [job({}), { ...copy, status: 'printed' }], bands: [band], madeBy: {}, fmt: () => '12:00' }),
     );
-    expect(html).toContain('Sent, not confirmed');
-    expect(html).not.toContain('>Printed<');
+    expect(html).toContain('Printed · ZZ TEST kids band printer');
+    expect(html).not.toContain('Sent, not confirmed');
+    const silent = markup(
+      createElement(ReprintHistory, {
+        jobs: [job({}), { ...copy, status: 'failed', errorCode: 'PRINTER_SILENT_AFTER_JOB' }],
+        bands: [band],
+        madeBy: {},
+        fmt: () => '12:00',
+      }),
+    );
+    expect(silent).toContain('Sent, not confirmed');
   });
 });

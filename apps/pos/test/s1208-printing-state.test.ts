@@ -115,20 +115,44 @@ describe('SCRUM-1208 — the four states, from the box’s reports', () => {
     expect(v.text).toBe('Waiting — no bands · the box holds it');
   });
 
-  it('Sent, not confirmed: a band the box reported printed', () => {
-    const v = jobStateOf(job(), band());
-    expect(v.state).toBe('sent_unconfirmed');
-    expect(v.label).toBe('Sent, not confirmed');
+  // SCRUM-1231 — a band the box reported printed is Printed, with no "check it came out".
+  it('Printed: a kids band and an adult band the box reported printed', () => {
+    const kids = jobStateOf(job(), band());
+    expect(kids).toEqual({ state: 'printed', label: 'Printed', reason: '', text: 'Printed' });
+    const adult = jobStateOf(
+      job({ deviceId: 'dev-adult', role: 'adult_band', kind: 'adult_wristband' }),
+      band({ deviceId: 'dev-adult', role: 'adult_band', label: 'ZZ TEST Adult band printer' }),
+    );
+    expect(adult.text).toBe('Printed');
   });
 
-  it('Sent, not confirmed: a band on a sale’s own read, with no printer to hand', () => {
+  it('Printed: a band on a sale’s own read, with no printer to hand', () => {
     const { dispatch: _d, ...saleRead } = job();
-    expect(jobStateOf(saleRead).state).toBe('sent_unconfirmed');
+    expect(jobStateOf(saleRead).state).toBe('printed');
+    expect(jobStateOf({ ...saleRead, kind: 'adult_wristband', role: 'adult_band' }).state).toBe('printed');
   });
 
-  it('Sent, not confirmed: a slip printer that answers no status query, and one silent after the job', () => {
+  it('Printed: a band the box printed at the counter while offline', () => {
+    expect(jobStateOf(job({ status: 'skipped', errorCode: 'PRINTED_ON_BOX' }), band()).text).toBe(
+      'Printed — at the counter while offline',
+    );
+  });
+
+  it('Sent, not confirmed stays for the true unknowns: a band printer silent after the job, or not answering', () => {
+    const silent = jobStateOf(job({ status: 'failed', errorCode: 'PRINTER_SILENT_AFTER_JOB' }), band());
+    expect(silent.state).toBe('sent_unconfirmed');
+    expect(silent.label).toBe('Sent, not confirmed');
+    expect(jobStateOf(job({ status: 'failed', errorCode: 'PRINTER_NOT_ANSWERING' }), band()).state).toBe('sent_unconfirmed');
+  });
+
+  it('Sent, not confirmed: a slip printer that answers no status query, and one silent after the job (unchanged)', () => {
     const slip = job({ deviceId: 'dev-receipt', role: 'receipt', kind: 'receipt' });
-    expect(jobStateOf(slip, receipt({ confirms: false, paperStatus: 'unknown' })).state).toBe('sent_unconfirmed');
+    expect(jobStateOf(slip, receipt({ confirms: false, paperStatus: 'unknown' })).text).toBe(
+      'Sent, not confirmed — this printer does not confirm what it prints — check it came out',
+    );
+    expect(jobStateOf({ ...slip, status: 'skipped', errorCode: 'PRINTED_ON_BOX' }, receipt({ confirms: false })).state).toBe(
+      'sent_unconfirmed',
+    );
     expect(jobStateOf({ ...slip, status: 'failed', errorCode: 'PRINTER_SILENT_AFTER_JOB' }, receipt()).state).toBe(
       'sent_unconfirmed',
     );
@@ -170,14 +194,26 @@ describe('SCRUM-1208 — the reprint window asks first', () => {
   it('asks when earlier jobs are waiting, or were sent in the last ten minutes and not confirmed', () => {
     const jobs = [
       job({ status: 'queued', dispatch: 'not_taken' }),
-      job({ queuedAt: minutesAgo(2) }),
-      job({ queuedAt: minutesAgo(4) }),
+      job({ queuedAt: minutesAgo(2), status: 'failed', errorCode: 'PRINTER_SILENT_AFTER_JOB' }),
+      job({ queuedAt: minutesAgo(4), status: 'failed', errorCode: 'PRINTER_NOT_ANSWERING' }),
     ];
     const [c] = reprintCautions([band()], jobs, ['kids_band'], NOW);
     expect(c).toMatchObject({ waiting: 1, unconfirmed: 2 });
     expect(cautionSentence(c!)).toBe(
       'ZZ TEST Kids band printer: 1 job still waiting · 2 jobs in the last 10 minutes sent but not confirmed',
     );
+  });
+
+  // SCRUM-1231 — bands the box reported printed are Printed: they never make the window ask.
+  it('does not ask for a ready band printer whose recent bands the box reported printed', () => {
+    const jobs = [job({ queuedAt: minutesAgo(1) }), job({ queuedAt: minutesAgo(3), kind: 'adult_wristband' })];
+    expect(reprintCautions([band()], jobs, ['kids_band'], NOW)).toEqual([]);
+  });
+
+  it('a receipt printer that does not confirm still asks for its recent slips, as before', () => {
+    const slip = job({ deviceId: 'dev-receipt', role: 'receipt', kind: 'receipt', queuedAt: minutesAgo(2) });
+    const [c] = reprintCautions([receipt({ confirms: false, paperStatus: 'unknown' })], [slip], ['receipt'], NOW);
+    expect(c).toMatchObject({ waiting: 0, unconfirmed: 1 });
   });
 
   it('does not ask for a ready printer whose earlier jobs printed, or are older than ten minutes', () => {

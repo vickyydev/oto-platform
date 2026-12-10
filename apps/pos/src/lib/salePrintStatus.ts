@@ -140,7 +140,8 @@ export function salePrintCounts(group: SalePrintGroup): string {
  * History's reprint list reads the sale again by itself while one of its
  * copies is Waiting, or was Sent, not confirmed within the last ten minutes
  * (the reprint window's own look-back): after that nothing the box reports
- * will change it, and the list stops asking.
+ * will change it, and the list stops asking. SCRUM-1231: a band copy the box
+ * reported printed is Printed, and settled.
  */
 export function reprintsAwaitingPrinter(jobs: readonly (PrintJobLike & { reprintOf: string | null })[], now: number): boolean {
   return jobs.some((job) => {
@@ -171,13 +172,57 @@ export function reprintFlash(answers: readonly ReprintAnswerLike[]): { text: str
   const sent = answers.filter((answer) => answer.jobs.some((job) => jobStateOf(job).state !== 'not_printed')).length;
   const notPrinted = [...new Set(answers.flatMap((answer) => platformPrintOutcome(answer.jobs, answer.notes).notPrinted))];
   if (sent === 0) return { text: notPrinted.join(' ') || 'Nothing was sent to the printer.', tone: 'bad' };
+  // SCRUM-1231 — the reprint list beside it reads again by itself and turns
+  // Waiting to Printed, so the banner no longer says "not confirmed yet".
   return {
     text: [
-      `Sent ${sent} item${sent > 1 ? 's' : ''} to the printer — not confirmed yet. Printing in the header shows whether ${sent > 1 ? 'they' : 'it'} came out.`,
+      `Sent ${sent} item${sent > 1 ? 's' : ''} to the printer again. Reprint history shows when ${sent > 1 ? 'they have' : 'it has'} printed.`,
       ...notPrinted,
     ].join(' '),
     tone: 'ok',
   };
+}
+
+/**
+ * SCRUM-1231 — the words under the payment confirmation's rows after Print
+ * again: "Sent to the printer again." while what it sent waits, "Printed
+ * again." once every job it handed to a printer reports printed. The
+ * platform's notes (what was not printed, and why) follow either.
+ */
+export function reprintNoteWords(
+  jobIds: readonly string[],
+  jobs: readonly PrintJobLike[],
+  printers: readonly PrinterLike[],
+  notes: readonly string[],
+): string {
+  const printerOf = new Map(printers.map((p) => [p.deviceId, p]));
+  const mine = jobIds.map((id) => jobs.find((j) => j.id === id));
+  const printed =
+    mine.length > 0 &&
+    mine.every((j) => j !== undefined && jobStateOf(j, j.deviceId ? printerOf.get(j.deviceId) : undefined).state === 'printed');
+  return [printed ? 'Printed again.' : 'Sent to the printer again.', ...notes].join(' ');
+}
+
+/**
+ * SCRUM-1231 — how far back a band still Waiting keeps History's sale reading
+ * again by itself: the Printing panel shows a waiting job up to a day.
+ */
+export const BAND_WAIT_LOOKBACK_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * SCRUM-1231 — History's sale reads again by itself while one of its bands'
+ * newest job is still Waiting (queued within the last day), so the band line
+ * turns from Waiting to Printed as the box reports it, without a refresh.
+ */
+export function bandsAwaitingPrinter(
+  bands: readonly Pick<ApiSaleBand, 'id' | 'printedJobId'>[],
+  jobs: readonly ApiSalePrintJob[],
+  now: number,
+): boolean {
+  for (const { job, view } of bandPrintStates(bands, jobs).values()) {
+    if (view.state === 'waiting' && now - Date.parse(job.queuedAt) <= BAND_WAIT_LOOKBACK_MS) return true;
+  }
+  return false;
 }
 
 /**

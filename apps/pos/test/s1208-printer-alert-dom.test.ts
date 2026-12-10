@@ -147,8 +147,9 @@ describe('SCRUM-1208 — the Printing panel', () => {
     expect(states[0]).toContain('not sent yet');
     expect(states[1]).toContain('Waiting');
     expect(states[1]).toContain('the box holds it');
-    expect(states[2]).toContain('Sent, not confirmed');
-    expect(states.join(' ')).not.toMatch(/\bPrinted\b/);
+    // SCRUM-1231 — a band the box reported printed is Printed; the caution is on the printer's line.
+    expect(states[2]).toContain('Printed');
+    expect(states.join(' ')).not.toContain('Sent, not confirmed');
 
     const button = () =>
       [...document.querySelectorAll('button')].filter((b) => b.textContent === 'Clear waiting jobs');
@@ -160,5 +161,30 @@ describe('SCRUM-1208 — the Printing panel', () => {
     expect(clearWaiting).toHaveBeenCalledWith('st-1', bandPrinter().deviceId);
     expect(document.body.textContent).toContain('Cleared 1 job that had not been sent.');
     expect(document.body.textContent).toContain('1 job is already at the box and cannot be cleared from the till');
+  });
+
+  it('SCRUM-1231: a ready band printer says what it cannot tell; a slip printer that does not confirm reads as before', async () => {
+    stationPrinting.mockResolvedValue({
+      printers: [
+        { ...bandPrinter({ paperStatus: 'unknown', lastError: null, queued: 0 }), family: 'band', confirms: false },
+        {
+          ...bandPrinter({ paperStatus: 'unknown', lastError: null, queued: 0 }),
+          deviceId: '00000000-0000-4000-8000-000000000002',
+          label: 'ZZ TEST Receipt printer',
+          role: 'receipt',
+          kind: 'receipt_printer',
+          family: 'receipt',
+          confirms: false,
+        },
+      ],
+      jobs: [],
+    });
+    await act(async () => root.render(React.createElement(PrintingPanel)));
+    await act(async () => openPrinting());
+    await flush();
+    const lines = [...document.querySelectorAll('[data-testid="printing-printer"]')].map((row) => row.textContent ?? '');
+    expect(lines[0]).toContain('Ready — cannot tell if the roll is empty or the cover is open');
+    expect(lines[0]).not.toContain('does not confirm');
+    expect(lines[1]).toContain('Ready — does not confirm what it prints');
   });
 });

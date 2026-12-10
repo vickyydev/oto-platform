@@ -67,7 +67,13 @@ import { RECENT_SALE_MS } from '@/lib/tillVoucher';
 import { dispatchPlatformPrinting } from '@/lib/printRouting';
 import { NO_ADDRESS_CODE } from '@/lib/salePrinting';
 import { ROLES_OF_REPRINT, jobStateOf, type JobState } from '@/lib/printingState';
-import { bandPrintStates, reprintFlash, reprintsAwaitingPrinter, type ReprintAnswerLike } from '@/lib/salePrintStatus';
+import {
+  bandPrintStates,
+  bandsAwaitingPrinter,
+  reprintFlash,
+  reprintsAwaitingPrinter,
+  type ReprintAnswerLike,
+} from '@/lib/salePrintStatus';
 import {
   PRINT_DRAWER_COPY_AGAIN,
   PRINT_REFUND_RECEIPT_AGAIN,
@@ -756,9 +762,9 @@ export function ReprintHistory({
   if (reprints.length === 0) return null;
   const byId = new Map(jobs.map((j) => [j.id, j]));
   const bandOf = new Map(bands.map((b) => [b.id, b]));
-  // SCRUM-1208 — the four states in words (`jobStateOf`): a band the box called
-  // printed is "Sent, not confirmed", because that printer cannot say whether
-  // it came out. SCRUM-899's two skipped sentences read as before.
+  // SCRUM-1208 — the four states in words (`jobStateOf`). SCRUM-1231: a band
+  // the box reported printed is Printed; a band the printer went silent after
+  // is "Sent, not confirmed". SCRUM-899's two skipped sentences read as before.
   const status = (job: ApiSalePrintJob): { text: string; tone: string } => {
     const view = jobStateOf(job);
     return { text: view.text, tone: jobStateTone(job, view.state) };
@@ -878,7 +884,7 @@ export interface SaleDetailProps {
 
 /** Desktop and phone share the same ledger reads and financial actions. */
 export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
-  const { operator, can, offlineUnlock } = useOperator();
+  const { operator, can, offlineUnlock, locked } = useOperator();
   const [, setLocation] = useLocation();
   const activeSaleRef = useRef<string | null>(txn.id);
   const [correcting, setCorrecting] = useState(false);
@@ -983,15 +989,23 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
    * its copies is Waiting or was just Sent, not confirmed, so "Waiting" turns
    * to what the box reported without leaving the sale. It stops when nothing
    * is pending, and when the sale is closed on screen (the effect's cleanup).
+   * SCRUM-1231 — the sale's own band lines too: while a band's newest job is
+   * Waiting the sale reads again, so the line turns to Printed by itself; and
+   * nothing is read while the till is locked.
    */
   const reprintsPending =
     reprintsAwaitingPrinter(detail?.printJobs ?? [], Date.now()) ||
-    refundReceiptsAwaitingPrinter(detail?.printJobs ?? [], Date.now());
+    refundReceiptsAwaitingPrinter(detail?.printJobs ?? [], Date.now()) ||
+    bandsAwaitingPrinter(
+      (detail?.bands ?? []).filter((b) => b.status !== 'revoked'),
+      detail?.printJobs ?? [],
+      Date.now(),
+    );
   useEffect(() => {
-    if (!reprintsPending) return;
+    if (!reprintsPending || locked) return;
     const timer = setInterval(refresh, REPRINT_REFRESH_MS);
     return () => clearInterval(timer);
-  }, [reprintsPending, refresh]);
+  }, [reprintsPending, locked, refresh]);
 
   const sale = txn.ledger;
   const fmt = (iso: string) =>
@@ -1474,7 +1488,8 @@ export function SaleDetail(props: SaleDetailProps) {
   const { txn, onBack, onVoided, layout = 'columns' } = props;
   const stacked = layout === 'stacked';
   // SCRUM-1208 — a reprint to a printer in a fault, or with earlier jobs still
-  // waiting or not confirmed, asks first (`useReprintGuard`).
+  // waiting or not confirmed, asks first (`useReprintGuard`); SCRUM-1231: a
+  // band the box reported printed is not counted.
   const { station: reprintStation } = useStation();
   const reprintGuard = useReprintGuard(reprintStation?.stationId ?? null);
   // SCRUM-1209 — "Print refund receipt again": a copy of the refund's first

@@ -12,7 +12,7 @@ import { useStation } from '@/station/StationContext';
 import { useOperator } from '@/auth/OperatorContext';
 import { printApi, type ApiPanelJob, type ApiPanelPrinter } from '@/api/platform';
 import { printJobLabel } from '@/lib/refundReceiptPrint';
-import { jobStateOf, printerFaultOf, type JobState } from '@/lib/printingState';
+import { isBandPrinter, jobStateOf, printerFaultOf, type JobState } from '@/lib/printingState';
 import { OPEN_PRINTING_EVENT } from '@/lib/openPrinting';
 import { printAgainRefusal } from '@/lib/printAgainRefusal';
 import { useReprintGuard } from './ReprintGuard';
@@ -42,7 +42,13 @@ function printerStateWords(p: ApiPanelPrinter): { text: string; bad: boolean } {
   const fault = printerFaultOf(p);
   if (fault) return { text: fault.problem, bad: true };
   if (p.reachability === 'unknown' && p.paperStatus === 'unknown') return { text: 'Not checked yet', bad: false };
-  if (!p.confirms) return { text: 'Ready — does not confirm what it prints', bad: false };
+  // SCRUM-1231 — a band the box reported printed reads Printed; what a band
+  // printer cannot tell is said here, on its own line, not on every band.
+  if (!p.confirms) {
+    return isBandPrinter(p)
+      ? { text: 'Ready — cannot tell if the roll is empty or the cover is open', bad: false }
+      : { text: 'Ready — does not confirm what it prints', bad: false };
+  }
   if (p.paperStatus === 'low') return { text: 'Ready — paper low', bad: false };
   return { text: 'Ready', bad: false };
 }
@@ -53,7 +59,7 @@ const time = (iso: string) =>
 export function PrintingPanel() {
   const { station } = useStation();
   const stationId = station?.stationId ?? null;
-  const { can } = useOperator();
+  const { can, locked } = useOperator();
   const mayReprint = can('pos:print:reprint');
   const [open, setOpen] = useState(false);
   const [printers, setPrinters] = useState<ApiPanelPrinter[]>([]);
@@ -86,12 +92,14 @@ export function PrintingPanel() {
     }
   }, [stationId]);
 
+  // Read while open, every few seconds, so Waiting turns to what the box
+  // reported by itself; SCRUM-1231: not while the till is locked.
   useEffect(() => {
-    if (!open) return;
+    if (!open || locked) return;
     void read();
     const timer = setInterval(() => void read(), POLL_MS);
     return () => clearInterval(timer);
-  }, [open, read]);
+  }, [open, locked, read]);
 
   const clear = async (p: ApiPanelPrinter) => {
     if (!stationId) return;
