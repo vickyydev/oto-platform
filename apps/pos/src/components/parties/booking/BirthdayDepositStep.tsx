@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, PiggyBank } from 'lucide-react';
-import { newId } from '@oto/shared';
+import { CARD_REFERENCE_MAX_LENGTH, cardReferenceOf, newId } from '@oto/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import type { PartyBooking, PartyPaymentMethod } from '@/types';
 import {
-  CARD_CONFIRMED_BY_STAFF,
-  PARTY_CARD_CONFIRM_COLLECT,
+  CARD_REFERENCE_LABEL,
+  CARD_REFERENCE_NEEDED,
   PARTY_CARD_CONFIRM_HINT,
   PARTY_DEPOSIT_NOT_CONFIRMED,
+  cardConfirmedByStaff,
+  partyCardConfirmCollect,
   partyDepositPress,
   partyDepositTenderOrder,
   partyWriteBlocker,
@@ -39,6 +41,8 @@ export function depositProblemOf(d: BirthdayDepositState, stillToPay: number): s
   if (!Number.isFinite(typed) || !Number.isInteger(typed) || typed < 1) return 'A deposit is whole baht, at least ฿1.';
   if (typed > stillToPay) return `At most ฿${bahtText(stillToPay)}, what is still to pay.`;
   if (!d.method) return 'Choose how it was paid.';
+  // SCRUM-1238 — a card waits for the reference number from its payment receipt.
+  if (paymentMethodKind(d.method) === 'card' && !cardReferenceOf(d.cardReference)) return CARD_REFERENCE_NEEDED;
   return null;
 }
 
@@ -104,7 +108,7 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
         method: deposit.method,
         deposit: deposit.recordedBaht,
         reference: isCash || isCard || isQr ? '' : deposit.reference.trim(),
-        ...(isCard ? { slip: CARD_CONFIRMED_BY_STAFF } : {}),
+        ...(isCard ? { slip: cardConfirmedByStaff(deposit.cardReference) } : {}),
       },
     });
   };
@@ -299,6 +303,17 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
           {isCard && (
             <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2.5" data-testid="birthday-deposit-card-note">
               <p className="text-[13px]">{PARTY_CARD_CONFIRM_HINT}</p>
+              <div className="mt-2 space-y-1.5">
+                <Label htmlFor="birthday-deposit-card-reference">{CARD_REFERENCE_LABEL}</Label>
+                <Input
+                  id="birthday-deposit-card-reference"
+                  data-testid="birthday-deposit-card-reference"
+                  value={deposit.cardReference}
+                  maxLength={CARD_REFERENCE_MAX_LENGTH}
+                  autoComplete="off"
+                  onChange={(e) => set({ cardReference: e.target.value })}
+                />
+              </div>
             </div>
           )}
           {deposit.method !== '' && !isCash && !isCard && !isQr && (
@@ -337,7 +352,7 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
               {paymentMethodKind(deposit.frozen.method) === 'cash'
                 ? 'Collect the cash from the family, then press Deposit received.'
                 : deposit.frozen.slip
-                  ? PARTY_CARD_CONFIRM_COLLECT
+                  ? partyCardConfirmCollect(deposit.frozen.slip)
                   : `Check the ${paymentMethodLabel(deposit.frozen.method)} has arrived, then press Deposit received.`}
             </p>
           </div>

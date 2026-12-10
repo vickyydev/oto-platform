@@ -10,6 +10,7 @@ import { StrandedList } from '@/components/eod/StrandedList';
 import { OpenSalesCard } from '@/components/eod/OpenSalesCard';
 import { expectedDrawerCash, partPaidCloseRefusal } from '@oto/shared';
 import { PartyTenderBreakdown } from '@/components/eod/PartyTenderBreakdown';
+import { ConfirmedCardList } from '@/components/eod/ConfirmedCardList';
 import { SettlementPanel } from '@/components/eod/SettlementPanel';
 import { useEndOfDay } from '@/components/eod/useEndOfDay';
 import {
@@ -283,6 +284,7 @@ export function MobileEndOfDayTab({ date, branch }: { date: string; branch: stri
             })()}
           </div>
           <PartyTenderBreakdown lines={apiRecord.lines} terminals={terminals} />
+          <ConfirmedCardList lines={apiRecord.lines} />
           <CashMovementList movements={apiRecord.cashMovements} />
         </div>
       </Card>

@@ -638,6 +638,32 @@ describe('expectedLinesOf and channelOfRefundSlice', () => {
     // A paid-online tender was never on the till's lines, so its refund is not taken off them.
     expect(channelOfRefundSlice({ method: 'transfer', methodCode: 'paid_online', route: 'manual', status: 'done', fallback: null }, { ...card, method: 'transfer', methodCode: 'paid_online', tid: null }, false)).toBeNull();
   });
+
+  it('SCRUM-1238 — the card line with no terminal lists each card confirmed by staff with its receipt reference, in time order', () => {
+    const at = (hhmm: string) => new Date(`2026-12-11T${hhmm}:00.000Z`);
+    const lines = expectedLinesOf({
+      attempts: [
+        { id: 'a', method: 'card', methodCode: 'card', stationId: 's', tid: null, amountSatang: 500_00, approvalCode: ' RRN77 ', paidAt: at('05:00') },
+        { id: 'b', method: 'card', methodCode: 'card', stationId: 's', tid: 'T1', amountSatang: 100_00, approvalCode: 'TERM01', paidAt: at('04:00') },
+        { id: 'c', method: 'card', methodCode: 'card', stationId: 's', tid: null, amountSatang: 250_00, approvalCode: null, paidAt: at('03:00') },
+        { id: 'd', method: 'cash', methodCode: 'cash', stationId: 's', tid: null, amountSatang: 90_00 },
+      ],
+      refundSlices: [],
+      terminals: [{ tid: 'T1', label: 'EDC 1' }],
+      creditSatang: 0,
+      movementsSatang: 0,
+      partyCardAttempts: [{ id: 'p', method: 'card', methodCode: 'card', stationId: 's', tid: null, amountSatang: 800_00, approvalCode: 'ZZ12', paidAt: at('06:00') }],
+    });
+    const noTerminal = lines.find((l) => l.channel === `card:${NO_TERMINAL_TID}`)!;
+    expect(noTerminal.expectedSatang).toBe(750_00);
+    expect(noTerminal.confirmedCards).toEqual([
+      { amountSatang: 250_00, reference: null, at: '2026-12-11T03:00:00.000Z' },
+      { amountSatang: 500_00, reference: 'RRN77', at: '2026-12-11T05:00:00.000Z' },
+    ]);
+    expect(lines.find((l) => l.channel === 'card:T1')!.confirmedCards).toBeUndefined();
+    expect(lines.find((l) => l.channel === 'party_prepay')!.confirmedCards).toEqual([{ amountSatang: 800_00, reference: 'ZZ12', at: '2026-12-11T06:00:00.000Z' }]);
+    expect(lines.find((l) => l.channel === 'cash')!.confirmedCards).toBeUndefined();
+  });
 });
 
 // --- The demo reset --------------------------------------------------------------------

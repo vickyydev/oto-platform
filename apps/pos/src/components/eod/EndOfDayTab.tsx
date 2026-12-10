@@ -25,6 +25,7 @@ import {
 } from '@/api/endOfDay';
 import { expectedDrawerCash, partPaidCloseRefusal } from '@oto/shared';
 import { PartyTenderBreakdown } from '@/components/eod/PartyTenderBreakdown';
+import { ConfirmedCardList } from '@/components/eod/ConfirmedCardList';
 import { useOperator } from '@/auth/OperatorContext';
 import { Lock, Vault } from 'lucide-react';
 import { groupedBahtText } from '@/lib/bahtText';
@@ -171,6 +172,7 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
         onCounted={setCounted}
       >
         <PartyTenderBreakdown lines={apiRecord.lines} terminals={terminals} />
+        <ConfirmedCardList lines={apiRecord.lines} />
         <CashMovementList movements={apiRecord.cashMovements} />
       </CashCountCard>
 

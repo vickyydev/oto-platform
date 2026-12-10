@@ -331,7 +331,7 @@ export async function payPartyOnPlatform(args: {
       ...(args.additionalBillId ? { additionalBillId: args.additionalBillId } : {}),
       actionId: args.ids.actionId,
       amountSatang: satang(args.amount),
-      tender: { method: args.method, kind: paymentMethodKind(args.method), ...(args.slip ? { staffConfirmed: true as const } : {}) },
+      tender: { method: args.method, kind: paymentMethodKind(args.method), ...(args.slip ? slipTender(args.slip) : {}) },
       expectedOutstandingSatang: satang(args.outstanding),
     });
     return { ok: true, party: partyOf(answer, args.party.branchId), answer };
@@ -377,7 +377,7 @@ export async function takePartyDepositOnPlatform(args: {
         method: args.method,
         kind: paymentMethodKind(args.method),
         ...(reference ? { reference } : {}),
-        ...(args.slip ? { staffConfirmed: true as const } : {}),
+        ...(args.slip ? slipTender(args.slip) : {}),
       },
       expectedDepositSatang: satang(args.shownDeposit),
     });
@@ -475,7 +475,8 @@ export const partyDepositPress = (
     method,
     satang(shownDeposit),
     reference.trim(),
-    ...(slip ? ['card-confirmed'] : []),
+    // SCRUM-1238: the card's receipt reference is part of the press, as its slip was before SCRUM-1224.
+    ...(slip ? ['card-confirmed', slip.reference.trim()] : []),
   ]);
 
 /** A deposit nothing answered may have been taken: the same press again confirms it, and never takes it twice. */
@@ -555,22 +556,35 @@ export const PARTY_TENDER_HINT = {
 /**
  * A card taken on the counter's own card machine, which the platform cannot
  * reach. SCRUM-1224 — staff confirm it with one press once the machine shows
- * it approved; nothing is typed off its slip (no approval code, no terminal
- * ID). The platform records who confirmed it and when.
+ * it approved (no terminal ID). SCRUM-1238 — with the reference number from
+ * its payment receipt, required, sent as the approval code was. The platform
+ * records who confirmed it and when.
  */
 export interface PartySlip {
   staffConfirmed: true;
+  /** The reference number from the card machine's payment receipt, trimmed (at least 2 characters). */
+  reference: string;
 }
 
-/** The one card confirmation a party press sends (SCRUM-1224). */
-export const CARD_CONFIRMED_BY_STAFF: PartySlip = { staffConfirmed: true };
+/** The card confirmation a party press sends (SCRUM-1224), with its receipt's reference (SCRUM-1238). */
+export const cardConfirmedByStaff = (reference: string): PartySlip => ({ staffConfirmed: true, reference: reference.trim() });
 
-/** SCRUM-1224 — what a deposit window says under Card: nothing to type, the press is the confirmation. */
+/** SCRUM-1238 — the party tender fields of a card confirmed by staff: the confirmation and its reference. */
+const slipTender = (slip: PartySlip) => ({ staffConfirmed: true as const, approvalCode: slip.reference.trim() });
+
+/** SCRUM-1224, SCRUM-1238 — what a deposit window says under Card: the reference to type, the press is the confirmation. */
 export const PARTY_CARD_CONFIRM_HINT =
-  'Take the card on the card machine. Nothing to type: once it shows approved, press Deposit received on the next step. Your name and the time are recorded with it.';
+  'Take the card on the card machine. Once it shows approved, type the reference number from its payment receipt here, then press Deposit received on the next step. Your name and the time are recorded with it.';
+
+/** SCRUM-1238 — the field a card deposit asks for, in the owner's words. */
+export const CARD_REFERENCE_LABEL = 'Reference number from payment receipt';
+
+/** SCRUM-1238 — why a card deposit cannot go on yet: the reference is missing or too short. */
+export const CARD_REFERENCE_NEEDED = 'Type the reference number from the card machine’s payment receipt (at least 2 letters or numbers).';
 
 /** SCRUM-1224 — the collect step of a card deposit: the press is the staff member's confirmation. */
-export const PARTY_CARD_CONFIRM_COLLECT = 'Check the card machine shows the payment approved, then press Deposit received.';
+export const partyCardConfirmCollect = (slip: PartySlip): string =>
+  `Check the card machine shows the payment approved (reference ${slip.reference}), then press Deposit received.`;
 
 /** What one party press was handed by its payment screen once a routed tender has answered. */
 export interface PartyTenderPress {

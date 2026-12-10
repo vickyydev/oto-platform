@@ -12,10 +12,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { PartyBooking, PartyPaymentMethod } from '@/types';
+import { CARD_REFERENCE_MAX_LENGTH, cardReferenceOf } from '@oto/shared';
 import {
-  CARD_CONFIRMED_BY_STAFF,
-  PARTY_CARD_CONFIRM_COLLECT,
+  CARD_REFERENCE_LABEL,
+  CARD_REFERENCE_NEEDED,
   PARTY_CARD_CONFIRM_HINT,
+  cardConfirmedByStaff,
+  partyCardConfirmCollect,
   partyDepositMethodWords,
   partyDepositTenderOrder,
   type PartySlip,
@@ -123,6 +126,8 @@ export function PartyDepositModal({
   const [amountText, setAmountText] = useState('');
   const [method, setMethod] = useState<PartyPaymentMethod | ''>('');
   const [reference, setReference] = useState('');
+  // SCRUM-1238 — the reference number from the card machine's payment receipt, required on a card.
+  const [cardReference, setCardReference] = useState('');
   const [frozen, setFrozen] = useState<{ amount: number; method: PartyPaymentMethod; deposit: number; reference: string; slip?: PartySlip } | null>(null);
   const [recorded, setRecorded] = useState(0);
   const [slipNote, setSlipNote] = useState<string | null>(null);
@@ -134,12 +139,16 @@ export function PartyDepositModal({
     setAmountText('');
     setMethod('');
     setReference('');
+    setCardReference('');
     setFrozen(null);
     setRecorded(0);
     setSlipNote(null);
     setBusy(false);
   }, [open]);
 
+  const isCash = method !== '' && paymentMethodKind(method) === 'cash';
+  const isCard = method !== '' && paymentMethodKind(method) === 'card';
+  const isQr = method !== '' && paymentMethodKind(method) === 'qr';
   const typed = amountText.trim() === '' ? null : Number(amountText);
   const problem =
     typed === null
@@ -150,10 +159,9 @@ export function PartyDepositModal({
           ? `At most ฿${bahtText(stillToPay)}, what is still to pay.`
           : !method
             ? 'Choose how it was paid.'
-            : null;
-  const isCash = method !== '' && paymentMethodKind(method) === 'cash';
-  const isCard = method !== '' && paymentMethodKind(method) === 'card';
-  const isQr = method !== '' && paymentMethodKind(method) === 'qr';
+            : isCard && !cardReferenceOf(cardReference)
+              ? CARD_REFERENCE_NEEDED
+              : null;
 
   const toCollect = () => {
     if (problem || typed === null || !method) return;
@@ -162,7 +170,7 @@ export function PartyDepositModal({
       method,
       deposit,
       reference: isCash || isCard || isQr ? '' : reference.trim(),
-      ...(isCard ? { slip: CARD_CONFIRMED_BY_STAFF } : {}),
+      ...(isCard ? { slip: cardConfirmedByStaff(cardReference) } : {}),
     });
     setStage('collect');
   };
@@ -287,6 +295,17 @@ export function PartyDepositModal({
             {isCard && (
               <div className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3" data-testid="party-deposit-card-note">
                 <p className="text-xs text-muted-foreground">{PARTY_CARD_CONFIRM_HINT}</p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="party-deposit-card-reference">{CARD_REFERENCE_LABEL}</Label>
+                  <Input
+                    id="party-deposit-card-reference"
+                    data-testid="party-deposit-card-reference"
+                    value={cardReference}
+                    maxLength={CARD_REFERENCE_MAX_LENGTH}
+                    autoComplete="off"
+                    onChange={(e) => setCardReference(e.target.value)}
+                  />
+                </div>
               </div>
             )}
             {method !== '' && !isCash && !isCard && !isQr && (
@@ -313,7 +332,7 @@ export function PartyDepositModal({
               {paymentMethodKind(frozen.method) === 'cash'
                 ? 'Collect the cash from the family, then press Deposit received.'
                 : frozen.slip
-                  ? PARTY_CARD_CONFIRM_COLLECT
+                  ? partyCardConfirmCollect(frozen.slip)
                   : `Check the ${paymentMethodLabel(frozen.method)} has arrived, then press Deposit received.`}
             </p>
           </div>

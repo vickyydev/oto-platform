@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { PAYMENT_ATTEMPT_TAKEN_STATUSES, PAYMENT_ATTEMPT_TERMINAL_STATUSES, newId, type PaymentAttemptView } from '@oto/shared';
+import { PAYMENT_ATTEMPT_TAKEN_STATUSES, PAYMENT_ATTEMPT_TERMINAL_STATUSES, cardReferenceOf, newId, type PaymentAttemptView } from '@oto/shared';
 import { ApiError, NetworkError } from '@/api/client';
 import { paymentsApi, type PaymentConfirmationBody, type PaymentQrMetadata } from '@/api/payments';
 import {
-  CARD_CONFIRMED_BY_STAFF,
+  cardConfirmedByStaff,
   inFlightTenderOf,
   startPartyTenderOnPlatform,
   type PartyPaymentConfirmation,
@@ -377,10 +377,11 @@ export function usePartyTender(options: PartyTenderOptions): PaymentStageControl
   };
 
   // SCRUM-1224 — one press once the card machine shows it approved; the platform names who and when.
-  const manual: PaymentStageController['manual'] = () => {
+  // SCRUM-1238 — with the reference number from its payment receipt: nothing is recorded without it.
+  const manual: PaymentStageController['manual'] = (reference) => {
     const ids = pressRef.current;
-    if (!online || stateRef.current.phase !== 'manual' || !ids) return Promise.resolve();
-    return perform(() => record(ids, CARD_CONFIRMED_BY_STAFF));
+    if (!online || stateRef.current.phase !== 'manual' || !ids || !cardReferenceOf(reference)) return Promise.resolve();
+    return perform(() => record(ids, cardConfirmedByStaff(reference)));
   };
 
   const cancel = (): Promise<boolean> => {

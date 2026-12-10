@@ -313,13 +313,14 @@ describe('Save as partly paid shows on a partial payment only', () => {
 
 /**
  * SCRUM-1224 — A CARD ON THE COUNTER'S OWN CARD MACHINE. The station keys
- * cards in by hand (route `manual`): the panel no longer asks for the approval
- * code or the terminal ID. It says what to do and gives one Confirm, pressed
- * once the machine shows the payment approved; the platform records who
- * pressed it and when.
+ * cards in by hand (route `manual`): the panel does not ask for the approval
+ * code or the terminal ID, and gives one Confirm, pressed once the machine
+ * shows the payment approved; the platform records who pressed it and when.
+ * SCRUM-1238 — it asks for the reference number from the payment receipt:
+ * Confirm waits for at least two characters, with a line saying so.
  */
-describe('SCRUM-1224 — a card keyed in by hand is one Confirm, nothing typed', () => {
-  it('shows no approval code or TID field, and Confirm records the card with neither', async () => {
+describe('SCRUM-1238 — a card keyed in by hand is one Confirm with the receipt reference', () => {
+  it('asks for the reference (no approval code or TID field), says why Confirm waits, and records the card with it', async () => {
     vi.spyOn(paymentsApi, 'start').mockResolvedValue({
       route: 'manual', attempt: null, outstandingSatang: 54_000, replayed: false,
       qrPayload: null, qrImageUrl: null, expiresAt: null, expiryTimerMs: null,
@@ -333,20 +334,30 @@ describe('SCRUM-1224 — a card keyed in by hand is one Confirm, nothing typed',
     await settle();
     expect(t.stage().state.phase).toBe('manual');
 
-    const tree = t.view();
+    let tree = t.view();
     expect(byId(tree, 'payment-approval')).toBeUndefined();
     expect(byId(tree, 'payment-tid')).toBeUndefined();
-    expect(words(byTestId(tree, 'payment-manual-card'))).toContain('Once the card machine shows the payment approved, press Confirm.');
-    const confirm = byTestId(tree, 'payment-manual-confirm')!;
+    expect(words(byTestId(tree, 'payment-manual-card'))).toContain('Reference number from payment receipt');
+    expect(words(byTestId(tree, 'payment-manual-card'))).toContain('type the reference number from its payment receipt and press Confirm.');
+    let confirm = byTestId(tree, 'payment-manual-confirm')!;
     expect(words(confirm)).toBe('Confirm card payment approved');
+    expect(confirm.props.disabled).toBe(true);
+    expect(words(byTestId(tree, 'payment-card-reference-needed'))).toContain('at least 2 letters or numbers');
+
+    // One character is not enough; two are.
+    (byId(t.view(), 'payment-card-reference')!.props.onChange as (event: unknown) => void)({ target: { value: ' 7 ' } });
+    expect(byTestId(t.view(), 'payment-manual-confirm')!.props.disabled).toBe(true);
+    (byId(t.view(), 'payment-card-reference')!.props.onChange as (event: unknown) => void)({ target: { value: ' A7 ' } });
+    tree = t.view();
+    confirm = byTestId(tree, 'payment-manual-confirm')!;
     expect(confirm.props.disabled).toBe(false);
+    expect(byTestId(tree, 'payment-card-reference-needed')).toBeUndefined();
 
     (confirm.props.onClick as () => void)();
     await settle();
     expect(manual).toHaveBeenCalledTimes(1);
     const body = manual.mock.calls[0]![0];
-    expect(body).toMatchObject({ saleId: 'sale-1', method: 'park-card', kind: 'card', amountSatang: 54_000 });
-    expect(body).not.toHaveProperty('approvalCode');
+    expect(body).toMatchObject({ saleId: 'sale-1', method: 'park-card', kind: 'card', amountSatang: 54_000, approvalCode: 'A7' });
     expect(body).not.toHaveProperty('tid');
   });
 });

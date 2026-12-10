@@ -3,7 +3,7 @@ import type { EventView, PartyPaymentView, PartyWriteAnswer } from '@oto/shared'
 import { api, ApiError, NetworkError } from '@/api/client';
 import { toOtoEvent } from '@/api/events';
 import {
-  CARD_CONFIRMED_BY_STAFF,
+  cardConfirmedByStaff,
   isPartyDepositTender,
   partyDepositPress,
   partyDepositTenderOrder,
@@ -157,12 +157,12 @@ describe('takePartyDepositOnPlatform — the press, as the till sends it', () =>
     expect((postMock.mock.calls[1]![1] as { tender: unknown }).tender).toEqual({ method: 'bank_transfer', kind: 'other' });
   });
 
-  it('SCRUM-1224 — a card is confirmed by staff: no approval code, no TID, only the confirmation', async () => {
+  it('SCRUM-1238 — a card confirmed by staff carries the reference from its payment receipt, trimmed, as the approval code; no TID', async () => {
     postMock.mockResolvedValue(answer());
     await takePartyDepositOnPlatform({
-      party: party(), amount: 1_000, method: 'card', shownDeposit: 5_000, slip: CARD_CONFIRMED_BY_STAFF, stationId: TILL, ids: { id: 'pay-4', actionId: 'act-4' },
+      party: party(), amount: 1_000, method: 'card', shownDeposit: 5_000, slip: cardConfirmedByStaff(' ZZ 1238 '), stationId: TILL, ids: { id: 'pay-4', actionId: 'act-4' },
     });
-    expect((postMock.mock.calls.at(-1)![1] as { tender: unknown }).tender).toEqual({ method: 'card', kind: 'card', staffConfirmed: true });
+    expect((postMock.mock.calls.at(-1)![1] as { tender: unknown }).tender).toEqual({ method: 'card', kind: 'card', staffConfirmed: true, approvalCode: 'ZZ 1238' });
   });
 
   it('a refusal in words is final; nothing answered may be pressed again', async () => {
@@ -194,10 +194,12 @@ describe('the press and the tenders', () => {
     expect(partyDepositPress(1_000, 'cash', 5_100)).not.toBe(one);
     expect(partyDepositPress(1_000, 'bank_transfer', 5_000, 'ZZ REF')).not.toBe(partyDepositPress(1_000, 'bank_transfer', 5_000));
     // SCRUM-1224: a card confirmed by staff is one press; the same confirmation again is the same press.
-    expect(partyDepositPress(1_000, 'card', 5_000, '', CARD_CONFIRMED_BY_STAFF)).toBe(
-      partyDepositPress(1_000, 'card', 5_000, '', CARD_CONFIRMED_BY_STAFF),
+    // SCRUM-1238: its receipt's reference is part of the press, as the slip was.
+    expect(partyDepositPress(1_000, 'card', 5_000, '', cardConfirmedByStaff('ZZ1'))).toBe(
+      partyDepositPress(1_000, 'card', 5_000, '', cardConfirmedByStaff(' ZZ1 ')),
     );
-    expect(partyDepositPress(1_000, 'card', 5_000, '', CARD_CONFIRMED_BY_STAFF)).not.toBe(partyDepositPress(1_000, 'card', 5_000));
+    expect(partyDepositPress(1_000, 'card', 5_000, '', cardConfirmedByStaff('ZZ1'))).not.toBe(partyDepositPress(1_000, 'card', 5_000, '', cardConfirmedByStaff('ZZ2')));
+    expect(partyDepositPress(1_000, 'card', 5_000, '', cardConfirmedByStaff('ZZ1'))).not.toBe(partyDepositPress(1_000, 'card', 5_000));
   });
 
   it('a deposit is taken by QR through the gateway, in cash, an "Other" tender (bank transfer) or a card with its slip (SCRUM-1200)', () => {

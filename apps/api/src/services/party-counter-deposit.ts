@@ -2,8 +2,10 @@ import { and, eq } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import { partyEdit, partyPayment, paymentAttempt, type Db } from '@oto/db';
 import {
+  CARD_REFERENCE_REQUIRED,
   PARTY_DEPOSIT_TAKE_REFUSALS,
   PARTY_PAYMENT_NOT_TAKEN,
+  cardReferenceOf,
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
   STATION_QR_DISABLED,
   businessDate,
@@ -254,6 +256,8 @@ export async function takePartyDeposit(
     // SCRUM-1224: or once the staff member confirmed it approved on the card machine, nothing typed.
     const slipCard = method === 'card' && isHandConfirmedCard(tender);
     if (method !== 'cash' && method !== 'other' && !slipCard) throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.TENDER, { method });
+    // SCRUM-1238: and only with the reference number from the card machine's payment receipt.
+    if (slipCard && !cardReferenceOf(tender.approvalCode)) throw refuse(400, CARD_REFERENCE_REQUIRED);
     let changeSatang: number | null = null;
     if (tender.tenderedSatang !== undefined) {
       if (method !== 'cash') throw errors.badRequest('Only cash is handed over: send what was tendered with a cash deposit only');

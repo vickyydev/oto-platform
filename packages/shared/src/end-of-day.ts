@@ -69,8 +69,19 @@ export const EodLineSchema = z.object({
   differenceSatang: z.number().int(),
   // New closes retain how the party payments were tendered. Older signed lines have no breakdown.
   partyTenders: z.array(z.object({ channel: z.string(), amountSatang: z.number().int() })).optional(),
+  /**
+   * SCRUM-1238 — on the card line with no terminal (`card:NO-TERMINAL`, "Card ·
+   * confirmed by staff") and on Party prepayments: each card payment of the
+   * line that staff confirmed by hand, with the reference number from the card
+   * machine's payment receipt (null on one taken before it was asked for) and
+   * when it was taken. Absent when there is none, and on days closed before.
+   */
+  confirmedCards: z
+    .array(z.object({ amountSatang: z.number().int(), reference: z.string().nullable(), at: z.string().nullable() }))
+    .optional(),
 });
 export type EodLine = z.infer<typeof EodLineSchema>;
+export type EodConfirmedCard = NonNullable<EodLine['confirmedCards']>[number];
 
 /** Count party notes in the physical drawer and reconcile them once, on Party prepayments. */
 export function partyCashInDrawer(lines: readonly EodLine[]): number {

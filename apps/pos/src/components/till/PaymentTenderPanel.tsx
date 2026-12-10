@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { CARD_REFERENCE_MAX_LENGTH, cardReferenceOf } from '@oto/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -51,9 +52,12 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
   const [text, setText] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [checked, setChecked] = useState(false);
+  // SCRUM-1238 — the reference number from the card machine's payment receipt, asked before Confirm.
+  const [cardReference, setCardReference] = useState('');
   useEffect(() => {
-    setField(null); setText(null); setNote(''); setChecked(false);
+    setField(null); setText(null); setNote(''); setChecked(false); setCardReference('');
   }, [state.saleId, state.attempt?.id, state.outstandingSatang, state.method]);
+  const referenceReady = cardReferenceOf(cardReference) !== null;
   // On an iPad held sideways the methods, the amount and the cash fields fill
   // the screen and the submit (the Shop's and F&B's "Record cash") stood under
   // them: once a method is chosen it is scrolled into view, where it is not
@@ -124,13 +128,18 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
       <p className="mt-2 font-bold">฿{format(state.attempt?.amountSatang ?? state.amountSatang)} · <PaymentExpiry expiresAt={state.qr.expiresAt} /></p>
       <p className="text-sm text-muted-foreground">{label('timeExpired')}</p>
     </div>}
-    {/* SCRUM-1224 — a card on the counter's own card machine: one Confirm once it shows approved, nothing typed
-        off the slip. The platform records who confirmed it and when. Offline, the reconnect line above says why it waits. */}
+    {/* SCRUM-1224 — a card on the counter's own card machine: one Confirm once it shows approved. SCRUM-1238 — with
+        the reference number from its payment receipt, required: until it is typed a line says so under Confirm.
+        The platform records who confirmed it and when. Offline, the reconnect line above says why it waits. */}
     {state.phase === 'manual' && <div className="rounded-xl border p-4 space-y-3" data-testid="payment-manual-card">
       <p className="font-bold">{label('manualTitle')}</p>
       <p className="text-sm text-muted-foreground">{label('manualHint')}</p>
-      <Button className="w-full h-14" disabled={stage.busy || !stage.online} data-testid="payment-manual-confirm"
-        onClick={() => { void stage.manual(); }}>{label('manualRecord')}</Button>
+      <Label htmlFor="payment-card-reference">{label('cardReference')}</Label>
+      <Input id="payment-card-reference" data-testid="payment-card-reference" value={cardReference} autoComplete="off"
+        maxLength={CARD_REFERENCE_MAX_LENGTH} onChange={(event) => setCardReference(event.target.value)} />
+      <Button className="w-full h-14" disabled={stage.busy || !stage.online || !referenceReady} data-testid="payment-manual-confirm"
+        onClick={() => { void stage.manual(cardReference); }}>{label('manualRecord')}</Button>
+      {!referenceReady && <p className="text-sm text-amber-600 dark:text-amber-400" data-testid="payment-card-reference-needed">{label('cardReferenceNeeded')}</p>}
     </div>}
     {state.error && !errorShownElsewhere && <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" role="alert">{state.error}</div>}
     {state.cancelRefusal && <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" role="alert" data-testid="payment-cancel-refusal">{state.cancelRefusal}</div>}

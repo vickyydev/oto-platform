@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { FastifyRequest } from 'fastify';
 import {
+  CARD_REFERENCE_MAX_LENGTH,
   PAYMENT_ATTEMPT_STATUSES,
   PAYMENT_METHODS,
   PAYMENT_PROVIDERS,
@@ -536,16 +537,18 @@ export async function paymentRoutes(app: App): Promise<void> {
       schema: {
         description:
           'Record a card tender taken on a terminal the platform cannot reach: staff press Confirm ' +
-          'once the card machine shows it approved (SCRUM-1224: nothing has to be typed off the ' +
-          'slip; an approval code and TID are still kept when sent). No device, provider “manual”, ' +
-          'the confirming account and time on the attempt and in the audit log. This is what a ' +
-          'station routed card=manual uses, and what is left when a terminal is unplugged mid-service.',
+          'once the card machine shows it approved (SCRUM-1224), with the reference number from its ' +
+          'payment receipt in `approvalCode` (SCRUM-1238: any letters or numbers, at least 2 once ' +
+          'trimmed; a card without it is refused 400 CARD_REFERENCE_REQUIRED and nothing is recorded). ' +
+          'No device, provider “manual”, the confirming account and time on the attempt and in the audit ' +
+          'log. This is what a station routed card=manual uses, and what is left when a terminal is ' +
+          'unplugged mid-service.',
         body: z.object({
           saleId: z.string().uuid(),
           amountSatang: z.number().int().min(1).optional(),
           method: z.string().max(40).optional(),
           kind: z.string().max(20).optional(),
-          approvalCode: z.string().min(1).max(12).nullish(),
+          approvalCode: z.string().max(CARD_REFERENCE_MAX_LENGTH).nullish(),
           tid: z.string().max(32).nullish(),
           last4: z.string().regex(/^\d{4}$/).nullish(),
           reference: z.string().max(120).nullish(),

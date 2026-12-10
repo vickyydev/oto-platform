@@ -18,6 +18,7 @@ import {
 } from '@/api/endOfDay';
 import { CashCountCard } from '@/components/eod/CashCountCard';
 import { CashMovementList } from '@/components/eod/CashMovementList';
+import { ConfirmedCardList } from '@/components/eod/ConfirmedCardList';
 import { ReconSummary } from '@/components/eod/ReconSummary';
 import { ReconTable } from '@/components/eod/ReconTable';
 import { differenceFlag, drawerDifference, drawerDifferenceLabel } from '@/lib/endOfDay';
@@ -113,7 +114,9 @@ describe('the platform’s record on the prototype’s components', () => {
 
     const table = markup(React.createElement(ReconTable, { lines: screen.lines, terminals: edcTerminalsOf(rec), readOnly: false, onActual: () => {} }));
     expect(table).toContain('Card · EDC 1 (65703235)');
-    expect(table).toContain('Card · NO-TERMINAL');
+    // SCRUM-1238 — the owner's words for the card line with no terminal.
+    expect(table).toContain('Card · confirmed by staff');
+    expect(table).not.toContain('NO-TERMINAL');
     expect(table).toContain('PromptPay / QR');
     expect(table).toContain('฿2,000.5');
     expect(table).toContain('from cash count');
@@ -171,6 +174,25 @@ describe('the platform’s record on the prototype’s components', () => {
     expect(screen.status).toBe('closed');
     expect(screen.closedBy).toBe('Som');
     expect(screen.notes).toBe('All good');
+  });
+
+  it('SCRUM-1238 — each card confirmed by staff is listed with the reference from its payment receipt', () => {
+    const lines: EndOfDayRecord['lines'] = [
+      { channel: 'cash', expectedSatang: 0, actualSatang: null, differenceSatang: 0 },
+      {
+        channel: 'card:NO-TERMINAL', expectedSatang: 1_500_00, actualSatang: null, differenceSatang: 0,
+        confirmedCards: [{ amountSatang: 1_000_00, reference: 'RRN0045', at: '2026-10-02T03:15:00.000Z' }, { amountSatang: 500_00, reference: null, at: null }],
+      },
+      { channel: 'party_prepay', expectedSatang: 800_00, actualSatang: null, differenceSatang: 0, confirmedCards: [{ amountSatang: 800_00, reference: 'ZZ12', at: '2026-10-02T04:00:00.000Z' }] },
+    ];
+    const html = markup(React.createElement(ConfirmedCardList, { lines }));
+    expect(html).toContain('Card · confirmed by staff');
+    expect(html).toContain('RRN0045');
+    expect(html).toContain('฿1,000');
+    expect(html).toContain('not given');
+    expect(html).toContain('ZZ12');
+    expect(html).toContain('Party prepayments');
+    expect(markup(React.createElement(ConfirmedCardList, { lines: lines.slice(0, 1) }))).toBe('');
   });
 });
 
