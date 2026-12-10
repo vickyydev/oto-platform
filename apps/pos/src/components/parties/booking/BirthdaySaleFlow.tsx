@@ -370,7 +370,8 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                   error={calendar.error}
                   isPickable={(date) => date >= today}
                 />
-                <div className="space-y-4" data-testid="birthday-day-panel">
+                {/* The start times come first, so a day with several parties never pushes them under the fold. */}
+                <div className="flex flex-col gap-4" data-testid="birthday-day-panel">
                   <div className="rounded-xl border p-3">
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <span className="font-bold">{fmtDate(draft.date)}</span>
@@ -414,7 +415,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                       </ul>
                     )}
                   </div>
-                  <div className="rounded-xl border p-3 space-y-2">
+                  <div className="order-first rounded-xl border p-3 space-y-2">
                     <Label htmlFor="booking-time">Start time</Label>
                     <div className="grid grid-cols-4 gap-1.5">
                       {START_TIMES.map((t) => {

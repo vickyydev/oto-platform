@@ -308,7 +308,8 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
               <Input id="birthday-deposit-reference" value={deposit.reference} maxLength={120} onChange={(e) => set({ reference: e.target.value })} />
             </div>
           )}
-          {problem && typed !== null && <p className="text-xs text-muted-foreground">{problem}</p>}
+          {/* Always said, also before anything is typed: a held button names what it waits for. */}
+          {problem && <p className={typed === null ? 'text-xs text-amber-500' : 'text-xs text-muted-foreground'} data-testid="birthday-deposit-problem">{problem}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={onClose}>Not now</Button>
             <Button ref={takeRef} disabled={problem !== null} onClick={toCollect} data-testid="birthday-deposit-take">
