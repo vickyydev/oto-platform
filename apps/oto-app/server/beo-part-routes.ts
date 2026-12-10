@@ -241,7 +241,8 @@ async function saveEventPart(req: Request, party: Party, body: EventPartBody): P
 
     // Every key here was checked above (the body's schema, the start-time and guests-and-socks rules).
     const columns: Partial<typeof coreEvents.$inferInsert> = {};
-    for (const key of ["title", "eventDate", "startTime", "endTime", "locationText", "childName", "kidTurningAge", "numChildren", "numAdults", "expectedExtraKids", "expectedExtraAdults", "socksArrangement", "socksNote", "bookingName", "color"] as const) {
+    // SCRUM-1218: `guestOrdersPaidBy`, who pays for what guests order, set by a manager on the record.
+    for (const key of ["title", "eventDate", "startTime", "endTime", "locationText", "childName", "kidTurningAge", "numChildren", "numAdults", "expectedExtraKids", "expectedExtraAdults", "socksArrangement", "socksNote", "bookingName", "color", "guestOrdersPaidBy"] as const) {
       if (key in sent && sent[key] !== undefined) (columns as Record<string, unknown>)[key] = sent[key];
     }
     if ("whatsappPhoneRaw" in sent && sent.whatsappPhoneRaw !== undefined) {

@@ -171,9 +171,12 @@ export async function readEventPart(ex: DbExecutor, eventId: string) {
   // some, so a party with none reads, and is versioned, exactly as before.
   const [billing] = await ex.select({ addOns: beoEventBilling.addOns }).from(beoEventBilling).where(eq(beoEventBilling.eventId, eventId));
   const extras = partyExtrasOf(billing?.addOns);
+  // SCRUM-1218: who pays for what guests order (a party booked at the POS holds an answer), in the
+  // part only when the party holds one, so a party with none reads, and is versioned, as before.
+  const guestOrdersPaidBy = event?.guestOrdersPaidBy ?? null;
   return {
     ...(extras.length > 0 ? { extras } : {}),
-    event: fields,
+    event: guestOrdersPaidBy ? { ...fields, guestOrdersPaidBy } : fields,
     partyHost: partyHost
       ? {
           assignmentMode: partyHost.assignmentMode,

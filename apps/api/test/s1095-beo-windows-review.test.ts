@@ -400,7 +400,7 @@ it.skipIf(!existsSync(runner))(
     }
     const { url, drop } = await createTestDatabase({ otoapp: true });
     try {
-      for (const [file, passed] of [['tests/beo-event-window-routes.check.ts', 'beo-event-window-routes.check: 7 checks passed'], ['tests/beo-food-window-routes.check.ts', 'beo-food-window-routes.check: 6 checks passed']]) {
+      for (const [file, passed] of [['tests/beo-event-window-routes.check.ts', 'beo-event-window-routes.check: 8 checks passed'], ['tests/beo-food-window-routes.check.ts', 'beo-food-window-routes.check: 6 checks passed']]) {
         const result = spawnSync(process.execPath, [runner, file!], {
           cwd: APP(''),
           env: { ...process.env, DATABASE_URL: url, OBJECT_STORAGE: 'local', APP_ENV: 'dev', TZ: 'UTC', STORAGE_ENV_PREFIX: 'test', SESSION_SECRET: randomUUID() },

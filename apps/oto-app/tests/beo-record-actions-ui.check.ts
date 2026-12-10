@@ -21,7 +21,11 @@
 //   6. Change park lists the parks the person may open (not an archived one) and moves the party with
 //      today's write; Archive… asks first, then archives with today's write and closes the record;
 //   7. a phone's More stays the Day-of view and the PDF (D3);
-//   8. a party with no inbox chat: the menu link says so at once, nothing asked or sent.
+//   8. a party with no inbox chat: the menu link says so at once, nothing asked or sent;
+//   9. SCRUM-1218: the header's "Who pays for what guests order during the party? …" is a manager's
+//      control: it asks with the POS's two answers, Cancel writes nothing, a new answer is saved
+//      through the Event part's route with its version and the line follows; a person who does not
+//      change BEOs reads it as words; a party with no answer shows no line.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/beo-record-actions-ui.check.ts
@@ -118,8 +122,11 @@ let versions = { ...V };
 let selection: { templateId: string; isSubmitted: boolean } | null = null;
 /** Whether the party has an inbox chat the assistant can post the link in. */
 let hasChat = true;
+/** SCRUM-1218: who pays for what guests order, as the party holds it (null: not asked). */
+let paidBy: string | null = null;
 const beoOf = () => ({
   ...EVENT,
+  guestOrdersPaidBy: paidBy,
   kidTurningAge: 6, locationId: null, locationText: "ZZ TEST Party Room 2", location: null, branch: { name: "ZZ TEST park", timezone: "Asia/Bangkok" },
   inboxConversationId: "zz-chat-1", beoStepsDoneAt: "2099-11-30T00:00:00.000Z", decoration: "",
   partyHost: { assignmentMode: "INDIVIDUAL", assignedEmployeeId: "e-1", assignedEmployeeName: "ZZ Host A", updatedAt: "2099-11-30T00:00:00.000Z" },
@@ -173,7 +180,9 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
     }
     if (rest === "/parts/event" && method === "PUT") {
       versions = { ...versions, event: "7".repeat(64) };
-      return json({ part: "event", version: versions.event, partVersions: versions, changed: ["title"], additionalBilling: null, paidLinesKept: [] });
+      const sentPaidBy = (body as { event?: { guestOrdersPaidBy?: string } } | null)?.event?.guestOrdersPaidBy;
+      if (sentPaidBy) paidBy = sentPaidBy;
+      return json({ part: "event", version: versions.event, partVersions: versions, changed: [sentPaidBy ? "guestOrdersPaidBy" : "title"], additionalBilling: null, paidLinesKept: [] });
     }
     if (rest === "/menu-link" && method === "POST") return json({ posted: true, replayed: false });
     // SCRUM-1116: the send window's preview (who receives it and the exact words), read before any Send.
@@ -250,8 +259,9 @@ const check = async (title: string, fn: () => Promise<void> | void) => {
 let root: ReturnType<typeof createRoot> | null = null;
 let host: HTMLElement | null = null;
 let routeNow: { eventId: string | null } = { eventId: null };
-const reset = (opts: { phone?: boolean; selection?: typeof selection; chat?: boolean } = {}) => {
+const reset = (opts: { phone?: boolean; selection?: typeof selection; chat?: boolean; paidBy?: string | null } = {}) => {
   hasChat = opts.chat ?? true;
+  paidBy = opts.paidBy ?? null;
   phone = !!opts.phone;
   versions = { ...V };
   selection = opts.selection === undefined ? null : opts.selection;
@@ -500,6 +510,43 @@ await check("8. a party with no inbox chat: \"Send the menu link\" says the assi
   assert.ok(foodWindow(), "the window stays with its typing");
 });
 
+await check("9. SCRUM-1218: who pays for guests' orders is a manager's control on the header's line: asked with the POS's two answers, Cancel writes nothing, a new answer saved through the Event part with its version; words for anyone else; no line without an answer", async () => {
+  const HOST_LINE = "Who pays for what guests order during the party? The host (on the party bill)";
+  const GUESTS_LINE = "Who pays for what guests order during the party? Each guest pays their own order";
+  reset({ paidBy: "host_pays" });
+  await mountRecord();
+  assert.ok(textOf(byTestId("beo-record-status"))!.includes(` · ${HOST_LINE} · `), "the line in its place on the status line");
+  assert.equal(textOf(byTestId("beo-record-guest-orders")), HOST_LINE);
+  await press("beo-record-guest-orders");
+  await waitFor("asked", () => !!question());
+  assert.equal(textOf(question()!.querySelector("h2")), "Who pays for what guests order during the party?");
+  assert.deepEqual([...question()!.querySelectorAll("button")].map((b) => textOf(b)), ["Cancel", "Each guest pays their own order", "The host (on the party bill)"]);
+  await press("beo-record-question-cancel");
+  assert.deepEqual(writes(), [], "Cancel writes nothing");
+  await press("beo-record-guest-orders");
+  await waitFor("asked again", () => !!question());
+  await press("beo-record-question-guests_pay");
+  await waitFor("the line follows", () => textOf(byTestId("beo-record-guest-orders")) === GUESTS_LINE);
+  assert.deepEqual(writes(), [`PUT /api/events/${MILA}/beo/parts/event`]);
+  assert.deepEqual(bodyOf("PUT", `/api/events/${MILA}/beo/parts/event`), [{ version: V.event, event: { guestOrdersPaidBy: "guests_pay" } }]);
+  await waitFor("the toast", () => textOf(doc.querySelector(".br-toast")) === "Saved. Each guest pays their own order.");
+  // A person who does not change BEOs reads the line as words.
+  USER.role = "employee";
+  try {
+    reset({ paidBy: "host_pays" });
+    await mountRecord();
+    assert.ok(textOf(byTestId("beo-record-status"))!.includes(HOST_LINE));
+    assert.equal(byTestId("beo-record-guest-orders"), null);
+  } finally {
+    USER.role = "manager";
+  }
+  // A party with no answer: no line, no control.
+  reset();
+  await mountRecord();
+  assert.ok(!textOf(byTestId("beo-record-status"))!.includes("Who pays"));
+  assert.equal(byTestId("beo-record-guest-orders"), null);
+});
+
 await unmount();
 console.log(`beo-record-actions-ui.check: ${checks} checks passed`);
-process.exit(checks === 8 ? 0 : 1);
+process.exit(checks === 9 ? 0 : 1);

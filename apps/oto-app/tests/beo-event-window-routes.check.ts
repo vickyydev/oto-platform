@@ -23,7 +23,9 @@
 //      "Changed by …", part food); minutes that are not the start's move (400); a time that
 //      would pass midnight (400, naming it);
 //   7. the second of two windows is refused "Changed by <the first's author> at <park time>",
-//      and nothing of it is written.
+//      and nothing of it is written;
+//   8. SCRUM-1218: a manager sets who pays for what guests order on the record (the Event part):
+//      written, the POS's view follows, an answer not one of the two refused.
 //
 // Usage, from apps/oto-app, with DATABASE_URL set:
 //   npx tsx tests/beo-event-window-routes.check.ts
@@ -216,7 +218,7 @@ async function serve(): Promise<string> {
 }
 
 type Call = (method: string, path: string, payload?: unknown) => Promise<{ status: number; body: any }>; // eslint-disable-line @typescript-eslint/no-explicit-any -- a check reads whatever came back
-const EXPECTED_CHECKS = 7;
+const EXPECTED_CHECKS = 8;
 
 try {
   const origin = await serve();
@@ -391,6 +393,28 @@ try {
     const e = await eventRow(id);
     assert.deepEqual([e.num_children, e.num_adults], [12, 10]);
     assert.deepEqual(await planTimes(id), MILA_TIMES);
+  });
+
+  await check("8. SCRUM-1218: a manager sets who pays for what guests order on the record; the POS's read follows; an answer not one of the two is refused", async () => {
+    const id = await party("who-pays");
+    await q("update core_events set guest_orders_paid_by = 'host_pays' where id = $1", [id]);
+    const was = await versions(id);
+    const wrong = await saveEvent(id, { version: was.event, event: { guestOrdersPaidBy: "nobody" } }, hostBCall);
+    assert.equal(wrong.status, 400, JSON.stringify(wrong.body));
+    assert.equal((await eventRow(id)).guest_orders_paid_by, "host_pays", "nothing written");
+    const res = await saveEvent(id, { version: was.event, event: { guestOrdersPaidBy: "guests_pay" } }, hostBCall);
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.deepEqual(res.body.changed, ["guestOrdersPaidBy"]);
+    assert.equal((await eventRow(id)).guest_orders_paid_by, "guests_pay");
+    const now = await versions(id);
+    assert.notEqual(now.event, was.event);
+    assert.deepEqual([now.food, now.notes, now.programme], [was.food, was.notes, was.programme], "no other part moved");
+    assert.equal((await call("GET", `/api/events/${id}/beo`)).body.guestOrdersPaidBy, "guests_pay", "the record's line follows");
+    const view = (await q("select guest_orders_paid_by from otoapp_v.events where id = $1", [id]))[0]!;
+    assert.equal(view.guest_orders_paid_by, "guests_pay", "the view the POS reads at each order follows");
+    const rows = await records(id, "beo_part_saved");
+    assert.equal(rows.length, 1);
+    assert.match(rows[0]!.summary_text, /who pays for guests' orders/);
   });
 
   console.log(`beo-event-window-routes.check: ${checks} checks passed`);
