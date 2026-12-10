@@ -93249,7 +93249,6 @@
                           ],
                           "additionalProperties": false
                         },
-                        "minItems": 2,
                         "maxItems": 300
                       }
                     },
@@ -93779,7 +93778,6 @@
                       ],
                       "additionalProperties": false
                     },
-                    "minItems": 2,
                     "maxItems": 300
                   },
                   "expectedVersion": {

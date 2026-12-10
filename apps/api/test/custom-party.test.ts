@@ -293,7 +293,7 @@ describe('POST /parties/bookings with a Custom Party', () => {
   it('a Tourist party has no free adult', async () => {
     const res = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ custom: { guestRate: 'tourist', lines: admission('tourist', 4, 3) } }));
     expect(res.status).toBe(201);
-    expect(bookingCalls[0]!.custom!.adults.included).toBe(0);
+    expect(bookingCalls[0]!.custom!.adults!.included).toBe(0);
   });
 
   it('refuses a price-list line whose price has changed, with the price list figure', async () => {
@@ -366,7 +366,7 @@ describe('a booked Custom Party: its lines read and changed', () => {
     expect(res.status).toBe(200);
     expect(res.body.lines.some((l) => l.category === 'decoration')).toBe(false);
     expect(res.body.adultsIncluded).toBe(8);
-    expect(changeCalls[0]!.custom.kids.quantity).toBe(8);
+    expect(changeCalls[0]!.custom.kids!.quantity).toBe(8);
     expect(changeCalls[0]!.custom).not.toHaveProperty('food');
     const show = res.body.lines.find((l) => l.category === 'programme')!;
     expect(show).toMatchObject({ priceBasis: 'agreed', unitSatang: 250_000 });
@@ -397,10 +397,10 @@ describe('a booked Custom Party: its lines read and changed', () => {
         (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour')`);
     // Booked when the kids' ticket was 50 baht less and the Adult Table 4,500: the price list has moved since.
     const was = stored.get(booked)!;
-    const kidBooked = was.kids.unitSatang - 5_000;
+    const kidBooked = was.kids!.unitSatang - 5_000;
     stored.set(booked, {
       ...was,
-      kids: { ...was.kids, unitSatang: kidBooked, catalogueUnitSatang: kidBooked },
+      kids: { ...was.kids!, unitSatang: kidBooked, catalogueUnitSatang: kidBooked },
       items: was.items.map((i) => (i.label === 'Adult Table' ? { ...i, unitSatang: 450_000, catalogueUnitSatang: 450_000 } : i)),
     });
     const read = await call<CustomPartyLinesAnswer>('GET', `/parties/${booked}/custom-lines?branchId=${central}`);
@@ -414,7 +414,7 @@ describe('a booked Custom Party: its lines read and changed', () => {
     const sent = changeCalls.at(-1)!.custom;
     expect(sent.kids).toMatchObject({ unitSatang: kidBooked, catalogueUnitSatang: kidBooked, priceBasis: 'catalogue' });
     expect(sent.items.find((i) => i.label === 'Adult Table')).toMatchObject({ unitSatang: 450_000, catalogueUnitSatang: 450_000, priceBasis: 'catalogue' });
-    expect(sent.adults.quantity).toBe(3);
+    expect(sent.adults!.quantity).toBe(3);
 
     // A line staff changed meets today's list: a new Adult Table at the old figure is refused with today's.
     const again = await call<CustomPartyLinesAnswer>('GET', `/parties/${booked}/custom-lines?branchId=${central}`);
@@ -606,7 +606,7 @@ describe("SCRUM-1200: a programme's extra children are a line of the party, show
         (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour')`);
     // As stored by the build of before: 12 kids on the show for up to 10, no extra-child line.
     const was = stored.get(id)!;
-    stored.set(id, { ...was, kids: { ...was.kids, quantity: 12 } });
+    stored.set(id, { ...was, kids: { ...was.kids!, quantity: 12 } });
     const read = await call<CustomPartyLinesAnswer>('GET', `/parties/${id}/custom-lines?branchId=${central}`);
     expect(read.status, JSON.stringify(read.body)).toBe(200);
     const names = read.body.lines.map((l) => l.name);
@@ -617,5 +617,154 @@ describe("SCRUM-1200: a programme's extra children are a line of the party, show
     // The same read again names the same line, so Change lines saves it as one line.
     const again = await call<CustomPartyLinesAnswer>('GET', `/parties/${id}/custom-lines?branchId=${central}`);
     expect(again.body.lines.find((l) => l.source.kind === 'programme_extra_child')!.id).toBe(extra.id);
+  });
+});
+
+describe('SCRUM-1218: a Custom Party with no admission lines', () => {
+  /** The party's lines with no admission: a programme, a free decoration, a reservation, a typed line. */
+  const noAdmission = (): CustomPartyLine[] => extras().filter((l) => l.category !== 'food');
+  const linesTotal = (lines: readonly CustomPartyLine[]) => lines.reduce((s, l) => s + l.quantity * l.unitSatang, 0);
+  const seamEvent = (id: string, start: string, kids: number | null, adults: number | null) =>
+    ctx.db.execute(sql`
+      insert into otoapp.core_events (
+        id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
+        total_value, prepayment_amount, child_name, parent_name, num_children, num_adults, status, created_at, updated_at)
+      values (
+        ${id}, ${appTenant}, ${appCentral}, 'birthday', 'ZZ TEST Custom Party', ${SATURDAY}, ${start}, '23:00',
+        0, 0, 'ZZ TEST Child', 'ZZ TEST Host', ${kids}, ${adults}, 'upcoming',
+        (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour')`);
+
+  it('books with no ticket: nothing for entry, the booking\'s own counts reach the app, the total is the lines\'', async () => {
+    const lines = noAdmission();
+    const body = bookingBody({ startTime: '12:00', kids: 12, adults: 4, custom: { guestRate: 'tourist', lines } });
+    const res = await call<PartyBookingAnswer>('POST', '/parties/bookings', body);
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    const sent = bookingCalls[0]!;
+    expect(sent).toMatchObject({ kids: 12, adults: 4 });
+    expect(sent.custom).toMatchObject({ guestRate: 'tourist', kids: null, adults: null });
+    expect(sent.custom!.items.map((i) => i.label)).toEqual(['Decoration Classic', 'Adult Table', 'ZZ TEST Pinata']);
+    expect(sent.custom!.programmes).toHaveLength(1);
+    expect(res.body.totalSatang).toBe(linesTotal(lines));
+    const audits = await ctx.db.select().from(auditLog).where(and(eq(auditLog.action, 'party.booking.create'), eq(auditLog.entityId, body.id)));
+    expect(audits).toHaveLength(1);
+    expect(audits[0]!.after).toMatchObject({ kids: 12, adults: 4, custom: { adultsIncluded: 0, totalSatang: linesTotal(lines) } });
+  });
+
+  it('books a quick party with no lines and no counts at all', async () => {
+    const res = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ startTime: '12:30', custom: { guestRate: 'tourist', lines: [] } }));
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(res.body.totalSatang).toBe(0);
+    expect(bookingCalls[0]!.kids).toBeUndefined();
+    expect(bookingCalls[0]!.adults).toBeUndefined();
+    expect(bookingCalls[0]!.custom).toMatchObject({ kids: null, adults: null, items: [], programmes: [], food: [] });
+  });
+
+  it('half of the pair, or a ticket line outside Admission, is refused and nothing is booked', async () => {
+    const [kids] = admission('thai', 2, 1);
+    const half = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ startTime: '12:45', custom: { guestRate: 'thai', lines: [kids!, ...noAdmission()] } }));
+    expect(half.status).toBe(422);
+    expect(half.body.error).toMatchObject({ code: 'CUSTOM_PARTY_LINE_INVALID', message: 'The adults’ entry line is missing.' });
+    const stray = { ...kids!, id: newId(), category: 'other' as const, audience: undefined };
+    const outside = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ startTime: '12:45', custom: { guestRate: 'thai', lines: [stray] } }));
+    expect(outside.status).toBe(422);
+    expect(outside.body.error?.code).toBe('CUSTOM_PARTY_LINE_INVALID');
+    expect(bookingCalls).toHaveLength(0);
+  });
+
+  describe('booked, read back, the pair added later and taken off again', () => {
+    const eventId = newId();
+    let lines: CustomPartyLine[] = [];
+
+    beforeAll(async () => {
+      lines = noAdmission();
+      const res = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ id: eventId, startTime: '19:00', kids: 6, adults: 8, custom: { guestRate: 'thai', lines } }));
+      expect(res.status, JSON.stringify(res.body)).toBe(201);
+      await seamEvent(eventId, '19:00', 6, 8);
+    });
+
+    it('reads back with no admission lines, no free adult, the lines\' total and no admission food credit', async () => {
+      const { status, body } = await call<CustomPartyLinesAnswer>('GET', `/parties/${eventId}/custom-lines?branchId=${central}`);
+      expect(status, JSON.stringify(body)).toBe(200);
+      expect(body.lines.some((l) => l.category === 'admission')).toBe(false);
+      expect(body.adultsIncluded).toBe(0);
+      expect(body.totalSatang).toBe(linesTotal(lines));
+      expect(body.creditPreview).toEqual({ adultsSatang: 0, reservationsSatang: 500_000, eatAndPlaySatang: 0 });
+      expect(body.version).toMatch(/^[0-9a-f]{32}$/);
+    });
+
+    it('adds the pair through Change lines: the counts and the free adults are the pair\'s, under the same checks', async () => {
+      const read = await call<CustomPartyLinesAnswer>('GET', `/parties/${eventId}/custom-lines?branchId=${central}`);
+      const withPair = [...admission('thai', 6, 8), ...read.body.lines];
+      const key = newId();
+      const changeId = newId();
+      const put = () =>
+        ctx.app.inject({
+          method: 'PUT',
+          url: `/parties/${eventId}/custom-lines`,
+          payload: { branchId: central, changeId, guestRate: 'thai', expectedVersion: read.body.version, lines: withPair },
+          headers: { cookie: reception, 'idempotency-key': key },
+        });
+      const res = await put();
+      expect(res.statusCode, res.body).toBe(200);
+      const answer = res.json() as CustomPartyLinesAnswer;
+      expect(changeCalls.at(-1)!.custom).toMatchObject({ kids: { quantity: 6, ticketPackageId: fullDay.id }, adults: { quantity: 8, included: 6, freePerKid: 1 } });
+      expect(answer.adultsIncluded).toBe(6);
+      const kid = customPartyKidUnitOf(fullDay.shape, 'thai', 'weekend');
+      expect(answer.totalSatang).toBe(linesTotal(lines) + 6 * kid + 2 * 50_000);
+      // The same request again is a replay: the same answer, no second change.
+      const calls = changeCalls.length;
+      const again = await put();
+      expect(again.statusCode).toBe(200);
+      expect(again.json()).toEqual(answer);
+      expect(changeCalls).toHaveLength(calls);
+      // A window still on the read before the pair was added is refused, as any stale change.
+      const stale = await call<CustomPartyLinesAnswer>('PUT', `/parties/${eventId}/custom-lines`, {
+        branchId: central, changeId: newId(), guestRate: 'thai', expectedVersion: read.body.version, lines: read.body.lines,
+      });
+      expect(stale.status).toBe(409);
+      expect(stale.body.error?.code).toBe('CUSTOM_PARTY_LINES_STALE');
+      expect(changeCalls).toHaveLength(calls);
+    });
+
+    it('takes the pair off again: no admission, nothing for entry, the counts left as they were; one audit row each time', async () => {
+      const read = await call<CustomPartyLinesAnswer>('GET', `/parties/${eventId}/custom-lines?branchId=${central}`);
+      expect(read.body.lines.filter((l) => l.category === 'admission')).toHaveLength(2);
+      const res = await call<CustomPartyLinesAnswer>('PUT', `/parties/${eventId}/custom-lines`, {
+        branchId: central, changeId: newId(), guestRate: 'thai', expectedVersion: read.body.version,
+        lines: read.body.lines.filter((l) => l.category !== 'admission'),
+      });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(changeCalls.at(-1)!.custom).toMatchObject({ kids: null, adults: null });
+      expect(res.body.lines.some((l) => l.category === 'admission')).toBe(false);
+      expect(res.body).toMatchObject({ adultsIncluded: 0, totalSatang: linesTotal(lines) });
+      const audits = await ctx.db.select().from(auditLog).where(and(eq(auditLog.action, 'party.custom_lines.change'), eq(auditLog.entityId, eventId)));
+      expect(audits).toHaveLength(2);
+    });
+  });
+
+  it("Edit party changes the counts of a Custom Party with no admission; one with the pair still refuses", async () => {
+    const id = newId();
+    await seamEvent(id, '20:00', 6, 8);
+    await ctx.db.execute(sql`
+      insert into otoapp.beo_package_snapshots (
+        id, event_id, package_name, base_price, kids_included, adults_included, socks_included, hours,
+        price_weekday, price_weekend, extra_child_weekday, extra_child_weekend, extra_adult_weekday, extra_adult_weekend, custom_party)
+      values (
+        ${newId()}, ${id}, 'Custom Party', 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0,
+        ${JSON.stringify({ guestRate: 'tourist', rateMode: 'weekend', kids: null, adults: null })}::jsonb)`);
+    stored.set(id, { guestRate: 'tourist', rateMode: 'weekend', kids: null, adults: null, socksFree: 0, items: [], programmes: [] });
+    const res = await call('PATCH', `/parties/${id}`, { branchId: central, editId: newId(), expectedKids: 4, expectedAdults: 2 });
+    expect(res.body.error?.code, JSON.stringify(res.body)).not.toBe('CUSTOM_PARTY_BUILT_AT_POS');
+    expect(res.status).toBeLessThan(300);
+    // The same party with the pair on its lines: the counts stay with Change lines.
+    const [kids, adults] = admission('thai', 6, 8);
+    stored.set(id, {
+      guestRate: 'thai', rateMode: 'weekend', socksFree: 0, items: [], programmes: [],
+      kids: { lineId: kids!.id, ticketPackageId: fullDay.id, name: kids!.name, quantity: 6, unitSatang: kids!.unitSatang, priceBasis: 'catalogue', catalogueUnitSatang: kids!.unitSatang, priceSetByName: null },
+      adults: { lineId: adults!.id, name: adults!.name, quantity: 8, unitSatang: adults!.unitSatang, priceBasis: 'catalogue', catalogueUnitSatang: adults!.unitSatang, freePerKid: 1, included: 6, priceSetByName: null },
+    });
+    const refused = await call('PATCH', `/parties/${id}`, { branchId: central, editId: newId(), expectedKids: 9 });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error?.code).toBe('CUSTOM_PARTY_BUILT_AT_POS');
   });
 });

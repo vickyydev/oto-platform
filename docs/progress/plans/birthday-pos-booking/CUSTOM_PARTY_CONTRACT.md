@@ -140,9 +140,30 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_beo_entertainment_selections_pos_line ON be
 }
 ```
 
+`kids` and `adults` are both `null` on a party with no admission lines (D1.5); never
+one without the other.
+
 No migration in `packages/db`: the platform stores no new rows (the party is the
 OTO App's; the audit row is the api's). The view `otoapp_v.event_packages` is
 **not** changed.
+
+**D1.5 [owner] Admission is optional (SCRUM-1218, 10 Dec 2026).** "For the custom
+birthday sale, we don't need admission tickets to be included, it is optional and
+can be skipped ... POS is just for taking quick bookings without final information
+... We count the kids on the party day." A Custom Party holds **either no admission
+lines or exactly the pair** (one kids' ticket and one adults' entry); half of the
+pair is refused. With no admission lines:
+- nothing is charged for entry: the snapshot carries `adults_included 0` and
+  `extra_child_*` = `extra_adult_*` = 0 (฿0, not null, so a guest banded after the
+  bill is settled still goes on the tab, at ฿0);
+- `custom_party.kids` / `.adults` are `null`; `kidsTicketHasCredit` is false;
+- the counts are the booking body's own `kids` / `adults` when staff typed them,
+  else empty; `core_events.num_children` / `num_adults` hold them;
+- a `ticket_package` or `adult_entry` line outside Admission is refused;
+- programme extra-child lines are not made at booking (no kids are counted from
+  the lines); the settlement charges a programme's extra children from the kids
+  counted on the day, as for every party.
+No migration and no setting: the app's code only.
 
 ## 2. The builder's steps on the till
 
@@ -192,9 +213,10 @@ in the OTO App's package settings afterwards.
 
 **D2.5 [owner] Host and guests, Summary.** The Host and guests step is the existing one
 (phone required, the required "Who pays for what guests order during the party?",
-host, child, note). For a Custom Party the kids and adults counts are the
-admission lines' quantities, set in Build and shown read-only here with a "Change"
-link back to Build. The Summary lists every line (name, quantity × unit, total) and
+host, child, note). For a Custom Party with the admission pair the kids and adults
+counts are the admission lines' quantities, set in Build and shown read-only here
+with a "Change" link back to Build; with no admission (D1.5) the counts are the
+ones typed here, and may be left empty. The Summary lists every line (name, quantity × unit, total) and
 Total, Paid, Balance as today; the display gets the same lines through the
 existing `lines: [{ label, amountSatang }]` of `birthdayDisplayCartOf` (no new
 display kind, no box change).
@@ -216,6 +238,7 @@ ticket whose adult rule for the guest rate is `free_adults`; each one frees
 ticket's data, never from code, so an administrator changes it in the ticket's
 adult rules. A Tourist or Expat party has no free adult unless its ticket's rule
 gives one. When the kids or adults change later (5.3), the api works it out again.
+With no admission lines (D1.5) there are no free adults: `adults_included = 0`.
 
 **D3.4 [lead] Agreed prices** (programme upgrades, "as agreed" items, any line): staff
 type a price in baht; the till sends it as `priceBasis 'agreed'`; the api keeps it,
@@ -267,6 +290,14 @@ adult at its adult unit price, at settlement, because every kid of a Custom Part
 an `extra_children` line and every paid adult an extra adult [lead]. The bands are
 valid the full day (wave 1 decision 7).
 
+With no admission lines (D1.5) nothing at arrival or the gate changes, because
+neither reads a ticket: "Issue Kids Band" mints a kid's party band (no gate access
+of its own, but it may open the entrance, never the exit, until the end of the
+party's day) and "Issue Adult Band" an adult's party band that opens the gate until
+the end of the party's day; neither carries a ticket or stay label. The booked
+counts are the booking's own (or none); the kids and adults counted at the close
+are charged at ฿0 for entry, and the door rule (children need an adult) stays.
+
 **D5.2 [owner] Tab and guest orders: unchanged.** Orders by party band and the party's
 tab work as for every party; the stored answer to "Who pays for what guests order
 during the party?" is shown and applied as wave 2 says, nothing else.
@@ -280,7 +311,13 @@ unit prices) until the party's settlement is live (`partySettlementLive`): then 
 api refuses with `PARTY_CUSTOM_LINES_SETTLED` (409, "This party's bill is settled.
 Add anything more on an additional bill.") and the existing additional bill takes
 over. Every change is one audit row (`party.custom_lines.change`, the lines before
-and after, who, where). Food & Drinks after booking change through the existing
+and after, who, where). The admission pair can be added later or taken off again
+here (D1.5), with the same `changeId` replay and stale-lines check: adding it makes
+the counts the pair's quantities; taking it off leaves the counts as they were. A
+party with no admission lines has its counts changed in "Edit party" as a fixed
+party does (the refusal `CUSTOM_PARTY_BUILT_AT_POS` applies only when the stored
+lines hold the pair, or when the app cannot be read); the BEO's AI Fill writes such
+a party's counts too. Food & Drinks after booking change through the existing
 kitchen-plan editor (a manager's, `pos:party:kitchen_update`) or are ordered on the
 party's tab, as for every party [lead]: this keeps the kitchen plan's own
 permission.
@@ -293,6 +330,9 @@ paid in advance, the balance taken at the till. One change of words only, in
 (the Custom Party; no fixed package matches), the admission labels read
 `{ kids: 'Child', adultsFree: 'Adult (free with a child)', adultsPaid: 'Adult' }`
 instead of the package words. No other line, amount or rule of the settlement changes.
+With no admission lines (D1.5) the same lines appear with the counted guests at ฿0
+(`Child × n ฿0`, `Adult × n ฿0`), so the bill and the deposit ceiling are the other
+lines' total.
 
 **D5.5 [owner] The deposit slip and the receipt** name the party as
 `Custom Party` (the package name both already print) and the receipt names each line
@@ -358,10 +398,12 @@ audit `party.booking.create`). `PartyBookingBodySchema` gains, optional:
 
 - Required when the package's `pricingMode` is `custom` (`PARTY_CUSTOM_BUILD_REQUIRED`,
   422); refused with a fixed package (`PARTY_CUSTOM_BUILD_NOT_CUSTOM`, 422).
-- Exactly one admission line with `audience 'kids'` (quantity ≥ 1, source
-  `ticket_package`) and one with `audience 'adults'` (quantity ≥ 0, source `adult_entry`).
-  `kids` and `adults` of the body are ignored for a Custom Party: the counts are the
-  admission quantities.
+- Either no admission line (D1.5), or exactly one with `audience 'kids'` (quantity ≥ 1,
+  source `ticket_package`) and one with `audience 'adults'` (quantity ≥ 0, source
+  `adult_entry`); half of the pair is refused (`CUSTOM_PARTY_LINE_INVALID`, 422). With
+  the pair, `kids` and `adults` of the body are ignored: the counts are the admission
+  quantities. With none, the body's `kids` / `adults` are the counts (optional). The
+  lines may be empty (at most 300).
 - The api reads each `catalogue` line's price itself (the ticket package and tier for
   admission; `pos.product` for menu and shop products; the app's list for
   programmes and template add-ons), applies D3.1 to D3.3, checks the bounds, works
@@ -381,6 +423,10 @@ api → app: `POST /api/directory/party-bookings` (unchanged route) gains, optio
   "food": [ { "lineId", "list": "food" | "bar", "name", "productCode", "quantity", "unitSatang", "note" } ]
 }
 ```
+
+`kids` and `adults` are both `null` on a party with no admission (D1.5); the app
+refuses one without the other (`422 custom_line_invalid`), writes the ฿0 admission
+fields, and takes the counts from the booking's own `kids` / `adults`.
 
 The app, in the create transaction: refuses `custom` unless the template's
 `pricing_mode = 'custom'` (`422 custom_not_custom_package`) and refuses a custom
@@ -437,8 +483,10 @@ api → app: `PUT /api/directory/party-bookings/:id/custom-lines` with
 transaction it rewrites the snapshot's admission fields and `custom_party`, the
 snapshot items that carry a `pos_line_id` (upsert by it; delete those absent; items
 without a `pos_line_id` are never touched), the entertainment selections that carry a
-`pos_line_id` (the same), and `num_children` / `num_adults`; a replay of the same
-`changeId` answers the stored state. `404 not_custom_party`.
+`pos_line_id` (the same), and `num_children` / `num_adults` (only when the pair is
+sent; with no admission the counts are left as they are); a replay of the same
+`changeId` answers the stored state. `404 not_custom_party`. The read-back's `kids` /
+`adults` are `null` on a party with no admission.
 
 ### 7.6 The api's directory client
 
@@ -533,3 +581,4 @@ New tests each lane adds:
 11. The BEO can change a line's quantity and price; adding or removing lines is done at the POS only: agreed? (D6.3)
 12. The prices to load: Decoration Classic ฿4,000, PRO ฿8,900, Table Reservation ฿3,000, Private Zone ฿3,000, Adult Table ฿5,000 (up to 10 adults, not enforced), and a Custom Party of 3 hours: correct? (D2.4)
 13. A Custom Party moved to another date keeps its agreed prices until staff change them: agreed? (D1.3)
+14. SCRUM-1218, admission optional (ruled 10 Dec 2026): the rules chosen as the least change, each to confirm: (a) a Custom Party may be booked with no lines at all; (b) with no admission, a programme's extra children are not a line at booking and are charged at settlement from the kids counted on the day; (c) taking the pair off leaves the counts as the pair set them, adding it sets them to its quantities; (d) "Edit party" counts are allowed only when the app confirms the party has no admission; (e) entry is ฿0, not "no price", so a guest banded after the bill is settled goes on the tab at ฿0; (f) the deposit slip prints the counted guests as `Child × n ฿0` / `Adult × n ฿0` lines. (D1.5, D5.1, D5.3)

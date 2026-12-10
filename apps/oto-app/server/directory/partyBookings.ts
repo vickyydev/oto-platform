@@ -392,7 +392,8 @@ async function bookParty(
     ...input,
     contactPhone: phone,
     // A Custom Party's counts are its admission lines' quantities (CUSTOM_PARTY_CONTRACT.md 7.2).
-    ...(custom ? { kids: custom.kids.quantity, adults: custom.adults.quantity } : {}),
+    // SCRUM-1218: one with no admission lines keeps the booking's own counts, as a fixed package does.
+    ...(custom?.kids && custom.adults ? { kids: custom.kids.quantity, adults: custom.adults.quantity } : {}),
   };
 
   return inTransaction(pool, async (tx) => {

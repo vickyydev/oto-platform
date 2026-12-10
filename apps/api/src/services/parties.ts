@@ -1072,6 +1072,22 @@ export interface PartyEditActor extends ActorContext {
 }
 
 /**
+ * SCRUM-1218 — whether a Custom Party was booked with no admission lines, read from its lines in
+ * the OTO App. Such a party's kids and adults are its own counts (as a fixed package's), so Edit
+ * party changes them. Any doubt (the app does not answer, or answers with the pair) is a no, and
+ * the counts stay with Change lines as before.
+ */
+async function customPartyWithoutAdmission(deps: PartyDeps, eventId: string): Promise<boolean> {
+  if (!deps.directory?.readCustomPartyLines) return false;
+  try {
+    const read = await deps.directory.readCustomPartyLines(eventId);
+    return read.ok && read.body.custom.kids === null && read.body.custom.adults === null;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * `PATCH /parties/:id` — `updateParty`: the till edits the party's own fields.
  *
  * Recorded here first — what the edit changed, who and when (the stamp) — and
@@ -1131,7 +1147,7 @@ export async function updateParty(
   if (countsChanged) {
     const { row } = await getEventPackage(db, { branchId: clock.id, eventId: event.id });
     const pkg = row?.package as { custom?: unknown } | null | undefined;
-    if (pkg?.custom === true) {
+    if (pkg?.custom === true && !(await customPartyWithoutAdmission(deps, event.id))) {
       throw errors.conflict(CUSTOM_PARTY_REFUSALS.countsAreLines.code, CUSTOM_PARTY_REFUSALS.countsAreLines.message);
     }
   }

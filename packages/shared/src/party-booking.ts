@@ -128,6 +128,10 @@ export const PartyBookingBodySchema = z
     contactPhone: z.string().trim().min(1).max(40),
     hostName: z.string().trim().max(200).optional(),
     childName: z.string().trim().max(200).optional(),
+    /**
+     * The guest counts. SCRUM-1218: a Custom Party with its admission pair counts the pair's
+     * quantities instead; one with no admission lines keeps these, as a fixed package does.
+     */
     kids: z.number().int().min(0).max(100_000).optional(),
     adults: z.number().int().min(0).max(100_000).optional(),
     note: z.string().trim().max(2000).optional(),

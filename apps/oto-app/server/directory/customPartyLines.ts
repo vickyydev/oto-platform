@@ -28,6 +28,13 @@ import { inTransaction } from "./eventWrites";
  * change of lines (7.5) touches only rows that carry one. Prices are the
  * platform's: it priced every catalogue line before it called, so the app
  * keeps what it is sent (an agreed price is never re-priced, D1.3).
+ *
+ * SCRUM-1218 — admission is optional: `kids` and `adults` are both null on a
+ * party booked with no admission lines. Its snapshot then carries no ticket,
+ * no free adult and ฿0 for an extra child and an extra adult, so entry is
+ * charged at nothing when the guests are counted on the day; its counts are
+ * the booking's own (as a fixed package's), and a later change of lines that
+ * still has no admission leaves them as they are.
  */
 
 export const CUSTOM_PARTY_PRICING_MODE = "custom" as const;
@@ -60,6 +67,7 @@ export const customPartyBuildSchema = z
   .object({
     guestRate: z.string().trim().min(1).max(40),
     rateMode: z.enum(["weekday", "weekend"]),
+    // SCRUM-1218: null (both) on a party with no admission lines.
     kids: z
       .object({
         lineId: z.string().uuid(),
@@ -71,7 +79,8 @@ export const customPartyBuildSchema = z
         catalogueUnitSatang: Catalogue,
         priceSetByName: SetBy,
       })
-      .strict(),
+      .strict()
+      .nullable(),
     adults: z
       .object({
         lineId: z.string().uuid(),
@@ -84,7 +93,8 @@ export const customPartyBuildSchema = z
         included: z.number().int().min(0).max(10_000),
         priceSetByName: SetBy,
       })
-      .strict(),
+      .strict()
+      .nullable(),
     socksFree: z.number().int().min(0).max(10_000).default(0),
     items: z
       .array(
@@ -186,10 +196,10 @@ export const customBuildHash = (build: unknown): string => createHash("sha256").
 
 /** The lines' total in satang, admission at its paid adults (D3.3), food at its entered prices. */
 export function customBuildTotalSatang(build: CustomPartyBuild): number {
-  const paidAdults = Math.max(0, build.adults.quantity - Math.min(build.adults.included, build.adults.quantity));
+  const paidAdults = build.adults ? Math.max(0, build.adults.quantity - Math.min(build.adults.included, build.adults.quantity)) : 0;
   return (
-    build.kids.quantity * build.kids.unitSatang +
-    paidAdults * build.adults.unitSatang +
+    (build.kids ? build.kids.quantity * build.kids.unitSatang : 0) +
+    (build.adults ? paidAdults * build.adults.unitSatang : 0) +
     build.items.reduce((sum, i) => sum + i.quantity * i.unitSatang, 0) +
     build.programmes.reduce((sum, p) => sum + p.unitSatang, 0) +
     build.food.reduce((sum, f) => sum + f.quantity * f.unitSatang, 0)
@@ -201,9 +211,13 @@ export function customBuildTotalSatang(build: CustomPartyBuild): number {
  * line at ฿0, the bounds. Null when the build is sound.
  */
 export function customBuildProblem(build: CustomPartyBuild): ReturnType<typeof refuse> | null {
+  // SCRUM-1218: the admission pair, or none: never half of it.
+  if ((build.kids === null) !== (build.adults === null)) {
+    return refuse(422, "custom_line_invalid", "A Custom Party has the kids' ticket and the adults' entry together, or no admission at all.");
+  }
+  const admission = build.kids && build.adults ? { kids: build.kids, adults: build.adults } : null;
   const ids = [
-    build.kids.lineId,
-    build.adults.lineId,
+    ...(admission ? [admission.kids.lineId, admission.adults.lineId] : []),
     ...build.items.map((i) => i.lineId),
     ...build.programmes.map((p) => p.lineId),
     ...build.food.map((f) => f.lineId),
@@ -211,8 +225,12 @@ export function customBuildProblem(build: CustomPartyBuild): ReturnType<typeof r
   const twice = ids.find((id, at) => ids.indexOf(id) !== at);
   if (twice) return refuse(422, "custom_line_invalid", `A line is sent twice (${twice}).`, { lineId: twice });
   const free = [
-    { lineId: build.kids.lineId, name: build.kids.name, basis: build.kids.priceBasis, unit: build.kids.unitSatang },
-    { lineId: build.adults.lineId, name: build.adults.name, basis: build.adults.priceBasis, unit: build.adults.unitSatang },
+    ...(admission
+      ? [
+          { lineId: admission.kids.lineId, name: admission.kids.name, basis: admission.kids.priceBasis, unit: admission.kids.unitSatang },
+          { lineId: admission.adults.lineId, name: admission.adults.name, basis: admission.adults.priceBasis, unit: admission.adults.unitSatang },
+        ]
+      : []),
     ...build.items.map((i) => ({ lineId: i.lineId, name: i.label, basis: i.priceBasis, unit: i.unitSatang })),
     ...build.programmes.map((p) => ({ lineId: p.lineId, name: p.name, basis: p.priceBasis, unit: p.unitSatang })),
   ].find((l) => l.basis === "free" && l.unit !== 0);
@@ -281,37 +299,54 @@ function customPartyJsonOf(build: CustomPartyBuild, extra: { foodLineIds: string
   return {
     guestRate: build.guestRate,
     rateMode: build.rateMode,
-    kids: {
-      lineId: build.kids.lineId,
-      ticketPackageId: build.kids.ticketPackageId,
-      name: build.kids.name,
-      unitSatang: build.kids.unitSatang,
-      priceBasis: build.kids.priceBasis,
-      catalogueUnitSatang: build.kids.catalogueUnitSatang,
-      priceSetByName: build.kids.priceSetByName ?? null,
-    },
-    adults: {
-      lineId: build.adults.lineId,
-      name: build.adults.name,
-      unitSatang: build.adults.unitSatang,
-      priceBasis: build.adults.priceBasis,
-      catalogueUnitSatang: build.adults.catalogueUnitSatang,
-      freePerKid: build.adults.freePerKid,
-      priceSetByName: build.adults.priceSetByName ?? null,
-    },
+    // SCRUM-1218: null on a party with no admission lines.
+    kids: build.kids
+      ? {
+          lineId: build.kids.lineId,
+          ticketPackageId: build.kids.ticketPackageId,
+          name: build.kids.name,
+          unitSatang: build.kids.unitSatang,
+          priceBasis: build.kids.priceBasis,
+          catalogueUnitSatang: build.kids.catalogueUnitSatang,
+          priceSetByName: build.kids.priceSetByName ?? null,
+        }
+      : null,
+    adults: build.adults
+      ? {
+          lineId: build.adults.lineId,
+          name: build.adults.name,
+          unitSatang: build.adults.unitSatang,
+          priceBasis: build.adults.priceBasis,
+          catalogueUnitSatang: build.adults.catalogueUnitSatang,
+          freePerKid: build.adults.freePerKid,
+          priceSetByName: build.adults.priceSetByName ?? null,
+        }
+      : null,
     foodLineIds: extra.foodLineIds,
     bookingHash: extra.bookingHash,
   };
 }
 
-/** The admission onto the snapshot and the counts onto the party (D1.2). */
+/** SCRUM-1218 — whether a stored `custom_party` carries the admission pair (a party booked before it was optional always does). */
+export function customPartyHasAdmission(customParty: unknown): boolean {
+  const kids = (customParty as { kids?: unknown } | null | undefined)?.kids;
+  return !!kids && typeof kids === "object";
+}
+
+/**
+ * The admission onto the snapshot and the counts onto the party (D1.2). SCRUM-1218: with no
+ * admission the snapshot carries no free adult and ฿0 for an extra child and an extra adult (entry
+ * charged at nothing), and the party's counts are left as they are: the booking's own at create,
+ * whatever they were before a change of lines.
+ */
 async function writeAdmission(
   tx: PoolClient,
   eventId: string,
   build: CustomPartyBuild,
   extra: { foodLineIds: string[]; bookingHash: string },
 ): Promise<void> {
-  const included = Math.min(build.adults.included, build.adults.quantity);
+  const admission = build.kids && build.adults ? { kids: build.kids, adults: build.adults } : null;
+  const included = admission ? Math.min(admission.adults.included, admission.adults.quantity) : 0;
   await tx.query(
     `update beo_package_snapshots
         set kids_included = 0, adults_included = $2, socks_included = $3,
@@ -319,12 +354,20 @@ async function writeAdmission(
             extra_adult_weekday = $5, extra_adult_weekend = $5,
             custom_party = $6::jsonb, updated_at = now()
       where event_id = $1`,
-    [eventId, included, build.socksFree, build.kids.unitSatang, build.adults.unitSatang, JSON.stringify(customPartyJsonOf(build, extra))],
+    [
+      eventId,
+      included,
+      build.socksFree,
+      admission ? admission.kids.unitSatang : 0,
+      admission ? admission.adults.unitSatang : 0,
+      JSON.stringify(customPartyJsonOf(build, extra)),
+    ],
   );
+  if (!admission) return;
   await tx.query(`update core_events set num_children = $2, num_adults = $3, updated_at = now() where id = $1`, [
     eventId,
-    build.kids.quantity,
-    build.adults.quantity,
+    admission.kids.quantity,
+    admission.adults.quantity,
   ]);
 }
 
@@ -503,7 +546,8 @@ export interface CustomPartyRead {
   custom: {
     guestRate: string;
     rateMode: "weekday" | "weekend";
-    kids: { lineId: string; ticketPackageId: string; name: string; quantity: number; unitSatang: number; priceBasis: string; catalogueUnitSatang: number | null; priceSetByName: string | null };
+    /** SCRUM-1218: both null on a party with no admission lines. */
+    kids: { lineId: string; ticketPackageId: string; name: string; quantity: number; unitSatang: number; priceBasis: string; catalogueUnitSatang: number | null; priceSetByName: string | null } | null;
     adults: {
       lineId: string;
       name: string;
@@ -514,7 +558,7 @@ export interface CustomPartyRead {
       freePerKid: number;
       included: number;
       priceSetByName: string | null;
-    };
+    } | null;
     socksFree: number;
     items: {
       lineId: string;
@@ -613,33 +657,39 @@ export async function readCustomPartyRows(db: Pool | PoolClient, eventId: string
   const food = foodIds.map((id) => foodLineOf(kitchen[0] ?? null, bar[0] ?? null, id)).filter((l): l is NonNullable<typeof l> => l !== null);
 
   const adultsQty = num(row.num_adults);
+  // SCRUM-1218: a party booked with no admission lines reads back with none.
+  const admitted = customPartyHasAdmission(cp);
   return {
     snapshotId: row.snapshot_id,
     bookingHash: typeof cp.bookingHash === "string" ? cp.bookingHash : null,
     custom: {
       guestRate: String(cp.guestRate ?? ""),
       rateMode: cp.rateMode === "weekend" ? "weekend" : "weekday",
-      kids: {
-        lineId: String(kids.lineId ?? ""),
-        ticketPackageId: String(kids.ticketPackageId ?? ""),
-        name: String(kids.name ?? ""),
-        quantity: num(row.num_children),
-        unitSatang: num(row.extra_child_weekday, num(kids.unitSatang)),
-        priceBasis: String(kids.priceBasis ?? "catalogue"),
-        catalogueUnitSatang: typeof kids.catalogueUnitSatang === "number" ? kids.catalogueUnitSatang : null,
-        priceSetByName: str(kids.priceSetByName),
-      },
-      adults: {
-        lineId: String(adults.lineId ?? ""),
-        name: String(adults.name ?? ""),
-        quantity: adultsQty,
-        unitSatang: num(row.extra_adult_weekday, num(adults.unitSatang)),
-        priceBasis: String(adults.priceBasis ?? "catalogue"),
-        catalogueUnitSatang: typeof adults.catalogueUnitSatang === "number" ? adults.catalogueUnitSatang : null,
-        freePerKid: num(adults.freePerKid),
-        included: Math.min(num(row.adults_included), adultsQty),
-        priceSetByName: str(adults.priceSetByName),
-      },
+      kids: admitted
+        ? {
+            lineId: String(kids.lineId ?? ""),
+            ticketPackageId: String(kids.ticketPackageId ?? ""),
+            name: String(kids.name ?? ""),
+            quantity: num(row.num_children),
+            unitSatang: num(row.extra_child_weekday, num(kids.unitSatang)),
+            priceBasis: String(kids.priceBasis ?? "catalogue"),
+            catalogueUnitSatang: typeof kids.catalogueUnitSatang === "number" ? kids.catalogueUnitSatang : null,
+            priceSetByName: str(kids.priceSetByName),
+          }
+        : null,
+      adults: admitted
+        ? {
+            lineId: String(adults.lineId ?? ""),
+            name: String(adults.name ?? ""),
+            quantity: adultsQty,
+            unitSatang: num(row.extra_adult_weekday, num(adults.unitSatang)),
+            priceBasis: String(adults.priceBasis ?? "catalogue"),
+            catalogueUnitSatang: typeof adults.catalogueUnitSatang === "number" ? adults.catalogueUnitSatang : null,
+            freePerKid: num(adults.freePerKid),
+            included: Math.min(num(row.adults_included), adultsQty),
+            priceSetByName: str(adults.priceSetByName),
+          }
+        : null,
       socksFree: Math.max(0, num(row.socks_included)),
       items: items.map((i) => ({
         lineId: i.line_id,
