@@ -787,7 +787,7 @@ export function buildDefaultJobs(deps: JobDeps): JobDefinition[] {
      * (SCRUM-805; birthday plan §5, the owner's decision 3).
      *
      * Every minute: each live branch's parties of its trading day whose slip
-     * time (the BEO's, 11:00 when it names none) has passed on the park's clock
+     * time (the BEO's, 10:00 when it names none) has passed on the park's clock
      * and which have no run recorded for the day print their kitchen slip and
      * bar slip once, to the printers of the station the branch names — or are
      * recorded "no printer" until the park names one (`services/party-slips.ts`).

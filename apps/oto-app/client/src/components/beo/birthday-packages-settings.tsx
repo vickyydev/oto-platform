@@ -128,7 +128,7 @@ const parseOptionalInt = (value: string) => (value.trim() === "" ? null : parseI
 /** The package's socks: -1 is "all children", null is none. */
 const SOCKS_FOR_ALL_CHILDREN = -1;
 const NONE = "__none__";
-const slipsTimeOf = (value: string | null | undefined) => (value ? value.slice(0, 5) : "11:00");
+const slipsTimeOf = (value: string | null | undefined) => (value ? value.slice(0, 5) : "10:00");
 
 /** "THB 16900.00", or "THB 16900.00 / 20900.00" when the package has day prices. */
 function packagePriceLabel(pkg: BirthdayPackageTemplate) {
@@ -175,7 +175,7 @@ const emptyPackageForm: PackageFormData = {
   extraAdultWeekday: "",
   extraAdultWeekend: "",
   setMenuTemplateId: NONE,
-  slipsTime: "11:00",
+  slipsTime: "10:00",
   branchId: NONE,
 };
 
@@ -374,7 +374,7 @@ export function BirthdayPackagesSettings() {
       extraAdultWeekday: parseOptionalSatang(packageForm.extraAdultWeekday),
       extraAdultWeekend: parseOptionalSatang(packageForm.extraAdultWeekend),
       setMenuTemplateId: packageForm.setMenuTemplateId === NONE ? null : packageForm.setMenuTemplateId,
-      slipsTime: packageForm.slipsTime || "11:00",
+      slipsTime: packageForm.slipsTime || "10:00",
       branchId: packageForm.branchId === NONE ? null : packageForm.branchId,
     };
 

@@ -17,7 +17,7 @@ import { PREP_TICKET_TITLE, PRINT_JOB_STATUSES, type PrintingPrepStation } from 
  *
  * Plan in the OTO App, execute in the POS: the BEO plans the party's set menu,
  * its bar items and its food times, and at the party's slip time (its own, the
- * BEO's default 11:00) the POS prints one kitchen slip and one bar slip for it,
+ * BEO's default 10:00) the POS prints one kitchen slip and one bar slip for it,
  * to the kitchen and bar printers of the station the park names. This file is
  * the slip itself — what goes on which slip, in which words — composed by a
  * pure function from the plan, so the api's job, its reprint and a test all
@@ -84,8 +84,12 @@ export type PartySlipStatus = (typeof PARTY_SLIP_STATUSES)[number];
 export const PARTY_SLIP_TRIGGERS = ['schedule', 'reprint'] as const;
 export type PartySlipTrigger = (typeof PARTY_SLIP_TRIGGERS)[number];
 
-/** The slip time when the BEO names none (the owner's decision 3). */
-export const PARTY_SLIPS_DEFAULT_TIME = '11:00';
+/**
+ * The slip time when the BEO names none: 10:00 on the party's day (SCRUM-1200,
+ * the owner's answer of 10 December 2026; it was 11:00, decision 3). The OTO
+ * App's package default and its view say the same (app migration 0078).
+ */
+export const PARTY_SLIPS_DEFAULT_TIME = '10:00';
 
 /** The heading every party slip carries. */
 export const PARTY_SLIP_HEADING = 'Birthday party';
@@ -447,7 +451,7 @@ export type PartySlipRecordView = z.infer<typeof PartySlipRecordViewSchema>;
 /** A party's slips on its day: the slip time, the station named, and every run, newest first. */
 export const PartySlipsViewSchema = z.object({
   partyDate: IsoDate,
-  /** "HH:MM": the party's own, else 11:00. */
+  /** "HH:MM": the party's own, else 10:00 (PARTY_SLIPS_DEFAULT_TIME). */
   slipsTime: z.string(),
   /** The station the branch names for party slips; null until the park tags one. */
   station: z.object({ id: z.string().uuid(), name: z.string() }).nullable(),

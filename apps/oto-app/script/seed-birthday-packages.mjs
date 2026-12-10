@@ -67,7 +67,7 @@ for (const arg of args) {
 // ─── The data, as printed ─────────────────────────────────────────────────────
 
 const baht = (thb) => thb * 100;
-const SLIPS_AT = "11:00:00";
+const SLIPS_AT = "10:00:00";
 const CENTRAL_FLORESTA = "Central Floresta";
 
 const FLORESTA_SET_MENU_NAME = "Birthday set menu, Central Floresta";

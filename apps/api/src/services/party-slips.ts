@@ -68,7 +68,7 @@ import { withTx, type Exec, type OpContext, type Tx } from './tx';
  * SCRUM-805 — A PARTY'S KITCHEN AND BAR SLIPS AT A SET TIME (birthday plan §5;
  * the owner's decision 3 of 2026-11-09).
  *
- * At each party's slip time on its day — the BEO's own, 11:00 when it names
+ * At each party's slip time on its day — the BEO's own, 10:00 when it names
  * none — `job:parties.slips` prints the party's kitchen slip and bar slip once,
  * from the set menu and bar plan the OTO App publishes for it
  * (`readPartyPlan`, the SCRUM-804 reader), to the kitchen and bar printers of

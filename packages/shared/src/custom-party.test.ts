@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CustomPartyBuildSchema,
   CustomPartyLineSchema,
+  CUSTOM_PARTY_TOTAL_MAX_SATANG,
   CUSTOM_PARTY_UNIT_MAX_SATANG,
   customPartyUnitPriceProblemOf,
   customPartyAdmissionOf,
@@ -137,21 +138,43 @@ describe('Custom Party checks', () => {
     expect(customPartyLinesProblemOf([...base, line({ category: 'food', source: { kind: 'menu_product', ref: 'p1' }, name: 'ZZ TEST cake' })], { withFood: false })?.message).toMatch(/kitchen plan/);
   });
 
-  it('bounds a unit price against a typo', () => {
-    expect(CustomPartyLineSchema.safeParse({ ...admission('thai', 'weekday', 1, 0)[0]!, unitSatang: 20_000_001 }).success).toBe(false);
+  it('bounds a unit price against a typo: ฿2,000,000 a unit (SCRUM-1200, 10 December)', () => {
+    expect(CUSTOM_PARTY_UNIT_MAX_SATANG).toBe(200_000_000);
+    expect(CustomPartyLineSchema.safeParse({ ...admission('thai', 'weekday', 1, 0)[0]!, unitSatang: 200_000_000 }).success).toBe(true);
+    expect(CustomPartyLineSchema.safeParse({ ...admission('thai', 'weekday', 1, 0)[0]!, unitSatang: 200_000_001 }).success).toBe(false);
   });
 
   it('says in words when a unit price is below ฿0 or above the ceiling, for the till and the platform alike', () => {
     expect(customPartyUnitPriceProblemOf(0)).toBeNull();
     expect(customPartyUnitPriceProblemOf(CUSTOM_PARTY_UNIT_MAX_SATANG)).toBeNull();
     expect(customPartyUnitPriceProblemOf(-5_000)).toBe('A price cannot be below ฿0.');
-    expect(customPartyUnitPriceProblemOf(CUSTOM_PARTY_UNIT_MAX_SATANG + 1)).toBe('A price can be at most ฿200,000 a unit. Check the price.');
+    expect(customPartyUnitPriceProblemOf(CUSTOM_PARTY_UNIT_MAX_SATANG + 1)).toBe('A price can be at most ฿2,000,000 a unit. Check the price.');
     expect(customPartyUnitPriceProblemOf(Number.NaN)).toBe('Type the price in baht.');
     // The walk's 99,999,999 baht on a decoration: refused by the lines' own check, in words.
     const base = admission('thai', 'weekday', 1, 0);
     const huge = line({ category: 'decoration', source: { kind: 'package_line_template', ref: 'pl-1' }, name: 'ZZ TEST Decoration', unitSatang: 9_999_999_900, priceBasis: 'agreed', catalogueUnitSatang: 400_000 });
-    expect(customPartyLinesProblemOf([...base, huge])).toEqual({ lineId: huge.id, message: '"ZZ TEST Decoration": A price can be at most ฿200,000 a unit. Check the price.' });
+    expect(customPartyLinesProblemOf([...base, huge])).toEqual({ lineId: huge.id, message: '"ZZ TEST Decoration": A price can be at most ฿2,000,000 a unit. Check the price.' });
     expect(customPartyLinesProblemOf([...base, { ...huge, unitSatang: -5_000 }])?.message).toBe('"ZZ TEST Decoration": A price cannot be below ฿0.');
+  });
+
+  it('a line at the unit ceiling sits beside the admission; a party above ฿20,000,000 is refused in words', () => {
+    expect(CUSTOM_PARTY_TOTAL_MAX_SATANG).toBe(2_000_000_000);
+    // The OTO App keeps a party's prices in satang in 32-bit columns: the party's bound fits them.
+    expect(CUSTOM_PARTY_TOTAL_MAX_SATANG).toBeLessThanOrEqual(2_147_483_647);
+    const base = admission('thai', 'weekday', 1, 0);
+    const venue = line({ category: 'other', source: { kind: 'typed', ref: null }, name: 'ZZ TEST Whole park', quantity: 1, unitSatang: CUSTOM_PARTY_UNIT_MAX_SATANG, priceBasis: 'agreed', catalogueUnitSatang: null });
+    expect(customPartyLinesProblemOf([...base, venue])).toBeNull();
+    expect(customPartyLinesProblemOf([...base, { ...venue, quantity: 10 }])).toEqual({
+      lineId: null,
+      message: 'The party’s lines add up to more than ฿20,000,000. Check the prices.',
+    });
+    // Food and drinks go onto the kitchen plan, whose own ceiling is ฿100,000 a unit: said in words.
+    const cake = line({ category: 'food', source: { kind: 'menu_product', ref: 'prod-1' }, name: 'ZZ TEST Cake', quantity: 1, unitSatang: 10_000_000, priceBasis: 'agreed', catalogueUnitSatang: 90_000 });
+    expect(customPartyLinesProblemOf([...base, cake])).toBeNull();
+    expect(customPartyLinesProblemOf([...base, { ...cake, unitSatang: 10_000_001 }])).toEqual({
+      lineId: cake.id,
+      message: '"ZZ TEST Cake": food and drinks can be at most ฿100,000 a unit on the kitchen plan. Check the price.',
+    });
   });
 
   it('the booking body takes a build; a fixed package reads as before', () => {

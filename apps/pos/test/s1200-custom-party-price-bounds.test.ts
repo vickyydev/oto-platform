@@ -58,7 +58,7 @@ describe('a Custom Party line: the agreed price has its bounds, in words', () =>
   it('99,999,999 is not taken: the field says the ceiling and the line keeps its price', async () => {
     await type('99999999');
     expect(onPrice).not.toHaveBeenCalled();
-    expect(problem()).toBe('A price can be at most ฿200,000 a unit. Check the price. The line keeps ฿4000.');
+    expect(problem()).toBe('A price can be at most ฿2,000,000 a unit. Check the price. The line keeps ฿4000.');
     expect(field().getAttribute('aria-invalid')).toBe('true');
   });
 
@@ -76,6 +76,13 @@ describe('a Custom Party line: the agreed price has its bounds, in words', () =>
     await type('200000');
     expect(onPrice).toHaveBeenLastCalledWith('agreed', 200000);
     expect(problem()).toBeNull();
+    // SCRUM-1200 (10 December): the ceiling is ฿2,000,000 a unit.
+    await type('2000000');
+    expect(onPrice).toHaveBeenLastCalledWith('agreed', 2000000);
+    expect(problem()).toBeNull();
+    await type('2000000.01');
+    expect(onPrice).toHaveBeenLastCalledWith('agreed', 2000000);
+    expect(problem()).toBe('A price can be at most ฿2,000,000 a unit. Check the price. The line keeps ฿4000.');
   });
 
   it('pressing Agreed price with a refused figure in the field keeps the line price', async () => {

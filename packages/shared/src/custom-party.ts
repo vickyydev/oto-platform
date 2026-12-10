@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PARTY_MENU_PRICE_MAX_SATANG } from './party-menu';
 import type { RateMode } from './pricing-mode';
 import { resolveRate } from './pricing-mode';
 import { priceForTier, type PackagePricingShape } from './pricing';
@@ -43,10 +44,20 @@ export type CustomPartySourceKind = (typeof CUSTOM_PARTY_SOURCE_KINDS)[number];
 export const CUSTOM_PARTY_PRICE_BASES = ['catalogue', 'agreed', 'free'] as const;
 export type CustomPartyPriceBasis = (typeof CUSTOM_PARTY_PRICE_BASES)[number];
 
-/** ฿200,000 per unit: a bound against a typo, nothing more. The till's price fields and the platform both read it. */
-export const CUSTOM_PARTY_UNIT_MAX_SATANG = 20_000_000;
-/** ฿2,000,000 for a whole party's lines: the same kind of bound. */
-export const CUSTOM_PARTY_TOTAL_MAX_SATANG = 200_000_000;
+/**
+ * ฿2,000,000 per unit (raised from ฿200,000 on 10 December 2026): a bound
+ * against a typo, nothing more. The till's price fields and the platform both
+ * read it; the OTO App holds the same figure (`customPartyLines.ts`).
+ */
+export const CUSTOM_PARTY_UNIT_MAX_SATANG = 200_000_000;
+/**
+ * ฿20,000,000 for a whole party's lines: the same kind of bound, raised with
+ * the unit's so a line at the unit's ceiling can still sit beside the kids'
+ * admission. It is also what keeps every figure stored: the OTO App keeps a
+ * party's prices in satang in 32-bit columns (at most 2,147,483,647, about
+ * ฿21.4 million), and nothing above this bound is ever sent to it.
+ */
+export const CUSTOM_PARTY_TOTAL_MAX_SATANG = 2_000_000_000;
 
 const bahtWords = (satang: number) => `฿${String(Math.floor(satang / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 
@@ -287,6 +298,14 @@ export function customPartyLinesProblemOf(
     if (l.priceBasis === 'free' && l.unitSatang !== 0) return { lineId: l.id, message: `"${l.name}" is free as agreed, so its price must be 0.` };
     const priceProblem = customPartyUnitPriceProblemOf(l.unitSatang);
     if (priceProblem) return { lineId: l.id, message: `"${l.name}": ${priceProblem}` };
+    // SCRUM-1200 — food and drinks go onto the OTO App's kitchen plan, whose own ceiling is
+    // lower than a line's (PARTY_MENU_PRICE_MAX_SATANG): said here, never refused there unexplained.
+    if (l.category === 'food' && l.unitSatang > PARTY_MENU_PRICE_MAX_SATANG) {
+      return {
+        lineId: l.id,
+        message: `"${l.name}": food and drinks can be at most ${bahtWords(PARTY_MENU_PRICE_MAX_SATANG)} a unit on the kitchen plan. Check the price.`,
+      };
+    }
     if (l.category !== 'admission' && l.quantity < 1) return { lineId: l.id, message: `"${l.name}" needs a quantity of at least 1.` };
   }
   const { kids, adults } = customPartyAdmissionOf(lines);
@@ -297,7 +316,9 @@ export function customPartyLinesProblemOf(
   if (!adults || adults.source.kind !== 'adult_entry') return { lineId: adults?.id ?? null, message: 'The adults’ entry line is missing.' };
   if (admissions.length !== 2) return { lineId: null, message: 'A Custom Party has one kids’ ticket and one adults’ entry.' };
   const total = lines.reduce((s, l) => s + l.quantity * l.unitSatang, 0);
-  if (total > CUSTOM_PARTY_TOTAL_MAX_SATANG) return { lineId: null, message: 'The party’s lines add up to more than ฿2,000,000. Check the prices.' };
+  if (total > CUSTOM_PARTY_TOTAL_MAX_SATANG) {
+    return { lineId: null, message: `The party’s lines add up to more than ${bahtWords(CUSTOM_PARTY_TOTAL_MAX_SATANG)}. Check the prices.` };
+  }
   return null;
 }
 

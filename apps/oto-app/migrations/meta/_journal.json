@@ -533,6 +533,13 @@
       "when": 1796843722772,
       "tag": "0077_otoapp_v_event_packages_custom_party",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796870019535,
+      "tag": "0078_party_slips_ten",
+      "breakpoints": true
     }
   ]
 }

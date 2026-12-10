@@ -563,7 +563,7 @@ export function BeoPackageModule({ eventId, readOnly, section = "all", onPackage
             <Input
               key={snapshot.slipsTime ?? "default"}
               type="time"
-              defaultValue={(snapshot.slipsTime ?? "11:00").slice(0, 5)}
+              defaultValue={(snapshot.slipsTime ?? "10:00").slice(0, 5)}
               onBlur={(e) => {
                 if (readOnly || !e.target.value) return;
                 if (e.target.value === (snapshot.slipsTime ?? "").slice(0, 5)) return;
@@ -1157,7 +1157,7 @@ export function BeoSlipsTime({ eventId, readOnly }: { eventId: string; readOnly?
         id={`slips-time-${eventId}`}
         key={snapshot.slipsTime ?? "default"}
         type="time"
-        defaultValue={(snapshot.slipsTime ?? "11:00").slice(0, 5)}
+        defaultValue={(snapshot.slipsTime ?? "10:00").slice(0, 5)}
         onBlur={(e) => {
           if (readOnly || !e.target.value) return;
           if (e.target.value === (snapshot.slipsTime ?? "").slice(0, 5)) return;
