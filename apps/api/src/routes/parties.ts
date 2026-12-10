@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import type { FastifyRequest } from 'fastify';
 import {
+  PARTY_CANCEL_DECIDE_PERMISSION,
   PartyBandAnswerSchema,
+  PartyCancelAnswerSchema,
+  PartyCancelBodySchema,
   PartyBandQuerySchema,
   PartyChargeBodySchema,
   PartyDepositBodySchema,
@@ -32,8 +35,11 @@ import {
 } from '@oto/shared';
 import type { App } from '../app';
 import { hasPermission } from '../services/permissions';
-import { chargeParty, getParty, payParty, startPartyTender, updateParty } from '../services/parties';
+import { branchClockOf, chargeParty, getParty, payParty, startPartyTender, updateParty } from '../services/parties';
+import { partyCancellationsOf } from '../services/party-cancellation-read';
 import { startPartyDepositQr, takePartyDeposit } from '../services/party-counter-deposit';
+import { cancelParty, settleCancellationGatewaySlices } from '../services/party-cancel';
+import { gatewayFor } from '../services/payments/gateway';
 import { reprintPartyDepositSlip } from '../services/party-deposit-slip';
 import { linkGuestOrder, resolvePartyBand } from '../services/party-guest-orders';
 import { editPartyKitchenPlan, partyDetailWithPlan, partyKitchenChoices } from '../services/party-kitchen-edit';
@@ -56,6 +62,7 @@ import { opCtx } from '../services/tx';
  *   POST  /parties/:id/charges    extra tickets or F&B on the tab — a ledger entry, not a sale
  *   POST  /parties/:id/payments   money against the balance — a real tender, not a sale of goods
  *   POST  /parties/:id/deposits   a deposit taken at the counter, part of the one deposit (SCRUM-1100)
+ *   POST  /parties/:id/cancel     cancel the booking; a manager decides on its deposit (SCRUM-1200)
  *   POST  /parties/:id/deposits/:paymentId/slip  its deposit slip again, at this till (SCRUM-1200)
  *   POST  /parties/:id/slips/print  its kitchen and bar slips, now (SCRUM-805)
  *   GET   /parties/:id/kitchen-plan/choices  the set menu's choice groups (SCRUM-907)
@@ -473,6 +480,63 @@ export async function partyRoutes(app: App): Promise<void> {
       if (drawerKick) await queueDrawerKick(app.db, opCtx(req), actor, drawerKick);
       if (answer.replayed) reply.header('x-oto-replay', 'true');
       return answer;
+    },
+  );
+
+  app.post(
+    '/:id/cancel',
+    {
+      config: {
+        permission: 'pos:party:book',
+        target: { branchId: 'body.branchId' },
+        stationTrading: true,
+      },
+      schema: {
+        description:
+          'SCRUM-1200 — CANCEL A PARTY BOOKING at the till. A party with no deposit taken at the POS is cancelled after a ' +
+          'reason, by staff who may book (pos:party:book). A party WITH deposits taken at the POS is cancelled only on a ' +
+          "manager's decision (pos:refund:approve at the branch, the permission a refund takes; 403 PARTY_CANCEL_NEEDS_MANAGER " +
+          'without it): `handBackSatang`, from 0 to the deposits together, goes back newest deposit first, each through its own ' +
+          "tender as a sale's refund goes (cash out of this till's drawer, which opens, with the refund receipt and its signed " +
+          'drawer copy; a gateway QR through the gateway after the commit; a card slip or another tender recorded for staff to ' +
+          'reverse by hand); the rest is kept by the park and stays the deposit payments it already is. End of Day takes what went ' +
+          'back off its tender line on the day of the cancellation. A deposit QR still waiting is taken down first. The party is ' +
+          'cancelled in the OTO App FIRST (the party edit path, status cancelled: calendar slot freed, no kitchen or bar slip); an ' +
+          'app that cannot be reached cancels nothing and hands nothing back (503 PARTY_CANCEL_UNAVAILABLE). Refused with nothing ' +
+          'done: PARTY_CANCEL_SETTLED, PARTY_CANCEL_UNDER_WAY, PARTY_CANCEL_GUESTS_ARRIVED (a guest wristband is live), ' +
+          'PARTY_CANCEL_TAB_MONEY, PARTY_CANCEL_QR_NEEDS_A_PERSON, PARTY_CANCEL_HAND_BACK_REQUIRED / _TOO_MUCH / _BAHT, ' +
+          'PARTY_CANCEL_DEPOSIT_CHANGED, PARTY_CANCEL_ALREADY. The same `cancellationId` again answers what it did, under ' +
+          'x-oto-replay, and does nothing twice. A party the OTO App itself cancelled keeps its deposits; a manager decides on ' +
+          'them afterwards through this same call, which then writes nothing to the app.',
+        params: PartyParams,
+        body: PartyCancelBodySchema,
+        response: { 200: PartyCancelAnswerSchema },
+      },
+    },
+    async (req, reply) => {
+      const auth = req.requireAuth();
+      const actor = {
+        ...actorOf(req, 'pos:party:book'),
+        stationId: auth.stationId ?? null,
+        mayDecide: async (branchId: string) =>
+          hasPermission(await req.effectivePermissions(), PARTY_CANCEL_DECIDE_PERMISSION, { operatorId: auth.operatorId, branchId }),
+      };
+      const { answer, drawerKick, gatewayPending } = await cancelParty(
+        { ...deps(req), env: app.env, log: req.log },
+        opCtx(req),
+        actor,
+        req.params.id,
+        { ...req.body, actionId: actionIdOf(req, req.body.actionId) },
+      );
+      // Cash handed back opens the till, once the money is committed.
+      if (drawerKick) await queueDrawerKick(app.db, opCtx(req), actor, drawerKick);
+      if (answer.replayed) reply.header('x-oto-replay', 'true');
+      if (!gatewayPending) return answer;
+      // After the commit: a call to the gateway's server holds no lock. The answer then carries each slice as it ended.
+      const clock = await branchClockOf(app.db, auth.operatorId, req.body.branchId);
+      await settleCancellationGatewaySlices(app.db, opCtx(req), answer.cancellation.id, gatewayFor(app.env, req.log).qr, clock.timezone);
+      const fresh = (await partyCancellationsOf(app.db, { branchId: clock.id, eventIds: [answer.party.id] })).get(answer.party.id);
+      return fresh ? { ...answer, cancellation: fresh } : answer;
     },
   );
 

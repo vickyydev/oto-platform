@@ -79,6 +79,7 @@ export * from './party-settlement';
 // SCRUM-822: the party's money as the till holds it, read by the OTO App.
 export * from './party-billing';
 export * from './party-deposit';
+export * from './party-cancel';
 // SCRUM-1200: a birthday party booked at the POS, and its derived label.
 export * from './party-booking';
 export * from './custom-party';

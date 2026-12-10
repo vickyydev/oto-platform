@@ -3,6 +3,7 @@ import { addDaysToIsoDate } from './business-date';
 import { isIsoDate } from './dates';
 import { PrepStationSchema } from './menu-shapes';
 import { PartySettlementViewSchema } from './party-settlement';
+import { PartyCancellationViewSchema } from './party-cancel';
 
 /**
  * S2-20 E1 (SCRUM-217) — the events, camps and parties the POS reads from the
@@ -593,6 +594,8 @@ export const EventPartyViewSchema = z.object({
   guestOrdersPaidBy: z.enum(['guests_pay', 'host_pays']).nullable().optional(),
   /** SCRUM-1200 — the guests' own orders (paid at the counter), apart from the party bill. */
   guestOrders: z.array(PartyGuestOrderViewSchema).optional(),
+  /** SCRUM-1200 — the party cancelled at the till: what went back, what was kept, who decided and when. */
+  cancellation: PartyCancellationViewSchema.nullable().optional(),
 });
 
 export const EventViewSchema = z.object({

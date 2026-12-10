@@ -14,7 +14,7 @@ import { z } from 'zod';
  */
 
 /** The kinds of request a till may send. A new kind is a code change here and in the OTO App's routes. */
-export const APPROVAL_REQUEST_TYPES = ['party_fourth_at_time'] as const;
+export const APPROVAL_REQUEST_TYPES = ['party_fourth_at_time', 'party_cancel_deposit'] as const;
 export type ApprovalRequestType = (typeof APPROVAL_REQUEST_TYPES)[number];
 
 export const APPROVAL_REQUEST_STATUSES = ['pending', 'approved', 'refused'] as const;
@@ -22,7 +22,8 @@ export type ApprovalRequestStatus = (typeof APPROVAL_REQUEST_STATUSES)[number];
 
 export const ApprovalRequestSubjectSchema = z
   .object({
-    type: z.literal('party_slot'),
+    // SCRUM-1200 — `party`: a booking being cancelled, whose deposit a manager decides on.
+    type: z.enum(['party_slot', 'party']),
     id: z.string().trim().min(1).max(64).nullable().optional(),
     label: z.string().trim().min(1).max(300),
   })

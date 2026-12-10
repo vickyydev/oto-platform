@@ -330,6 +330,10 @@ export const PRINT_SUBJECT_TYPES = [
   'refund',
   /** SCRUM-1209 — a cash refund's drawer copy, signed and kept in the drawer: the same `pos.refund` row. */
   'refund_drawer',
+  /** SCRUM-1200 — the money handed back when a party is cancelled at a till: one `pos.party_cancellation` row. */
+  'party_cancel',
+  /** SCRUM-1200 — its drawer copy when cash went back, signed and kept in the drawer: the same row. */
+  'party_cancel_drawer',
 ] as const;
 export type PrintSubjectType = (typeof PRINT_SUBJECT_TYPES)[number];
 

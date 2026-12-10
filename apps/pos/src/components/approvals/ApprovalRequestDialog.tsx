@@ -17,11 +17,13 @@ import { readApprovalRequest, sendApprovalRequest } from '@/api/approvals';
 export interface ApprovalRequestDialogProps {
   open: boolean;
   branchId: string;
-  requestType: 'party_fourth_at_time';
-  subject: { type: 'party_slot'; id?: string | null; label: string };
+  requestType: 'party_fourth_at_time' | 'party_cancel_deposit';
+  subject: { type: 'party_slot' | 'party'; id?: string | null; label: string };
   payload: Record<string, unknown>;
   /** What the staff member reads above the reason box. */
   explanation: string;
+  /** SCRUM-1200 — the reason already typed for this request elsewhere, put in the box to start with. */
+  initialReason?: string;
   onApproved: (requestId: string) => void;
   onRefused: (note: string | null) => void;
   onClose: () => void;
@@ -118,9 +120,10 @@ export function ApprovalRequestDialog(props: ApprovalRequestDialogProps) {
     const next = earlier ?? { id: crypto.randomUUID(), reason: '', sent: false, request: null };
     if (!earlier) save(key, next);
     setState(next);
-    setReasonText(next.reason);
+    setReasonText(next.reason || props.initialReason || '');
     setProblem(null);
     setBusy(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the starting reason is read once per open.
   }, [open, key]);
 
   const update = (patch: Partial<Kept>) => {

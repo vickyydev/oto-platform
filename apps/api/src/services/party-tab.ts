@@ -2,6 +2,7 @@ import { additionalBillsOf } from "./party-additional-bills";
 import { guestOrdersOf, partyBandLabelOf } from './party-guest-order-read';
 import { receiptsOfBills } from './party-additional-bill-receipt';
 import { partyDepositHistoriesOf, type PartyDepositHistory } from './party-deposit-balance';
+import { partyCancellationsOf } from './party-cancellation-read';
 import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import {
   account,
@@ -79,6 +80,8 @@ export interface PartyLedgers {
   additionalBills?: import("@oto/shared").PartyAdditionalBill[];
   /** SCRUM-1200 — the guests' own paid food sales recorded under the party: never on its bill. */
   guestOrders?: import('@oto/shared').PartyGuestOrderView[];
+  /** SCRUM-1200 — the party cancelled at the till, with what happened to its deposits. */
+  cancellation?: import('@oto/shared').PartyCancellationView | null;
 }
 
 /** A settlement's state, from its sale's. */
@@ -342,6 +345,12 @@ export async function partyLedgersOf(
   for (const [id, orders] of guests) {
     const entry = out.get(id);
     if (entry) entry.guestOrders = orders;
+  }
+
+  // SCRUM-1200 — a cancellation at the till: what went back and what was kept.
+  for (const [id, cancellation] of await partyCancellationsOf(db, q)) {
+    const entry = out.get(id);
+    if (entry) entry.cancellation = cancellation;
   }
 
   return out;

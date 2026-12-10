@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isIsoDate } from './dates';
+import { PartyCancellationViewSchema } from './party-cancel';
 import { PARTY_PLAN_STATUSES, PartyKitchenPlanSchema, PartyPlanSchema } from './party-settlement';
 import {
   EventDetailAnswerSchema,
@@ -451,6 +452,19 @@ export const PartyWriteAnswerSchema = z.object({
     .optional(),
 });
 export type PartyWriteAnswer = z.infer<typeof PartyWriteAnswerSchema>;
+
+/**
+ * SCRUM-1200 — `POST /parties/:id/cancel`: the party as it now stands
+ * (Cancelled), the cancellation (what went back, what was kept, who decided),
+ * and why no refund receipt printed when none did.
+ */
+export const PartyCancelAnswerSchema = z.object({
+  replayed: z.boolean(),
+  party: EventViewSchema,
+  cancellation: PartyCancellationViewSchema,
+  receiptNotes: z.array(z.string()).optional(),
+});
+export type PartyCancelAnswer = z.infer<typeof PartyCancelAnswerSchema>;
 
 /** SCRUM-1200 — `POST /parties/:id/deposits/:paymentId/slip`: "Print again" for a deposit's slip, at this till. */
 export const PartyDepositSlipReprintBodySchema = z.object({

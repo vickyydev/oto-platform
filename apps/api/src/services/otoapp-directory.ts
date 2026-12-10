@@ -278,9 +278,9 @@ export interface DirectoryKitchenPlanChoicesAnswer {
 export interface DirectoryApprovalRequestBody {
   id: string;
   coreBranchId: string;
-  requestType: 'party_fourth_at_time';
+  requestType: 'party_fourth_at_time' | 'party_cancel_deposit';
   reason: string;
-  subject: { type: 'party_slot'; id?: string | null; label: string };
+  subject: { type: 'party_slot' | 'party'; id?: string | null; label: string };
   payload: Record<string, unknown>;
   requestedByName: string;
   requestedByAccountId?: string | null;

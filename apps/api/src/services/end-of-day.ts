@@ -8,6 +8,7 @@ import {
   device,
   endOfDay,
   occupancyResolution,
+  partyCancellation,
   partyPayment,
   paymentAttempt,
   refund,
@@ -153,6 +154,13 @@ export interface ExpectedInputs {
    */
   partyPrepaySatang?: number;
   partyTenders?: EodLine['partyTenders'];
+  /**
+   * SCRUM-1200 — money handed back when a party was cancelled at a till this
+   * day: each slice off the line of the tender it went back through (cash off
+   * the cash line, so off the drawer's count), on the day of the cancellation.
+   * A line no other money reached that day is still shown, so it never drops.
+   */
+  partyHandBacks?: readonly { channel: string; amountSatang: number }[];
 }
 
 /**
@@ -195,6 +203,10 @@ export function expectedLinesOf(input: ExpectedInputs): EodLine[] {
   for (const { slice, attempt, tillMoney } of input.refundSlices) {
     const channel = channelOfRefundSlice(slice, attempt, tillMoney);
     if (channel) add(channel, -slice.amountSatang);
+  }
+  for (const back of input.partyHandBacks ?? []) {
+    add(back.channel, -back.amountSatang);
+    tookMoney.add(back.channel);
   }
   add('cash', -input.movementsSatang);
 
@@ -453,6 +465,39 @@ async function expectedInputsOf(db: Exec, operatorId: string, branchId: string, 
     : [];
   const byId = new Map(reversed.map((a) => [a.id, a]));
 
+  // SCRUM-1200 — the money handed back on the parties cancelled at a till this day.
+  const cancelled = await db
+    .select({ allocation: partyCancellation.tenderAllocation })
+    .from(partyCancellation)
+    .where(
+      and(
+        eq(partyCancellation.operatorId, operatorId),
+        eq(partyCancellation.branchId, branchId),
+        eq(partyCancellation.businessDate, date),
+      ),
+    );
+  const handBackSlices = cancelled.flatMap((r) => r.allocation ?? []).filter((s) => s.amountSatang > 0);
+  const handBackAttemptIds = [...new Set(handBackSlices.map((s) => s.attemptId).filter((id): id is string => !!id))];
+  const handBackAttempts = handBackAttemptIds.length
+    ? await db
+        .select({
+          id: paymentAttempt.id,
+          method: paymentAttempt.method,
+          methodCode: paymentAttempt.methodCode,
+          stationId: paymentAttempt.stationId,
+          tid: paymentAttempt.tid,
+          amountSatang: paymentAttempt.amountSatang,
+        })
+        .from(paymentAttempt)
+        .where(inArray(paymentAttempt.id, handBackAttemptIds))
+    : [];
+  const handBackById = new Map(handBackAttempts.map((a) => [a.id, a]));
+  const partyHandBacks = handBackSlices.flatMap((slice) => {
+    const attempt = slice.attemptId ? (handBackById.get(slice.attemptId) ?? null) : null;
+    const channel = channelOfRefundSlice(slice, attempt, attempt ? countsAsTillTakings(attempt) : true);
+    return channel ? [{ channel, amountSatang: slice.amountSatang }] : [];
+  });
+
   const credit = await creditRedeemedOn(db, operatorId, branchId, date);
   return {
     attempts,
@@ -465,6 +510,7 @@ async function expectedInputsOf(db: Exec, operatorId: string, branchId: string, 
     movementsSatang: movements.reduce((sum, m) => sum + m.amountSatang, 0),
     partyPrepaySatang,
     partyTenders,
+    ...(partyHandBacks.length ? { partyHandBacks } : {}),
   };
 }
 

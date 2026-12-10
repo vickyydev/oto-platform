@@ -1100,6 +1100,13 @@
       "when": 1796872024250,
       "tag": "0156_refund_drawer_and_entry_undo",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1796885316562,
+      "tag": "0157_party_cancellation",
+      "breakpoints": true
     }
   ]
 }
