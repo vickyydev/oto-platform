@@ -17,6 +17,7 @@ import {
   SaleHoldBodySchema,
   SaleResumeAnswerSchema,
   SaleResumeBodySchema,
+  SalePartyArrivalsAnswerSchema,
   BandDiscardViewSchema,
   TaxableCategorySchema,
   WalletTenderInstructionSchema,
@@ -33,6 +34,7 @@ import { findBandsByCode, readBandHolder } from '../services/bands';
 import { grantBandExitPass } from '../services/band-exit-pass';
 import { refundsOfSale } from '../services/refund-slices';
 import { refundSale, settleGatewayRefunds, type RefundActor } from '../services/refunds';
+import { partyRefundNoticeOf } from '../services/party-refund-notice';
 import { reprintSale } from '../services/sale-printing';
 import { gatewayFor } from '../services/payments/gateway';
 import { recoverSaleTerminalAttempts } from '../services/payments/terminal';
@@ -444,6 +446,8 @@ const RefundBody = z
     reason: z.string().trim().min(1).max(120),
     note: z.string().max(500).nullish(),
     actionId: z.string().min(1).max(200).optional(),
+    /** SCRUM-1200 — the tick that the party's guests have arrived: needed on such a settlement only. */
+    arrivalsAcknowledged: z.boolean().optional(),
   })
   .refine((b) => b.mode !== 'items' || (b.lineIds?.length ?? 0) > 0, {
     message: 'A by-item refund names the lines it covers',
@@ -1270,6 +1274,33 @@ export async function saleRoutes(app: App): Promise<void> {
    * branch. Online only: a station forced offline is refused before the key is
    * claimed, and the till queues a "refund requested" note instead.
    */
+  /**
+   * SCRUM-1200 — WHAT A PARTY SETTLEMENT'S REFUND WINDOW SHOWS before anything
+   * can be confirmed: the party's guest wristbands issued and still active,
+   * and the guests on the party's tab with the band each wears and whether
+   * their charge is still unpaid. `party` is null for any other sale. Read
+   * only, behind the refund's own permission.
+   */
+  app.get(
+    '/:id/party-arrivals',
+    {
+      config: { permission: 'pos:refund:create' },
+      schema: {
+        description:
+          "For a party's settlement sale: the party's guest wristbands issued (`bandsIssued`) and still active (`bandsActive`), and the guests on the party's tab (`onTab`: guest, band, price, whether still unpaid), so the refund window warns that the guests have arrived and offers to discard their wristbands. `party` is null for any other sale. Writes nothing.",
+        params: z.object({ id: z.string().uuid() }),
+        response: { 200: SalePartyArrivalsAnswerSchema },
+      },
+    },
+    async (req) => {
+      const auth = req.requireAuth();
+      const [found] = await app.db.select().from(sale).where(eq(sale.id, req.params.id)).limit(1);
+      if (!found || found.operatorId !== auth.operatorId) throw errors.notFound('Sale not found');
+      await req.requirePermission('pos:refund:create', { branchId: found.branchId });
+      return { party: await partyRefundNoticeOf(app.db, found.id) };
+    },
+  );
+
   app.post(
     '/:id/refunds',
     {
@@ -1318,6 +1349,7 @@ export async function saleRoutes(app: App): Promise<void> {
           note: req.body.note ?? null,
           actionId:
             req.body.actionId ?? (typeof headerActionId === 'string' ? headerActionId : null) ?? null,
+          ...(req.body.arrivalsAcknowledged !== undefined ? { arrivalsAcknowledged: req.body.arrivalsAcknowledged } : {}),
         }),
       );
       if (result.replay) reply.header('x-oto-replay', 'true');

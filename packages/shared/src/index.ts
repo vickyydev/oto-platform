@@ -89,6 +89,7 @@ export * from './party-arrivals';
 export * from './party-booking-confirmation';
 // SCRUM-1200: discard a band issued by mistake.
 export * from './band-discard';
+export * from './party-refund-notice';
 // SCRUM-1116: what a send to a family says, and to whom, before it is sent.
 export * from './party-send-preview';
 export * from './event-checkin';

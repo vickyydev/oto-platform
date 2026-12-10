@@ -5816,6 +5816,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sales/{id}/party-arrivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For a party's settlement sale: the party's guest wristbands issued (`bandsIssued`) and still active (`bandsActive`), and the guests on the party's tab (`onTab`: guest, band, price, whether still unpaid), so the refund window warns that the guests have arrived and offers to discard their wristbands. `party` is null for any other sale. Writes nothing. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            party: {
+                                eventId: string;
+                                /** Format: uuid */
+                                settlementId: string;
+                                bandsIssued: number;
+                                bandsActive: number;
+                                onTab: {
+                                    /** Format: uuid */
+                                    linkId: string;
+                                    guestName: string | null;
+                                    /** Format: uuid */
+                                    bandId: string | null;
+                                    /** @enum {string|null} */
+                                    bandKind: "kid" | "adult" | null;
+                                    bandShortCode: string | null;
+                                    bandStatus: string | null;
+                                    priceSatang: number;
+                                    unpaid: boolean;
+                                }[];
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sales/{id}/refunds": {
         parameters: {
             query?: never;
@@ -5848,6 +5907,7 @@ export interface paths {
                         reason: string;
                         note?: string | null;
                         actionId?: string;
+                        arrivalsAcknowledged?: boolean;
                     };
                 };
             };

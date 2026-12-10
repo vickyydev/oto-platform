@@ -7,6 +7,8 @@ import {
   PAYMENT_ATTEMPT_TERMINAL_STATUSES,
   isPartyDepositAttempt,
   isPaymentReversalPending,
+  PARTY_GUESTS_ARRIVED_REFUSAL,
+  partyGuestsArrived,
   WALLET_TENDER_CODE,
   WALLET_TENDER_METHOD,
   allocateRefund,
@@ -50,6 +52,7 @@ import { assertEntryUndoable, paperTicketsOf, returnGoldenTicketsOfEntry } from 
 import { withTx, type Exec, type OpContext, type Tx } from './tx';
 import { voidSoldVouchersForRefund } from './voucher-sale-issue';
 import { assertGoldenSoldNowRefundWhole } from './golden-sold-now';
+import { partyRefundNoticeOf } from './party-refund-notice';
 
 /**
  * S2-11 — REFUND A FINALISED SALE, online, with a manager's approval.
@@ -119,6 +122,12 @@ export interface RefundSaleInput {
    * took money; prints nothing; gives back the entry's Golden Ticket.
    */
   undoZeroEntry?: boolean;
+  /**
+   * SCRUM-1200 — the refund window's tick: staff read that the party's guests
+   * have already arrived. A party's settlement with any guest wristband issued
+   * is refused without it (`PARTY_GUESTS_ARRIVED`); every other sale ignores it.
+   */
+  arrivalsAcknowledged?: boolean;
 }
 
 export interface RefundSaleResult {
@@ -280,6 +289,22 @@ export async function refundSale(
 
   const party = await partyRefundBalanceOf(tx, saleId);
   if (party) assertPartyDepositHistory(party);
+  /**
+   * SCRUM-1200 — A SETTLED PARTY WHOSE GUESTS HAVE ARRIVED is not normally
+   * refunded: the refund window warns, lists the guests on the party's tab and
+   * asks for one tick that the warning was read. Refused without that tick, in
+   * words that send staff to that window; nothing is discarded here, and the
+   * audit row says what the warning said.
+   */
+  const arrivals = await partyRefundNoticeOf(tx, saleId);
+  const guestsArrived = partyGuestsArrived(arrivals) ? arrivals : null;
+  if (guestsArrived && input.arrivalsAcknowledged !== true) {
+    throw errors.conflict(PARTY_GUESTS_ARRIVED_REFUSAL.code, PARTY_GUESTS_ARRIVED_REFUSAL.message, {
+      bandsIssued: guestsArrived.bandsIssued,
+      bandsActive: guestsArrived.bandsActive,
+      guestsOnTab: guestsArrived.onTab.length,
+    });
+  }
   let remaining = party?.remainingSatang ?? refundableSatang(row.grossSatang, row.refundedSatang);
   let heldVouchers: { id: string; code: string }[] = [];
   /**
@@ -868,6 +893,18 @@ export async function refundSale(
       ...(soldVouchersVoided.length ? { soldVouchersVoided } : {}),
       ...(releasedStayIds.length ? { releasedStayIds } : {}),
       ...(partPaidClose ? { partPaid: true, ...partPaidClose } : {}),
+      ...(guestsArrived
+        ? {
+            partyGuestsArrived: {
+              acknowledged: true,
+              bandsIssued: guestsArrived.bandsIssued,
+              bandsActive: guestsArrived.bandsActive,
+              chargesLeftOnTab: guestsArrived.onTab.length,
+              unpaidChargesLeftOnTab: guestsArrived.onTab.filter((g) => g.unpaid).length,
+              unpaidLeftOnTabSatang: guestsArrived.onTab.filter((g) => g.unpaid).reduce((n, g) => n + g.priceSatang, 0),
+            },
+          }
+        : {}),
       restocked: restockedMovements.map((m) => ({
         stockItemId: m.stockItemId,
         stockLocationId: m.stockLocationId,

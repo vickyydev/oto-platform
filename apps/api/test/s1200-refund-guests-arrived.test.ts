@@ -1,0 +1,316 @@
+import { and, eq, sql } from 'drizzle-orm';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { auditLog, band, box, branch, eventCheckin, partySettlement, refund, sale, station } from '@oto/db';
+import {
+  PARTY_GUESTS_ARRIVED_REFUSAL,
+  businessDate,
+  newId,
+  parseDayStart,
+  type BandDiscardAnswer,
+  type PartyArrivalAnswer,
+  type PartySettleAnswer,
+  type PartySettlePreviewAnswer,
+  type SalePartyArrivalsAnswer,
+} from '@oto/shared';
+import type {
+  DirectoryAttendeeAnswer,
+  DirectoryAttendeeBody,
+  DirectoryCheckinAnswer,
+  DirectoryCheckinBody,
+  DirectoryEventEditAnswer,
+  DirectoryOutcome,
+  OtoAppDirectory,
+} from '../src/services/otoapp-directory';
+import { partyRefundNoticeOf } from '../src/services/party-refund-notice';
+import { ADMIN, CENTRAL_BRANCH_CODE, RECEPTION, branchIdByCode, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
+
+/**
+ * SCRUM-1200 — A SETTLED PARTY'S REFUND AFTER ITS GUESTS ARRIVED.
+ *
+ * The refund window of a party's settlement reads how many of its guests were
+ * banded, how many bands are still active, and the guests on the party's tab
+ * (`GET /sales/:id/party-arrivals`). With any guest banded, the refund is
+ * refused unless the window's tick was given; with it, the refund goes ahead,
+ * discards nothing, and its audit row says what was left on the tab. A party
+ * settled with no arrivals refunds exactly as before. Every name here is
+ * invented test data.
+ */
+
+let ctx: TestContext;
+let central: string;
+let till: string;
+let reception: string;
+let admin: string;
+let today: string;
+
+const appTenant = newId();
+const appCentral = newId();
+
+type AppOutcome<T> = { ok: true; status: number; body: T } | { ok: false; status: number; error: string; message: string };
+interface AppWrites {
+  findTenantEvent(db: pg.Pool, tenantId: string, eventId: string): Promise<unknown>;
+  createEventAttendee(pool: pg.Pool, event: unknown, input: DirectoryAttendeeBody): Promise<AppOutcome<DirectoryAttendeeAnswer>>;
+  recordAttendeeCheckin(pool: pg.Pool, event: unknown, attendeeId: string, input: DirectoryCheckinBody): Promise<AppOutcome<DirectoryCheckinAnswer>>;
+}
+let appWrites: AppWrites;
+let appPool: pg.Pool;
+
+function asOutcome<T>(outcome: AppOutcome<T>): DirectoryOutcome<T> {
+  if (outcome.ok) return { ok: true, status: outcome.status, body: outcome.body };
+  return { ok: false, status: outcome.status, code: `OTOAPP_${outcome.error.toUpperCase()}`, message: outcome.message, retryable: outcome.status >= 500 };
+}
+
+const directory: OtoAppDirectory = {
+  configured: true,
+  async addAttendee(eventId, body) {
+    const event = await appWrites.findTenantEvent(appPool, appTenant, eventId);
+    if (!event) return { ok: false, status: 404, code: 'OTOAPP_EVENT_NOT_FOUND', message: 'Event not found', retryable: false };
+    return asOutcome(await appWrites.createEventAttendee(appPool, event, body));
+  },
+  async checkinAttendee(eventId, attendeeId, body) {
+    const event = await appWrites.findTenantEvent(appPool, appTenant, eventId);
+    if (!event) return { ok: false, status: 404, code: 'OTOAPP_EVENT_NOT_FOUND', message: 'Event not found', retryable: false };
+    return asOutcome(await appWrites.recordAttendeeCheckin(appPool, event, attendeeId, body));
+  },
+  async editEvent(): Promise<DirectoryOutcome<DirectoryEventEditAnswer>> {
+    return { ok: true, status: 200, body: { replayed: false } as unknown as DirectoryEventEditAnswer };
+  },
+};
+
+/** 2 children and 1 adult included, so a fourth press goes beyond it. */
+const SMALL = {
+  template_id: 'zz-test-refund-party',
+  name: 'ZZ TEST Refund Party',
+  hours: 3,
+  kids_included: 2,
+  adults_included: 1,
+  socks_included: 0,
+  price_weekday_satang: 500_000,
+  price_weekend_satang: 600_000,
+  extra_child_weekday_satang: 30_000,
+  extra_child_weekend_satang: 40_000,
+  extra_adult_weekday_satang: 10_000,
+  extra_adult_weekend_satang: 20_000,
+  included_lines: [{ label: 'Table reservation' }],
+};
+
+async function call<T>(cookie: string, method: 'GET' | 'POST', url: string, payload?: unknown) {
+  const res = await ctx.app.inject({
+    method,
+    url,
+    ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
+    headers: { cookie, 'x-oto-action-id': newId() },
+  });
+  return { status: res.statusCode, body: res.json() as T };
+}
+
+async function appParty(id: string) {
+  await ctx.db.execute(sql`
+    insert into otoapp.core_events (
+      id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
+      total_value, prepayment_amount, child_name, parent_name, num_children, num_adults, status, created_at, updated_at)
+    values (
+      ${id}, ${appTenant}, ${appCentral}, 'birthday', 'ZZ TEST Party', ${today}, '13:00', '16:00',
+      5000, 0, 'ZZ TEST Child', 'ZZ TEST Host', 2, 1, 'upcoming',
+      (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour')`);
+  await ctx.db.execute(sql`
+    insert into zz_party_contract.event_packages values (
+      ${id}, ${central}::uuid, ${today}::date, '13:00'::time, '16:00'::time,
+      ${JSON.stringify(SMALL)}::jsonb,
+      ${JSON.stringify({ kids_expected: 2, adults_expected: 1 })}::jsonb,
+      '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, '[]'::jsonb,
+      ${JSON.stringify({ kids_food_time: null, adults_food_time: null, ready_offset_minutes: 20, slips_time: null })}::jsonb,
+      ${JSON.stringify({ deposit_satang: 0, pos_sale_id: null })}::jsonb)`);
+}
+
+const arrive = (eventId: string, kind: 'kid' | 'adult') =>
+  call<PartyArrivalAnswer>(reception, 'POST', `/parties/${eventId}/arrivals`, { branchId: central, stationId: till, kind, arrivalId: newId() });
+
+const settleForm = { kids: 2, adults: 1, socksGiven: 0, addOnIds: [], entertainmentIds: [] };
+
+/** Settle the party and pay its balance in cash: the settlement sale, closed. */
+async function settleAndPay(eventId: string): Promise<{ saleId: string; settlementId: string }> {
+  const preview = await call<PartySettlePreviewAnswer>(reception, 'POST', `/parties/${eventId}/settle/preview`, {
+    branchId: central,
+    stationId: till,
+    ...settleForm,
+  });
+  expect(preview.status, JSON.stringify(preview.body)).toBe(200);
+  const settled = await call<PartySettleAnswer>(reception, 'POST', `/parties/${eventId}/settle`, {
+    branchId: central,
+    stationId: till,
+    settlementId: newId(),
+    saleId: newId(),
+    ...settleForm,
+    expectedTotalSatang: preview.body.quote.totalSatang,
+  });
+  expect(settled.status, JSON.stringify(settled.body)).toBe(200);
+  const fin = await call<{ finalised: boolean }>(reception, 'POST', `/sales/${settled.body.sale.id}/finalise`, {
+    method: 'cash',
+    tenderedSatang: settled.body.sale.grossSatang,
+  });
+  expect(fin.status, JSON.stringify(fin.body)).toBe(200);
+  return { saleId: settled.body.sale.id, settlementId: settled.body.settlement.id };
+}
+
+beforeAll(async () => {
+  ctx = await createTestContext({ otoapp: true });
+  central = await branchIdByCode(ctx.db, CENTRAL_BRANCH_CODE);
+  reception = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
+  admin = await signInAs(ctx.app, ADMIN.phone, ADMIN.password);
+  const [hkt] = await ctx.db.select().from(branch).where(eq(branch.id, central));
+  today = businessDate(new Date(), hkt!.timezone, parseDayStart(hkt!.businessDayStart));
+  const [t1] = await ctx.db.select().from(station).where(and(eq(station.branchId, central), eq(station.codePrefix, 'T1')));
+  till = t1!.id;
+  await ctx.db.update(box).set({ registeredAt: new Date(), status: 'online' }).where(eq(box.id, t1!.boxId!));
+
+  const url = (ctx.db as unknown as { $client: pg.Pool }).$client.options.connectionString!;
+  appPool = new pg.Pool({ connectionString: url, options: '-c search_path=otoapp', max: 4 });
+  appWrites = (await import(
+    /* @vite-ignore */ new URL('../../oto-app/server/directory/eventWrites.ts', import.meta.url).href
+  )) as AppWrites;
+
+  await ctx.db.execute(sql`insert into otoapp.tenants (id, name, slug) values (${appTenant}, 'OTO', 'oto-1200-refund-arrived')`);
+  await ctx.db.execute(sql`
+    insert into otoapp.branches (id, tenant_id, name, address, core_branch_id)
+    values (${appCentral}, ${appTenant}, 'ZZ TEST Branch', 'ZZ TEST', ${central})`);
+  await ctx.db.execute(sql.raw(`
+    create schema zz_party_contract;
+    create table zz_party_contract.event_packages (
+      event_id varchar not null, core_branch_id uuid, party_date date, start_time time, end_time time,
+      package jsonb, counts jsonb, add_ons jsonb, entertainment jsonb, set_menu jsonb, bar_items jsonb,
+      kitchen jsonb, settlement jsonb);
+    drop view if exists otoapp_v.event_packages;
+    create view otoapp_v.event_packages as select * from zz_party_contract.event_packages;`));
+  (ctx.app as unknown as { otoAppDirectory: OtoAppDirectory }).otoAppDirectory = directory;
+}, 300_000);
+
+afterAll(async () => {
+  await appPool?.end();
+  await ctx?.close();
+  await teardownAll();
+});
+
+describe("a settled party's refund after its guests arrived", () => {
+  const party = newId();
+  let saleId = '';
+  let lateBandId = '';
+  let kidPrice = 0;
+
+  it('the refund window reads the guests banded, those still active, and the late guest on the tab with their band and unpaid charge', async () => {
+    await appParty(party);
+    await arrive(party, 'kid');
+    await arrive(party, 'kid');
+    await arrive(party, 'adult');
+    ({ saleId } = await settleAndPay(party));
+    const [row] = await ctx.db.select().from(partySettlement).where(eq(partySettlement.otoappEventId, party));
+    kidPrice = row!.rateMode === 'weekend' ? 40_000 : 30_000;
+    const late = await arrive(party, 'kid');
+    expect(late.status, JSON.stringify(late.body)).toBe(200);
+    const [checkin] = await ctx.db.select().from(eventCheckin).where(eq(eventCheckin.id, late.body.arrival.id));
+    lateBandId = checkin!.kidBandId!;
+
+    const read = await call<SalePartyArrivalsAnswer>(admin, 'GET', `/sales/${saleId}/party-arrivals`);
+    expect(read.status, JSON.stringify(read.body)).toBe(200);
+    expect(read.body.party).toMatchObject({ eventId: party, settlementId: row!.id, bandsIssued: 4, bandsActive: 4 });
+    expect(read.body.party!.onTab).toEqual([
+      expect.objectContaining({
+        guestName: 'Guest 3',
+        bandId: lateBandId,
+        bandKind: 'kid',
+        bandStatus: 'active',
+        priceSatang: kidPrice,
+        unpaid: true,
+      }),
+    ]);
+  });
+
+  it('the refund without the tick is refused in words, and nothing is written', async () => {
+    const res = await call<{ error: { code: string; message: string } }>(admin, 'POST', `/sales/${saleId}/refunds`, {
+      mode: 'whole',
+      reason: 'ZZ TEST changed their mind',
+      actionId: newId(),
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(409);
+    expect(res.body.error).toMatchObject({ code: PARTY_GUESTS_ARRIVED_REFUSAL.code, message: PARTY_GUESTS_ARRIVED_REFUSAL.message });
+    const [s] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    expect(s!.status).toBe('finalised');
+    expect(await ctx.db.select().from(refund).where(eq(refund.saleId, saleId))).toHaveLength(0);
+  });
+
+  it("with the tick the refund goes ahead, discards no guest's band, and its audit row says the guests had arrived and what stayed on the tab", async () => {
+    const res = await call<{ refund: { id: string; amountSatang: number } }>(admin, 'POST', `/sales/${saleId}/refunds`, {
+      mode: 'whole',
+      reason: 'ZZ TEST changed their mind',
+      actionId: newId(),
+      arrivalsAcknowledged: true,
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const [s] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    expect(s!.status).toBe('refunded');
+    const [audit] = await ctx.db
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.entityId, saleId), eq(auditLog.action, 'sale.refund')));
+    expect((audit!.after as Record<string, unknown>).partyGuestsArrived).toEqual({
+      acknowledged: true,
+      bandsIssued: 4,
+      bandsActive: 4,
+      chargesLeftOnTab: 1,
+      unpaidChargesLeftOnTab: 1,
+      unpaidLeftOnTabSatang: kidPrice,
+    });
+    const [late] = await ctx.db.select().from(band).where(eq(band.id, lateBandId));
+    expect(late!.status).toBe('active');
+  });
+
+  it('the guest left on the tab refuses Settle party until their band is discarded, which takes the unpaid charge off', async () => {
+    const before = await call<PartySettlePreviewAnswer>(reception, 'POST', `/parties/${party}/settle/preview`, {
+      branchId: central,
+      stationId: till,
+      ...settleForm,
+    });
+    expect(before.status, JSON.stringify(before.body)).toBe(200);
+    expect(before.body.quote.walkUps).toBe(1);
+    const discarded = await call<BandDiscardAnswer>(reception, 'POST', `/bands/${lateBandId}/discard`, { reason: 'ZZ TEST refunded party' });
+    expect(discarded.status, JSON.stringify(discarded.body)).toBe(200);
+    expect(discarded.body.tabCharge).toMatchObject({ priceSatang: kidPrice, takenOff: true });
+    const read = await call<SalePartyArrivalsAnswer>(admin, 'GET', `/sales/${saleId}/party-arrivals`);
+    expect(read.body.party).toMatchObject({ bandsIssued: 4, bandsActive: 3, onTab: [] });
+    const after = await call<PartySettlePreviewAnswer>(reception, 'POST', `/parties/${party}/settle/preview`, {
+      branchId: central,
+      stationId: till,
+      ...settleForm,
+    });
+    expect(after.body.quote.walkUps).toBe(0);
+  });
+});
+
+describe('a party settled with no arrivals, and any other sale', () => {
+  it('a settlement with no guest banded reads no arrivals and refunds without the tick, as before', async () => {
+    const party = newId();
+    await appParty(party);
+    const { saleId } = await settleAndPay(party);
+    const read = await call<SalePartyArrivalsAnswer>(admin, 'GET', `/sales/${saleId}/party-arrivals`);
+    expect(read.status, JSON.stringify(read.body)).toBe(200);
+    expect(read.body.party).toMatchObject({ bandsIssued: 0, bandsActive: 0, onTab: [] });
+    const res = await call<{ refund: { id: string } }>(admin, 'POST', `/sales/${saleId}/refunds`, {
+      mode: 'whole',
+      reason: 'ZZ TEST changed their mind',
+      actionId: newId(),
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const [audit] = await ctx.db
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.entityId, saleId), eq(auditLog.action, 'sale.refund')));
+    expect(audit!.after as Record<string, unknown>).not.toHaveProperty('partyGuestsArrived');
+  });
+
+  it('a sale that is no party settlement reads null; a sale that does not exist is not found', async () => {
+    expect(await partyRefundNoticeOf(ctx.db, newId())).toBeNull();
+    const missing = await call<{ error: { code: string } }>(admin, 'GET', `/sales/${newId()}/party-arrivals`);
+    expect(missing.status).toBe(404);
+  });
+});
