@@ -27,8 +27,10 @@ import type { Exec, Tx } from './tx';
  */
 
 export const POS_MESSAGE_ACTION = 'pos.message.send';
+/** A pickup notice sent from the Check-in board (pickup-notices.ts): filed as a till text, named by its audit row. */
+export const PICKUP_NOTICE_ACTION = 'pos.pickup_notice.send';
 const NOTICE_MIRROR_ACTION = 'inbox.notice_mirror';
-const TILL_ACTIONS = [NOTICE_MIRROR_ACTION, POS_MESSAGE_ACTION];
+const TILL_ACTIONS = [NOTICE_MIRROR_ACTION, POS_MESSAGE_ACTION, PICKUP_NOTICE_ACTION];
 /** The channels the Inbox lays a notice account for (mirror.ts `NOTICE_CHANNELS`). */
 const FILED_CHANNELS: readonly string[] = ['whatsapp', 'line', 'telegram'];
 
@@ -39,6 +41,7 @@ export const POS_MESSAGES_PAGE_MAX = 100;
 
 export type PosMessageKind = 'dropoff' | 'booking' | 'till';
 export type PosMessageState = 'sent' | 'delivered' | 'not_sent' | 'no_report';
+export type PickupNoticeKind = 'please_collect' | 'time_almost_up';
 
 export interface PosMessageRow {
   id: string;
@@ -54,7 +57,21 @@ export interface PosMessageRow {
   reason: string | null;
   staffName: string | null;
   stationName: string | null;
+  /**
+   * A pickup notice from the Check-in board: which of the two texts, and the
+   * child's first name (nothing else of the child). Null for every other
+   * message. The row's `kind` stays `till`, so a till on an older version
+   * still lists it as a till text.
+   */
+  pickupNotice: { notice: PickupNoticeKind; childName: string | null } | null;
 }
+
+/** A child's first name: the only part of the child a pickup notice or its list row carries. */
+export function firstName(name: string | null | undefined): string {
+  return (name ?? '').trim().split(/\s+/)[0] ?? '';
+}
+
+const PICKUP_NOTICES: readonly string[] = ['please_collect', 'time_almost_up'];
 
 /**
  * The provider's refusal in plain words. Only Twilio's error code is kept (its
@@ -176,6 +193,9 @@ export async function listPosMessages(db: Exec, q: ListQuery): Promise<{ message
       staffName: employee.name,
       staffNickname: employee.nickname,
       stationName: station.name,
+      action: auditLog.action,
+      notice: sql<string | null>`${auditLog.after}->>'notice'`,
+      noticeChildName: checkin.childName,
     })
     .from(auditLog)
     .innerJoin(message, sql`${message.id}::text = ${auditLog.entityId}`)
@@ -193,6 +213,15 @@ export async function listPosMessages(db: Exec, q: ListQuery): Promise<{ message
     .leftJoin(account, eq(account.id, auditLog.actorAccountId))
     .leftJoin(employee, eq(employee.id, account.employeeId))
     .leftJoin(station, sql`${station.id}::text = ${auditLog.after}->>'stationId'`)
+    // A pickup notice's stay, for the child's first name (its audit row keeps ids only).
+    .leftJoin(
+      checkin,
+      and(
+        eq(auditLog.action, PICKUP_NOTICE_ACTION),
+        sql`${checkin.id}::text = ${auditLog.after}->>'checkinId'`,
+        eq(checkin.operatorId, q.operatorId),
+      ),
+    )
     .where(and(...where))
     .orderBy(guestThread ? asc(message.createdAt) : desc(message.createdAt), guestThread ? asc(message.id) : desc(message.id))
     .limit(q.limit + 1);
@@ -213,6 +242,10 @@ export async function listPosMessages(db: Exec, q: ListQuery): Promise<{ message
       reason,
       staffName: r.staffNickname ?? r.staffName ?? null,
       stationName: r.stationName ?? null,
+      pickupNotice:
+        r.action === PICKUP_NOTICE_ACTION && r.notice && PICKUP_NOTICES.includes(r.notice)
+          ? { notice: r.notice as PickupNoticeKind, childName: erased ? null : firstName(r.noticeChildName) || null }
+          : null,
     };
   });
   const last = page[page.length - 1];
@@ -266,6 +299,55 @@ export async function sendPosMessage(
     );
   }
 
+  // The member's thread on the till's notice account (the channel the member
+  // asked for, else WhatsApp's, as every till notice is filed).
+  const sourceId = newId();
+  return deliverAndFile(
+    tx,
+    actor,
+    {
+      sourceId,
+      phone,
+      body,
+      channel: m.channel,
+      displayName: m.nickname || m.name,
+      auditAction: POS_MESSAGE_ACTION,
+      auditExtra: { memberId: m.id },
+    },
+    deps,
+    now,
+  );
+}
+
+/**
+ * ONE TEXT FROM THE TILL, SENT AND FILED: through the till's guest sender to
+ * `phone`, then stored in that number's Inbox thread whatever the provider
+ * answered, with that answer as its delivery record (a refusal is `failed`
+ * with the provider's code, never "sent"), and read back as the Messages
+ * tab's row. The Messages tab's own text and a pickup notice from the
+ * Check-in board both go through here; the caller has already checked who
+ * it goes to.
+ */
+export async function deliverAndFile(
+  tx: Tx,
+  actor: SendActor,
+  input: {
+    /** A fresh id the caller minted for this text: its filing key. */
+    sourceId: string;
+    /** E.164. */
+    phone: string;
+    body: string;
+    /** The channel the thread is filed on; one with no notice account is filed on WhatsApp's. */
+    channel: string | null;
+    displayName: string | null;
+    auditAction: string;
+    /** Ids only: never the body, never the phone. */
+    auditExtra: Record<string, unknown>;
+  },
+  deps: { log: Logger; sender?: SmsSender },
+  now: Date,
+): Promise<PosMessageRow> {
+  const { phone, body } = input;
   const sender = deps.sender ?? buildGuestNoticeSender(deps.log);
   let result: GuestSmsResult;
   if (isGuestSmsSender(sender)) {
@@ -282,18 +364,17 @@ export async function sendPosMessage(
   const error =
     result.outcome === 'refused' ? (result.errorCode ?? 'refused') : result.outcome === 'not_switched_on' ? 'not_switched_on' : null;
 
-  // The member's thread on the till's notice account (the channel the member
-  // asked for, else WhatsApp's, as every till notice is filed): the message
-  // is written by the mirror, then given the send's answer and its author.
-  const sourceId = newId();
+  // The thread on the till's notice account: the message is written by the
+  // mirror, then given the send's answer and its author.
+  const { sourceId } = input;
   const mirrored = await mirrorNotice(tx, {
     operatorId: actor.operatorId,
     branchId: actor.branchId,
     // A member may prefer a channel with no notice account (Instagram): the
     // text has already gone by SMS, so it is filed on WhatsApp's, never lost.
-    channel: m.channel && FILED_CHANNELS.includes(m.channel) ? m.channel : 'whatsapp',
+    channel: input.channel && FILED_CHANNELS.includes(input.channel) ? input.channel : 'whatsapp',
     phone,
-    displayName: m.nickname || m.name,
+    displayName: input.displayName,
     body,
     source: 'pos.message',
     sourceId,
@@ -302,8 +383,8 @@ export async function sendPosMessage(
     actorAccountId: actor.accountId,
     requestId: actor.requestId ?? null,
     delivery: { providerStatus, error, sentAt: providerStatus === 'sent' ? now : null, authorAccountId: actor.accountId },
-    auditAction: POS_MESSAGE_ACTION,
-    auditExtra: { stationId: actor.stationId, memberId: m.id, delivery: result.outcome, providerErrorCode: error },
+    auditAction: input.auditAction,
+    auditExtra: { stationId: actor.stationId, ...input.auditExtra, delivery: result.outcome, providerErrorCode: error },
   });
   if (!mirrored.mirrored) {
     // Nothing to read back (the notice account is paused or archived, or the

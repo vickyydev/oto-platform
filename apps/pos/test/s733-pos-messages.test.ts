@@ -35,6 +35,7 @@ const msg = (over: Partial<PosMessage>): PosMessage => ({
   reason: null,
   staffName: 'ZZ TEST Staff',
   stationName: 'Till 1',
+  pickupNotice: null,
   ...over,
 });
 

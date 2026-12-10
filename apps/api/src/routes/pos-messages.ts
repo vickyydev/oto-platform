@@ -11,6 +11,7 @@ import {
   searchRecipients,
   sendPosMessage,
 } from '../services/pos-messages';
+import { PICKUP_NOTICE_KINDS, pickupNoticeFor, pickupNoticesOf, sendPickupNotice } from '../services/pickup-notices';
 import { opCtx, withTx } from '../services/tx';
 
 /**
@@ -32,6 +33,25 @@ const PosMessageSchema = z.object({
   reason: z.string().nullable(),
   staffName: z.string().nullable(),
   stationName: z.string().nullable(),
+  pickupNotice: z.object({ notice: z.enum(PICKUP_NOTICE_KINDS), childName: z.string().nullable() }).nullable(),
+});
+
+const PickupNoticePreviewSchema = z.object({
+  checkinId: z.string().uuid(),
+  childName: z.string(),
+  guardianName: z.string(),
+  recipient: z.object({ phone: z.string(), source: z.enum(['confirmed_on_form', 'registered_member']) }).nullable(),
+  endsAt: z.string().nullable(),
+  options: z.array(z.object({ notice: z.enum(PICKUP_NOTICE_KINDS), label: z.string(), body: z.string() })),
+  reason: z.string().nullable(),
+});
+
+const PickupNoticeStatusSchema = z.object({
+  checkinId: z.string(),
+  notice: z.enum(PICKUP_NOTICE_KINDS),
+  createdAt: z.string(),
+  state: z.enum(['sent', 'delivered', 'not_sent', 'no_report']),
+  reason: z.string().nullable(),
 });
 
 const RecipientSchema = z.object({
@@ -155,6 +175,84 @@ export async function posMessageRoutes(app: App): Promise<void> {
       }));
     },
   );
+
+  // --- Pickup notices from the Check-in board ---------------------------------------------
+
+  // The newest notice of each stay at this branch, for the board's cards.
+  app.get(
+    '/pickup-notices',
+    {
+      config: { permission: 'pos:checkin:read' },
+      schema: {
+        description:
+          "The newest pickup notice of each Drop-Off or Nanny stay at this branch over the last day: which text, when, and its honest state (ids and states only)",
+        response: { 200: z.object({ notices: z.array(PickupNoticeStatusSchema) }) },
+      },
+    },
+    async (req) => {
+      const auth = req.requireAuth();
+      return { notices: await pickupNoticesOf(app.db, { operatorId: auth.operatorId, branchId: branchOf(auth.branchId) }) };
+    },
+  );
+
+  // What "Send pickup notice" offers for one stay: who, which number, the exact words.
+  app.get(
+    '/pickup-notices/:checkinId',
+    {
+      config: { permission: 'pos:member:read' },
+      schema: {
+        description:
+          "A pickup notice for a child in Drop-Off or Nanny care now: the guardian, the number it goes to (the one confirmed on the form, else the member's own) and the exact words of each text on offer",
+        params: z.object({ checkinId: z.string().uuid() }),
+        response: { 200: PickupNoticePreviewSchema },
+      },
+    },
+    async (req) => {
+      const auth = req.requireAuth();
+      const p = await pickupNoticeFor(app.db, { operatorId: auth.operatorId, branchId: branchOf(auth.branchId) }, req.params.checkinId);
+      return {
+        checkinId: p.checkinId,
+        childName: p.childName,
+        guardianName: p.guardianName,
+        recipient: p.recipient,
+        endsAt: p.endsAt,
+        options: p.options,
+        reason: p.reason,
+      };
+    },
+  );
+
+  app.post(
+    '/pickup-notices',
+    {
+      config: { permission: 'pos:member:update' },
+      schema: {
+        description:
+          "Send a pickup notice to the guardian of a child in Drop-Off or Nanny care (SMS through the till's guest sender), only with the number and the words the check-and-send window showed; stored in their Inbox thread with the provider's answer",
+        body: z.object({
+          checkinId: z.string().uuid(),
+          notice: z.enum(PICKUP_NOTICE_KINDS),
+          // The number and the words the window showed: either changed is refused 409, unsent.
+          expectedPhone: z.string().min(1).max(40),
+          expectedBody: z.string().min(1).max(POS_MESSAGE_MAX),
+        }),
+        response: { 200: z.object({ message: PosMessageSchema }) },
+      },
+    },
+    async (req) => {
+      const auth = req.requireAuth();
+      const branchId = branchOf(auth.branchId);
+      return withTx(app.db, opCtx(req), PICKUP_NOTICE_OP, async (tx) => ({
+        message: await sendPickupNotice(
+          tx,
+          { accountId: auth.accountId, operatorId: auth.operatorId, branchId, stationId: auth.stationId, requestId: req.id },
+          req.body,
+          { log: req.log as unknown as Logger },
+        ),
+      }));
+    },
+  );
 }
 
 const POS_MESSAGE_OP = 'pos.message.send';
+const PICKUP_NOTICE_OP = 'pos.pickup_notice.send';

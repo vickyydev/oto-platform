@@ -44006,6 +44006,11 @@ export interface paths {
                                 reason: string | null;
                                 staffName: string | null;
                                 stationName: string | null;
+                                pickupNotice: {
+                                    /** @enum {string} */
+                                    notice: "please_collect" | "time_almost_up";
+                                    childName: string | null;
+                                } | null;
                             }[];
                             nextCursor: string | null;
                         };
@@ -44058,6 +44063,11 @@ export interface paths {
                                 reason: string | null;
                                 staffName: string | null;
                                 stationName: string | null;
+                                pickupNotice: {
+                                    /** @enum {string} */
+                                    notice: "please_collect" | "time_almost_up";
+                                    childName: string | null;
+                                } | null;
                             };
                         };
                     };
@@ -44151,6 +44161,164 @@ export interface paths {
                                 since: string;
                                 reason: string | null;
                             }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pos-messages/pickup-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The newest pickup notice of each Drop-Off or Nanny stay at this branch over the last day: which text, when, and its honest state (ids and states only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            notices: {
+                                checkinId: string;
+                                /** @enum {string} */
+                                notice: "please_collect" | "time_almost_up";
+                                createdAt: string;
+                                /** @enum {string} */
+                                state: "sent" | "delivered" | "not_sent" | "no_report";
+                                reason: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** @description Send a pickup notice to the guardian of a child in Drop-Off or Nanny care (SMS through the till's guest sender), only with the number and the words the check-and-send window showed; stored in their Inbox thread with the provider's answer */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        checkinId: string;
+                        /** @enum {string} */
+                        notice: "please_collect" | "time_almost_up";
+                        expectedPhone: string;
+                        expectedBody: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                contactId: string | null;
+                                /** Format: uuid */
+                                memberId: string | null;
+                                guestName: string | null;
+                                phone: string | null;
+                                /** @enum {string} */
+                                kind: "dropoff" | "booking" | "till";
+                                body: string | null;
+                                createdAt: string;
+                                /** @enum {string} */
+                                state: "sent" | "delivered" | "not_sent" | "no_report";
+                                reason: string | null;
+                                staffName: string | null;
+                                stationName: string | null;
+                                pickupNotice: {
+                                    /** @enum {string} */
+                                    notice: "please_collect" | "time_almost_up";
+                                    childName: string | null;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pos-messages/pickup-notices/{checkinId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A pickup notice for a child in Drop-Off or Nanny care now: the guardian, the number it goes to (the one confirmed on the form, else the member's own) and the exact words of each text on offer */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    checkinId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            checkinId: string;
+                            childName: string;
+                            guardianName: string;
+                            recipient: {
+                                phone: string;
+                                /** @enum {string} */
+                                source: "confirmed_on_form" | "registered_member";
+                            } | null;
+                            endsAt: string | null;
+                            options: {
+                                /** @enum {string} */
+                                notice: "please_collect" | "time_almost_up";
+                                label: string;
+                                body: string;
+                            }[];
+                            reason: string | null;
                         };
                     };
                 };

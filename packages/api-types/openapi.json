@@ -119088,6 +119088,28 @@
                           "stationName": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "pickupNotice": {
+                            "type": "object",
+                            "properties": {
+                              "notice": {
+                                "type": "string",
+                                "enum": [
+                                  "please_collect",
+                                  "time_almost_up"
+                                ]
+                              },
+                              "childName": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "notice",
+                              "childName"
+                            ],
+                            "additionalProperties": false,
+                            "nullable": true
                           }
                         },
                         "required": [
@@ -119102,7 +119124,8 @@
                           "state",
                           "reason",
                           "staffName",
-                          "stationName"
+                          "stationName",
+                          "pickupNotice"
                         ],
                         "additionalProperties": false
                       }
@@ -119224,6 +119247,28 @@
                         "stationName": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "pickupNotice": {
+                          "type": "object",
+                          "properties": {
+                            "notice": {
+                              "type": "string",
+                              "enum": [
+                                "please_collect",
+                                "time_almost_up"
+                              ]
+                            },
+                            "childName": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "notice",
+                            "childName"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -119238,7 +119283,8 @@
                         "state",
                         "reason",
                         "staffName",
-                        "stationName"
+                        "stationName",
+                        "pickupNotice"
                       ],
                       "additionalProperties": false
                     }
@@ -119387,6 +119433,339 @@
                   "required": [
                     "businessDate",
                     "families"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pos-messages/pickup-notices": {
+      "get": {
+        "description": "The newest pickup notice of each Drop-Off or Nanny stay at this branch over the last day: which text, when, and its honest state (ids and states only)",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "checkinId": {
+                            "type": "string"
+                          },
+                          "notice": {
+                            "type": "string",
+                            "enum": [
+                              "please_collect",
+                              "time_almost_up"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "sent",
+                              "delivered",
+                              "not_sent",
+                              "no_report"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "checkinId",
+                          "notice",
+                          "createdAt",
+                          "state",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "notices"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "description": "Send a pickup notice to the guardian of a child in Drop-Off or Nanny care (SMS through the till's guest sender), only with the number and the words the check-and-send window showed; stored in their Inbox thread with the provider's answer",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "checkinId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "notice": {
+                    "type": "string",
+                    "enum": [
+                      "please_collect",
+                      "time_almost_up"
+                    ]
+                  },
+                  "expectedPhone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "expectedBody": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 600
+                  }
+                },
+                "required": [
+                  "checkinId",
+                  "notice",
+                  "expectedPhone",
+                  "expectedBody"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "contactId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "memberId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "guestName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "phone": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "dropoff",
+                            "booking",
+                            "till"
+                          ]
+                        },
+                        "body": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "sent",
+                            "delivered",
+                            "not_sent",
+                            "no_report"
+                          ]
+                        },
+                        "reason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "staffName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "stationName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupNotice": {
+                          "type": "object",
+                          "properties": {
+                            "notice": {
+                              "type": "string",
+                              "enum": [
+                                "please_collect",
+                                "time_almost_up"
+                              ]
+                            },
+                            "childName": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "notice",
+                            "childName"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "contactId",
+                        "memberId",
+                        "guestName",
+                        "phone",
+                        "kind",
+                        "body",
+                        "createdAt",
+                        "state",
+                        "reason",
+                        "staffName",
+                        "stationName",
+                        "pickupNotice"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pos-messages/pickup-notices/{checkinId}": {
+      "get": {
+        "description": "A pickup notice for a child in Drop-Off or Nanny care now: the guardian, the number it goes to (the one confirmed on the form, else the member's own) and the exact words of each text on offer",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "checkinId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "checkinId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "childName": {
+                      "type": "string"
+                    },
+                    "guardianName": {
+                      "type": "string"
+                    },
+                    "recipient": {
+                      "type": "object",
+                      "properties": {
+                        "phone": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "confirmed_on_form",
+                            "registered_member"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "phone",
+                        "source"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "endsAt": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "notice": {
+                            "type": "string",
+                            "enum": [
+                              "please_collect",
+                              "time_almost_up"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "body": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "notice",
+                          "label",
+                          "body"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "reason": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "checkinId",
+                    "childName",
+                    "guardianName",
+                    "recipient",
+                    "endsAt",
+                    "options",
+                    "reason"
                   ],
                   "additionalProperties": false
                 }

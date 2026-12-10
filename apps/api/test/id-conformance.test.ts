@@ -335,6 +335,9 @@ const PLATFORM_NAMED: Record<string, string> = {
   // SCRUM-733: a text from the till's Messages tab is an Inbox line the platform writes, as the booking confirmation's.
   'POST /pos-messages':
     "SCRUM-733: an Inbox line the platform writes after the send, online only; one press per Idempotency-Key, a new text is a new line",
+  // SCRUM-733: a pickup notice from the Check-in board is the same Inbox line, written by the same send.
+  'POST /pos-messages/pickup-notices':
+    "SCRUM-733: a pickup notice is an Inbox line the platform writes after the send, online only; one press per Idempotency-Key, sending again is a new line",
   'POST /menu/categories': NEXT_PASS,
   'POST /menu/discounts': NEXT_PASS,
   'POST /menu/modifier-groups': NEXT_PASS,
