@@ -33,7 +33,8 @@ interface MerchGridProps {
  * tiles 8px apart (`shared/itemTile`), the categories 44px pills with the
  * chosen one filled, and the search box above them.
  */
-const ITEM_TILES = `grid grid-cols-2 lg:grid-cols-3 ${TILE_GAP} pb-2 md:@max-xl/merch:grid-cols-2! md:@max-sm/merch:grid-cols-1!`;
+// SCRUM-1236 — three a row on a small desk too (the owner's responsive note: down to 900px).
+const ITEM_TILES = `grid grid-cols-2 lg:grid-cols-3 compact:grid-cols-3 ${TILE_GAP} pb-2 md:@max-xl/merch:grid-cols-2! md:@max-sm/merch:grid-cols-1!`;
 const CATEGORY_ROW =
   'flex gap-1.5 mb-2.5 shrink-0 flex-wrap md:@max-xl/merch:flex-nowrap md:@max-xl/merch:overflow-x-auto md:@max-xl/merch:-mx-2 md:@max-xl/merch:px-2';
 

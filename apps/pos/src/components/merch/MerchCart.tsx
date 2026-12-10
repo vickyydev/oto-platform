@@ -385,7 +385,7 @@ export function MerchCart({
       <Button
         size="lg"
         // SCRUM-1236 — in the column the design's 56px Charge.
-        className={column ? 'w-full h-14 rounded-[14px] text-[17px] font-bold mt-3' : 'w-full h-16 text-xl font-bold mt-3'}
+        className={column ? 'w-full h-(--btn) rounded-[14px] compact:rounded-xl text-[17px] font-bold mt-3' : 'w-full h-16 text-xl font-bold mt-3'}
         disabled={isEmpty || chargeBlocked}
         title={chargeBlockedReason ?? undefined}
         onClick={onCheckout}
