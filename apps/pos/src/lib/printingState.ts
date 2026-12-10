@@ -147,15 +147,28 @@ function view(state: JobState, reason: string): JobStateView {
   return { state, label, reason, text: reason ? `${label} — ${reason}` : label };
 }
 
+/** Whether a job prints a band: its printer's family where the read has one, its kind and role where not. */
+function isBandJob(job: PrintJobLike, printer: PrinterLike | undefined): boolean {
+  if (printer) return isBandPrinter(printer);
+  return BAND_KINDS.has(job.kind) || (job.role !== null && BAND_ROLES.has(job.role));
+}
+
 /**
- * Whether a job's printer confirms what it prints: the panel's read says so;
- * without it, a band does not (its job result never says whether the read
- * after the print answered) and anything else is taken as the box reported.
+ * Whether a job the box reported printed reads Printed.
+ *
+ * SCRUM-1231 — a band the box reported printed IS Printed: at the counter on
+ * 10 December every band came out and the box said so within seconds, while
+ * the till said "Sent, not confirmed" for ever. A band printer cannot tell an
+ * empty roll or an open cover after the job; that caution is on the printer's
+ * own line in the Printing panel, and the true unknowns (the printer silent
+ * after the job, or not answering) still read Sent, not confirmed.
+ *
+ * A slip printer keeps its rule: the panel's read says whether it confirms
+ * (one that answered no status query does not); without that read, it does.
  */
-function confirms(job: PrintJobLike, printer: PrinterLike | undefined): boolean {
-  if (printer?.confirms !== undefined) return printer.confirms;
-  if (printer) return !isBandPrinter(printer);
-  return !(BAND_KINDS.has(job.kind) || (job.role !== null && BAND_ROLES.has(job.role)));
+function readsPrinted(job: PrintJobLike, printer: PrinterLike | undefined): boolean {
+  if (isBandJob(job, printer)) return true;
+  return printer?.confirms ?? true;
 }
 
 /**
@@ -163,9 +176,11 @@ function confirms(job: PrintJobLike, printer: PrinterLike | undefined): boolean 
  *
  *  - WAITING: still `queued` — the box has not taken it, or holds it on a
  *    printer in a fault, or it is waiting its turn;
- *  - SENT, NOT CONFIRMED: the box sent it to a printer that does not confirm
- *    what it prints, or one that stopped answering after taking it;
- *  - PRINTED: the box reported it printed on a printer that confirms;
+ *  - SENT, NOT CONFIRMED: the box sent it to a slip printer that does not
+ *    confirm what it prints, or to a printer that stopped answering after
+ *    taking it;
+ *  - PRINTED: the box reported it printed — a band, or a slip on a printer
+ *    that confirms;
  *  - NOT PRINTED: skipped, failed, cleared, or never collected, with why.
  */
 export function jobStateOf(job: PrintJobLike, printer?: PrinterLike): JobStateView {
@@ -185,7 +200,7 @@ export function jobStateOf(job: PrintJobLike, printer?: PrinterLike): JobStateVi
       // A sale's own read does not say whether the box has taken it.
       return view('waiting', job.dispatch === 'taken' ? 'at the box' : 'not printed yet');
     case 'printed':
-      return confirms(job, printer)
+      return readsPrinted(job, printer)
         ? view('printed', '')
         : view('sent_unconfirmed', 'this printer does not confirm what it prints — check it came out');
     case 'failed':
@@ -204,7 +219,7 @@ export function jobStateOf(job: PrintJobLike, printer?: PrinterLike): JobStateVi
     case 'skipped':
       // The box had already printed this sale from its own queue while offline.
       if (job.errorCode === PRINTED_ON_BOX) {
-        return confirms(job, printer)
+        return readsPrinted(job, printer)
           ? view('printed', PRINTED_ON_BOX_WORDS)
           : view('sent_unconfirmed', `${PRINTED_ON_BOX_WORDS} — check it came out`);
       }
@@ -243,6 +258,8 @@ export const ROLES_OF_REPRINT: Record<SaleReprintKind, readonly string[]> = {
  * The reprint window's rule: ask first when a printer the reprint would use is
  * in a fault, or has jobs still waiting, or has jobs of the last ten minutes
  * it was sent and did not confirm. An empty answer prints at once, as before.
+ * SCRUM-1231 — a band the box reported printed is Printed, so it is not
+ * counted; a band the printer went silent after still is.
  */
 export function reprintCautions(
   printers: readonly PrinterLike[],

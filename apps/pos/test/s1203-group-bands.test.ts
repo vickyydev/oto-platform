@@ -123,6 +123,7 @@ describe('the payment confirmation for a large group', () => {
     });
     expect(groups).toHaveLength(1);
     expect(groups[0]).toMatchObject({ kind: 'kids_bands', label: 'Child bands', items: 40 });
-    expect(salePrintCounts(groups[0]!)).toBe('10 waiting · 30 sent, not confirmed');
+    // SCRUM-1231 — the bands the box reported printed are Printed.
+    expect(salePrintCounts(groups[0]!)).toBe('10 waiting · 30 printed');
   });
 });

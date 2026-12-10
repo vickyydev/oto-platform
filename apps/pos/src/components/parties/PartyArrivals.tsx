@@ -19,7 +19,9 @@ import { toast } from '@/hooks/use-toast';
 import { useStation } from '@/station/StationContext';
 import { PartyArrivalBands } from './PartyArrivalBands';
 import { useReprintGuard } from '@/components/printing/ReprintGuard';
+import { useOperator } from '@/auth/OperatorContext';
 import { printAgainRefusal } from '@/lib/printAgainRefusal';
+import { jobStateOf, type JobStateView } from '@/lib/printingState';
 import type { PartyBooking } from '@/types';
 
 /**
@@ -43,9 +45,10 @@ const ARRIVALS_RETRY_MS = 5_000;
 
 /**
  * SCRUM-1208 — the band the last press issued and the job that printed it, so
- * "Band did not come out? Print again" can send that job again. A band printer
- * cannot confirm what it prints, so the block says the band was sent to the
- * printer, never that it was printed.
+ * "Band did not come out? Print again" can send that job again.
+ * SCRUM-1231 — the line follows that job: "sent to the printer" while it
+ * waits, "Printed" once the box reports it printed (read again every few
+ * seconds until then), and after Print again it follows the copy.
  */
 interface IssuedBand {
   kind: PartyArrivalKind;
@@ -53,6 +56,25 @@ interface IssuedBand {
   shortCode: string | null;
   jobId: string;
   role: string;
+  /** SCRUM-1231 — the job is a copy from "Print again": the words say "again". */
+  again?: boolean;
+}
+
+/** SCRUM-1231 — how often the last band's line reads the station's printing while its job waits. */
+export const PARTY_BAND_POLL_MS = 4_000;
+
+/** SCRUM-1231 — the last band's line: its words and tone, from its job's state (null: not read yet). */
+export function lastBandWords(view: JobStateView | null, again: boolean): { text: string; tone: string } {
+  if (!view || view.state === 'waiting') {
+    return { text: again ? 'sent to the printer again' : 'sent to the printer', tone: 'text-muted-foreground' };
+  }
+  if (view.state === 'printed') {
+    return { text: again ? 'Printed again' : 'Printed', tone: 'text-emerald-700 dark:text-emerald-300 font-semibold' };
+  }
+  return {
+    text: view.text,
+    tone: view.state === 'sent_unconfirmed' ? 'text-sky-700 dark:text-sky-300' : 'text-rose-700 dark:text-rose-300',
+  };
 }
 
 /** Whether a failed press is settled (a refusal in words) or may have reached the platform. */
@@ -84,8 +106,46 @@ export function PartyArrivals({
   const [refusal, setRefusal] = useState<string | null>(null);
   const pending = useRef<Partial<Record<PartyArrivalKind, { arrivalId: string; actionId: string }>>>({});
   const [lastBand, setLastBand] = useState<IssuedBand | null>(null);
+  /** SCRUM-1231 — the last band's job as the station's printing read says it; null until read. */
+  const [lastBandView, setLastBandView] = useState<JobStateView | null>(null);
   const [reprinting, setReprinting] = useState(false);
   const { guard, dialog } = useReprintGuard(station?.stationId ?? null);
+  const { locked } = useOperator();
+  const stationId = station?.stationId ?? null;
+  const watchedJobId = lastBand?.jobId ?? null;
+  const lastBandWaiting = lastBandView === null || lastBandView.state === 'waiting';
+
+  /**
+   * SCRUM-1231 — while the last band's job waits, the station's printing is
+   * read every few seconds, so its line turns to Printed by itself. It stops
+   * when the job has an answer, when the read does not list it, when the till
+   * locks, and when the block closes.
+   */
+  useEffect(() => {
+    if (!watchedJobId || !stationId || locked || !lastBandWaiting) return;
+    let live = true;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const stop = () => {
+      live = false;
+      if (timer) clearInterval(timer);
+    };
+    const read = async () => {
+      try {
+        const answer = await printApi.stationPrinting(stationId);
+        if (!live) return;
+        const job = answer.jobs.find((j) => j.id === watchedJobId);
+        // Not on this station's read: nothing more to follow; the line keeps "sent to the printer".
+        if (!job) return stop();
+        const printer = answer.printers.find((p) => p.deviceId === job.deviceId);
+        setLastBandView(jobStateOf(job, printer));
+      } catch {
+        // The line keeps what it showed; the link banner reports the platform.
+      }
+    };
+    void read();
+    timer = setInterval(() => void read(), PARTY_BAND_POLL_MS);
+    return stop;
+  }, [watchedJobId, stationId, locked, lastBandWaiting]);
 
   const load = useCallback(async () => {
     if (!branchId || surface === 'fnb') return true;
@@ -115,6 +175,7 @@ export function PartyArrivals({
     setArrivals(null);
     setBands([]);
     setLastBand(null);
+    setLastBandView(null);
     // SCRUM-1200 — a first read nothing answered is asked again until it answers, never left at "Kids —".
     let live = true;
     let again: ReturnType<typeof setTimeout> | null = null;
@@ -158,6 +219,7 @@ export function PartyArrivals({
       delete pending.current[kind];
       setArrivals(answer.arrivals);
       const bandJob = answer.printJobs.find((j) => j.kind === 'kids_wristband' || j.kind === 'adult_wristband');
+      setLastBandView(null);
       setLastBand(
         bandJob && (bandJob.status === 'queued' || bandJob.status === 'printed')
           ? {
@@ -192,18 +254,24 @@ export function PartyArrivals({
   /** A band discarded since its press is not printed again: a copy would open nothing at the gate. */
   const lastBandGone =
     lastBand?.shortCode != null && bands.some((b) => b.shortCode === lastBand.shortCode && b.status !== 'active');
+  const shownBand = lastBand ? lastBandWords(lastBandView, lastBand.again === true) : null;
 
   const printAgain = (band: IssuedBand) =>
     guard([band.role], () => {
       setReprinting(true);
       void printApi
         .reprintJob(band.jobId, 'Band did not come out — printed again from the party page')
-        .then(() =>
+        .then((answer) => {
           toast({
             title: `${KIND_WORDS[band.kind]} sent to the printer again — ${band.guestName}`,
-            description: 'Not confirmed yet: check it came out. Printing in the header shows what the printer did.',
-          }),
-        )
+            description: 'The line under Arrivals turns to Printed again when the printer has printed it.',
+          });
+          // SCRUM-1231 — the line follows the copy until the box reports it.
+          setLastBandView(null);
+          setLastBand((current) =>
+            current && current.jobId === band.jobId ? { ...current, jobId: answer.printJob.id, again: true } : current,
+          );
+        })
         .catch((err: unknown) =>
           toast({
             title: 'Band not sent again',
@@ -261,12 +329,15 @@ export function PartyArrivals({
           </span>
         </p>
       )}
-      {lastBand && !lastBandGone && (
+      {lastBand && shownBand && !lastBandGone && (
         <div className="mt-3 rounded-lg border px-3 py-2 space-y-2" data-testid="party-arrivals-last-band">
           <div className="text-sm">
             <span className="font-semibold">{KIND_WORDS[lastBand.kind]}</span>
             {lastBand.shortCode ? <span className="font-mono"> {lastBand.shortCode}</span> : null}
-            <span className="text-muted-foreground"> · {lastBand.guestName} · sent to the printer, not confirmed</span>
+            <span className="text-muted-foreground"> · {lastBand.guestName} · </span>
+            <span className={shownBand.tone} data-testid="party-arrivals-last-band-state">
+              {shownBand.text}
+            </span>
           </div>
           {mayReprint && (
             <Button

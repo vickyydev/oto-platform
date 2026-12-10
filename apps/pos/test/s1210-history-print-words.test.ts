@@ -7,7 +7,7 @@ import { api } from '@/api/client';
 import { stationLinkApi } from '@/station/link';
 import { useSaleDetail } from '@/components/history/SaleDetail';
 import { MobileTransactionDetail } from '@/components/mobile/history/MobileTransactionDetail';
-import { bandPrintStates, reprintFlash } from '@/lib/salePrintStatus';
+import { bandPrintStates, bandsAwaitingPrinter, reprintFlash } from '@/lib/salePrintStatus';
 import { settle } from './support/fixtures';
 import { renderHook } from './support/hooks';
 
@@ -74,13 +74,13 @@ const skippedBands = {
 };
 
 describe('reprintFlash — the banner after Reprint', () => {
-  it('all sent: says sent, not confirmed, as before', () => {
+  it('all sent: says sent again, and that Reprint history shows when it has printed (SCRUM-1231)', () => {
     expect(reprintFlash([sentReceipt])).toEqual({
-      text: 'Sent 1 item to the printer — not confirmed yet. Printing in the header shows whether it came out.',
+      text: 'Sent 1 item to the printer again. Reprint history shows when it has printed.',
       tone: 'ok',
     });
     expect(reprintFlash([sentReceipt, sentBands])).toEqual({
-      text: 'Sent 2 items to the printer — not confirmed yet. Printing in the header shows whether they came out.',
+      text: 'Sent 2 items to the printer again. Reprint history shows when they have printed.',
       tone: 'ok',
     });
   });
@@ -93,7 +93,7 @@ describe('reprintFlash — the banner after Reprint', () => {
 
   it('mixed: says what was sent and what was not printed', () => {
     expect(reprintFlash([skippedReceipt, sentBands])).toEqual({
-      text: `Sent 1 item to the printer — not confirmed yet. Printing in the header shows whether it came out. ${RECEIPT_SKIPPED}`,
+      text: `Sent 1 item to the printer again. Reprint history shows when it has printed. ${RECEIPT_SKIPPED}`,
       tone: 'ok',
     });
   });
@@ -121,6 +121,28 @@ describe('bandPrintStates — each band its own state', () => {
     expect(states.get('band-1')?.view.label).toBe('Not printed');
     expect(states.get('band-2')?.view.label).toBe('Not printed');
     expect(states.has('band-3')).toBe(false);
+  });
+
+  it('SCRUM-1231: a band the box reported printed reads Printed on the sale’s card', () => {
+    const states = bandPrintStates(
+      [{ id: 'band-1', printedJobId: 'job-b1' }],
+      [job({ id: 'job-b1', kind: 'adult_wristband', role: 'adult_band', status: 'printed', subjectType: 'band', subjectId: 'band-1', reprintOf: null })],
+    );
+    expect(states.get('band-1')?.view.text).toBe('Printed');
+  });
+});
+
+describe('SCRUM-1231 — bandsAwaitingPrinter: History reads again while a band waits', () => {
+  const NOW = Date.parse('2026-12-09T12:05:00.000Z');
+  const bandJob = (over: Partial<ApiSalePrintJob>) =>
+    job({ id: 'job-b1', kind: 'kids_wristband', role: 'kids_band', subjectType: 'band', subjectId: 'band-1', reprintOf: null, ...over });
+  const bands = [{ id: 'band-1', printedJobId: 'job-b1' }];
+  it('waits while the band’s newest job is queued, and not once it printed, failed or is a day old', () => {
+    expect(bandsAwaitingPrinter(bands, [bandJob({ status: 'queued' })], NOW)).toBe(true);
+    expect(bandsAwaitingPrinter(bands, [bandJob({ status: 'printed' })], NOW)).toBe(false);
+    expect(bandsAwaitingPrinter(bands, [bandJob({ status: 'failed', errorCode: 'PRINTER_PAPER_OUT' })], NOW)).toBe(false);
+    expect(bandsAwaitingPrinter(bands, [bandJob({ status: 'queued', queuedAt: '2026-12-08T11:00:00.000Z' })], NOW)).toBe(false);
+    expect(bandsAwaitingPrinter([], [bandJob({ status: 'queued' })], NOW)).toBe(false);
   });
 });
 

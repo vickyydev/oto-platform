@@ -20,6 +20,11 @@ import { MerchConfirmation } from '@/components/merch/MerchConfirmation';
  * settlements the payment stage closed the sale with (`changeToGive`). Nothing
  * is drawn when no change is due.
  */
+// The sale's print status reads the lock from the operator context, which needs a browser to load.
+vi.mock('@/auth/OperatorContext', () => ({
+  useOperator: () => ({ operator: { id: 'acc-zz', name: 'ZZ TEST staff' }, can: () => true, locked: false, offlineUnlock: null }),
+}));
+
 beforeEach(() => {
   vi.stubGlobal('React', React);
 });

@@ -86,9 +86,10 @@ describe('SCRUM-1208 — a prep ticket the box printed itself while offline, or 
     expect(jobStateOf(job({ status: 'skipped', deviceId: null, errorCode: 'PRINTED_ON_BOX' })).text).toBe(
       'Printed — at the counter while offline',
     );
+    // SCRUM-1231 — a band the box printed at the counter while offline is Printed too.
     expect(
-      jobStateOf(job({ status: 'skipped', kind: 'kids_wristband', role: 'kids_band', errorCode: 'PRINTED_ON_BOX' })).state,
-    ).toBe('sent_unconfirmed');
+      jobStateOf(job({ status: 'skipped', kind: 'kids_wristband', role: 'kids_band', errorCode: 'PRINTED_ON_BOX' })).text,
+    ).toBe('Printed — at the counter while offline');
     expect(jobStateOf(job({ status: 'skipped', errorCode: 'CLEARED_AT_TILL' })).text).toBe('Not printed — cleared at the till');
   });
 });

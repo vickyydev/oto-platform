@@ -27,14 +27,16 @@ import { renderHook } from './support/hooks';
  *     that kind for this sale and asks first where the reprint window would;
  *  2. History's reprint list reading the sale again by itself while a copy is
  *     pending, and stopping when nothing is, or when the sale is closed;
- *  3. never "Printed" for a band printer, which cannot confirm.
+ *  3. SCRUM-1231: a band the box reported printed reads Printed; "Sent, not
+ *     confirmed" is only for a printer silent after the job, or not answering.
  */
 
 vi.mock('react', async (original) => ({ ...(await original<typeof import('react')>()), ...(await import('./support/hooks')) }));
 vi.mock('@/station/StationContext', () => ({ useStation: () => ({ station: { stationId: '0190a0a0-0000-7000-8000-00000000c208' } }) }));
 vi.mock('wouter', () => ({ useLocation: () => ['/', vi.fn()] }));
+const till = vi.hoisted(() => ({ locked: false }));
 vi.mock('@/auth/OperatorContext', () => ({
-  useOperator: () => ({ operator: { id: 'acc-zz', name: 'ZZ TEST staff' }, can: () => true, offlineUnlock: null }),
+  useOperator: () => ({ operator: { id: 'acc-zz', name: 'ZZ TEST staff' }, can: () => true, offlineUnlock: null, locked: till.locked }),
 }));
 
 const STATION = '0190a0a0-0000-7000-8000-00000000c208';
@@ -155,6 +157,7 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
 });
 afterEach(() => {
+  till.locked = false;
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -163,14 +166,29 @@ afterEach(() => {
 // --- 1. The rules -------------------------------------------------------------------
 
 describe('a sale’s paper by kind', () => {
-  it('a band on a printer that cannot confirm is Sent, not confirmed; a receipt on one that can is Printed', () => {
+  it('SCRUM-1231: a band the box reported printed is Printed, as is a receipt on a printer that confirms', () => {
     const groups = salePrintGroups(input([job({}), receiptJob()]));
     expect(groups.map((g) => [g.kind, g.view.label])).toEqual([
-      ['kids_bands', 'Sent, not confirmed'],
+      ['kids_bands', 'Printed'],
       ['receipt', 'Printed'],
     ]);
-    expect(groups[0]!.view.reason).toContain('does not confirm');
+    expect(groups[0]!.view.reason).toBe('');
     expect(salePrintWaiting(groups)).toBe(false);
+  });
+
+  it('SCRUM-1231: an adult band printed is Printed; a band the printer went silent after is Sent, not confirmed', () => {
+    const adult = salePrintGroups(
+      input([job({ id: 'job-adult', kind: 'adult_wristband', role: 'adult_band', subjectId: ADULT_BAND })]),
+    );
+    expect(adult.map((g) => [g.kind, g.view.text])).toEqual([['adult_bands', 'Printed']]);
+    const silent = salePrintGroups(input([job({ status: 'failed', errorCode: 'PRINTER_SILENT_AFTER_JOB' })]));
+    expect(silent[0]!.view.text).toBe('Sent, not confirmed — the printer stopped answering after it — check it came out');
+  });
+
+  it('a receipt printer that does not confirm keeps Sent, not confirmed', () => {
+    const groups = salePrintGroups(input([receiptJob()], [{ ...receiptPrinter, confirms: false, paperStatus: 'unknown' }]));
+    expect(groups.map((g) => [g.kind, g.view.label])).toEqual([['receipt', 'Sent, not confirmed']]);
+    expect(groups[0]!.view.reason).toContain('does not confirm');
   });
 
   it('a job the box has not taken is Waiting, with the printer’s fault in words', () => {
@@ -203,21 +221,24 @@ describe('a sale’s paper by kind', () => {
       kidBandIds: [KID_BAND, 'kid-2'],
     });
     expect(groups[0]).toMatchObject({ state: 'not_printed', items: 2 });
-    expect(salePrintCounts(groups[0]!)).toBe('1 not printed · 1 sent, not confirmed');
+    expect(salePrintCounts(groups[0]!)).toBe('1 not printed · 1 printed');
   });
 
   it('the sale’s own jobs count by id where the read has no subject to match', () => {
     const groups = salePrintGroups(
       input([job({ id: 'job-adult', kind: 'adult_wristband', subjectType: null, subjectId: null, role: 'adult_band', deviceId: null })], [], ['job-adult']),
     );
-    expect(groups.map((g) => [g.kind, g.state])).toEqual([['adult_bands', 'sent_unconfirmed']]);
+    expect(groups.map((g) => [g.kind, g.state])).toEqual([['adult_bands', 'printed']]);
   });
 
   it('History reads again while a copy is Waiting, or was Sent, not confirmed in the last ten minutes', () => {
     const copy = (over: Partial<ApiSalePrintJob>) => saleJob({ reprintOf: 'job-kid', ...over });
     expect(reprintsAwaitingPrinter([copy({ status: 'queued' })], NOW)).toBe(true);
-    expect(reprintsAwaitingPrinter([copy({ status: 'printed', queuedAt: minutesAgo(2) })], NOW)).toBe(true);
-    expect(reprintsAwaitingPrinter([copy({ status: 'printed', queuedAt: minutesAgo(11) })], NOW)).toBe(false);
+    const silent = { status: 'failed', errorCode: 'PRINTER_SILENT_AFTER_JOB' } as const;
+    expect(reprintsAwaitingPrinter([copy({ ...silent, queuedAt: minutesAgo(2) })], NOW)).toBe(true);
+    expect(reprintsAwaitingPrinter([copy({ ...silent, queuedAt: minutesAgo(11) })], NOW)).toBe(false);
+    // SCRUM-1231 — a band copy the box reported printed is Printed: settled.
+    expect(reprintsAwaitingPrinter([copy({ status: 'printed', queuedAt: minutesAgo(2) })], NOW)).toBe(false);
     expect(reprintsAwaitingPrinter([copy({ status: 'failed', errorCode: 'PRINTER_PAPER_OUT' })], NOW)).toBe(false);
     expect(reprintsAwaitingPrinter([copy({ kind: 'receipt', role: 'receipt', status: 'printed' })], NOW)).toBe(false);
     // A first print is not the reprint list's.
@@ -245,7 +266,7 @@ describe('the payment confirmation’s printing rows', () => {
     const r = rows();
     await settle();
     expect(get).toHaveBeenCalledWith(`/stations/${STATION}/printing`);
-    expect(words(byTestId(byTestId(r.result.current, 'sale-print-kids_bands'), 'sale-print-state'))).toBe('Sent, not confirmed');
+    expect(words(byTestId(byTestId(r.result.current, 'sale-print-kids_bands'), 'sale-print-state'))).toBe('Printed');
     expect(words(byTestId(byTestId(r.result.current, 'sale-print-receipt'), 'sale-print-state'))).toBe('Printed');
     expect(words(byTestId(r.result.current, 'sale-print-again-kids_bands'))).toBe('Bands did not come out? Print again');
     expect(words(byTestId(r.result.current, 'sale-print-again-receipt'))).toBe('Receipt did not come out? Print again');
@@ -267,10 +288,36 @@ describe('the payment confirmation’s printing rows', () => {
     vi.advanceTimersByTime(SALE_PRINT_POLL_MS);
     await settle();
     expect(get).toHaveBeenCalledTimes(2);
-    expect(words(byTestId(byTestId(r.result.current, 'sale-print-kids_bands'), 'sale-print-state'))).toBe('Sent, not confirmed');
+    // SCRUM-1231 — Waiting turns to Printed by itself.
+    expect(words(byTestId(byTestId(r.result.current, 'sale-print-kids_bands'), 'sale-print-state'))).toBe('Printed');
     vi.advanceTimersByTime(SALE_PRINT_POLL_MS * 3);
     await settle();
     expect(get).toHaveBeenCalledTimes(2);
+    r.unmount();
+  });
+
+  it('SCRUM-1231: a locked till does not read while a band waits, and reads again once unlocked', async () => {
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ printers: [bandPrinter], jobs: [job({ status: 'queued', dispatch: 'taken' })] });
+    till.locked = true;
+    const r = rows();
+    await settle();
+    const first = get.mock.calls.length;
+    vi.advanceTimersByTime(SALE_PRINT_POLL_MS * 3);
+    await settle();
+    expect(get.mock.calls.length).toBe(first);
+    till.locked = false;
+    r.rerender({
+      saleId: SALE,
+      stationId: STATION,
+      mayReprint: true,
+      kidBandIds: [KID_BAND],
+      adultBandIds: [],
+      saleJobs: [saleJob({})],
+    });
+    await settle();
+    vi.advanceTimersByTime(SALE_PRINT_POLL_MS);
+    await settle();
+    expect(get.mock.calls.length).toBeGreaterThan(first);
     r.unmount();
   });
 
@@ -286,12 +333,56 @@ describe('the payment confirmation’s printing rows', () => {
     expect(path).toBe(`/sales/${SALE}/reprints`);
     expect(body).toMatchObject({ kind: 'kids_bands' });
     expect((options as { idempotencyKey: string }).idempotencyKey).toMatch(new RegExp(`^reprint:${SALE}:kids_bands:`));
-    expect(words(byTestId(r.result.current, 'sale-print-note'))).toBe('Sent to the printer again — not confirmed yet.');
+    expect(words(byTestId(r.result.current, 'sale-print-note'))).toBe('Sent to the printer again.');
     r.unmount();
   });
 
-  it('asks first, as the reprint window does, when the band printer was just sent a band it cannot confirm', async () => {
-    vi.spyOn(api, 'get').mockResolvedValue({ printers: [bandPrinter], jobs: [job({ queuedAt: minutesAgo(1) })] });
+  it('SCRUM-1231: after Print again it reads again until the copy prints, and the note says Printed again', async () => {
+    const copy = job({ id: 'job-kid-2', reprintOf: 'job-kid', status: 'queued', dispatch: 'taken', queuedAt: minutesAgo(0) });
+    const get = vi
+      .spyOn(api, 'get')
+      // The first read and the guard's: the band printed, nothing to ask.
+      .mockResolvedValueOnce({ printers: [bandPrinter], jobs: [job({})] })
+      .mockResolvedValueOnce({ printers: [bandPrinter], jobs: [job({})] })
+      // After the press: the copy waits, then prints.
+      .mockResolvedValueOnce({ printers: [bandPrinter], jobs: [job({}), copy] })
+      .mockResolvedValue({ printers: [bandPrinter], jobs: [job({}), { ...copy, status: 'printed' }] });
+    vi.spyOn(api, 'post').mockResolvedValue({ jobs: [saleJob({ id: 'job-kid-2', reprintOf: 'job-kid', status: 'queued', queuedAt: minutesAgo(0) })], bands: [], notes: [] });
+    const r = rows({ saleJobs: [saleJob({})] });
+    await settle();
+    (byTestId(r.result.current, 'sale-print-again-kids_bands')!.props.onClick as () => void)();
+    await settle();
+    expect(words(byTestId(byTestId(r.result.current, 'sale-print-kids_bands'), 'sale-print-state'))).toBe('Waiting');
+    expect(words(byTestId(r.result.current, 'sale-print-note'))).toBe('Sent to the printer again.');
+    vi.advanceTimersByTime(SALE_PRINT_POLL_MS);
+    await settle();
+    expect(words(byTestId(byTestId(r.result.current, 'sale-print-kids_bands'), 'sale-print-state'))).toBe('Printed');
+    expect(words(byTestId(r.result.current, 'sale-print-note'))).toBe('Printed again.');
+    const reads = get.mock.calls.length;
+    vi.advanceTimersByTime(SALE_PRINT_POLL_MS * 3);
+    await settle();
+    expect(get.mock.calls.length).toBe(reads);
+    r.unmount();
+  });
+
+  it('SCRUM-1231: a failed Print again keeps its red words', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({ printers: [bandPrinter], jobs: [job({})] });
+    vi.spyOn(api, 'post').mockRejectedValue(new TypeError('Failed to fetch'));
+    const r = rows({ saleJobs: [saleJob({})] });
+    await settle();
+    (byTestId(r.result.current, 'sale-print-again-kids_bands')!.props.onClick as () => void)();
+    await settle();
+    const note = byTestId(r.result.current, 'sale-print-note');
+    expect(String(note!.props.className)).toContain('text-destructive');
+    expect(words(note)).not.toContain('Printed again');
+    r.unmount();
+  });
+
+  it('asks first, as the reprint window does, when the band printer went silent after a band just sent', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({
+      printers: [bandPrinter],
+      jobs: [job({ queuedAt: minutesAgo(1), status: 'failed', errorCode: 'PRINTER_SILENT_AFTER_JOB' })],
+    });
     const post = vi.spyOn(api, 'post').mockResolvedValue({ jobs: [], bands: [], notes: ['Kids bracelet not printed — no kids band printer at this station'] });
     const r = rows({ saleJobs: [saleJob({ queuedAt: minutesAgo(1) })] });
     await settle();
@@ -312,7 +403,7 @@ describe('the payment confirmation’s printing rows', () => {
     const r = rows({ stationId: null, mayReprint: false });
     await settle();
     expect(get).not.toHaveBeenCalled();
-    expect(words(byTestId(byTestId(r.result.current, 'sale-print-kids_bands'), 'sale-print-state'))).toBe('Sent, not confirmed');
+    expect(words(byTestId(byTestId(r.result.current, 'sale-print-kids_bands'), 'sale-print-state'))).toBe('Printed');
     expect(byTestId(r.result.current, 'sale-print-again-kids_bands')).toBeNull();
     r.unmount();
   });
@@ -414,5 +505,37 @@ describe('History’s reprint list', () => {
     vi.advanceTimersByTime(REPRINT_REFRESH_MS * 3);
     await settle();
     expect(get.mock.calls.length).toBe(before);
+  });
+
+  it('SCRUM-1231: a sale whose band is still Waiting reads again until the band prints, then stops', async () => {
+    const band = {
+      id: KID_BAND,
+      kind: 'kid' as const,
+      status: 'active',
+      shortCode: 'T1-ZZ1231',
+      saleLineId: null,
+      childId: null,
+      childName: 'ZZ TEST child',
+      printedJobId: 'job-kid',
+      createdAt: minutesAgo(1),
+    };
+    const get = vi
+      .spyOn(api, 'get')
+      .mockResolvedValueOnce({ ...detailWith([saleJob({ status: 'queued', queuedAt: minutesAgo(1) })]), bands: [band] })
+      .mockResolvedValue({ ...detailWith([saleJob({ status: 'printed', queuedAt: minutesAgo(1) })]), bands: [band] });
+    vi.spyOn(stationLinkApi, 'read').mockResolvedValue({ stationId: STATION, boxId: null, offline: false });
+    const txn = ticketSale();
+    const hook = renderHook(() => useSaleDetail({ txn, onBack: vi.fn() }));
+    await settle();
+    const saleReads = () => get.mock.calls.filter(([path]) => path === `/sales/${SALE}`).length;
+    expect(hook.result.current.bandPrint.get(KID_BAND)?.view.label).toBe('Waiting');
+    vi.advanceTimersByTime(REPRINT_REFRESH_MS);
+    await settle();
+    expect(saleReads()).toBe(2);
+    expect(hook.result.current.bandPrint.get(KID_BAND)?.view.label).toBe('Printed');
+    vi.advanceTimersByTime(REPRINT_REFRESH_MS * 3);
+    await settle();
+    expect(saleReads()).toBe(2);
+    hook.unmount();
   });
 });
