@@ -97,14 +97,16 @@ function paddingBox(el: Element): R {
 }
 
 function readTiles(region: Element): TileReading[] {
-  // A dish or shop tile: a Card answering a press, with a price and a plus.
+  // A dish or shop tile: a card answering a press, with a price and a plus.
+  // SCRUM-1236: the design's tile (`components/shared/itemTile.ts`) — the name
+  // in its 13px semibold line, the round plus or the count pill 30px tall.
   return Array.from(region.querySelectorAll('.text-card-foreground[role="button"]'))
     .filter(shown)
     .map((tile) => {
-      const nameEl = tile.querySelector('.text-lg.leading-tight');
+      const nameEl = tile.querySelector('.font-semibold.leading-tight');
       const badge = tile.querySelector(':scope > .absolute');
       const price = tile.querySelector('span.text-primary');
-      const plus = tile.querySelector('span.w-9');
+      const plus = tile.querySelector('span.h-\\[30px\\]');
       const box = paddingBox(tile);
       const nameLines = nameEl ? lineRects(nameEl) : [];
       const priceLines = price ? lineRects(price) : [];
@@ -203,7 +205,8 @@ export function readSplitFix(): SplitFixReading {
   const region = document.getElementById('region');
   if (!region) throw new Error('no #region on the page');
   const base = readSplitView();
-  const buttons = Array.from(region.querySelectorAll('button.h-12')).filter(shown);
+  // SCRUM-1236: the F&B and Shop tabs are the buttons of their category row.
+  const buttons = Array.from(region.querySelectorAll('[data-testid="category-row"] > button')).filter(shown);
   let rightmost = 0;
   for (const el of Array.from(region.querySelectorAll('*'))) {
     if (shown(el)) rightmost = Math.max(rightmost, el.getBoundingClientRect().right);
