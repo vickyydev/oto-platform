@@ -169,9 +169,11 @@ describe('Resume keeps its press until the sale is open on this screen', () => {
     expect(hook.result.current.refusal).toBe(BOX_LANE_NO_RESUME);
   });
 
-  it('with a sale on the screen, Resume waits and says so', () => {
+  it('with another sale on the screen, Resume waits and says so', () => {
     const { hook } = mountDesk({ openResumed: vi.fn(async () => true), saleOnScreen: true });
-    expect(hook.result.current.actionsFor(heldSale()).resumeReason).toBe('Finish or cancel the sale on screen first.');
+    // SCRUM-1225 — the held sale itself on the screen is not "another sale" (s1225-sale-held-desk).
+    const another = heldSale({ saleId: '0192f000-0000-7000-8000-00000000d199' });
+    expect(hook.result.current.actionsFor(another).resumeReason).toBe('Finish or cancel the sale on screen first.');
   });
 });
 

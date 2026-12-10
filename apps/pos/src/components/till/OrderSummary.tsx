@@ -39,6 +39,8 @@ import {
   type AppliedDiscount,
 } from '@/components/shared/DiscountOrVoucherWindow';
 import { OrderRail } from '@/components/shared/OrderRail';
+import { HeldSalesButton } from '@/components/till/HeldSalesButton';
+import type { HeldSalesState } from '@/lib/heldSales';
 
 /** The Configure panel's words under an add-on the shelf has none of (`AddOnsGrid`). */
 const OUT_OF_STOCK = 'Out of stock';
@@ -161,6 +163,12 @@ interface OrderSummaryProps {
   belowLinesAttention?: boolean;
   /** Column only — the held voucher as the "Discount or voucher" button names it. */
   appliedVoucher?: AppliedDiscount | null;
+  /**
+   * SCRUM-1225 — the branch's Held sales: "Held sales · N" at the top of the
+   * panel (a tile on the folded rail), opening the list in its window.
+   * Absent on every panel but the ticket till's.
+   */
+  heldSales?: { held: HeldSalesState; onOpen: () => void };
 }
 
 function ManualDiscountRow({
@@ -425,7 +433,7 @@ function ExtraCreditAdder({
   );
 }
 
-export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLineId, discounts, manualDiscounts, onUpdateLine, onConfigureLine, onRemoveLine, onAddExtraCredit, onRemoveDiscount, onApplyPromoCode, promoError, onAddManualDiscount, onRemoveManualDiscount, onPay, onCancel, canPay, payBlockedReason, chargeTarget, payLabel, totals, priceNote, tierClaimRefusal, voucherLine, voucher, oneDiscountNote, column, voucherNotice, notices, belowLines, belowLinesAttention = false, appliedVoucher }: OrderSummaryProps) {
+export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLineId, discounts, manualDiscounts, onUpdateLine, onConfigureLine, onRemoveLine, onAddExtraCredit, onRemoveDiscount, onApplyPromoCode, promoError, onAddManualDiscount, onRemoveManualDiscount, onPay, onCancel, canPay, payBlockedReason, chargeTarget, payLabel, totals, priceNote, tierClaimRefusal, voucherLine, voucher, oneDiscountNote, column, voucherNotice, notices, belowLines, belowLinesAttention = false, appliedVoucher, heldSales }: OrderSummaryProps) {
   const [promoInput, setPromoInput] = useState('');
   // SCRUM-1213 — the "Discount or voucher" window, in the tablet till's column.
   const [discountOpen, setDiscountOpen] = useState(false);
@@ -1085,6 +1093,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
           held={payBlockedReason ? { words: 'Pay held', reason: payBlockedReason } : null}
           attention={Boolean(voucherNotice || notices || tierClaimRefusal || unpriced.length > 0 || belowLinesAttention)}
           onOpen={() => column.onFold(false)}
+          {...(heldSales ? { extra: <HeldSalesButton rail held={heldSales.held} onOpen={heldSales.onOpen} /> } : {})}
         />
       );
     }
@@ -1106,6 +1115,12 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
             <ChevronRight className="w-5 h-5" />
           </Button>
         </div>
+
+        {heldSales && (
+          <div className="mb-3 shrink-0">
+            <HeldSalesButton held={heldSales.held} onOpen={heldSales.onOpen} />
+          </div>
+        )}
 
         {chargeTarget && (
           <div className="flex items-center gap-2 mb-3 rounded-lg bg-primary/15 border border-primary/30 px-3 py-2 text-primary">
@@ -1182,6 +1197,12 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
           </div>
         )}
       </div>
+
+      {heldSales && (
+        <div className="mb-3">
+          <HeldSalesButton held={heldSales.held} onOpen={heldSales.onOpen} />
+        </div>
+      )}
 
       {chargeTarget && (
         <div className="flex items-center gap-2 mb-3 rounded-lg bg-primary/15 border border-primary/30 px-3 py-2 text-primary">

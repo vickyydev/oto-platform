@@ -59,7 +59,8 @@ import { followTickets, kidLabel, withExtraCredit } from '@/lib/extraCredit';
 import { apiMemberToMember } from '@/api/mappers';
 import { rebuildResumedSale } from '@/lib/resumeSale';
 import { bahtLabel, holdButtonReasons, partPaidShown, useHeldSaleDesk, type ResumedHold } from '@/lib/heldSales';
-import { HeldSaleDeskDialog, HeldSaleDeskPanel, HoldSaleButtons } from '@/components/till/HeldSales';
+import { HeldSaleDeskDialog, HeldSalesWindow, HoldSaleButtons, SaleHeldNotice, SaleHeldWindow } from '@/components/till/HeldSales';
+import { HeldSalesButton } from '@/components/till/HeldSalesButton';
 import { PairedDisplaysDialog } from '@/components/till/PairedDisplays';
 import { lookupMember } from '@/api/members';
 import { type PlatformBooking, type RedeemOutcome, type ScannedBooking } from '@/api/bookings';
@@ -2231,6 +2232,8 @@ export default function MobileTill() {
     onHeld: resetSale,
     openResumed: openResumedSale,
   });
+  // SCRUM-1225 — the sale on the payment step is the one refused as held.
+  const saleHeldHere = holdSaleId !== null && heldDesk.saleHeld?.refusal.saleId === holdSaleId;
 
   const shownQrAttemptRef = useRef<string | null>(null);
   const retryLocalCompletion = () => {
@@ -2537,6 +2540,11 @@ export default function MobileTill() {
       case 'tier':
         return (
           <div className="h-full flex flex-col p-4">
+            {/* SCRUM-1225 — the branch's Held sales, above the scroll: "Held sales · N"
+                opens the list (resume, void a held one, refund a part-paid one). */}
+            <div className="mb-3 shrink-0">
+              <HeldSalesButton held={heldDesk.held} onOpen={heldDesk.openList} />
+            </div>
             <div className="flex-1 min-h-0 overflow-y-auto">
               <StepCustomerType
                 member={member}
@@ -2546,10 +2554,6 @@ export default function MobileTill() {
                 showAllTiers={!!member && showAllTiersFor === member.id}
                 onShowAllTiers={() => setShowAllTiersFor(member?.id ?? null)}
               />
-              {/* SCRUM-774 — the branch's Held sales: resume, void a held one, refund a part-paid one. */}
-              <div className="mt-4">
-                <HeldSaleDeskPanel desk={heldDesk} timeZone={branch.timezone} />
-              </div>
             </div>
             {lines.length === 0 && (
               <Button
@@ -2691,7 +2695,10 @@ export default function MobileTill() {
               busy={saleWriter.state.kind === 'writing' || saleWriter.state.kind === 'finalising'}
               busyLabel={saleWriter.state.kind === 'finalising' ? 'Recording the payment…' : undefined}
               notice={
-                saleWriter.state.kind === 'failed' ? <SaleWriteFailure
+                // SCRUM-1225 — a money press refused because this sale is in Held
+                // sales: Resume here and Open Held sales, not only the sentence.
+                saleHeldHere ? <SaleHeldNotice desk={heldDesk} />
+                : saleWriter.state.kind === 'failed' ? <SaleWriteFailure
                   state={saleWriter.state}
                   onRetry={handleRetrySaleWrite}
                   onDismiss={handleBack}
@@ -2985,6 +2992,10 @@ export default function MobileTill() {
         paidSatang={paidOnScreen}
         balanceSatang={paymentStage.state.outstandingSatang}
       />
+      {/* SCRUM-1225 — the branch's Held sales in a window, and the window a
+          money press refused on a held sale opens. */}
+      <HeldSalesWindow desk={heldDesk} timeZone={branch.timezone} />
+      <SaleHeldWindow desk={heldDesk} timeZone={branch.timezone} />
 
       {operator && verifyTier && (
         <VerifyTierModal

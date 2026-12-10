@@ -42,6 +42,7 @@ import { todayRateMode, type RateMode } from '@/lib/pricingMode';
 import { api, ApiError, idemKey, isMissingRoute } from './client';
 import { bridgeApi } from './bridge';
 import { viaLane } from '@/lib/lane';
+import { reportSaleHeld } from '@/lib/saleHeldRefusal';
 import type { VoucherEffect } from './vouchers';
 
 /**
@@ -778,6 +779,14 @@ export interface ApiTierClaim {
   expiresAt: string;
 }
 
+/** SCRUM-1225 — the answer as it came; a `SALE_HELD` refusal is also told to the till's desk. */
+function heldAware<T>(saleId: string, call: Promise<T>): Promise<T> {
+  return call.catch((err: unknown) => {
+    reportSaleHeld(saleId, err);
+    throw err;
+  });
+}
+
 export const salesApi = {
   /**
    * On the box lane (offline plan Round 3, OD-1) the cart is priced by the box
@@ -828,11 +837,13 @@ export const salesApi = {
       idempotencyKey: saleIdempotencyKey(body.id),
       headers: { 'x-oto-action-id': body.actionId },
     }),
+  // SCRUM-1225 — a press refused because the sale is in Held sales is told to
+  // the till's Held sales desk, which offers the way out (`lib/saleHeldRefusal.ts`).
   finalise: (saleId: string, body: SaleFinaliseBody) =>
-    api.post<SaleFinaliseResult>(`/sales/${encodeURIComponent(saleId)}/finalise`, body, {
+    heldAware(saleId, api.post<SaleFinaliseResult>(`/sales/${encodeURIComponent(saleId)}/finalise`, body, {
       idempotencyKey: saleFinaliseIdempotencyKey(saleId, body.tender, body.actionId),
       headers: { 'x-oto-action-id': body.actionId },
-    }),
+    })),
   /**
    * S2-14a round 2 — the credit half of a confirm press: the same finalise
    * route with the wallet and NO tender, so the platform spends the credit
@@ -840,10 +851,10 @@ export const salesApi = {
    * so a retry replays the spend and never repeats it.
    */
   spendWallet: (saleId: string, body: { actionId: string; wallet: SaleWalletPayload }) =>
-    api.post<SaleFinaliseResult>(`/sales/${encodeURIComponent(saleId)}/finalise`, body, {
+    heldAware(saleId, api.post<SaleFinaliseResult>(`/sales/${encodeURIComponent(saleId)}/finalise`, body, {
       idempotencyKey: `sale:${saleId}:wallet:${body.actionId}`,
       headers: { 'x-oto-action-id': body.actionId },
-    }),
+    })),
   /**
    * S2-10b — void a sale rung up that took no money. Four callers: the till's
    * Cancel (`cancel` in lib/saleWriter.ts); a corrected order after Pay, which

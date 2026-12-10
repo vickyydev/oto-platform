@@ -237,7 +237,8 @@ describe('every ticket till at the branch has the two buttons and the list', () 
       expect(text, file).toContain('useHeldSaleDesk({');
       expect(text, file).toContain('<HoldSaleButtons');
       expect(text, file).toContain("onSavePartPaid={() => heldDesk.openHoldDialog('part_paid')}");
-      expect(text, file).toContain('<HeldSaleDeskPanel desk={heldDesk}');
+      // SCRUM-1225 — the list opens in its window from "Held sales · N".
+      expect(text, file).toContain('<HeldSalesWindow desk={heldDesk}');
       expect(text, file).toContain('<HeldSaleDeskDialog');
       // The lane arbiter decides whether the platform can be reached, not the browser.
       expect(text, file).toContain("boxLane: lane === 'box',");
