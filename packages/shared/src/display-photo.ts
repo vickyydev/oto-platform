@@ -7,7 +7,8 @@ import { z } from 'zod';
  * the paired customer display's camera takes the photo. The till puts a short
  * photo screen on the display through the station's document (a `photo`
  * prompt, published under its lease); the display it names opens its camera,
- * counts down and takes the picture, sends it to the platform by the route its
+ * and once the family presses its button counts down and takes the picture
+ * (SCRUM-1230), sends it to the platform by the route its
  * own form photo uses (SCRUM-857, `DisplayConsentPhotoUploadSchema`, with the
  * request's `photoId` as the visitor and its `subject` as the slot), and
  * answers the till with lease-free `display.photo` intents. The till collects
@@ -32,12 +33,19 @@ export type DisplayPhotoSubject = (typeof DISPLAY_PHOTO_SUBJECTS)[number];
 export const DISPLAY_PHOTO_UNAVAILABLE_REASONS = ['none', 'refused', 'not_sent', 'failed'] as const;
 export type DisplayPhotoUnavailableReason = (typeof DISPLAY_PHOTO_UNAVAILABLE_REASONS)[number];
 
-/** The countdown on the display once its camera is live, in seconds. */
+/**
+ * The countdown on the display, in seconds. SCRUM-1230 — it runs when the
+ * family presses "Take the photo" on the live picture, never by itself.
+ */
 export const DISPLAY_PHOTO_COUNTDOWN_S = 3;
 /** The till waits this long for the display's first answer. */
 export const DISPLAY_PHOTO_HEARD_MS = 10_000;
-/** Once the display says it is taking the photo, the till waits this long for the picture. */
-export const DISPLAY_PHOTO_TAKEN_MS = 60_000;
+/**
+ * Once the display says it is taking the photo, the till waits this long for
+ * the picture. SCRUM-1230 — three minutes: the camera waits for the family's
+ * press, so they have time to stand together and get ready.
+ */
+export const DISPLAY_PHOTO_TAKEN_MS = 3 * 60_000;
 /** A camera that never goes live on the display in this long (an unanswered permission prompt) is a refusal. */
 export const DISPLAY_PHOTO_CAMERA_MAX_MS = 30_000;
 /** The till offers a display that said it has no camera again after this long. */

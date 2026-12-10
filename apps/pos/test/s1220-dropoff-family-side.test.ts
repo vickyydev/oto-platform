@@ -54,7 +54,8 @@ describe('1. the family takes the child’s photo themselves on the customer scr
       fallback: () => all().find((node) => node.props['data-testid'] === 'consent-photo-fallback') };
   };
 
-  it('one press of "Take photo" opens the camera and the countdown takes it; Retake stays theirs', () => {
+  // SCRUM-1230 — "Take photo" opens the camera; it waits for "Take the photo" (s1230-photo-press.test.ts).
+  it('"Take photo" opens the camera with the countdown for their own press; Retake stays theirs', () => {
     const photo = block();
     expect(photo.camera()!.props).toMatchObject({ startLabel: 'camera.take', countdownSeconds: DISPLAY_PHOTO_COUNTDOWN_S });
     // Not the staff's request screen: the family starts it, and may take it again.

@@ -15,8 +15,10 @@ import { useCameraPresence } from './DisplayChildPhoto';
  *
  * Staff press "Take it on the customer display" on the till; the till puts
  * this screen on the one display it names. The screen says whose photo it is
- * (never a name), opens the camera by itself, counts down once the picture is
- * live and takes it, scales it down and sends it to the platform for this
+ * (never a name) and opens the camera by itself; SCRUM-1230 — the live picture
+ * waits for the family's press of "Take the photo", which runs the countdown
+ * and takes it (the till waits `DISPLAY_PHOTO_TAKEN_MS` for it). It scales it
+ * down and sends it to the platform for this
  * request by the route the family's own form photo uses (SCRUM-857), then
  * tells the till which file it is. The family can press Cancel. With no
  * camera, a refused camera, a camera nobody allowed within

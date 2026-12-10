@@ -47,10 +47,16 @@ interface CameraCaptureProps {
   onCameraTrouble?: (trouble: 'refused' | 'none' | null) => void;
   /**
    * SCRUM-1088 — the photo staff ask the paired display to take: the camera
-   * opens by itself (no Start button), counts down this many seconds once the
-   * picture is live and takes the photo at 0 (no Take button), and the family
-   * gets no Retake, Save again or Try again — staff keep or retake it on the
-   * till. Left out, the camera is the person's own to start and take, as before.
+   * opens by itself (no Start button), and the family gets no Retake, Save
+   * again or Try again — staff keep or retake it on the till. Left out, the
+   * camera is the person's own to start, as before.
+   *
+   * SCRUM-1230 — THE CAMERA OPENS AND WAITS; A PRESS TAKES THE PICTURE (the
+   * owner, 10 December: the screen took the picture after 3 seconds whether
+   * the family was ready or not). With `countdownSeconds` the live picture
+   * stays live with one large "Take the photo" button; that press runs the
+   * countdown and the photo is taken at 0. Nothing is taken without it. The
+   * picture then shows with "Take again" (where a retake is allowed).
    */
   autoStart?: boolean;
   countdownSeconds?: number;
@@ -58,7 +64,7 @@ interface CameraCaptureProps {
   /**
    * SCRUM-1220 — the words on the button that opens the camera. Left out,
    * "Start camera" as before; the family's own photo on the drop-off form says
-   * "Take photo", and with `countdownSeconds` that press is all it takes.
+   * "Take photo" (SCRUM-1230: that press opens the camera and it waits).
    */
   startLabel?: string;
   /**
@@ -203,12 +209,18 @@ export function CameraCapture({
     void store(dataUrl);
   };
 
-  // SCRUM-1088 — once the picture is live the countdown runs, and the photo is taken at 0.
+  // SCRUM-1088 — the countdown, and the photo taken at 0. SCRUM-1230 — it runs
+  // only once the person pressed "Take the photo" on the live picture
+  // (`counting`); a camera that stops or starts again waits for a new press.
   const [count, setCount] = useState<number | null>(null);
+  const [counting, setCounting] = useState(false);
   const captureNow = useRef(capture);
   captureNow.current = capture;
   useEffect(() => {
-    if (state !== 'live' || !countdownSeconds) {
+    if (state !== 'live') setCounting(false);
+  }, [state]);
+  useEffect(() => {
+    if (state !== 'live' || !countdownSeconds || !counting) {
       setCount(null);
       return;
     }
@@ -219,10 +231,11 @@ export function CameraCapture({
       if (left > 0) { setCount(left); return; }
       clearInterval(timer);
       setCount(null);
+      setCounting(false);
       captureNow.current();
     }, 1_000);
     return () => clearInterval(timer);
-  }, [state, countdownSeconds]);
+  }, [state, countdownSeconds, counting]);
 
   /** The picture on screen is withdrawn: the caller forgets it and its stored file. */
   const withdraw = () => {
@@ -388,6 +401,13 @@ export function CameraCapture({
             <Camera className="mr-2 h-5 w-5" /> {t('camera.take')}
           </Button>
         )}
+        {/* SCRUM-1230 — the second press: large and plain, it runs the countdown. */}
+        {state === 'live' && !!countdownSeconds && !counting && (
+          <Button size="lg" className="h-20 flex-1 rounded-2xl text-2xl font-bold" onClick={() => setCounting(true)}
+            data-testid="camera-take-now">
+            <Camera className="mr-3 h-7 w-7" /> {t('camera.takeThePhoto')}
+          </Button>
+        )}
         {state === 'captured' && retakeAllowed && !(choice && remote.taken) && (
           <Button
             size="lg"
@@ -395,7 +415,7 @@ export function CameraCapture({
             className="h-14 flex-1 rounded-2xl border-foreground/20 bg-foreground/5 text-lg text-foreground hover:bg-foreground/10"
             onClick={retake}
           >
-            <RotateCcw className="mr-2 h-5 w-5" /> {t('camera.retake')}
+            <RotateCcw className="mr-2 h-5 w-5" /> {t(countdownSeconds ? 'camera.takeAgain' : 'camera.retake')}
           </Button>
         )}
         {state === 'captured' && save === 'failed' && value && retakeAllowed && (
