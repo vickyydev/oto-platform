@@ -1960,7 +1960,7 @@ export default function Till() {
   });
   const oneDiscountNote = oneDiscountHeldWords(cartDiscounts);
   const eatAndPlayLineIds = new Set(
-    lines.filter((l) => !l.promoItem && isEatAndPlayCreditRule(l.ticketType?.creditRule)).map((l) => l.id),
+    lines.filter((l) => !l.promoItem && l.kids + l.adults > 0 && isEatAndPlayCreditRule(l.ticketType?.creditRule)).map((l) => l.id),
   );
 
   const handleApplyManualDiscount = (md: ManualDiscount) => {

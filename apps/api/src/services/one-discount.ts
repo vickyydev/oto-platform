@@ -75,7 +75,11 @@ export function assertEatAndPlayUndiscounted(
   if (discounts.length === 0) return;
   const eatAndPlayLineIds = new Set(
     cart.lines
-      .filter((line) => !line.promoItem && isEatAndPlayCreditRule(cart.packages.get(line.packageId)?.creditRule))
+      .filter(
+        (line) =>
+          // A pass sells people: an extra food credit line rides on the package but admits nobody.
+          !line.promoItem && line.kids + line.adults > 0 && isEatAndPlayCreditRule(cart.packages.get(line.packageId)?.creditRule),
+      )
       .map((line) => line.id),
   );
   if (eatAndPlayLineIds.size === 0) return;

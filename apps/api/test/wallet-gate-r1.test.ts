@@ -116,7 +116,8 @@ describe('atomicity: a grant that cannot be written', () => {
 
     const ok = await finaliseReq(saleId);
     expect(ok.statusCode, ok.body).toBe(200);
-    expect(ok.json().grants).toHaveLength(2);
+    // SCRUM-1205 — the pass's kid and adult earn into the order's one Eat & Play wallet.
+    expect(ok.json().grants).toHaveLength(1);
     const again = await finaliseReq(saleId);
     expect(again.json().grants).toEqual(ok.json().grants);
     const entries = await ctx.db.select().from(walletEntry).where(eq(walletEntry.saleId, saleId));
@@ -171,9 +172,10 @@ describe('grants exactly once', () => {
     expect(a.statusCode, a.body).toBe(200);
     expect(b.statusCode, b.body).toBe(200);
     expect(b.json().grants).toEqual(a.json().grants);
-    expect(a.json().grants).toHaveLength(3);
+    // SCRUM-1205 — three grants, one per person, on the order's one Eat & Play wallet.
+    expect(a.json().grants).toHaveLength(1);
     const n = await ctx.db.execute(sql`select count(distinct wallet_id)::int as n, count(*)::int as e from pos.wallet_entry where sale_id = ${saleId}`);
-    expect(n.rows[0]).toEqual({ n: 3, e: 3 });
+    expect(n.rows[0]).toEqual({ n: 1, e: 3 });
     await assertLedgerTruth();
   });
 
@@ -204,7 +206,7 @@ describe('grants exactly once', () => {
     });
     const first = await ctx.app.inject({ method: 'POST', url: `/bookings/${id}/redeem`, headers: { cookie: reception }, payload: { stationId } });
     expect(first.statusCode, first.body).toBe(200);
-    expect(first.json().grants).toHaveLength(2);
+    expect(first.json().grants).toHaveLength(1);
     const second = await ctx.app.inject({ method: 'POST', url: `/bookings/${id}/redeem`, headers: { cookie: reception }, payload: { stationId } });
     expect(second.statusCode).toBe(409);
     const sales = await ctx.db.select({ id: sale.id }).from(sale).where(eq(sale.bookingId, id));
