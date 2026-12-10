@@ -51,9 +51,9 @@ describe('SCRUM-990 additional-bill payment component review', () => {
     const input = nodes(view.result.current).find((node) => node.props.type === 'number')!;
     expect(input.props).toMatchObject({ inputMode: 'decimal', min: 0.01, step: 0.01 });
     (input.props.onChange as (event: unknown) => void)({ target: { value: '0.01' } });
-    const cash = nodes(view.result.current).find((node) => node.props.className === 'h-14 flex-col gap-1')!;
+    const cash = nodes(view.result.current).find((node) => String(node.props.className ?? '').includes('@xl:h-[120px]') /* SCRUM-1236: the design page's method tile */)!;
     (cash.props.onClick as () => void)();
-    const take = nodes(view.result.current).find((node) => typeof node.props.children === 'string' && node.props.children.startsWith('Take '))!;
+    const take = nodes(view.result.current).find((node) => typeof node.props.children === 'string' && node.props.children.startsWith('Take ฿'))!;
     expect(take.props.disabled).toBe(false);
     (take.props.onClick as () => void)();
     expect(seam.options).toMatchObject({ additionalBillId: 'bill-one', amount: 0.01 });

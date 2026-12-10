@@ -8,6 +8,7 @@ import { api, ApiError, NetworkError } from '@/api/client';
 import { EVENTS_NOT_LINKED } from '@/api/events';
 import { partySlipWords, printPartySlipsOnPlatform, readPartySlipsOnPlatform } from '@/api/partySlips';
 import { PartySlipsBlock } from '@/components/parties/PartySlipsCard';
+import { PARTY_CARD } from '@/components/parties/partyLayout';
 
 /**
  * SCRUM-805 — the party page's "Kitchen & bar slips" (birthday plan §5; the
@@ -77,8 +78,8 @@ describe('the Kitchen & bar slips block', () => {
     expect(html).toContain('Bar slip');
     expect(html.match(/Printed 11:00/g)).toHaveLength(2);
     expect(html).toContain('Print party slips now');
-    // Drawn as the page's other blocks are.
-    expect(html).toContain('p-5 bg-card/50');
+    // Drawn as the page's other blocks are (SCRUM-1236: the design page's card).
+    expect(html).toContain(PARTY_CARD);
   });
 
   it('SCRUM-1200: no till named is no longer a setting missing: nothing asks for one', () => {

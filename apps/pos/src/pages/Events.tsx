@@ -183,7 +183,8 @@ export default function Events() {
     <div className="h-[100dvh] w-full flex flex-col bg-background text-foreground overflow-hidden">
       <StationHeader active="parties" />
 
-      <div className="flex-1 min-h-0 p-6">
+      {/* SCRUM-1236 — a party's page and its Edit form sit in the design page's frame: 14px above, 20px round. */}
+      <div className={`flex-1 min-h-0 ${selected?.type === 'party' ? 'px-5 pt-3.5 pb-5' : 'p-6'}`}>
         <div className="mx-auto h-full max-w-5xl flex flex-col min-h-0">
           {selected ? (
             selected.type === 'party' ? (

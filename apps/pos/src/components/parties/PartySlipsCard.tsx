@@ -7,6 +7,7 @@ import { toast } from '@/hooks/use-toast';
 import { partyWriteBlocker } from '@/api/parties';
 import { PARTY_SLIPS_WAITING, partySlipWords, printPartySlipsOnPlatform, readPartySlipsOnPlatform } from '@/api/partySlips';
 import type { PartyBooking } from '@/types';
+import { PARTY_CARD } from './partyLayout';
 
 /**
  * SCRUM-805 — "Kitchen & bar slips" on the party page (birthday plan §5): the
@@ -16,14 +17,12 @@ import type { PartyBooking } from '@/types';
  * plan for.
  */
 
-function SlipRow({ icon: Icon, label, value }: { icon: typeof Printer; label: string; value: string }) {
+/** SCRUM-1236 — a row as the party page draws its rows: the design leaves the row's icon out. */
+function SlipRow({ label, value }: { icon: typeof Printer; label: string; value: string }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-1.5">
-      <span className="flex items-center gap-2 text-muted-foreground shrink-0">
-        <Icon className="w-4 h-4" />
-        {label}
-      </span>
-      <span className="text-right font-medium">{value}</span>
+    <div className="flex items-center justify-between gap-2 min-h-6 py-0.5 text-[13px]">
+      <span className="text-muted-foreground min-w-0">{label}</span>
+      <span className="text-right font-semibold min-w-0">{value}</span>
     </div>
   );
 }
@@ -44,9 +43,9 @@ export function PartySlipsBlock({
   // SCRUM-1200 — the slip time passed and no till is online: the slips wait for one.
   const waiting = !cancelled && slips.waitingForTill === true;
   return (
-    <Card className="p-5 bg-card/50">
-      <div className="flex items-center gap-2 mb-4 font-bold">
-        <Printer className="w-5 h-5 text-primary" />
+    <Card className={PARTY_CARD}>
+      <div className="flex items-center gap-2 mb-2.5 text-sm font-bold">
+        <Printer className="w-4 h-4 text-primary" />
         Kitchen &amp; bar slips
       </div>
       <div className="text-sm">
@@ -64,7 +63,7 @@ export function PartySlipsBlock({
           {PARTY_SLIPS_WAITING}
         </p>
       )}
-      <Button variant="outline" size="lg" className="gap-2 h-12 w-full mt-3" disabled={busy || cancelled} onClick={onPrint} data-testid="party-slips-print">
+      <Button variant="outline" className="gap-2 h-11 min-h-11 w-full mt-2.5 rounded-xl text-[13px] font-semibold" disabled={busy || cancelled} onClick={onPrint} data-testid="party-slips-print">
         <Printer className="w-5 h-5" />
         Print party slips now
       </Button>

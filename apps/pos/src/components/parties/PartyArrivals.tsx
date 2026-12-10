@@ -18,6 +18,7 @@ import { printApi } from '@/api/platform';
 import { toast } from '@/hooks/use-toast';
 import { useStation } from '@/station/StationContext';
 import { PartyArrivalBands } from './PartyArrivalBands';
+import { PARTY_CARD } from './partyLayout';
 import { useReprintGuard } from '@/components/printing/ReprintGuard';
 import { useOperator } from '@/auth/OperatorContext';
 import { printAgainRefusal } from '@/lib/printAgainRefusal';
@@ -283,20 +284,19 @@ export function PartyArrivals({
     });
 
   return (
-    <Card className="p-5 bg-card/50 mb-4" data-testid="party-arrivals">
-      <div className="flex items-center gap-2 mb-4 font-bold">
-        <Users className="w-5 h-5 text-primary" />
+    <Card className={PARTY_CARD} data-testid="party-arrivals">
+      <div className="flex items-center gap-2 mb-2.5 text-sm font-bold">
+        <Users className="w-4 h-4 text-primary" />
         Arrivals
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {(['kid', 'adult'] as const).map((kind) => (
-          <div key={kind} className={`rounded-lg border p-3 ${kind === 'kid' ? 'bg-sky-500/10' : 'bg-emerald-500/10'}`}>
-            <div className="text-2xl font-black tabular-nums" data-testid={`party-arrivals-${kind}`}>
+          <div key={kind} className={`rounded-xl p-3 flex flex-col gap-2 ${kind === 'kid' ? 'bg-sky-500/10' : 'bg-emerald-500/10'}`}>
+            <div className="text-lg font-extrabold tabular-nums" data-testid={`party-arrivals-${kind}`}>
               {shown ? (kind === 'kid' ? shown.kids : shown.adults) : kind === 'kid' ? 'Kids —' : 'Adults —'}
             </div>
             <Button
-              size="lg"
-              className="mt-3 w-full gap-2 h-12"
+              className="w-full gap-2 h-11 min-h-11 rounded-xl text-[13px] font-bold"
               disabled={closed || busy !== null}
               onClick={() => void issue(kind)}
               data-testid={`party-arrivals-issue-${kind}`}
@@ -355,7 +355,7 @@ export function PartyArrivals({
         </div>
       )}
       <PartyArrivalBands bands={bands} mayDiscard={mayDiscardBands} onChange={() => { void load(); onBillMoved?.(); }} />
-      <p className="mt-3 text-xs text-muted-foreground">
+      <p className="mt-2 text-[11px] text-muted-foreground">
         {closed
           ? 'This party is closed, so no band can be issued.'
           : 'One press prints one band for one guest. The band works at the gate for the whole party day.'}

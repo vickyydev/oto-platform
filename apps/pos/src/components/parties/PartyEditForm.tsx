@@ -119,7 +119,7 @@ function StringListEditor({
             </Button>
           </div>
         ))}
-        <Button variant="outline" size="sm" className="gap-1.5 border-dashed" onClick={() => onChange([...values, ''])}>
+        <Button variant="outline" className="gap-1.5 border-dashed h-11 min-h-11 w-full rounded-[10px] text-[13px] font-semibold" onClick={() => onChange([...values, ''])}>
           <Plus className="w-4 h-4" /> Add item
         </Button>
       </div>
@@ -168,8 +168,7 @@ function QtyItemListEditor({
         ))}
         <Button
           variant="outline"
-          size="sm"
-          className="gap-1.5 border-dashed"
+          className="gap-1.5 border-dashed h-11 min-h-11 w-full rounded-[10px] text-[13px] font-semibold"
           onClick={() => onChange([...items, { id: newId('it'), name: '', qty: 1 }])}
         >
           <Plus className="w-4 h-4" /> Add item
@@ -294,31 +293,31 @@ export function PartyEditForm({
   };
 
   return (
-    <div className="h-full flex flex-col min-h-0">
-      {/* Header */}
-      <div className="shrink-0 mb-4 flex items-start justify-between gap-4 flex-wrap">
-        <div className="min-w-0">
-          <h2 className="text-2xl font-black tracking-tight">Edit party</h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+    <div className="h-full flex flex-col min-h-0 gap-2.5">
+      {/* Header — SCRUM-1236: the title and its line at the left, Cancel and Save at the right, always in view. */}
+      <div className="shrink-0 flex items-center justify-between gap-3 flex-wrap">
+        <div className="min-w-0 flex flex-col gap-0.5">
+          <h2 className="text-[22px] font-extrabold leading-tight">Edit party</h2>
+          <p className="text-muted-foreground text-xs">
             Editing all booking details. Changes save to the party tab and are stamped with you.
           </p>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
-          <Button variant="outline" size="lg" className="gap-2 h-12" onClick={onCancel}>
+        <div className="flex items-center gap-2 shrink-0">
+          <Button variant="outline" className="gap-1.5 h-11 min-h-11 rounded-[10px] px-3 text-[13px] font-semibold bg-card" onClick={onCancel}>
             <X className="w-5 h-5" />
             Cancel
           </Button>
-          <Button size="lg" className="gap-2 h-12" onClick={handleSave}>
+          <Button className="gap-1.5 h-11 min-h-11 rounded-[10px] px-3 text-[13px] font-semibold" onClick={handleSave}>
             <Save className="w-5 h-5" />
             {saveLabel}
           </Button>
         </div>
       </div>
 
-      <ScrollArea className="flex-1 -mx-1 px-1">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pb-2">
-          <div className="space-y-4">
-            {/* Event info */}
+      <ScrollArea className="flex-1 min-h-0 -mx-1 px-1">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 pb-2">
+          <div className="space-y-2.5">
+            {/* Event info — SCRUM-1236: the title across, every other field two to a row. */}
             <Section icon={Sparkles} title="Event info">
               <Field label="Party title">
                 <Input value={draft.title} onChange={(e) => set('title', e.target.value)} />
@@ -337,7 +336,6 @@ export function PartyEditForm({
                     }
                   />
                 </Field>
-              </Grid2>
               <Field label="Status">
                 <Select value={draft.status} onValueChange={(v) => set('status', v as PartyStatus)}>
                   <SelectTrigger>
@@ -355,18 +353,15 @@ export function PartyEditForm({
               <Field label="Date">
                 <DateField value={draft.date} onChange={(next) => set('date', next)} />
               </Field>
-              <Grid2>
                 <Field label="Start time">
                   <Input type="time" value={draft.startTime} onChange={(e) => set('startTime', e.target.value)} />
                 </Field>
                 <Field label="End time">
                   <Input type="time" value={draft.endTime} onChange={(e) => set('endTime', e.target.value)} />
                 </Field>
-              </Grid2>
-              <Field label="Room / area">
+              <Field label="Room / area" wide>
                 <Input value={draft.location} onChange={(e) => set('location', e.target.value)} />
               </Field>
-              <Grid2>
                 <Field label="Expected kids">
                   <Input
                     type="number"
@@ -385,24 +380,11 @@ export function PartyEditForm({
                     onChange={(e) => !customParty && set('expectedAdults', Number(e.target.value) || 0)}
                   />
                 </Field>
-              </Grid2>
               {customParty && (
-                <p className="text-sm text-muted-foreground" data-testid="party-edit-counts-custom">
+                <p className="col-span-2 text-sm text-muted-foreground" data-testid="party-edit-counts-custom">
                   Change them in Change lines
                 </p>
               )}
-              <Field label="Decoration">
-                <Input value={draft.decoration ?? ''} onChange={(e) => set('decoration', e.target.value || undefined)} />
-              </Field>
-              {/* SCRUM-1100 (H3, D36 A): the programme is planned in the BEO, one list. An older
-                  Activities text stays readable here and is never typed over from the till. */}
-              {party.activities && (
-                <Field label="Activities (older box)">
-                  <Input value={party.activities} readOnly disabled data-testid="party-edit-activities-older" />
-                  <p className="text-xs text-muted-foreground">The programme is planned in the BEO. The party page lists it.</p>
-                </Field>
-              )}
-              <Grid2>
                 <Field label="Party host">
                   <Input value={draft.partyHost ?? ''} onChange={(e) => set('partyHost', e.target.value || undefined)} />
                 </Field>
@@ -412,11 +394,23 @@ export function PartyEditForm({
                     onChange={(e) => set('entertainmentHost', e.target.value || undefined)}
                   />
                 </Field>
+              <Field label="Decoration" wide>
+                <Input value={draft.decoration ?? ''} onChange={(e) => set('decoration', e.target.value || undefined)} />
+              </Field>
+              {/* SCRUM-1100 (H3, D36 A): the programme is planned in the BEO, one list. An older
+                  Activities text stays readable here and is never typed over from the till. */}
+              {party.activities && (
+                <Field label="Activities (older box)" wide>
+                  <Input value={party.activities} readOnly disabled data-testid="party-edit-activities-older" />
+                  <p className="text-xs text-muted-foreground">The programme is planned in the BEO. The party page lists it.</p>
+                </Field>
+              )}
               </Grid2>
             </Section>
 
             {/* Parent contact */}
             <Section icon={Phone} title="Parent contact">
+              <Grid2>
               <Field label="Parent name">
                 <Input value={draft.parentName} onChange={(e) => set('parentName', e.target.value)} />
               </Field>
@@ -427,6 +421,7 @@ export function PartyEditForm({
                   label=""
                 />
               </Field>
+              </Grid2>
               <Field label="POS notes">
                 <Textarea
                   value={draft.posNotes ?? ''}
@@ -444,8 +439,8 @@ export function PartyEditForm({
             </Section>
           </div>
 
-          <div className="space-y-4">
-            {/* Bill */}
+          <div className="space-y-2.5">
+            {/* Bill — SCRUM-1236: the package, the base price, the deposit and its date, two to a row. */}
             <Section icon={ReceiptText} title="Party bill">
               <Grid2>
                 <Field label="Package name">
@@ -471,8 +466,6 @@ export function PartyEditForm({
                     />
                   </Field>
                 )}
-              </Grid2>
-              <Grid2>
                 <Field label="Deposit paid (฿)">
                   <Input
                     type="number"
@@ -534,7 +527,7 @@ export function PartyEditForm({
                       </Button>
                     </div>
                   ))}
-                  <Button variant="outline" size="sm" className="gap-1.5 border-dashed" onClick={addLineItem}>
+                  <Button variant="outline" className="gap-1.5 border-dashed h-11 min-h-11 w-full rounded-[10px] text-[13px] font-semibold" onClick={addLineItem}>
                     <Plus className="w-4 h-4" /> Add line item
                   </Button>
                 </div>
@@ -723,8 +716,7 @@ export function PartyEditForm({
                 ))}
                 <Button
                   variant="outline"
-                  size="sm"
-                  className="gap-1.5 border-dashed"
+                  className="gap-1.5 border-dashed h-11 min-h-11 w-full rounded-[10px] text-[13px] font-semibold"
                   onClick={() => setTimeline([...draft.timeline, { time: '', label: '' }])}
                 >
                   <Plus className="w-4 h-4" /> Add timeline entry

@@ -39,7 +39,7 @@ import { CustomerDisplay } from '@/components/till/CustomerDisplay';
 import { VerifyTierModal } from '@/components/shared/VerifyTierModal';
 import { ManualDiscountModal } from '@/components/shared/ManualDiscountModal';
 import type { DiscountComponentOption } from '@/components/shared/ManualDiscountModal';
-import { Monitor, PartyPopper } from 'lucide-react';
+import { Monitor, PartyPopper, Ticket } from 'lucide-react';
 
 interface PartyTicketModalProps {
   open: boolean;
@@ -294,30 +294,47 @@ export function PartyTicketModal({
 
   const canCharge = lines.some((l) => l.kids + l.adults > 0);
 
+  // SCRUM-1236 — who the order is charged to, as the design page's tinted line over the tiles.
+  const chargingTo = (
+    <div className="shrink-0 flex items-center gap-2 rounded-xl bg-primary/10 border border-primary/30 px-3 py-2 text-[13px] font-semibold">
+      <PartyPopper className="w-4 h-4 text-primary shrink-0" />
+      <span className="min-w-0">
+        Charging to: {party.title}
+        {party.childName ? ` (${party.childName})` : ''}
+      </span>
+    </div>
+  );
+
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-none w-screen h-[100dvh] p-0 gap-0 border-0 rounded-none overflow-hidden flex flex-col bg-background">
+    <Dialog open={open} onOpenChange={handleOpenChange}>      {/* SCRUM-1236 — the dialog's own close (X) drawn as the design page's 40px header button. */}
+      <DialogContent className="max-w-none w-screen h-[100dvh] p-0 gap-0 border-0 rounded-none overflow-hidden flex flex-col bg-background [&>button:last-child]:top-3 [&>button:last-child]:right-4 [&>button:last-child]:h-10 [&>button:last-child]:w-10 [&>button:last-child]:rounded-xl [&>button:last-child]:border [&>button:last-child]:bg-card [&>button:last-child]:opacity-100 [&>button:last-child]:flex [&>button:last-child]:items-center [&>button:last-child]:justify-center">
         <DialogTitle className="sr-only">Add tickets to {party.title}</DialogTitle>
         <DialogDescription className="sr-only">
           Build a ticket order on the staff station; the customer display mirrors it live. The order
           is charged to the party tab.
         </DialogDescription>
 
-        {/* Test-harness banner — identical pattern to the F&B party modal */}
-        <div className="shrink-0 flex items-center justify-between gap-4 px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 text-amber-300 text-sm">
-          <div className="flex items-center gap-2 min-w-0">
-            <Monitor className="w-4 h-4 shrink-0" />
-            <span className="truncate">
-              Adding tickets to {party.title} — staff station (left) + customer display (right) share
-              one live order. Charged to the party tab by {operatorName}.
+        {/* SCRUM-1236 — the design page's 64px header: the screen's name and the harness's line under it,
+            the customer display's switch at the right (the dialog's close beside it). */}
+        <div className="shrink-0 h-16 flex items-center justify-between gap-3 pl-5 pr-[4.5rem] bg-card border-b">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Ticket className="w-5 h-5" />
+            </span>
+            <span className="flex flex-col min-w-0">
+              <span className="text-base font-extrabold truncate">Add tickets</span>
+              <span className="text-xs text-muted-foreground truncate">
+                Adding tickets to {party.title} — staff station (left) + customer display (right) share
+                one live order. Charged to the party tab by {operatorName}.
+              </span>
             </span>
           </div>
           <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 shrink-0 text-amber-300 hover:text-amber-200 hover:bg-amber-500/20"
+            variant="outline"
+            className="h-9 min-h-9 shrink-0 gap-1.5 rounded-[10px] px-3 text-[13px] font-semibold bg-card"
             onClick={() => setShowCustomerDisplay((v) => !v)}
           >
+            <Monitor className="w-4 h-4" />
             {showCustomerDisplay ? 'Hide' : 'Show'} customer display
           </Button>
         </div>
@@ -326,17 +343,11 @@ export function PartyTicketModal({
           <div
             className={`${showCustomerDisplay ? 'w-1/2 border-r border-foreground/10' : 'w-full'} h-full min-w-0`}
           >
-            <div className="flex flex-col h-full min-h-0 bg-background text-foreground">
-              <div className="shrink-0 flex items-center gap-2 bg-primary/10 border-b border-primary/20 px-6 py-3">
-                <PartyPopper className="w-5 h-5 text-primary shrink-0" />
-                <span className="font-semibold">
-                  Charging to: {party.title}
-                  {party.childName ? ` (${party.childName})` : ''}
-                </span>
-              </div>
-
+            <div className="@container flex flex-col h-full min-h-0 bg-background text-foreground">
               {phase === 'tier' ? (
-                <div className="flex-1 min-h-0 p-6 overflow-y-auto">
+
+                <div className="flex-1 min-h-0 px-5 pt-3.5 pb-5 overflow-y-auto flex flex-col gap-2.5">
+                  {chargingTo}
                   <StepCustomerType
                     member={member}
                     selectedTier={tier}
@@ -348,21 +359,28 @@ export function PartyTicketModal({
                 </div>
               ) : (
                 <div className="flex-1 flex min-h-0">
-                  <div className="flex-1 min-w-0 p-6 border-r bg-card/20 overflow-y-auto">
-                    <StepAddTicket
-                      tier={tier}
-                      activeLine={activeLine}
-                      hasLines={lines.length > 0}
-                      onSelectTicket={handleSelectTicket}
-                      onUpdateLine={handleUpdateLine}
-                      onAddDropOff={() => {}}
-                      onBackToGrid={() => setActiveLineId(null)}
-                      onDone={() => setActiveLineId(null)}
-                      hideDropOff
-                    />
+                  {/* SCRUM-1236 — the till's ticket tiles (with each ticket's count on the order) under the
+                      charging line; the tiles scroll on their own, as on the till. */}
+                  <div className="flex-1 min-w-0 min-h-0 px-5 pt-3.5 pb-5 flex flex-col gap-2.5">
+                    {chargingTo}
+                    <div className="flex-1 min-h-0">
+                      <StepAddTicket
+                        tier={tier}
+                        activeLine={activeLine}
+                        hasLines={lines.length > 0}
+                        onSelectTicket={handleSelectTicket}
+                        onUpdateLine={handleUpdateLine}
+                        onAddDropOff={() => {}}
+                        onBackToGrid={() => setActiveLineId(null)}
+                        onDone={() => setActiveLineId(null)}
+                        hideDropOff
+                        lines={lines}
+                      />
+                    </div>
                   </div>
-                  {/* Scrolls as a column on a short screen, as the till's panel does. */}
-                  <div className="w-[380px] shrink-0 bg-sidebar p-6 overflow-y-auto">
+                  {/* Scrolls as a column on a short screen, as the till's panel does.
+                      SCRUM-1236 — the design page's 344px order column (narrower on half a screen). */}
+                  <div className="w-[300px] @3xl:w-[344px] shrink-0 bg-card border-l flex flex-col px-5 pt-4 pb-5 overflow-y-auto">
                     <OrderSummary
                       tier={tier}
                       chargeTarget={chargeTarget}
