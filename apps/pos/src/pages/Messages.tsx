@@ -10,13 +10,17 @@ import { idemKey } from '@/api/client';
 import { membersApi } from '@/api/platform';
 import {
   KIND_LABEL,
+  NAME_SEARCH_MIN,
   POS_MESSAGE_MAX,
   guestLastRefusal,
   guestsOf,
+  insideLine,
+  looksLikePhone,
   posMessagesApi,
   recipientChanged,
   sendFailure,
   stateLabel,
+  type InsideFamily,
   type PosGuest,
   type PosMessage,
 } from '@/api/posMessages';
@@ -234,35 +238,89 @@ function CheckAndSend({
   );
 }
 
-/** Find a registered member by phone: the only way to start a text to a new guest. */
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+/**
+ * A new text: a registered member found by name or number, or picked from the
+ * families inside the park now at this branch. Picking opens the composer;
+ * nothing is sent from here (the check-and-send window, then Send). A number
+ * is looked up exactly, as the counter does; a name goes through the member
+ * register's search, so only staff allowed the register search by name. A
+ * guardian who is no registered member is shown greyed with the reason.
+ */
 function FindGuest({
   open,
   onOpenChange,
   onFound,
+  mayList,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   onFound: (r: Recipient) => void;
+  /** `pos:member:list`: the register's search, by name. */
+  mayList: boolean;
 }) {
-  const [phone, setPhone] = useState('');
+  const [term, setTerm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [found, setFound] = useState<Recipient[] | null>(null);
+  const [inside, setInside] = useState<InsideFamily[] | null>(null);
+  const [insideError, setInsideError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!open) return;
-    setPhone('');
+    setTerm('');
     setError('');
+    setFound(null);
   }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
+    setInside(null);
+    setInsideError('');
+    posMessagesApi
+      .inside()
+      .then((r) => {
+        if (current) setInside(r.families);
+      })
+      .catch((failure) => {
+        if (current) setInsideError(failure instanceof Error ? failure.message : 'The families inside could not be read.');
+      });
+    return () => {
+      current = false;
+    };
+  }, [open, attempt]);
+  const pick = (r: Recipient) => {
+    onFound(r);
+    onOpenChange(false);
+  };
   const find = async () => {
+    const t = term.trim();
     setBusy(true);
     setError('');
+    setFound(null);
     try {
-      const { member } = await membersApi.lookup(phone);
-      if (!member) {
-        setError('No registered member has this number. A message can only go to a registered member.');
+      if (looksLikePhone(t)) {
+        const phone = t;
+        const { member } = await membersApi.lookup(phone);
+        if (!member) {
+          setError('No registered member has this number. A message can only go to a registered member.');
+          return;
+        }
+        setFound([{ memberId: member.id, name: member.nickname || member.name || 'Guest', phone: member.phone }]);
         return;
       }
-      onFound({ memberId: member.id, name: member.nickname || member.name || 'Guest', phone: member.phone });
-      onOpenChange(false);
+      if (!mayList) {
+        setError('Finding a member by name needs access to the member list. Type their full phone number, or pick a family inside the park below.');
+        return;
+      }
+      if (t.length < NAME_SEARCH_MIN) {
+        setError(`Type at least ${NAME_SEARCH_MIN} letters of the name.`);
+        return;
+      }
+      const { members } = await posMessagesApi.members(t);
+      if (members.length === 0) setError('No registered member matches this name.');
+      setFound(members);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Try again in a moment.');
     } finally {
@@ -271,28 +329,98 @@ function FindGuest({
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-md max-h-[90dvh] flex flex-col gap-3">
         <DialogHeader>
           <DialogTitle>New message</DialogTitle>
-          <DialogDescription>Find the registered member by their phone number.</DialogDescription>
+          <DialogDescription>Pick a registered member. Nothing goes out until you check and send.</DialogDescription>
         </DialogHeader>
         <form
-          className="space-y-3"
+          className="flex gap-2 shrink-0"
           onSubmit={(e) => {
             e.preventDefault();
             void find();
           }}
         >
-          <Input inputMode="tel" placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} autoFocus />
+          <Input
+            placeholder={mayList ? 'Name or phone number' : 'Phone number'}
+            inputMode={mayList ? 'text' : 'tel'}
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+            autoFocus
+          />
+          <Button type="submit" className="shrink-0 gap-2" disabled={busy || !term.trim()}>
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+            Find
+          </Button>
+        </form>
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-3 -mx-1 px-1">
           {error && (
             <p role="alert" className="text-sm text-red-500">
               {error}
             </p>
           )}
-          <Button type="submit" className="w-full" disabled={busy || !phone.trim()}>
-            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Find member'}
-          </Button>
-        </form>
+          {found && found.length > 0 && (
+            <div className="rounded-lg border divide-y">
+              {found.map((r) => (
+                <button
+                  key={r.memberId}
+                  type="button"
+                  className="w-full text-left px-3 py-2 hover:bg-muted/50 flex items-center justify-between gap-2"
+                  onClick={() => pick(r)}
+                >
+                  <span className="font-semibold truncate">{r.name}</span>
+                  <span className="text-xs font-mono text-muted-foreground shrink-0">{formatDisplayPhone(r.phone)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <section aria-label="Inside the park now" className="space-y-1">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Inside the park now</p>
+            {insideError ? (
+              <div className="text-sm space-y-2">
+                <p role="alert">{insideError}</p>
+                <Button type="button" variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+                  Try again
+                </Button>
+              </div>
+            ) : inside === null ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                Loading…
+              </p>
+            ) : inside.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No family is inside the park now.</p>
+            ) : (
+              <div className="rounded-lg border divide-y">
+                {inside.map((f) =>
+                  f.memberId && f.phone ? (
+                    <button
+                      key={f.key}
+                      type="button"
+                      className="w-full text-left px-3 py-2 hover:bg-muted/50 flex flex-col gap-0.5"
+                      onClick={() => pick({ memberId: f.memberId!, name: f.name, phone: f.phone! })}
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="font-semibold truncate">{f.name}</span>
+                        <span className="text-xs font-mono text-muted-foreground shrink-0">{formatDisplayPhone(f.phone)}</span>
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {insideLine(f)} · since {clock(f.since)}
+                      </span>
+                    </button>
+                  ) : (
+                    <div key={f.key} aria-disabled="true" className="px-3 py-2 flex flex-col gap-0.5 opacity-50">
+                      <span className="font-semibold truncate">{f.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {insideLine(f)} · since {clock(f.since)}
+                      </span>
+                      <span className="text-xs">{f.reason ?? 'The till cannot write to this guardian.'}</span>
+                    </div>
+                  ),
+                )}
+              </div>
+            )}
+          </section>
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -302,6 +430,7 @@ export function PosMessagesView() {
   const { can } = useOperator();
   const unread = useInboxAttention();
   const maySend = can('pos:member:update');
+  const mayList = can('pos:member:list');
   const [q, setQ] = useState('');
   const [list, setList] = useState<PosMessage[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -523,7 +652,7 @@ export function PosMessagesView() {
           )}
         </section>
       </div>
-      <FindGuest open={finding} onOpenChange={setFinding} onFound={openMember} />
+      <FindGuest open={finding} onOpenChange={setFinding} onFound={openMember} mayList={mayList} />
     </div>
   );
 }

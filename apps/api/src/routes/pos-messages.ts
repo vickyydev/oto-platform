@@ -6,7 +6,9 @@ import {
   POS_MESSAGES_PAGE_DEFAULT,
   POS_MESSAGES_PAGE_MAX,
   POS_MESSAGE_MAX,
+  insideNow,
   listPosMessages,
+  searchRecipients,
   sendPosMessage,
 } from '../services/pos-messages';
 import { opCtx, withTx } from '../services/tx';
@@ -30,6 +32,23 @@ const PosMessageSchema = z.object({
   reason: z.string().nullable(),
   staffName: z.string().nullable(),
   stationName: z.string().nullable(),
+});
+
+const RecipientSchema = z.object({
+  memberId: z.string().uuid(),
+  name: z.string(),
+  phone: z.string(),
+});
+
+const InsideFamilySchema = z.object({
+  key: z.string(),
+  memberId: z.string().uuid().nullable(),
+  name: z.string(),
+  phone: z.string().nullable(),
+  children: z.number().int().min(0),
+  kinds: z.array(z.enum(['visit', 'dropoff', 'nanny'])),
+  since: z.string(),
+  reason: z.string().nullable(),
 });
 
 function branchOf(branchId: string | null): string {
@@ -64,6 +83,43 @@ export async function posMessageRoutes(app: App): Promise<void> {
         cursor: req.query.cursor,
         limit: req.query.limit,
       });
+    },
+  );
+
+  // A new text by name: the member register's search and its permission
+  // (SCRUM-246), answering only a name and the member's own number.
+  app.get(
+    '/members',
+    {
+      config: { permission: 'pos:member:list' },
+      schema: {
+        description:
+          "Find registered members to start a text by name or number (the register's search; a name and the member's own number only)",
+        querystring: z.object({ q: z.string().trim().min(2).max(100) }),
+        response: { 200: z.object({ members: z.array(RecipientSchema) }) },
+      },
+    },
+    async (req) => {
+      const auth = req.requireAuth();
+      branchOf(auth.branchId);
+      return { members: await searchRecipients(app.db, { operatorId: auth.operatorId, q: req.query.q }) };
+    },
+  );
+
+  // The families inside the park now at this branch, to pick a recipient from.
+  app.get(
+    '/inside',
+    {
+      config: { permission: 'pos:member:read' },
+      schema: {
+        description:
+          "The families inside the park now at this branch (today's open visits of members, Drop-Off and Nanny stays checked in): the guardian, how many children, and whether the till can write to them",
+        response: { 200: z.object({ businessDate: z.string(), families: z.array(InsideFamilySchema) }) },
+      },
+    },
+    async (req) => {
+      const auth = req.requireAuth();
+      return insideNow(app.db, { operatorId: auth.operatorId, branchId: branchOf(auth.branchId) });
     },
   );
 

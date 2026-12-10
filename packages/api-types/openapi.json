@@ -118423,6 +118423,148 @@
         }
       }
     },
+    "/pos-messages/members": {
+      "get": {
+        "description": "Find registered members to start a text by name or number (the register's search; a name and the member's own number only)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
+            },
+            "in": "query",
+            "name": "q",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phone": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "memberId",
+                          "name",
+                          "phone"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "members"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pos-messages/inside": {
+      "get": {
+        "description": "The families inside the park now at this branch (today's open visits of members, Drop-Off and Nanny stays checked in): the guardian, how many children, and whether the till can write to them",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "businessDate": {
+                      "type": "string"
+                    },
+                    "families": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phone": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "children": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "kinds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "visit",
+                                "dropoff",
+                                "nanny"
+                              ]
+                            }
+                          },
+                          "since": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "memberId",
+                          "name",
+                          "phone",
+                          "children",
+                          "kinds",
+                          "since",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "businessDate",
+                    "families"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/inbox/conversations/{id}/primary": {
       "put": {
         "description": "Assign or replace the primary owner — a person, or a team (the reception phone). CATEGORY FOLLOWS THE PRIMARY: when the new primary's team is not the conversation's, the conversation moves to that team (its category, and for a reception desk its branch), and the server answers 409 CATEGORY_MOVE_UNCONFIRMED, with the destination in `details`, until the request carries `confirmMove: true`. A person in no team keeps the category; the support places stay. One place per person: 409 ALREADY_ON_CONVERSATION. Needs inbox:conversation:assign at the conversation, or the caller is its current primary. Refusals: 404 when the conversation is not the caller’s to see (or not in their operator); 403 when the permission is not held at this conversation.",

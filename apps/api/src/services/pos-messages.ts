@@ -1,9 +1,10 @@
-import { and, asc, desc, eq, ilike, inArray, isNull, lt, gt, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, gt, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { Logger } from 'pino';
-import { account, auditLog, contact, employee, member, message, station } from '@oto/db';
-import { newId, normalizePhone } from '@oto/shared';
+import { account, auditLog, branch, checkin, contact, employee, member, message, registration, station, visit, visitChild, type Db } from '@oto/db';
+import { branchToday, businessDate, newId, normalizePhone, parseDayStart } from '@oto/shared';
 import { errors } from '../lib/errors';
 import { mirrorNotice } from './inbox/mirror';
+import { listRegister } from './members';
 import { buildGuestNoticeSender, isGuestSmsSender, type GuestSmsResult, type SmsSender } from './sms';
 import type { Exec, Tx } from './tx';
 
@@ -324,4 +325,229 @@ export async function sendPosMessage(
   const row = messages.find((r) => r.id === mirrored.messageId);
   if (!row) throw new Error('the till message vanished between its write and its read');
   return row;
+}
+
+// --- Who a new text can go to --------------------------------------------------------------
+
+/** At most this many members a name search offers. */
+export const POS_RECIPIENTS_MAX = 10;
+
+export interface PosRecipient {
+  memberId: string;
+  name: string;
+  /** The member's own number, E.164: what the check-and-send window shows and the send expects. */
+  phone: string;
+}
+
+/**
+ * A new text by name: the member register's own search (`listRegister`,
+ * SCRUM-246) cut to who a text can go to — the member's name and their own
+ * number, nothing of their children. The route guards it with the register's
+ * permission (`pos:member:list`), so the till never pages through the
+ * register on a permission the register does not grant. A number typed in
+ * any form also finds its member exactly (the register matches the stored
+ * E.164 only by its digits).
+ */
+export async function searchRecipients(db: Db, input: { operatorId: string; q: string }): Promise<PosRecipient[]> {
+  const term = input.q.trim();
+  if (!term) return [];
+  const out = new Map<string, PosRecipient>();
+  const add = (m: { id: string; phone: string | null; nickname: string | null; name: string | null }) => {
+    const phone = m.phone ? normalizePhone(m.phone) : null;
+    if (!phone || out.has(m.id)) return;
+    out.set(m.id, { memberId: m.id, name: m.nickname || m.name || 'Guest', phone });
+  };
+  const typed = normalizePhone(term);
+  if (typed) {
+    const [exact] = await db
+      .select({ id: member.id, phone: member.phone, nickname: member.nickname, name: member.name })
+      .from(member)
+      .where(and(eq(member.operatorId, input.operatorId), eq(member.phone, typed), isNull(member.archivedAt)))
+      .limit(1);
+    if (exact) add(exact);
+  }
+  const page = await listRegister(db, { operatorId: input.operatorId, q: term, limit: POS_RECIPIENTS_MAX, offset: 0 });
+  for (const m of page.members) add(m);
+  return [...out.values()].slice(0, POS_RECIPIENTS_MAX);
+}
+
+export type InsideKind = 'visit' | 'dropoff' | 'nanny';
+
+export interface InsideFamily {
+  /** Stable per family on this answer: the member, or the stay's registration for a guardian who is no member. */
+  key: string;
+  /** The registered member a text goes to; null for a guardian who is not one. */
+  memberId: string | null;
+  name: string;
+  /** The member's own number; never a non-member guardian's (nothing can be sent there from the till). */
+  phone: string | null;
+  /** How many children the family has inside: a count only, never their names. */
+  children: number;
+  kinds: InsideKind[];
+  /** When the family's earliest open visit or stay at this branch today began. */
+  since: string;
+  /** Why the till cannot write to this family; null when it can. */
+  reason: string | null;
+}
+
+export const NOT_A_MEMBER_REASON = 'Not a registered member: the till can only write to a registered member.';
+
+const KIND_ORDER: readonly InsideKind[] = ['visit', 'dropoff', 'nanny'];
+
+/**
+ * The families inside the park now at this branch, to pick a recipient from:
+ * every visit opened today at this branch for a registered member and not
+ * closed, and every Drop-Off or Nanny stay checked in today and not checked
+ * out. One row per member (a family on a visit and a stay is one row, its
+ * children counted once); a stay whose guardian is no registered member is
+ * its own row with the reason the till cannot write to it, and no number.
+ *
+ * A stay's member is the registration's own when still live, otherwise the
+ * live member who holds the guardian's number. A visit carries no leaving
+ * time, so a visit opened today counts until the day ends; `since` lets staff
+ * see how long ago it began.
+ */
+export async function insideNow(
+  db: Exec,
+  input: { operatorId: string; branchId: string; now?: Date },
+): Promise<{ businessDate: string; families: InsideFamily[] }> {
+  const now = input.now ?? new Date();
+  const [br] = await db
+    .select({ timezone: branch.timezone, businessDayStart: branch.businessDayStart })
+    .from(branch)
+    .where(and(eq(branch.id, input.branchId), eq(branch.operatorId, input.operatorId)))
+    .limit(1);
+  if (!br) throw errors.notFound('Branch not found');
+  const day = businessDate(now, br.timezone, parseDayStart(br.businessDayStart));
+  const started = await db.execute(
+    sql`select ((${day}::date + ${br.businessDayStart}::time) at time zone ${br.timezone}) as "start"`,
+  );
+  const startValue = (started as unknown as { rows: Array<{ start: Date | string }> }).rows[0]!.start;
+  const dayStart = startValue instanceof Date ? startValue : new Date(startValue);
+
+  const stays = await db
+    .select({
+      checkinId: checkin.id,
+      childId: checkin.childId,
+      service: checkin.service,
+      checkedInAt: checkin.checkedInAt,
+      registrationId: registration.id,
+      memberId: registration.memberId,
+      guardianName: registration.guardianName,
+      guardianPhone: registration.guardianPhone,
+    })
+    .from(checkin)
+    .innerJoin(registration, eq(registration.id, checkin.registrationId))
+    .where(
+      and(
+        eq(checkin.operatorId, input.operatorId),
+        eq(checkin.branchId, input.branchId),
+        eq(checkin.status, 'in_park'),
+        inArray(checkin.service, ['drop_off', 'nanny']),
+        isNull(checkin.checkedOutAt),
+        gte(checkin.checkedInAt, dayStart),
+      ),
+    );
+
+  const visits = await db
+    .select({ visitId: visit.id, memberId: visit.memberId, createdAt: visit.createdAt, childId: visitChild.childId })
+    .from(visit)
+    .leftJoin(visitChild, eq(visitChild.visitId, visit.id))
+    .where(
+      and(
+        eq(visit.operatorId, input.operatorId),
+        eq(visit.branchId, input.branchId),
+        // The date the visit route writes: the branch's calendar day.
+        eq(visit.visitDate, branchToday(br.timezone, now)),
+        ne(visit.status, 'closed'),
+        isNotNull(visit.memberId),
+      ),
+    );
+
+  // The members these name, live, and the live members holding a stay's number.
+  const ids = [...new Set([...stays.map((s) => s.memberId), ...visits.map((v) => v.memberId)].filter((id): id is string => !!id))];
+  const phones = [...new Set(stays.map((s) => s.guardianPhone).filter((p): p is string => !!p))];
+  const live =
+    ids.length || phones.length
+      ? await db
+          .select({ id: member.id, phone: member.phone, nickname: member.nickname, name: member.name })
+          .from(member)
+          .where(
+            and(
+              eq(member.operatorId, input.operatorId),
+              isNull(member.archivedAt),
+              or(ids.length ? inArray(member.id, ids) : sql`false`, phones.length ? inArray(member.phone, phones) : sql`false`),
+            ),
+          )
+      : [];
+  const byId = new Map(live.map((m) => [m.id, m]));
+  const byPhone = new Map(live.map((m) => [m.phone, m]));
+
+  interface Draft {
+    family: InsideFamily;
+    children: Set<string>;
+    since: number;
+  }
+  const drafts = new Map<string, Draft>();
+  const take = (key: string, make: () => InsideFamily, kind: InsideKind, childKey: string | null, at: Date | null) => {
+    let d = drafts.get(key);
+    if (!d) {
+      d = { family: make(), children: new Set(), since: Number.POSITIVE_INFINITY };
+      drafts.set(key, d);
+    }
+    if (!d.family.kinds.includes(kind)) d.family.kinds.push(kind);
+    if (childKey) d.children.add(childKey);
+    if (at) d.since = Math.min(d.since, at.getTime());
+  };
+  const asMember = (m: { id: string; phone: string; nickname: string | null; name: string | null }) => (): InsideFamily => ({
+    key: `member:${m.id}`,
+    memberId: m.id,
+    name: m.nickname || m.name || 'Guest',
+    phone: normalizePhone(m.phone) ?? m.phone,
+    children: 0,
+    kinds: [],
+    since: '',
+    reason: null,
+  });
+
+  for (const v of visits) {
+    const m = v.memberId ? byId.get(v.memberId) : undefined;
+    if (!m) continue; // archived since: nobody to write to, and no name to show
+    take(`member:${m.id}`, asMember(m), 'visit', v.childId ? `child:${v.childId}` : null, v.createdAt);
+  }
+  for (const s of stays) {
+    const m = (s.memberId ? byId.get(s.memberId) : undefined) ?? (s.guardianPhone ? byPhone.get(s.guardianPhone) : undefined);
+    const kind: InsideKind = s.service === 'nanny' ? 'nanny' : 'dropoff';
+    const childKey = s.childId ? `child:${s.childId}` : `checkin:${s.checkinId}`;
+    if (m) {
+      take(`member:${m.id}`, asMember(m), kind, childKey, s.checkedInAt);
+    } else {
+      take(
+        `registration:${s.registrationId}`,
+        () => ({
+          key: `registration:${s.registrationId}`,
+          memberId: null,
+          name: s.guardianName,
+          phone: null,
+          children: 0,
+          kinds: [],
+          since: '',
+          reason: NOT_A_MEMBER_REASON,
+        }),
+        kind,
+        childKey,
+        s.checkedInAt,
+      );
+    }
+  }
+
+  const families = [...drafts.values()].map(({ family, children, since }) => ({
+    ...family,
+    children: children.size,
+    kinds: KIND_ORDER.filter((k) => family.kinds.includes(k)),
+    since: new Date(Number.isFinite(since) ? since : now.getTime()).toISOString(),
+  }));
+  // Those the till can write to first, then by name.
+  families.sort((a, b) => Number(a.memberId === null) - Number(b.memberId === null) || a.name.localeCompare(b.name));
+  return { businessDate: day, families };
 }

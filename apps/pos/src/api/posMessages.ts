@@ -31,7 +31,41 @@ export const posMessagesApi = {
    */
   send: (memberId: string, body: string, expectedPhone: string, key: string = idemKey()) =>
     api.post<ApiResponse<'/pos-messages/', 'post'>>(POS_MESSAGES_PATH, { memberId, body, expectedPhone }, { idempotencyKey: key }),
+  /**
+   * Registered members by name or number, for a new text: the member
+   * register's search and its permission (`pos:member:list`); a name and the
+   * member's own number only.
+   */
+  members: (q: string) =>
+    api.get<ApiResponse<'/pos-messages/members', 'get'>>(`${POS_MESSAGES_PATH}/members?q=${encodeURIComponent(q.trim())}`),
+  /** The families inside the park now at this branch: the guardian, how many children, and whether the till can write to them. */
+  inside: () => api.get<ApiResponse<'/pos-messages/inside', 'get'>>(`${POS_MESSAGES_PATH}/inside`),
 };
+
+export type PosRecipientRow = ApiResponse<'/pos-messages/members', 'get'>['members'][number];
+export type InsideFamily = ApiResponse<'/pos-messages/inside', 'get'>['families'][number];
+
+/** A search for a name needs at least this many characters (the api's limit). */
+export const NAME_SEARCH_MIN = 2;
+
+/** A term that reads as a phone number: the till looks it up exactly, as the counter does. */
+export function looksLikePhone(term: string): boolean {
+  const t = term.trim();
+  return /^[+\d][\d\s().-]*$/.test(t) && t.replace(/\D/g, '').length >= 9;
+}
+
+export const INSIDE_KIND_LABEL: Record<InsideFamily['kinds'][number], string> = {
+  visit: 'Visit',
+  dropoff: 'Drop-Off',
+  nanny: 'Nanny',
+};
+
+/** One plain line for a family inside: how many children and what they are here for. Never a child's name. */
+export function insideLine(f: Pick<InsideFamily, 'children' | 'kinds'>): string {
+  const kids = f.children === 1 ? '1 child' : `${f.children} children`;
+  const why = f.kinds.map((k) => INSIDE_KIND_LABEL[k]).join(' and ');
+  return why ? `${kids} · ${why}` : kids;
+}
 
 export const KIND_LABEL: Record<PosMessage['kind'], string> = {
   dropoff: 'Drop-Off',
