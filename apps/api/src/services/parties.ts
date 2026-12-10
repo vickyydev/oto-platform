@@ -39,7 +39,7 @@ import type { Env } from '../env';
 import { AppError, errors } from '../lib/errors';
 import type { BranchReach } from './access-control';
 import { audit } from './audit';
-import { eventById } from './events';
+import { eventByIdWithSeam } from './events';
 import { linksOfEvents } from './event-writes';
 import { recordRun } from './ops';
 import { OtoAppSeamNotGrantedError, getBranchEvent, getEventPackage, type SeamEvent } from './otoapp-events';
@@ -184,7 +184,19 @@ export async function getParty(
   db: Exec,
   q: { operatorId: string; branchId: string; partyId: string; date?: string; now: Date },
 ): Promise<EventDetailAnswer> {
-  const answer = await eventById(db, {
+  return (await getPartyWithSeam(db, q)).answer;
+}
+
+/**
+ * The same read, with the party as the OTO App's view holds it (`partyOf`'s
+ * answer), so the party page's first read prices it without reading the view
+ * again (SCRUM-1200).
+ */
+export async function getPartyWithSeam(
+  db: Exec,
+  q: { operatorId: string; branchId: string; partyId: string; date?: string; now: Date },
+): Promise<{ answer: EventDetailAnswer; seam: SeamEvent }> {
+  const read = await eventByIdWithSeam(db, {
     operatorId: q.operatorId,
     branchId: q.branchId,
     eventId: q.partyId,
@@ -195,8 +207,8 @@ export async function getParty(
     if (err instanceof AppError && err.statusCode === 404 && err.message === 'Event not found') throw partyNotFound();
     throw err;
   });
-  if (answer.event.type !== 'party') throw partyNotFound();
-  return answer;
+  if (read.answer.event.type !== 'party') throw partyNotFound();
+  return read;
 }
 
 async function partyNow(db: Exec, actor: ActorContext, branchId: string, partyId: string): Promise<EventView> {

@@ -476,6 +476,8 @@ export type PartyDepositSlipReprintAnswer = z.infer<typeof PartyDepositSlipRepri
 export const PartyQuerySchema = z.object({
   branchId: z.string().uuid(),
   date: IsoDate.optional(),
+  /** SCRUM-1200 — the till asking, so the answer's `settleQuote` is priced at it as its preview would be. */
+  stationId: z.string().uuid().optional(),
 });
 
 /**

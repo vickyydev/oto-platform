@@ -7,6 +7,7 @@ import {
   type PartySettleQuote,
 } from '@oto/shared';
 import {
+  partyStationAsked,
   previewSettlementOnPlatform,
   readPartyPlanOnPlatform,
   readSettlementSaleOnPlatform,
@@ -249,6 +250,43 @@ export function partyListFigure(party: PartyBooking, planned: PlannedQuote = NO_
 }
 
 /**
+ * What a planned quote is asked on: the party, its settlement, the counts
+ * Settle party opens on, the plan with its kitchen plan, and the deposit (see
+ * `usePlannedSettleQuote`). Two equal keys ask the same preview.
+ */
+export function plannedQuoteKey(
+  party: PartyBooking,
+  plan: NonNullable<PartyPlanRead['plan']>,
+  kitchenPlan: PartyPlanRead['kitchenPlan'],
+): string {
+  return JSON.stringify([party.id, party.settlement?.id ?? null, party.settlement?.state ?? null,
+    partySettleFormDefaults(plan, party), plan, kitchenPlan ?? null,
+    party.deposit, party.availableDeposit ?? null]);
+}
+
+/**
+ * SCRUM-1200 — THE BILL FROM THE PLAN READ ITSELF. The platform answers the
+ * party read with the bill its preview would show for the plan it has just
+ * read (`settleQuote`), so the page shows its bill after one read of the OTO
+ * App's plan instead of two. It is taken only when it was asked for exactly
+ * what the page would ask the preview: the same till, the same counts, and the
+ * party as the read showed it is the party the page holds — its settlement and
+ * its deposit the same (`plannedQuoteKey`). Anything else asks the preview, as
+ * before. Shown only: Settle party prices the party again.
+ */
+export function openingQuoteOf(
+  party: PartyBooking,
+  planRead: PartyPlanRead,
+  stationId: string | null,
+  key: string,
+): PartySettleQuote | null {
+  const first = planRead.settleQuote;
+  if (!first || !planRead.plan || first.stationId !== partyStationAsked(stationId)) return null;
+  if (JSON.stringify(first.form) !== JSON.stringify(partySettleFormDefaults(planRead.plan, party))) return null;
+  return plannedQuoteKey(first.party, planRead.plan, planRead.kitchenPlan) === key ? first.quote : null;
+}
+
+/**
  * SCRUM-936 — THE PLATFORM'S PRICE OF SETTLING A PARTY NOT YET SETTLED, on the
  * plan's counts (`partySettleFormDefaults`, the counts Settle party opens on),
  * through the same preview the Settle form reads (`POST /parties/:id/settle/
@@ -277,20 +315,19 @@ export function usePlannedSettleQuote(
    * deposit and balance though neither the plan nor the counts moved, so the
    * bill and Take balance never name the balance from before the deposit.
    */
-  const key =
-    party && settling && plan
-      ? JSON.stringify([party.id, party.settlement?.id ?? null, party.settlement?.state ?? null,
-        partySettleFormDefaults(plan, party), plan, planRead?.kitchenPlan ?? null,
-        party.deposit, party.availableDeposit ?? null])
-      : null;
+  const key = party && settling && plan ? plannedQuoteKey(party, plan, planRead?.kitchenPlan) : null;
+  // SCRUM-1200 — the bill the plan read answered for exactly this ask: no preview is asked for it.
+  const opening = key && party && planRead ? openingQuoteOf(party, planRead, stationId, key) : null;
   // SCRUM-1200 — a price that could not be read because nothing answered (no connection, the
   // platform restarting) is asked again by itself, so the bill never waits on another press.
   const [retry, setRetry] = useState(0);
   useEffect(() => {
-    if (!key || !plan || !party) return;
+    if (!key || !plan || !party || opening) return;
     let live = true;
     let again: ReturnType<typeof setTimeout> | null = null;
-    void previewSettlementOnPlatform({ party, form: partySettleFormDefaults(plan, party), stationId }).then((outcome) => {
+    // SCRUM-1200 — an ask the screen no longer waits for (it left, or the plan moved) is stopped.
+    const stop = new AbortController();
+    void previewSettlementOnPlatform({ party, form: partySettleFormDefaults(plan, party), stationId, signal: stop.signal }).then((outcome) => {
       if (!live) return;
       setAnswer({ key, outcome });
       if (!outcome.ok && (outcome.unanswered || (outcome.status !== undefined && outcome.status >= 500))) {
@@ -299,17 +336,19 @@ export function usePlannedSettleQuote(
     });
     return () => {
       live = false;
+      stop.abort();
       if (again) clearTimeout(again);
     };
-    // The key holds everything the quote is asked on.
+    // The key holds everything the quote is asked on; a bill from the plan read asks nothing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, retry]);
+  }, [key, retry, opening !== null]);
   if (!settling) return NO_PLANNED_QUOTE;
   if (planRead === undefined) return READING;
   if (planRead === null) return { state: 'refused', message: `${PARTY_BILL_UNREAD}. Open the party again to read it.` };
   // SCRUM-1139 — the platform holds no plan with a package for it: no price, and its reason.
   if (!plan) return { state: 'no_quote', reason: noPlanReason(planRead.status), from: 'plan' };
   if (!key) return NO_PLANNED_QUOTE;
+  if (opening) return { state: 'priced', quote: opening };
   if (answer?.key !== key) return READING;
   if (answer.outcome.ok) return { state: 'priced', quote: answer.outcome.quote };
   // SCRUM-1139 — the platform refused to price the plan's counts: its own words, as the BEO shows them.
@@ -429,11 +468,15 @@ export function usePartyPlannedQuote(party: PartyBooking | null, stationId: stri
   useEffect(() => {
     if (!id || !party) return;
     let live = true;
-    void readPartyPlanOnPlatform({ id: party.id, branchId: party.branchId }).then((answer) => {
+    // SCRUM-1200 — the read answers the row's bill too, at this till; a row that leaves (a party
+    // opened, another day) stops its read, so the page it opened is not kept waiting behind it.
+    const stop = new AbortController();
+    void readPartyPlanOnPlatform({ id: party.id, branchId: party.branchId }, { stationId, signal: stop.signal }).then((answer) => {
       if (live) setRead({ id, read: answer });
     });
     return () => {
       live = false;
+      stop.abort();
     };
     // The party's id is what the plan is read for.
     // eslint-disable-next-line react-hooks/exhaustive-deps

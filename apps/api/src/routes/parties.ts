@@ -167,7 +167,12 @@ export async function partyRoutes(app: App): Promise<void> {
           'null when the OTO App has none; a party with a kitchen plan and no package has its slips too. ' +
           'SCRUM-1100 (H3, D36 A) — and its programme rows (`programme`: each activity of the BEO\'s programme not ' +
           'hidden from its timeline, with its time, its name and whether an outside company runs it, timed rows by ' +
-          'minute, then the rest), `[]` with none, absent where the OTO App\'s view does not publish them.',
+          'minute, then the rest), `[]` with none, absent where the OTO App\'s view does not publish them. ' +
+          'SCRUM-1200 — and, for a party with a plan and no settlement open or settled, asked by an account holding ' +
+          'pos:party:charge at the branch, the bill Settle party\'s preview would show (`settleQuote`: the counts ' +
+          'its form opens on, priced by the preview\'s own code at `stationId` from the plan this read returns), so ' +
+          'the page shows its bill without reading the plan twice. Shown only: Settle party prices it again. ' +
+          'Absent where the preview would refuse, which then says why.',
         params: PartyParams,
         querystring: PartyQuerySchema,
         response: { 200: PartyDetailWithSlipsAnswerSchema },
@@ -175,6 +180,11 @@ export async function partyRoutes(app: App): Promise<void> {
     },
     async (req) => {
       const auth = req.requireAuth();
+      // SCRUM-1200: the bill Settle party's preview would show, for an account that may ask it here.
+      const mayPrice = hasPermission(await req.effectivePermissions(), 'pos:party:charge', {
+        operatorId: auth.operatorId,
+        branchId: req.query.branchId,
+      });
       // SCRUM-907: the one read the kitchen plan's edit answers with too.
       return partyDetailWithPlan(app.db, {
         operatorId: auth.operatorId,
@@ -182,6 +192,7 @@ export async function partyRoutes(app: App): Promise<void> {
         partyId: req.params.id,
         date: req.query.date,
         now: new Date(),
+        price: mayPrice ? { actor: actorOf(req, 'pos:party:charge'), stationId: req.query.stationId ?? null } : null,
       });
     },
   );

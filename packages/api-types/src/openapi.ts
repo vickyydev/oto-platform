@@ -29592,12 +29592,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description One of the branch's parties: the OTO App's booking and bill, laid under the edits a till made that the app has not taken yet, with the tab's POS ledgers — the walk-ups, the charges and the payments — the till's edit stamp and the bill (total = base + charges; outstanding = total − deposit − payments, never below zero). 404 for anything that is not one of the branch's parties. SCRUM-804 — with the plan the OTO App published for it (`plan`: the package with its limits and prices, the counts, the add-ons, the entertainment, the set menu, the food times and the deposit, money in satang), or null and the reason (`planStatus`); and its settlement sale (`event.party.settlement`): while the package and its deposit are that sale's, the bill is the tab's own charges and payments. SCRUM-805 — and its kitchen and bar slips on its day (`slips`: the slip time, the station the park names for them, the newest slip per station and every run), null for a party with no plan. SCRUM-906 — and its whole kitchen plan (`kitchenPlan`: every food line, coded or typed, with where it came from, its entered price and whether the till sells it; the bar lines; the cake; the food, bar and slip times), with or without a package, null when the OTO App has none; a party with a kitchen plan and no package has its slips too. SCRUM-1100 (H3, D36 A) — and its programme rows (`programme`: each activity of the BEO's programme not hidden from its timeline, with its time, its name and whether an outside company runs it, timed rows by minute, then the rest), `[]` with none, absent where the OTO App's view does not publish them. */
+        /** @description One of the branch's parties: the OTO App's booking and bill, laid under the edits a till made that the app has not taken yet, with the tab's POS ledgers — the walk-ups, the charges and the payments — the till's edit stamp and the bill (total = base + charges; outstanding = total − deposit − payments, never below zero). 404 for anything that is not one of the branch's parties. SCRUM-804 — with the plan the OTO App published for it (`plan`: the package with its limits and prices, the counts, the add-ons, the entertainment, the set menu, the food times and the deposit, money in satang), or null and the reason (`planStatus`); and its settlement sale (`event.party.settlement`): while the package and its deposit are that sale's, the bill is the tab's own charges and payments. SCRUM-805 — and its kitchen and bar slips on its day (`slips`: the slip time, the station the park names for them, the newest slip per station and every run), null for a party with no plan. SCRUM-906 — and its whole kitchen plan (`kitchenPlan`: every food line, coded or typed, with where it came from, its entered price and whether the till sells it; the bar lines; the cake; the food, bar and slip times), with or without a package, null when the OTO App has none; a party with a kitchen plan and no package has its slips too. SCRUM-1100 (H3, D36 A) — and its programme rows (`programme`: each activity of the BEO's programme not hidden from its timeline, with its time, its name and whether an outside company runs it, timed rows by minute, then the rest), `[]` with none, absent where the OTO App's view does not publish them. SCRUM-1200 — and, for a party with a plan and no settlement open or settled, asked by an account holding pos:party:charge at the branch, the bill Settle party's preview would show (`settleQuote`: the counts its form opens on, priced by the preview's own code at `stationId` from the plan this read returns), so the page shows its bill without reading the plan twice. Shown only: Settle party prices it again. Absent where the preview would refuse, which then says why. */
         get: {
             parameters: {
                 query: {
                     branchId: string;
                     date?: string;
+                    stationId?: string;
                 };
                 header?: never;
                 path: {
@@ -30144,6 +30145,75 @@ export interface paths {
                                     createdAt: string;
                                 }[];
                             } | null;
+                            settleQuote?: {
+                                /** Format: uuid */
+                                stationId: string | null;
+                                form: {
+                                    kids: number;
+                                    adults: number;
+                                    socksGiven: number;
+                                    addOnIds: string[];
+                                    entertainmentIds: string[];
+                                };
+                                quote: {
+                                    partyDate: string;
+                                    /** @enum {string} */
+                                    rateMode: "weekday" | "weekend";
+                                    packageName: string;
+                                    lines: {
+                                        /** @enum {string} */
+                                        role: "package" | "included" | "guests" | "extra_children" | "extra_adults" | "socks" | "add_on" | "entertainment";
+                                        label: string;
+                                        quantity: number;
+                                        unitSatang: number;
+                                        totalSatang: number;
+                                        source?: {
+                                            /** @enum {string} */
+                                            kind: "package" | "included" | "guests" | "extra_children" | "extra_adults" | "socks" | "add_on" | "show" | "beo_line";
+                                            planId: string | null;
+                                            extraChildren?: boolean;
+                                            beoLines?: {
+                                                lineId: string | null;
+                                                /** @enum {string} */
+                                                area: "food" | "bar";
+                                                /** @enum {string|null} */
+                                                audience: "kids" | "adults" | null;
+                                                qty: number;
+                                            }[];
+                                        };
+                                    }[];
+                                    packageSatang: number;
+                                    extraChildren: number;
+                                    extraChildrenSatang: number;
+                                    extraAdults: number;
+                                    extraAdultsSatang: number;
+                                    freeSocks: number;
+                                    paidSocks: number;
+                                    socksSatang: number;
+                                    addOnsSatang: number;
+                                    entertainmentSatang: number;
+                                    totalSatang: number;
+                                    creditSatang: number;
+                                    depositSatang: number;
+                                    balanceSatang: number;
+                                    walkUps: number;
+                                    walkUpsSatang: number;
+                                    extras?: {
+                                        name: string;
+                                        productCode: string | null;
+                                        qty: number;
+                                        unitSatang: number | null;
+                                        totalSatang: number;
+                                        charged: boolean;
+                                    }[];
+                                    stockShort?: {
+                                        name: string;
+                                        requested: number;
+                                        available: number;
+                                        socks: boolean;
+                                    }[];
+                                };
+                            };
                         };
                     };
                 };
@@ -31226,6 +31296,75 @@ export interface paths {
                                     createdAt: string;
                                 }[];
                             } | null;
+                            settleQuote?: {
+                                /** Format: uuid */
+                                stationId: string | null;
+                                form: {
+                                    kids: number;
+                                    adults: number;
+                                    socksGiven: number;
+                                    addOnIds: string[];
+                                    entertainmentIds: string[];
+                                };
+                                quote: {
+                                    partyDate: string;
+                                    /** @enum {string} */
+                                    rateMode: "weekday" | "weekend";
+                                    packageName: string;
+                                    lines: {
+                                        /** @enum {string} */
+                                        role: "package" | "included" | "guests" | "extra_children" | "extra_adults" | "socks" | "add_on" | "entertainment";
+                                        label: string;
+                                        quantity: number;
+                                        unitSatang: number;
+                                        totalSatang: number;
+                                        source?: {
+                                            /** @enum {string} */
+                                            kind: "package" | "included" | "guests" | "extra_children" | "extra_adults" | "socks" | "add_on" | "show" | "beo_line";
+                                            planId: string | null;
+                                            extraChildren?: boolean;
+                                            beoLines?: {
+                                                lineId: string | null;
+                                                /** @enum {string} */
+                                                area: "food" | "bar";
+                                                /** @enum {string|null} */
+                                                audience: "kids" | "adults" | null;
+                                                qty: number;
+                                            }[];
+                                        };
+                                    }[];
+                                    packageSatang: number;
+                                    extraChildren: number;
+                                    extraChildrenSatang: number;
+                                    extraAdults: number;
+                                    extraAdultsSatang: number;
+                                    freeSocks: number;
+                                    paidSocks: number;
+                                    socksSatang: number;
+                                    addOnsSatang: number;
+                                    entertainmentSatang: number;
+                                    totalSatang: number;
+                                    creditSatang: number;
+                                    depositSatang: number;
+                                    balanceSatang: number;
+                                    walkUps: number;
+                                    walkUpsSatang: number;
+                                    extras?: {
+                                        name: string;
+                                        productCode: string | null;
+                                        qty: number;
+                                        unitSatang: number | null;
+                                        totalSatang: number;
+                                        charged: boolean;
+                                    }[];
+                                    stockShort?: {
+                                        name: string;
+                                        requested: number;
+                                        available: number;
+                                        socks: boolean;
+                                    }[];
+                                };
+                            };
                             kitchenEdit: {
                                 /** Format: uuid */
                                 id: string;

@@ -8,16 +8,18 @@ import {
   type PartyKitchenEditAnswer,
   type PartyKitchenEditBody,
   type PartyKitchenPlan,
+  partySettlementLive,
 } from '@oto/shared';
 import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
 import { DIRECTORY_NOT_CONFIGURED, type DirectoryOutcome } from './otoapp-directory';
-import { branchClockOf, getParty, partyOf, stationAt, type PartyDeps } from './parties';
+import { branchClockOf, getPartyWithSeam, partyOf, stationAt, type PartyDeps } from './parties';
 import { markTillMenu, readPartyPlan } from './party-plan';
+import { openingPartyQuote } from './party-settlement';
 import { partySlipsView } from './party-slips';
 import { readPartyMenuCatalogue } from './party-menu-catalogue';
 import { grantCovers, resolveEffectivePermissions } from './permissions';
-import type { ActorContext } from './sale';
+import type { ActorContext, SaleActor } from './sale';
 import { withTx, type Exec, type OpContext } from './tx';
 
 /**
@@ -43,9 +45,20 @@ import { withTx, type Exec, type OpContext } from './tx';
 /** The party page's whole read: the party, its plan, its kitchen plan and its slips (`GET /parties/:id`). */
 export async function partyDetailWithPlan(
   db: Exec,
-  q: { operatorId: string; branchId: string; partyId: string; date?: string; now: Date },
+  q: {
+    operatorId: string;
+    branchId: string;
+    partyId: string;
+    date?: string;
+    now: Date;
+    /**
+     * SCRUM-1200 — answer the bill Settle party's preview would show (`settleQuote`), from this
+     * read's own plan, for an account that may ask the preview at the branch; at `stationId`.
+     */
+    price?: { actor: SaleActor; stationId?: string | null } | null;
+  },
 ): Promise<PartyDetailWithSlipsAnswer> {
-  const answer = await getParty(db, q);
+  const { answer, seam } = await getPartyWithSeam(db, q);
   const read = await readPartyPlan(db, { branchId: q.branchId, eventId: answer.event.id });
   // SCRUM-906: the whole kitchen plan, each line marked with whether the till sells it.
   const kitchenPlan = read.kitchen ? await markTillMenu(db, q.operatorId, read.kitchen) : null;
@@ -54,8 +67,27 @@ export async function partyDetailWithPlan(
   const slips = kitchenPlan
     ? await partySlipsView(db, { operatorId: q.operatorId, branchId: q.branchId, eventId: answer.event.id, plan: kitchenPlan })
     : null;
+  // SCRUM-1200: a party not settled yet, priced as its page's preview would price it, from the
+  // plan just read — the plan the OTO App holds, before the till's menu marks.
+  const settleQuote =
+    q.price && read.plan && !partySettlementLive(answer.event.party?.settlement)
+      ? await openingPartyQuote(
+          db,
+          q.price.actor,
+          { branchId: answer.branchId, event: seam, shown: answer.event, plan: read.plan, stationId: q.price.stationId ?? null },
+          q.now,
+        )
+      : null;
   // SCRUM-1100 (H3, R7): the programme rows the view publishes, where it does.
-  return { ...answer, plan, planStatus: read.status, kitchenPlan, slips, ...(read.programme ? { programme: read.programme } : {}) };
+  return {
+    ...answer,
+    plan,
+    planStatus: read.status,
+    kitchenPlan,
+    slips,
+    ...(read.programme ? { programme: read.programme } : {}),
+    ...(settleQuote ? { settleQuote } : {}),
+  };
 }
 
 /** How a role is named in the BEO's activity: the most senior one that carries the permission at the park. */

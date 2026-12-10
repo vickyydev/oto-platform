@@ -276,7 +276,7 @@ describe('W10 (walk 2). the first open reads the party once and says it is readi
     await settle();
     const block = [...walk(shown.result.current)].find((el) => el.type === PartySlipsCard)!;
     expect(block.props).toMatchObject({ fromPageRead: true, pageSlips: SLIPS });
-    expect(getMock.mock.calls.filter((c) => c[0] === DETAIL)).toHaveLength(1);
+    expect(getMock.mock.calls.filter((c) => String(c[0]).startsWith(DETAIL))).toHaveLength(1);
   });
 
   it('the block given the page read reads nothing itself; on its own it reads the party as before', async () => {
@@ -285,11 +285,11 @@ describe('W10 (walk 2). the first open reads the party once and says it is readi
       party: partyOf('upcoming'), fromPageRead: true, pageSlips: SLIPS as never,
     });
     await settle();
-    expect(getMock.mock.calls.filter((c) => c[0] === DETAIL)).toHaveLength(0);
+    expect(getMock.mock.calls.filter((c) => String(c[0]).startsWith(DETAIL))).toHaveLength(0);
     expect((given.result.current as unknown as { props: { slips: unknown } }).props.slips).toEqual(SLIPS);
     renderHook((p: Parameters<typeof PartySlipsCard>[0]) => PartySlipsCard(p), { party: partyOf('upcoming') });
     await settle();
-    expect(getMock.mock.calls.filter((c) => c[0] === DETAIL)).toHaveLength(1);
+    expect(getMock.mock.calls.filter((c) => String(c[0]).startsWith(DETAIL))).toHaveLength(1);
   });
 });
 

@@ -523,7 +523,7 @@ describe('the party page saves the kitchen plan to the BEO', () => {
     expect(editForm.props).toMatchObject({ kitchenPlan: KITCHEN, mayEditKitchen: true });
     expect((editForm.props.kitchenChoices as { status: string } | null)?.status).toBe('ok');
     putMock.mockResolvedValueOnce({ ...detailAnswer({ ...KITCHEN }), kitchenEdit: { id: 'e1', replayed: false } } as unknown as PartyKitchenEditAnswer);
-    const readsBefore = getMock.mock.calls.filter((c) => c[0] === `/parties/${PARTY}?branchId=${HKT_CENTRAL}`).length;
+    const readsBefore = getMock.mock.calls.filter((c) => String(c[0]).startsWith(`/parties/${PARTY}?branchId=${HKT_CENTRAL}`)).length;
     // The party's own fields as they were: only the kitchen plan changed.
     await (editForm.props.onSave as (p: unknown, c: unknown) => Promise<void>)({ ...partyOf() }, [{ op: 'set', lineId: 'm1', qty: 3 }]);
     await settle();
@@ -532,7 +532,7 @@ describe('the party page saves the kitchen plan to the BEO', () => {
     expect(putMock.mock.calls[0]![1]).toMatchObject({ branchId: HKT_CENTRAL, changes: [{ op: 'set', lineId: 'm1', qty: 3 }] });
     expect(elementOf(host.result.current, PartyEditForm)).toBeNull();
     expect(toastMock).toHaveBeenCalledWith({ title: 'Kitchen plan saved', description: 'The BEO in the OTO App now has the change.' });
-    const readsAfter = getMock.mock.calls.filter((c) => c[0] === `/parties/${PARTY}?branchId=${HKT_CENTRAL}`).length;
+    const readsAfter = getMock.mock.calls.filter((c) => String(c[0]).startsWith(`/parties/${PARTY}?branchId=${HKT_CENTRAL}`)).length;
     expect(readsAfter).toBeGreaterThan(readsBefore);
   });
 
@@ -558,7 +558,7 @@ describe('the party page saves the kitchen plan to the BEO', () => {
     'The OTO App did not change the kitchen plan: A line of the kitchen plan was changed in the BEO since the till read it (m1). Read the party again and make the change once more.';
   /** The BEO as the OTO App holds it after another hand changed it there: Calamari gone. */
   const MOVED: PartyKitchenPlan = { ...KITCHEN, setMenu: KITCHEN.setMenu.filter((m) => m.lineId !== 'm1') };
-  const planReads = () => getMock.mock.calls.filter((c) => c[0] === `/parties/${PARTY}?branchId=${HKT_CENTRAL}`).length;
+  const planReads = () => getMock.mock.calls.filter((c) => String(c[0]).startsWith(`/parties/${PARTY}?branchId=${HKT_CENTRAL}`)).length;
   /** The party's reads answer the BEO as `beo.now` holds it; while `beo.hold`, they wait until released. */
   function beoReads(beo: { now: PartyKitchenPlan; hold: boolean; waiting: Array<() => void> }) {
     getMock.mockImplementation((async (path: string) => {

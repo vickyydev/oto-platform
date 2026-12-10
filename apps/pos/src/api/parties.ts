@@ -28,6 +28,7 @@ import {
   type PartyDepositBody,
   type PartyDepositTenderBody,
   type PartyDetailAnswer,
+  type PartyDetailWithSlipsAnswer,
   type PartyEditFields,
   type PartyKitchenChange,
   type PartyKitchenChoicesAnswer,
@@ -61,6 +62,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const satang = (baht: number): number => Math.round(baht * 100);
 
+/** SCRUM-1200 — the station a party read or preview is asked at: a platform station's id, else none. */
+export const partyStationAsked = (stationId: string | null | undefined): string | null =>
+  stationId && UUID.test(stationId) ? stationId : null;
+
 export const partiesApi = {
   get: (branchId: string, partyId: string) =>
     api.get<EventDetailAnswer>(`/parties/${encodeURIComponent(partyId)}?branchId=${branchId}`),
@@ -84,12 +89,23 @@ export const partiesApi = {
       idempotencyKey: `party-deposit:${body.paymentId}`,
       headers: { 'x-oto-action-id': body.actionId },
     }),
-  /** SCRUM-804 — the party with the plan the OTO App published for it. */
-  detail: (branchId: string, partyId: string) =>
-    api.get<ApiResponse<'/parties/{id}', 'get'>>(`/parties/${encodeURIComponent(partyId)}?branchId=${branchId}`),
+  /**
+   * SCRUM-804 — the party with the plan the OTO App published for it. SCRUM-1200 — at a till
+   * (`stationId`), with the bill its preview would show for that plan (`settleQuote`).
+   */
+  detail: (branchId: string, partyId: string, opts: { stationId?: string | null; signal?: AbortSignal } = {}) => {
+    const path = `/parties/${encodeURIComponent(partyId)}?branchId=${branchId}${
+      partyStationAsked(opts.stationId) ? `&stationId=${opts.stationId}` : ''
+    }`;
+    return opts.signal
+      ? api.get<ApiResponse<'/parties/{id}', 'get'>>(path, { signal: opts.signal })
+      : api.get<ApiResponse<'/parties/{id}', 'get'>>(path);
+  },
   /** SCRUM-804 — what settling it would come to, priced by the platform; writes nothing. */
-  settlePreview: (partyId: string, body: PartySettlePreviewBody) =>
-    api.post<ApiResponse<'/parties/{id}/settle/preview', 'post'>>(`/parties/${encodeURIComponent(partyId)}/settle/preview`, body),
+  settlePreview: (partyId: string, body: PartySettlePreviewBody, signal?: AbortSignal) =>
+    signal
+      ? api.post<ApiResponse<'/parties/{id}/settle/preview', 'post'>>(`/parties/${encodeURIComponent(partyId)}/settle/preview`, body, { signal })
+      : api.post<ApiResponse<'/parties/{id}/settle/preview', 'post'>>(`/parties/${encodeURIComponent(partyId)}/settle/preview`, body),
   /** SCRUM-804 — settle it as one sale, under the ids of one press of Confirm. */
   settle: (partyId: string, body: PartySettleBody & { actionId: string }) =>
     api.post<ApiResponse<'/parties/{id}/settle', 'post'>>(`/parties/${encodeURIComponent(partyId)}/settle`, body, {
@@ -754,6 +770,13 @@ export interface PartyPlanRead {
    * needs no second read of the party. Absent from a platform that predates it.
    */
   slips?: PartySlipsView | null;
+  /**
+   * SCRUM-1200 — the bill Settle party's preview would show, worked out by the platform from
+   * this read's own plan (`settleQuote`), with the party as that read showed it: the page shows
+   * it in place of asking the preview, only while the party it holds is that party, at the same
+   * till, on the same counts (`usePlannedSettleQuote`). Absent when the platform gave none.
+   */
+  settleQuote?: { party: PartyBooking; stationId: string | null; form: PartySettleForm; quote: PartySettleQuote };
 }
 
 /**
@@ -762,18 +785,32 @@ export interface PartyPlanRead {
  * none, and why. Null when it could not be read at all (offline, not linked):
  * the party page then shows what it showed before.
  */
-export async function readPartyPlanOnPlatform(party: Pick<PartyBooking, 'id' | 'branchId'>): Promise<PartyPlanRead | null> {
+export async function readPartyPlanOnPlatform(
+  party: Pick<PartyBooking, 'id' | 'branchId'>,
+  opts: { stationId?: string | null; signal?: AbortSignal } = {},
+): Promise<PartyPlanRead | null> {
   const branchId = apiBranchIdForSlug(party.branchId);
   if (!branchId) return null;
   try {
-    const answer = (await partiesApi.detail(branchId, party.id)) as Partial<PartyDetailAnswer> | undefined;
+    const answer = (await partiesApi.detail(branchId, party.id, opts)) as Partial<PartyDetailWithSlipsAnswer> | undefined;
     if (!answer || typeof answer !== 'object' || !('planStatus' in answer) || !answer.planStatus) return null;
+    const first = answer.settleQuote;
     return {
       plan: answer.plan ?? null,
       status: answer.planStatus,
       ...(answer.kitchenPlan !== undefined ? { kitchenPlan: answer.kitchenPlan } : {}),
       ...(Array.isArray(answer.programme) ? { programme: answer.programme } : {}),
-      ...('slips' in answer ? { slips: (answer as { slips?: PartySlipsView | null }).slips ?? null } : {}),
+      ...('slips' in answer ? { slips: answer.slips ?? null } : {}),
+      ...(first && answer.event
+        ? {
+            settleQuote: {
+              party: toOtoEvent(answer.event, party.branchId) as unknown as PartyBooking,
+              stationId: first.stationId,
+              form: first.form,
+              quote: first.quote,
+            },
+          }
+        : {}),
     };
   } catch {
     return null;
@@ -857,15 +894,21 @@ export async function previewSettlementOnPlatform(args: {
   party: Pick<PartyBooking, 'id' | 'branchId'>;
   form: PartySettleForm;
   stationId?: string | null;
+  /** SCRUM-1200 — a screen that leaves stops its ask. */
+  signal?: AbortSignal;
 }): Promise<PartySettlePreviewOutcome> {
   const branchId = apiBranchIdForSlug(args.party.branchId);
   if (!branchId) return { ok: false, message: EVENTS_NOT_LINKED };
   try {
-    const answer = await partiesApi.settlePreview(args.party.id, {
-      branchId,
-      ...(args.stationId && UUID.test(args.stationId) ? { stationId: args.stationId } : {}),
-      ...args.form,
-    });
+    const answer = await partiesApi.settlePreview(
+      args.party.id,
+      {
+        branchId,
+        ...(partyStationAsked(args.stationId) ? { stationId: args.stationId! } : {}),
+        ...args.form,
+      },
+      args.signal,
+    );
     return { ok: true, quote: answer.quote };
   } catch (err) {
     return {

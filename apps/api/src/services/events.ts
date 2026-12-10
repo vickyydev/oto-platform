@@ -504,13 +504,25 @@ export async function eventById(
   db: Exec,
   q: { operatorId: string; branchId: string; eventId: string; date?: string; now: Date },
 ): Promise<EventDetailAnswer> {
+  return (await eventByIdWithSeam(db, q)).answer;
+}
+
+/**
+ * The same read, with the event as the OTO App's view holds it (`seam`: before
+ * the till's edits it has not taken are laid over it), so a caller that needs
+ * both reads the view once (SCRUM-1200: the party page's first read).
+ */
+export async function eventByIdWithSeam(
+  db: Exec,
+  q: { operatorId: string; branchId: string; eventId: string; date?: string; now: Date },
+): Promise<{ answer: EventDetailAnswer; seam: SeamEvent }> {
   const clock = await branchClockOf(db, q.operatorId, q.branchId);
   const date = dayOf(clock, q.date, q.now);
   return seamRead(async () => {
     const event = await getBranchEvent(db, { branchId: clock.id, eventId: q.eventId });
     if (!event) throw errors.notFound('Event not found');
     const [view] = await withAttendees(db, clock.id, [event], { date, checkinsOf: 'all' });
-    return { branchId: clock.id, date, event: view! };
+    return { answer: { branchId: clock.id, date, event: view! }, seam: event };
   });
 }
 

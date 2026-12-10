@@ -1,7 +1,14 @@
 import { z } from 'zod';
 import { isIsoDate } from './dates';
 import { PartyDetailAnswerSchema } from './parties';
-import type { PartyAdultsMode, PartyCakeType, PartyKitchenPlan, PartyPlan, PartyPlanCake } from './party-settlement';
+import {
+  PartyOpeningQuoteSchema,
+  type PartyAdultsMode,
+  type PartyCakeType,
+  type PartyKitchenPlan,
+  type PartyPlan,
+  type PartyPlanCake,
+} from './party-settlement';
 import { PREP_TICKET_TITLE, PRINT_JOB_STATUSES, type PrintingPrepStation } from './print';
 
 /**
@@ -460,6 +467,8 @@ export type PartySlipsView = z.infer<typeof PartySlipsViewSchema>;
  */
 export const PartyDetailWithSlipsAnswerSchema = PartyDetailAnswerSchema.extend({
   slips: PartySlipsViewSchema.nullable().optional(),
+  /** SCRUM-1200 — the bill Settle party's preview would show, from this read's own plan. */
+  settleQuote: PartyOpeningQuoteSchema.optional(),
 });
 export type PartyDetailWithSlipsAnswer = z.infer<typeof PartyDetailWithSlipsAnswerSchema>;
 

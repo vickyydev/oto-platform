@@ -14,7 +14,7 @@ import type { PartyBooking } from '@/types';
  */
 export function usePartyPlanRead(
   party: Pick<PartyBooking, 'id' | 'branchId'>,
-  opts: { paused?: boolean; nonce?: number } = {},
+  opts: { paused?: boolean; nonce?: number; stationId?: string | null } = {},
 ): PartyPlanRead | null {
   return usePartyPlanReadState(party, opts) ?? null;
 }
@@ -30,13 +30,20 @@ export function usePartyPlanRead(
  */
 export function usePartyPlanReadState(
   party: Pick<PartyBooking, 'id' | 'branchId'>,
-  opts: { paused?: boolean; nonce?: number } = {},
+  /**
+   * SCRUM-1200 — `stationId`: the till reading, so the read also answers the bill its Settle
+   * party preview would show for the plan (`PartyPlanRead.settleQuote`).
+   */
+  opts: { paused?: boolean; nonce?: number; stationId?: string | null } = {},
 ): PartyPlanRead | null | undefined {
   const [read, setRead] = useState<PartyPlanRead | null | undefined>(undefined);
   const [tick, setTick] = useState(0);
   const paused = useRef(false);
   paused.current = !!opts.paused;
   const shown = useRef<string | null>(null);
+  // The till at the time of each read: a station resolved later is used from the next read, never a read of its own.
+  const station = useRef(opts.stationId ?? null);
+  station.current = opts.stationId ?? null;
 
   useEffect(() => {
     const again = () => {
@@ -65,7 +72,7 @@ export function usePartyPlanReadState(
       shown.current = key;
       setRead(undefined);
     }
-    void readPartyPlanOnPlatform({ id: party.id, branchId: party.branchId }).then((next) => {
+    void readPartyPlanOnPlatform({ id: party.id, branchId: party.branchId }, { stationId: station.current }).then((next) => {
       if (!live) return;
       // A read that came back with nothing (offline, not linked) keeps the last one of this party.
       setRead((previous) => next ?? previous ?? null);

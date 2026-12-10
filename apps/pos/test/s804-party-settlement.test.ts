@@ -541,7 +541,7 @@ describe('SCRUM-876 — a settlement left before its balance is cancelled from t
     expect(voids()).toHaveLength(1);
     expect(voids()[0]![1]).toEqual({ reason: 'Parent will pay later' });
     // The party is read back: released, the page offers Settle party again.
-    expect(getMock.mock.calls.filter((c) => c[0] === `/parties/${PARTY}?branchId=${HKT_CENTRAL}`).length).toBeGreaterThanOrEqual(2);
+    expect(getMock.mock.calls.filter((c) => String(c[0]).startsWith(`/parties/${PARTY}?branchId=${HKT_CENTRAL}`)).length).toBeGreaterThanOrEqual(2);
     expect(elementOf(page.result.current, Dialog)?.props.open).toBe(false);
     expect(cancelButton(page.result.current)).toBeNull();
     expect(buttonIn(page.result.current, 'Settle party')).not.toBeNull();
