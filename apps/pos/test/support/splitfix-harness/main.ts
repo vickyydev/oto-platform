@@ -320,7 +320,7 @@ function BirthdayWhenFrame() {
       h('div', { className: 'shrink-0 flex flex-col gap-1', 'data-testid': 'birthday-day-panel' },
         ...['10:00 – 12:00', '13:00 – 15:00', '16:00 – 18:00'].map((t) => h('div', { key: t, className: 'h-[34px] px-2.5 rounded-[9px] bg-muted/60 flex items-center text-xs font-bold' }, t))),
       h('div', { className: 'shrink-0 grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2.5' },
-        h(Button, { className: 'h-14 col-span-2 rounded-[14px] text-base font-bold' }, 'Next · Package'))));
+        h(Button, { className: 'h-14 col-span-2 rounded-[14px] text-base font-bold' }, 'Next'))));
   // SCRUM-1236 — under the till's one-row top bar (64px).
   return chromeAnd(64, flow);
 }

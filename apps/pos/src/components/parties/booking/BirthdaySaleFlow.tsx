@@ -348,6 +348,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
   if (problemOf('startTime')) whenAlerts.push({ key: 'time', node: <ProblemCard text={problemOf('startTime')!} /> });
   if (approvalRefusal) whenAlerts.push({ key: 'refused', node: <ApprovalRefusedNote note={approvalRefusal.note} /> });
   if (slotFull) whenAlerts.push({ key: 'slot', node: <SlotWarning /> });
+  // The button reads "Next" alone (the owner, 11 Dec); where it leads stays in its accessible name.
   const nextWords = (to: BirthdaySaleStep) => `Next · ${steps.find((s) => s.key === to)?.label ?? ''}`;
   const stillToPayBaht = Math.max(0, (summary.totalSatang - paidSatang) / 100);
   const takeDepositShown = !sale.depositOpen && summary.balanceSatang > 0;
@@ -823,31 +824,31 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
         )}
         <div className={`shrink-0 grid ${FOOT_GRID}`}>
           {step === 'when' && (
-            <Button className={`${MAIN_BUTTON} col-span-2`} onClick={() => next('package')} data-testid="birthday-next">
-              {nextWords('package')} <ArrowRight className="w-[18px] h-[18px]" />
+            <Button className={`${MAIN_BUTTON} col-span-2`} onClick={() => next('package')} data-testid="birthday-next" aria-label={nextWords('package')}>
+              Next <ArrowRight className="w-[18px] h-[18px]" />
             </Button>
           )}
           {step === 'package' && (
             <>
               <Button variant="outline" className={BACK_BUTTON} onClick={() => goTo('when')}><ArrowLeft className="w-[18px] h-[18px]" /> Back</Button>
-              <Button className={MAIN_BUTTON} disabled={!packages} onClick={() => next(isCustom ? 'build' : 'host')} data-testid="birthday-next">
-                {nextWords(isCustom ? 'build' : 'host')} <ArrowRight className="w-[18px] h-[18px]" />
+              <Button className={MAIN_BUTTON} disabled={!packages} onClick={() => next(isCustom ? 'build' : 'host')} data-testid="birthday-next" aria-label={nextWords(isCustom ? 'build' : 'host')}>
+                Next <ArrowRight className="w-[18px] h-[18px]" />
               </Button>
             </>
           )}
           {step === 'build' && (
             <>
               <Button variant="outline" className={BACK_BUTTON} onClick={() => goTo('package')}><ArrowLeft className="w-[18px] h-[18px]" /> Back</Button>
-              <Button className={MAIN_BUTTON} onClick={() => next('host')} data-testid="birthday-next">
-                {nextWords('host')} <ArrowRight className="w-[18px] h-[18px]" />
+              <Button className={MAIN_BUTTON} onClick={() => next('host')} data-testid="birthday-next" aria-label={nextWords('host')}>
+                Next <ArrowRight className="w-[18px] h-[18px]" />
               </Button>
             </>
           )}
           {step === 'host' && (
             <>
               <Button variant="outline" className={BACK_BUTTON} onClick={() => goTo(isCustom ? 'build' : 'package')}><ArrowLeft className="w-[18px] h-[18px]" /> Back</Button>
-              <Button className={MAIN_BUTTON} onClick={() => next('summary')} data-testid="birthday-next">
-                {nextWords('summary')} <ArrowRight className="w-[18px] h-[18px]" />
+              <Button className={MAIN_BUTTON} onClick={() => next('summary')} data-testid="birthday-next" aria-label={nextWords('summary')}>
+                Next <ArrowRight className="w-[18px] h-[18px]" />
               </Button>
             </>
           )}

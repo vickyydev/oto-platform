@@ -132,7 +132,7 @@ describe.skipIf(!browser)('SCRUM-1200 on an iPad mini: the birthday booking cale
       expect(r.page.scrollWidth).toBeLessThanOrEqual(r.page.innerWidth);
       expect(r.rightmost).toBeLessThanOrEqual(r.region.right + 1);
       // SCRUM-1236 — Next stands at the foot of the booking pane, on screen.
-      const next = (await harness.page.getByRole('button', { name: 'Next · Package', exact: true }).boundingBox())!;
+      const next = (await harness.page.getByRole('button', { name: 'Next', exact: true }).boundingBox())!;
       expect(next.y + next.height, 'Next on screen').toBeLessThanOrEqual(size.height);
       // The day's parties stand in the booking pane, right of the calendar, at every width.
       const calendar = (await harness.page.getByTestId('party-calendar').boundingBox())!;
