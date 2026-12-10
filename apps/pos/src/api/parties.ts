@@ -25,6 +25,8 @@ import {
   formatTHB,
   receiptTenderLabel,
   type EventDetailAnswer,
+  type PartyCancelBody,
+  type PartyCancellationView,
   type PartyDepositBody,
   type PartyDepositTenderBody,
   type PartyDetailAnswer,
@@ -87,6 +89,12 @@ export const partiesApi = {
   deposit: (partyId: string, body: PartyDepositBody & { actionId: string }) =>
     api.post<ApiResponse<'/parties/{id}/deposits', 'post'>>(`/parties/${encodeURIComponent(partyId)}/deposits`, body, {
       idempotencyKey: `party-deposit:${body.paymentId}`,
+      headers: { 'x-oto-action-id': body.actionId },
+    }),
+  /** SCRUM-1200 — cancel the booking; a manager decides what happens to its deposit. */
+  cancel: (partyId: string, body: PartyCancelBody & { actionId: string }) =>
+    api.post<ApiResponse<'/parties/{id}/cancel', 'post'>>(`/parties/${encodeURIComponent(partyId)}/cancel`, body, {
+      idempotencyKey: `party-cancel:${body.cancellationId}`,
       headers: { 'x-oto-action-id': body.actionId },
     }),
   /**
@@ -375,6 +383,50 @@ export async function takePartyDepositOnPlatform(args: {
       expectedDepositSatang: satang(args.shownDeposit),
     });
     return { ok: true, party: partyOf(answer, args.party.branchId), answer };
+  } catch (err) {
+    return failureOf(err);
+  }
+}
+
+/** What came of "Cancel booking", in the till's words. */
+export type PartyCancelOutcome =
+  | { ok: true; party: PartyBooking; cancellation: PartyCancellationView; notes: string[] }
+  | { ok: false; message: string; retryable: boolean };
+
+/**
+ * SCRUM-1200 — "Cancel booking" on the party page: the reason, and for a party
+ * with a deposit taken at the till, the amount a manager hands back (the rest
+ * is kept by the park). One press is one cancellation id, kept for a retry of
+ * that press, so a press that went through twice cancels once and hands back once.
+ */
+export async function cancelPartyOnPlatform(args: {
+  party: PartyBooking;
+  reason: string;
+  /** Whole baht; required when the party has a deposit taken at the till. */
+  handBack?: number;
+  /** The deposits taken at the till, together, as the window showed them, in baht. */
+  shownDeposit: number;
+  stationId: string;
+  ids: PartyWriteIds;
+}): Promise<PartyCancelOutcome> {
+  const branchId = apiBranchIdForSlug(args.party.branchId);
+  if (!branchId) return { ok: false, message: EVENTS_NOT_LINKED, retryable: false };
+  try {
+    const answer = await partiesApi.cancel(args.party.id, {
+      branchId,
+      stationId: args.stationId,
+      cancellationId: args.ids.id,
+      actionId: args.ids.actionId,
+      reason: args.reason.trim(),
+      ...(args.handBack === undefined ? {} : { handBackSatang: satang(args.handBack) }),
+      expectedDepositSatang: satang(args.shownDeposit),
+    });
+    return {
+      ok: true,
+      party: toOtoEvent(answer.party, args.party.branchId) as unknown as PartyBooking,
+      cancellation: answer.cancellation,
+      notes: answer.receiptNotes ?? [],
+    };
   } catch (err) {
     return failureOf(err);
   }

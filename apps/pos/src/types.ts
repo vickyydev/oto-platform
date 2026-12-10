@@ -1583,6 +1583,8 @@ export interface PartyBooking {
    * `deposit` above, never of `partyPayments`. Absent from a platform before it.
    */
   partyDeposits?: PartyPayment[];
+  /** SCRUM-1200 — the party cancelled at a till: what went back, what was kept, who decided and when. */
+  partyCancellation?: import('@oto/shared').PartyCancellationView;
   // --- POS edit audit: stamped by `updateParty` when a party is edited in the
   // till (the till may now edit a party in-place). Absent until first edited. ---
   lastEditedBy?: string; // operator name (auth context)

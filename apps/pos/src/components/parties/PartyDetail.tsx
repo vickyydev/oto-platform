@@ -51,6 +51,7 @@ import {
   PARTY_CHARGE_NOT_CONFIRMED,
   PARTY_DEPOSIT_NOT_CONFIRMED,
   PARTY_PAYMENT_NOT_CONFIRMED,
+  cancelPartyOnPlatform,
   cancelSettlementOnPlatform,
   chargePartyOnPlatform,
   editPartyKitchenOnPlatform,
@@ -120,6 +121,7 @@ import {
 import { paymentMethodLabel, paymentMethodIcon, paymentMethodKind } from '@/lib/payments';
 import { bahtText, satangText } from '@/lib/bahtText';
 import { PartyArrivals } from './PartyArrivals';
+import { PartyCancelBookingDialog, PartyCancellationCard, type PartyCancelPress } from './PartyCancelBooking';
 
 interface PartyDetailProps {
   party: PartyBooking;
@@ -197,7 +199,7 @@ function InfoRow({ icon: Icon, label, value }: { icon?: typeof Wallet; label: st
 const PARTY_CANCELLED_NOTE = 'This party is cancelled, so no balance is taken and it is not settled. Its deposits stay listed as paid.';
 
 /** S2-20 E4 — the party writes a till keeps ids for; SCRUM-907 the kitchen plan's; SCRUM-1100 a deposit's. */
-type WriteKey = 'payment' | 'fnb' | 'ticket' | 'edit' | 'kitchen' | 'deposit';
+type WriteKey = 'payment' | 'fnb' | 'ticket' | 'edit' | 'kitchen' | 'deposit' | 'cancel';
 
 /** "a", "a and b", "a, b and c" — for naming what the OTO App keeps. */
 const listOf = (items: string[]) =>
@@ -226,6 +228,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
   const [showSettle, setShowSettle] = useState(false);
   // SCRUM-876 — Cancel settlement: the reason being typed, and whether the void is out.
   const [cancelling, setCancelling] = useState<{ reason: string; busy: boolean } | null>(null);
+  // SCRUM-1200 — Cancel booking: the window, whether the press is out, and why it was refused.
+  const [cancelBooking, setCancelBooking] = useState<{ busy: boolean; error: string | null } | null>(null);
 
   const messageCtx: MessagingContext = {
     kind: 'party', branchId: apiBranchIdForSlug(party.branchId), recordId: party.id, name: party.parentName,
@@ -678,6 +682,55 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
     // Once per hand-off: the host clears `startWithDeposit` through onDepositStarted.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startWithDeposit, mayTakeDeposit, depositOff]);
+  /**
+   * SCRUM-1200 — CANCEL BOOKING: a party not settled, not under way and with no
+   * guest wristband (the platform checks the bands and says so). With a deposit
+   * taken at the till a manager decides what happens to it; a party the OTO App
+   * cancelled itself keeps its deposit until a manager decides from here.
+   */
+  const tillDepositSatang = (party.partyDeposits ?? []).reduce((sum, d) => sum + Math.round(d.amount * 100), 0);
+  const mayCancelBooking =
+    !party.partyCancellation &&
+    settlement?.state !== 'open' &&
+    settlement?.state !== 'settled' &&
+    party.status !== 'completed' &&
+    party.status !== 'in_progress' &&
+    (party.status !== 'cancelled' || tillDepositSatang > 0) &&
+    can('pos:party:book');
+  const confirmCancelBooking = async (press: PartyCancelPress) => {
+    if (!cancelBooking || cancelBooking.busy || !station?.stationId) return;
+    setCancelBooking({ busy: true, error: null });
+    const outcome = await cancelPartyOnPlatform({
+      party,
+      reason: press.reason,
+      ...(press.handBack === undefined ? {} : { handBack: press.handBack }),
+      shownDeposit: press.shownDeposit,
+      stationId: station.stationId,
+      ids: idsFor('cancel', JSON.stringify([press.reason, press.handBack ?? null, press.shownDeposit])),
+    });
+    if (!outcome.ok) {
+      if (!outcome.retryable) ids.current.cancel = undefined;
+      setCancelBooking({
+        busy: false,
+        error: outcome.retryable
+          ? `${outcome.message} The booking may already be cancelled: press again, it is never done twice.`
+          : outcome.message,
+      });
+      return;
+    }
+    ids.current.cancel = undefined;
+    setCancelBooking(null);
+    setFresh(outcome.party);
+    onChanged();
+    const c = outcome.cancellation;
+    toast({
+      title: 'Booking cancelled',
+      description:
+        c.depositSatang > 0
+          ? `฿${satangText(c.handedBackSatang)} handed back, ฿${satangText(c.keptSatang)} kept by the park.${outcome.notes.length ? ` ${outcome.notes.join(' ')}` : ''}`
+          : 'No deposit was taken at the till.',
+    });
+  };
   const confirmCancelSettlement = async () => {
     if (!cancelling || cancelling.busy || !settlement || settlement.state !== 'open') return;
     const reason = cancelling.reason.trim();
@@ -1110,6 +1163,10 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
       ? [eventSection, billSection, contactSection, activitySection]
       : [kitchenSection, timelineSection, barSection, slipsSection, activitySection];
   rightColumn.push(<PartyGuestOrders party={party} />);
+  // SCRUM-1200 — a booking cancelled at the till leads the page's first column: what went back, what was kept.
+  if (party.partyCancellation) {
+    leftColumn.unshift(<PartyCancellationCard cancellation={party.partyCancellation} when={fmtTimestamp} />);
+  }
 
   if (editing) {
     return (
@@ -1261,6 +1318,19 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
               >
                 <Ban className="w-5 h-5" />
                 Cancel settlement
+              </Button>
+            )}
+            {/* SCRUM-1200 — cancel the booking; a manager decides on a deposit taken at the till. */}
+            {mayCancelBooking && (
+              <Button
+                variant="outline"
+                size="lg"
+                className="gap-2 h-12"
+                data-testid="party-cancel-booking-open"
+                onClick={() => openUnlessBlocked(() => setCancelBooking({ busy: false, error: null }), true)}
+              >
+                <Ban className="w-5 h-5" />
+                {partyCancelled ? 'Decide on the deposit' : 'Cancel booking'}
               </Button>
             )}
             {mayChangeCustomLines && (
@@ -1418,6 +1488,16 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
           }}
         />
       )}
+      <PartyCancelBookingDialog
+        open={cancelBooking !== null}
+        party={party}
+        mayDecide={can('pos:refund:approve')}
+        blocker={station?.stationId ? null : 'This device is not set up as a till on the platform, so it cannot cancel a booking.'}
+        busy={cancelBooking?.busy ?? false}
+        error={cancelBooking?.error ?? null}
+        onConfirm={(press) => void confirmCancelBooking(press)}
+        onClose={() => setCancelBooking(null)}
+      />
       <Dialog
         open={cancelling !== null}
         onOpenChange={(next) => {

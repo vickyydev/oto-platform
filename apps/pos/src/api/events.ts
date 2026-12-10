@@ -226,6 +226,8 @@ export function toOtoEvent(v: EventView, branchSlug: string): OtoEvent {
     // SCRUM-1200 (wave 2) — guests' own orders, and which band ordered each party bill order.
     ...(v.party.guestOrders?.length ? { guestOrders: v.party.guestOrders } : {}),
     ...bandChargesOf(v),
+    // SCRUM-1200 — cancelled at the till: what went back, what was kept, who decided.
+    ...(v.party.cancellation ? { partyCancellation: v.party.cancellation } : {}),
   };
   return { ...event, ...party };
 }
