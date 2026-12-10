@@ -21,10 +21,16 @@ export function HeldSalesButton({
   held,
   onOpen,
   rail = false,
+  compact = false,
 }: {
   held: HeldSalesState;
   onOpen: () => void;
   rail?: boolean;
+  /**
+   * SCRUM-1236 — beside the Current Order title, as the owner's design draws
+   * it: a small 28px button with the same words, amber while anything is held.
+   */
+  compact?: boolean;
 }) {
   const count = held.counts.held + held.counts.partPaid;
   const waiting = held.loaded && count > 0;
@@ -47,6 +53,23 @@ export function HeldSalesButton({
         <Hourglass className="h-4 w-4" />
         Held sales
         {held.loaded && <span className="tabular-nums">{held.error ? '!' : count}</span>}
+      </button>
+    );
+  }
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        data-testid="held-sales-open"
+        title={words}
+        className={cn(
+          'flex h-7 min-w-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors',
+          waiting ? tint : 'border-border bg-card text-foreground hover:bg-muted/50',
+        )}
+      >
+        <Hourglass className="h-3.5 w-3.5 shrink-0" />
+        <span className="min-w-0 truncate">{words}</span>
       </button>
     );
   }

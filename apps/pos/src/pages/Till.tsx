@@ -5207,6 +5207,8 @@ export default function Till() {
                 onAddDropOff={() => setShowAddDropOff(true)}
                 onBackToGrid={handleBackToGrid}
                 onDone={handleDoneAdding}
+                // SCRUM-1236 — read only: each ticket tile's badge of people on the order.
+                lines={lines}
               />
             );
           })()}
@@ -5422,7 +5424,7 @@ export default function Till() {
           (OrderSummary), so the column scrolls as a whole only when it has to
           and is unchanged where everything fits. */}
       {step < 6 && (
-        <div className={orderFold.folded ? ORDER_RAIL_FRAME : 'w-[360px] min-w-0 bg-sidebar flex flex-col p-6 overflow-y-auto'} inert={step === 5 && (completionRetry !== null || !paymentStage.canBack)}>
+        <div className={orderFold.folded ? ORDER_RAIL_FRAME : 'w-[360px] min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto'} inert={step === 5 && (completionRetry !== null || !paymentStage.canBack)}>
           <OrderSummary
             // SCRUM-1213 — the iPad mini column: lines scroll, the foot stays, it folds.
             column={orderFold}
@@ -5480,20 +5482,20 @@ export default function Till() {
                 <>
                   <PriceSourceNote quote={cart.quote} pending={cart.pending} />
                   {extraCreditOffline && (
-                    <p className="flex items-start gap-2 text-xs text-amber-300" data-testid="extra-credit-offline">
+                    <p className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300" data-testid="extra-credit-offline">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
                       <span>{EXTRA_CREDIT_NEEDS_INTERNET}</span>
                     </p>
                   )}
                   {eatAndPlayDiscountOffline && (
-                    <p className="flex items-start gap-2 text-xs text-amber-300" data-testid="eat-and-play-discount-offline">
+                    <p className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300" data-testid="eat-and-play-discount-offline">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
                       <span>{EAT_AND_PLAY_DISCOUNT_OFFLINE}</span>
                     </p>
                   )}
                   {/* SCRUM-1241 — a held Pay says what is missing and what to do. */}
                   {payHeldReason && (
-                    <p className="flex items-start gap-2 text-xs text-amber-300" data-testid="pay-held-reason">
+                    <p className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300" data-testid="pay-held-reason">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
                       <span>{payHeldReason}</span>
                     </p>

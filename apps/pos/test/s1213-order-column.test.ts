@@ -180,6 +180,12 @@ function summary(over: Partial<Parameters<typeof OrderSummary>[0]> = {}) {
   } as Parameters<typeof OrderSummary>[0];
 }
 
+/**
+ * The open column's Pay: its words, then (SCRUM-1236, the owner's design) an
+ * arrow drawn after them. The folded rail's Pay has the words alone.
+ */
+const PAY_BUTTON = /<button[^>]*>(Pay ฿[^<]*)(?:<svg[^>]*>[\s\S]*?<\/svg>)?<\/button>/;
+
 describe('the ticket till’s column', () => {
   it('open: the title with its fold, the member line, the lines, one button, the totals with Cancel and Pay', () => {
     const out = html(React.createElement(OrderSummary, summary()));
@@ -190,7 +196,7 @@ describe('the ticket till’s column', () => {
     expect(out).toContain('data-testid="order-scroll"');
     expect(out).toContain('Discount or voucher');
     expect(out).toMatch(/>Cancel<\/button>/);
-    expect(out).toMatch(/<button[^>]*>Pay ฿[^<]*<\/button>/);
+    expect(out).toMatch(PAY_BUTTON);
     // The controls wait behind the button: the window is closed.
     expect(out).not.toContain('Promo code…');
     expect(out).not.toContain('Add manual discount');
@@ -214,7 +220,7 @@ describe('the ticket till’s column', () => {
 
   it('folded: the rail carries the count, the total and the panel’s own Pay', () => {
     const open = html(React.createElement(OrderSummary, summary()));
-    const pay = /<button[^>]*>(Pay ฿[^<]*)<\/button>/.exec(open)?.[1];
+    const pay = PAY_BUTTON.exec(open)?.[1];
     const out = html(React.createElement(OrderSummary, summary({ column: { folded: true, onFold: noop } })));
     expect(out).toContain('data-testid="order-rail"');
     expect(out).toContain('aria-label="Open the order panel"');
