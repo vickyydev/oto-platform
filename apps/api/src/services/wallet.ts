@@ -6,6 +6,7 @@ import {
   checkin,
   employee,
   factWalletLiabilityDaily,
+  member,
   refund,
   sale,
   saleLine,
@@ -28,6 +29,7 @@ import {
   grantExpiresAt,
   grantLinesOfLedger,
   mintVoucherQr,
+  nameIsPhoneNumber,
   newId,
   normaliseBandCode,
   normaliseWalletKeyValue,
@@ -805,6 +807,60 @@ export async function ledgerOf(db: Exec, operatorId: string, walletId: string): 
   }));
 }
 
+/** What a walk-in ticket sale's wallets are stored as (`grantSaleCredit`, `loadExtraCredit`). */
+export const WALK_IN_HOLDER_NAME = 'Walk-in guest';
+
+/**
+ * SCRUM-1200 — THE NAME A WALLET'S HOLDER IS SHOWN BY: every band of a ticket
+ * sale that has a member shows that member's name (the owner's answer of
+ * 10 December 2026), at the food station, the shop and on the paper.
+ *
+ * Decided here, where the name is read, not written onto the wallet: a band
+ * issued before this answer reads the same as one issued after it, and a
+ * member put on the sale after it closed is named too. The member is the
+ * sale's that granted the wallet (else the wallet's own), shown by the
+ * nickname the till knows them by; a nickname that is only a phone number
+ * names nobody. Only a wallet stored as "Walk-in guest" is read this way: a
+ * booking's ("Booking guest", "Booking child"), a party's and a Drop-Off
+ * child's own name are what they always were, and a sale with no member stays
+ * "Walk-in guest".
+ */
+export async function shownHolderNamesOf(
+  db: Exec,
+  rows: readonly { id: string; holderName: string | null; memberId: string | null }[],
+): Promise<Map<string, string | null>> {
+  const shown = new Map(rows.map((r) => [r.id, r.holderName]));
+  const walkIns = rows.filter((r) => r.holderName === WALK_IN_HOLDER_NAME);
+  if (walkIns.length === 0) return shown;
+  const granted = await db
+    .select({ walletId: walletEntry.walletId, memberId: sale.memberId })
+    .from(walletEntry)
+    .innerJoin(sale, eq(sale.id, walletEntry.saleId))
+    .where(and(inArray(walletEntry.walletId, walkIns.map((r) => r.id)), eq(walletEntry.kind, 'grant')))
+    .orderBy(asc(walletEntry.createdAt), asc(walletEntry.id));
+  const saleMemberOf = new Map<string, string | null>();
+  for (const g of granted) if (!saleMemberOf.has(g.walletId)) saleMemberOf.set(g.walletId, g.memberId);
+  const memberOf = new Map(walkIns.map((r) => [r.id, saleMemberOf.get(r.id) ?? r.memberId]));
+  const memberIds = [...new Set([...memberOf.values()].filter((id): id is string => !!id))];
+  if (memberIds.length === 0) return shown;
+  const names = new Map<string, string>();
+  for (const m of await db.select({ id: member.id, nickname: member.nickname }).from(member).where(inArray(member.id, memberIds))) {
+    const name = m.nickname?.trim();
+    if (name && !nameIsPhoneNumber(name)) names.set(m.id, name);
+  }
+  for (const r of walkIns) {
+    const id = memberOf.get(r.id);
+    const name = id ? names.get(id) : undefined;
+    if (name) shown.set(r.id, name);
+  }
+  return shown;
+}
+
+/** One wallet's shown holder name (`shownHolderNamesOf`). */
+async function shownHolderNameOf(db: Exec, row: { id: string; holderName: string | null; memberId: string | null }): Promise<string | null> {
+  return (await shownHolderNamesOf(db, [row])).get(row.id) ?? row.holderName;
+}
+
 /** A wallet as the lookup shows it. A band appears by its short code, never its signed code. */
 export async function walletViewOf(db: Exec, row: WalletRow): Promise<WalletView> {
   const keys = await db
@@ -820,7 +876,8 @@ export async function walletViewOf(db: Exec, row: WalletRow): Promise<WalletView
     lapsedSatang,
     branchId: row.branchId,
     memberId: row.memberId,
-    holderName: row.holderName,
+    // SCRUM-1200 — a member's band shows the member's name.
+    holderName: await shownHolderNameOf(db, row),
     status: row.status,
     balanceSatang: row.balanceSatang,
     keys: keys.map((k) => ({
@@ -938,12 +995,14 @@ export async function grantSaleCredit(
       branchId: saleRow.branchId,
       memberId: saleRow.memberId,
       // The prototype's names for these wallets (`ensureSaleGrantWallet`,
-      // `issueBookingBands`): a walk-in is a "Walk-in guest" whoever earned it.
+      // `issueBookingBands`): a walk-in is a "Walk-in guest" whoever earned it,
+      // shown by the sale's member's name where it is read (SCRUM-1200,
+      // `shownHolderNamesOf`).
       holderName: saleRow.bookingId
         ? person.role === 'adult'
           ? 'Booking guest'
           : 'Booking child'
-        : 'Walk-in guest',
+        : WALK_IN_HOLDER_NAME,
       amountSatang: person.creditSatang,
       source: 'ticket_sale',
       keys: [{ kind: 'voucher_qr', value: mintVoucherQr() }],
@@ -1058,7 +1117,7 @@ async function loadExtraCredit(
   return createWalletWithGrant(tx, actor, {
     ...common,
     memberId: saleRow.memberId,
-    holderName: saleRow.bookingId ? 'Booking child' : 'Walk-in guest',
+    holderName: saleRow.bookingId ? 'Booking child' : WALK_IN_HOLDER_NAME,
     keys: [{ kind: 'voucher_qr', value: mintVoucherQr() }],
   });
 }
@@ -1083,6 +1142,7 @@ export async function grantsOfSale(db: Exec, saleId: string): Promise<WalletGran
     .from(walletKey)
     .where(inArray(walletKey.walletId, rows.map((r) => r.wallet.id)))
     .orderBy(asc(walletKey.createdAt));
+  const shown = await shownHolderNamesOf(db, rows.map((r) => r.wallet));
   return rows
     .map(({ entry, wallet: w }) => {
       const p = (entry.payload ?? {}) as Partial<WalletGrantEntryPayload>;
@@ -1094,7 +1154,7 @@ export async function grantsOfSale(db: Exec, saleId: string): Promise<WalletGran
         personIndex: p.personIndex ?? 0,
         creditSatang: entry.amountSatang,
         qrCode: qr?.value ?? '',
-        holderName: w.holderName,
+        holderName: shown.get(w.id) ?? w.holderName,
         gateAccess: p.gateAccess ?? false,
         bandShortCode: bandKey ? bandShortCode(bandKey.value) : null,
         expiresAt: entry.expiresAt?.toISOString() ?? null,
@@ -1222,13 +1282,14 @@ export async function saleCreditsOf(db: Exec, saleId: string): Promise<SalePrint
     .from(walletKey)
     .where(inArray(walletKey.walletId, own))
     .orderBy(asc(walletKey.createdAt));
+  const shown = await shownHolderNamesOf(db, rows);
   for (const walletId of own) {
     const qr = keys.find((k) => k.walletId === walletId && k.kind === 'voucher_qr');
     const bandKey = keys.find((k) => k.walletId === walletId && k.kind === 'band');
     credits.push({
       creditSatang: extraOn.get(walletId)!,
       qrCode: qr?.value ?? null,
-      holderName: rows.find((r) => r.id === walletId)?.holderName ?? null,
+      holderName: shown.get(walletId) ?? null,
       bandShortCode: bandKey ? bandShortCode(bandKey.value) : null,
     });
   }
@@ -1246,7 +1307,7 @@ export async function saleCreditsOf(db: Exec, saleId: string): Promise<SalePrint
  */
 export async function saleWalletsLeftOf(db: Exec, saleId: string): Promise<SalePrintWalletLeft[]> {
   const spends = await db
-    .select({ walletId: walletEntry.walletId, balanceAfter: walletEntry.balanceAfter, holderName: wallet.holderName })
+    .select({ walletId: walletEntry.walletId, balanceAfter: walletEntry.balanceAfter, holderName: wallet.holderName, memberId: wallet.memberId })
     .from(walletEntry)
     .innerJoin(wallet, eq(wallet.id, walletEntry.walletId))
     .where(
@@ -1268,12 +1329,16 @@ export async function saleWalletsLeftOf(db: Exec, saleId: string): Promise<SaleP
     .from(walletKey)
     .where(and(inArray(walletKey.walletId, [...last.keys()]), eq(walletKey.kind, 'band')))
     .orderBy(asc(walletKey.createdAt));
+  const shown = await shownHolderNamesOf(
+    db,
+    [...last.values()].map((row) => ({ id: row.walletId, holderName: row.holderName, memberId: row.memberId })),
+  );
   return [...last.values()].map((row) => {
     const onBand = bands.filter((b) => b.walletId === row.walletId).at(-1);
     return {
       balanceAfterSatang: row.balanceAfter,
       bandShortCode: onBand ? bandShortCode(onBand.value) : null,
-      holderName: row.holderName,
+      holderName: shown.get(row.walletId) ?? row.holderName,
     };
   });
 }
@@ -1303,11 +1368,12 @@ export async function creditVoucherDocumentOf(
     .where(and(eq(walletKey.walletId, walletId), eq(walletKey.kind, 'voucher_qr')))
     .limit(1);
   const amount = grant?.amount ?? row.balanceSatang;
+  const holderName = await shownHolderNameOf(db, row);
   return {
     balance: formatTHB(amount),
     balanceTHB: amount / 100,
     ...(qr ? { qrCode: qr.value } : {}),
-    ...(row.holderName ? { holderName: row.holderName } : {}),
+    ...(holderName ? { holderName } : {}),
   };
 }
 
