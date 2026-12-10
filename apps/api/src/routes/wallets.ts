@@ -9,6 +9,7 @@ import {
   type BandStayView,
 } from '@oto/shared';
 import { bandStayViewOf, eventBandStayForKey, stayForKey } from '../services/band-food';
+import { bandFamilyOf } from '../services/band-family';
 import type { FastifyRequest } from 'fastify';
 import type { App } from '../app';
 import { AppError } from '../lib/errors';
@@ -138,6 +139,45 @@ export async function walletRoutes(app: App): Promise<void> {
         ledger: found ? await ledgerOf(app.db, auth.operatorId, found.id) : [],
         stay,
       };
+    },
+  );
+
+  /**
+   * SCRUM-1226 — the family behind a plain wristband, for the F&B order a band
+   * with no credit and no stay opens (`services/band-family.ts`): the band's
+   * member, and a kid band's saved child's allergy notes, read with
+   * `pos:checkin:read` at the park as the stay is and left out without it.
+   */
+  app.get(
+    '/band-family',
+    {
+      config: { permission: 'pos:wallet:read', target: { branchId: 'query.branchId' } },
+      schema: {
+        description:
+          'The family behind a wristband of this park that opened an F&B order with no wallet and no stay: the band’s ' +
+          'member (its own, its sale’s, or the sale’s visit’s) and, on a kid band issued to a saved child, that child’s ' +
+          'allergy / medical line and food restriction (with pos:checkin:read). found false when the key names no band ' +
+          'of this park, or more than one.',
+        querystring: z.object({ key: z.string().trim().min(1).max(200), branchId: z.string().uuid() }),
+        response: {
+          200: z.object({
+            found: z.boolean(),
+            memberId: z.string().uuid().nullable(),
+            child: z
+              .object({ name: z.string(), allergiesMedical: z.string().nullable(), foodRestrictions: z.string().nullable() })
+              .nullable(),
+          }),
+        },
+      },
+    },
+    async (req) => {
+      const auth = req.requireAuth();
+      const { key, branchId } = req.query;
+      const mayReadChild = await req
+        .requirePermission('pos:checkin:read', { branchId })
+        .then(() => true)
+        .catch(() => false);
+      return bandFamilyOf(app.db, auth.operatorId, branchId, key, { mayReadChild });
     },
   );
 

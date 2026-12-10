@@ -408,16 +408,52 @@ type BandHolderRead = ApiResponse<'/sales/band-holder', 'get'>;
  *
  * Null for a code no band of this branch carries, an unclear short code, or a
  * read that could not be made: the station then refuses, with its guest button.
+ *
+ * Owner's answer of 11 December 2026 — the band's family is then read
+ * (`GET /wallets/band-family`) and folded in (`withBandFamily`). A family read
+ * that cannot be made leaves the tab exactly as it was.
  */
 export async function plainBandTab(branchApiId: string | null, code: string): Promise<Wristband | null> {
   const key = code.trim();
   if (!branchApiId || !key) return null;
+  let tab: Wristband;
   try {
-    const holder = await api.get<BandHolderRead>(`/sales/band-holder?${new URLSearchParams({ band: key, branchId: branchApiId })}`);
-    return holder.found ? plainBandTabOf(holder, key) : null;
+    const holder = await api.get<ApiResponse<'/sales/band-holder', 'get'>>(`/sales/band-holder?${new URLSearchParams({ band: key, branchId: branchApiId })}`);
+    if (!holder.found) return null;
+    tab = plainBandTabOf(holder, key);
   } catch {
     return null;
   }
+  try {
+    const family = await api.get<ApiResponse<'/wallets/band-family', 'get'>>(`/wallets/band-family?${new URLSearchParams({ key, branchId: branchApiId })}`);
+    return withBandFamily(tab, family);
+  } catch {
+    return tab;
+  }
+}
+
+type BandFamilyRead = ApiResponse<'/wallets/band-family', 'get'>;
+
+/**
+ * SCRUM-1226 — WHAT THE TILL KNOWS OF A PLAIN BAND'S WEARER, on its tab.
+ *
+ * A kid band issued to a saved child carries that child's allergy / medical
+ * line and food restriction, which the order shows in the banner a stay's
+ * child shows (`FoodSafetyBanner`); nothing when there are none. The band's
+ * member is named on the order as a member's band names it (`memberId`), so
+ * the prep ticket carries the member's children's allergy line it already
+ * prints for a member's order.
+ */
+export function withBandFamily(tab: Wristband, family: BandFamilyRead): Wristband {
+  if (!family.found) return tab;
+  const kid = family.child;
+  return {
+    ...tab,
+    ...(family.memberId ? { memberId: family.memberId } : {}),
+    ...(kid ? { holderName: kid.name } : {}),
+    ...(kid?.allergiesMedical ? { allergiesMedical: kid.allergiesMedical } : {}),
+    ...(kid?.foodRestrictions ? { foodRestrictions: kid.foodRestrictions } : {}),
+  };
 }
 
 /** The tab for a band the park's records name: its own id, the scanned key, no credit. */

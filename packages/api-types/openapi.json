@@ -66520,6 +66520,83 @@
         }
       }
     },
+    "/wallets/band-family": {
+      "get": {
+        "description": "The family behind a wristband of this park that opened an F&B order with no wallet and no stay: the band’s member (its own, its sale’s, or the sale’s visit’s) and, on a kid band issued to a saved child, that child’s allergy / medical line and food restriction (with pos:checkin:read). found false when the key names no band of this park, or more than one.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "key",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "branchId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "found": {
+                      "type": "boolean"
+                    },
+                    "memberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    },
+                    "child": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "allergiesMedical": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "foodRestrictions": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "allergiesMedical",
+                        "foodRestrictions"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "found",
+                    "memberId",
+                    "child"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/wallets/policy": {
       "get": {
         "description": "The branch's wallet rules: when credit expires (same_day | days_n | never), the offline cap per wallet per day, and what happens to a child’s unused prepaid food. The seeded defaults when the branch has no row.",

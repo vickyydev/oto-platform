@@ -45,6 +45,8 @@ function platform(answers: { party?: PartyBandAnswer; holder: Holder | Error }) 
       if (answers.holder instanceof Error) throw answers.holder;
       return answers.holder;
     }
+    // The band's family (owner's answer of 11 December): none known here.
+    if (url.startsWith('/wallets/band-family')) return { found: true, memberId: null, child: null };
     throw new Error(`unexpected ${url}`);
   });
 }
@@ -65,7 +67,7 @@ describe('online: a plain wristband opens its own tab with no credit', () => {
     const found = await loadTabOrPartyBand('T1-ABC123');
     expect(found.error).toBeNull();
     expect(found.wristband).toEqual({ id: BAND, code: 'T1-ABC123', customerNickname: 'Adult · T1-ABC123', creditBalanceTHB: 0, gateAccess: false });
-    expect(paths(get)).toEqual(['/wallets/scan', '/sales/band-holder']);
+    expect(paths(get)).toEqual(['/wallets/scan', '/sales/band-holder', '/wallets/band-family']);
     const asked = new URL(`http://x${String(get.mock.calls[1]![0])}`).searchParams;
     expect(asked.get('band')).toBe('T1-ABC123');
     expect(asked.get('branchId')).toBe(BRANCH);
@@ -75,7 +77,7 @@ describe('online: a plain wristband opens its own tab with no credit', () => {
     const get = platform({ holder: holder({ kind: 'kid', name: 'ZZ TEST Child' }) });
     const found = await loadTabOrPartyBand('T1-ABC123', (code) => partyBandTab(BRANCH, code));
     expect(found.wristband).toMatchObject({ id: BAND, customerNickname: 'ZZ TEST Child · T1-ABC123', creditBalanceTHB: 0 });
-    expect(paths(get)).toEqual(['/wallets/scan', '/parties/band', '/sales/band-holder']);
+    expect(paths(get)).toEqual(['/wallets/scan', '/parties/band', '/sales/band-holder', '/wallets/band-family']);
   });
 
   it('a party band still opens as the party’s, and the band records are not asked', async () => {

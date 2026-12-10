@@ -27279,6 +27279,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/wallets/band-family": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The family behind a wristband of this park that opened an F&B order with no wallet and no stay: the band’s member (its own, its sale’s, or the sale’s visit’s) and, on a kid band issued to a saved child, that child’s allergy / medical line and food restriction (with pos:checkin:read). found false when the key names no band of this park, or more than one. */
+        get: {
+            parameters: {
+                query: {
+                    key: string;
+                    branchId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            found: boolean;
+                            /** Format: uuid */
+                            memberId: string | null;
+                            child: {
+                                name: string;
+                                allergiesMedical: string | null;
+                                foodRestrictions: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/wallets/policy": {
         parameters: {
             query?: never;
