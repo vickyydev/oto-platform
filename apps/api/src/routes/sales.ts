@@ -159,6 +159,14 @@ const CartLine = z.object({
    */
   goldenSoldNow: z.boolean().optional(),
   /**
+   * SCRUM-1203 — a group sale's accompanying adults pay ("Adults pay"): each
+   * is charged the adult price set on the ticket in the Console for the day.
+   * A choice only, never a price; absent is "Adults free", the starting choice.
+   * Refused on any other ticket, and on a group ticket with no adult price
+   * (GROUP_ADULT_PRICE_NOT_SET).
+   */
+  groupAdultsPay: z.boolean().optional(),
+  /**
    * SCRUM-1048 — extra food credit for one child on a ticket line, as a line
    * of its own: this line carries the prepaid credit and nobody, and names
    * the ticket line of this cart and which of its children (0 is the first).

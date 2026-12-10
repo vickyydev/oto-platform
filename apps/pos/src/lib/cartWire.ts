@@ -21,7 +21,7 @@ import { resolveRate, todayRateMode, type RateMode } from '@/lib/pricingMode';
 import {
   computeTicketCartTotals,
   findStaleLines,
-  groupAdultRules,
+  groupAdultRulesFor,
   itemCartLine,
   itemCategoryWalk,
   itemLineTotal,
@@ -194,7 +194,11 @@ function wwSatang(price: WeekdayWeekendPrice | undefined): WWPrice {
  * is what refuses the sale. Inventing a ฿0 entry here would make an unpriced
  * tier look like a deliberately free one to every reader after this point.
  */
-export function packagePricingShape(ticket: TicketType): PackagePricingShape {
+export function packagePricingShape(
+  ticket: TicketType,
+  /** SCRUM-1203 — "Adults pay" on a group sale (`CartLine.groupAdultsPay`). */
+  groupAdultsPay = false,
+): PackagePricingShape {
   const prices: Record<string, WWPrice> = {};
   for (const [tier, price] of Object.entries(ticket.prices)) prices[tier] = wwSatang(price);
 
@@ -209,10 +213,11 @@ export function packagePricingShape(ticket: TicketType): PackagePricingShape {
   }
   return {
     prices,
-    // SCRUM-1203 — a group admission's accompanying adults at ฿0, as the platform prices them.
+    // SCRUM-1203 — a group admission's accompanying adults at ฿0, or with
+    // "Adults pay" at the ticket's own adult price, as the platform prices them.
     adultRules:
       ticket.campaign?.mode === 'group'
-        ? groupAdultRules(Object.keys(prices))
+        ? groupAdultRulesFor(adultRules, Object.keys(prices), groupAdultsPay)
         : Object.keys(adultRules).length > 0 ? adultRules : null,
     // SCRUM-768 — Admin's free items in the rate, priced by the same engine.
     ...(ticket.freebies && ticket.freebies.length > 0 ? { freebies: ticket.freebies } : {}),
@@ -284,7 +289,7 @@ export function engineCartLine(line: CartLine): TicketCartLine {
   return {
     id: line.id,
     packageId: line.ticketType.id,
-    package: packagePricingShape(line.ticketType),
+    package: packagePricingShape(line.ticketType, line.groupAdultsPay === true),
     tier: line.tier,
     kids: line.kids,
     adults: line.adults,

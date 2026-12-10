@@ -213,10 +213,29 @@ function refuseVoucherSaleOnBox(cart: Pick<SaleCartPayload, 'lines' | 'items'>):
   if (cartSellsVoucherForLater(cart)) throw new Error(VOUCHER_SALE_NEEDS_INTERNET);
 }
 
+/**
+ * SCRUM-1203 — "ADULTS PAY" ON A GROUP SALE IS ONLINE ONLY. A counter box
+ * prices a group's accompanying adults free, so a sale it took would charge
+ * them nothing. The till keeps such a sale off the box lane and says so;
+ * "Adults free" still sells there.
+ */
+export const GROUP_ADULTS_PAY_NEEDS_INTERNET =
+  'Charging the accompanying adults needs the internet — this counter is offline. Choose Adults free, or take this sale when the connection is back.';
+
+/** Whether a cart charges a group's accompanying adults ("Adults pay"). */
+export function cartChargesGroupAdults(cart: Pick<SaleCartPayload, 'lines'>): boolean {
+  return (cart.lines ?? []).some((line) => line.groupAdultsPay === true);
+}
+
+function refuseGroupAdultsPayOnBox(cart: Pick<SaleCartPayload, 'lines'>): void {
+  if (cartChargesGroupAdults(cart)) throw new Error(GROUP_ADULTS_PAY_NEEDS_INTERNET);
+}
+
 /** The sale as rung up on the box: priced there, not yet paid, no number yet. */
 export async function rungUpOnBox(sale: Omit<BoxLaneSale, 'answer' | 'lane'>): Promise<ApiSale> {
   refuseExtraCreditOnBox(sale.cart);
   refuseVoucherSaleOnBox(sale.cart);
+  refuseGroupAdultsPayOnBox(sale.cart);
   const priced = await bridgeApi.intent<{ quote: ApiSaleQuote }>(
     sale.stationId,
     BRIDGE_CART_QUOTE_INTENT,
@@ -264,6 +283,7 @@ export async function finaliseOnBox(
 ): Promise<BridgeSaleAnswer> {
   refuseExtraCreditOnBox(sale.cart);
   refuseVoucherSaleOnBox(sale.cart);
+  refuseGroupAdultsPayOnBox(sale.cart);
   const money =
     tender && tender.amountSatang > 0
       ? {
@@ -305,6 +325,7 @@ export async function spendWalletOnBox(
 ): Promise<BridgeWalletSpendAnswer> {
   // SCRUM-1203 — credit can close the sale on the box: the same refusal as the box's cash.
   refuseVoucherSaleOnBox(sale.cart);
+  refuseGroupAdultsPayOnBox(sale.cart);
   const answer = await bridgeApi.intent<BridgeWalletSpendAnswer>(
     sale.stationId,
     BRIDGE_WALLET_INTENTS.spend,

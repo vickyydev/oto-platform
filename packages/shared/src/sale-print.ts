@@ -540,7 +540,10 @@ function lineNote(line: SalePrintLine): string | undefined {
     ? [`${line.quantity} ${line.quantity === 1 ? 'child' : 'children'} × ${formatTHB(Math.round(line.grossSatang / line.quantity))} per child`]
     : line.kind === 'adults_free' && line.payload?.campaign?.mode === 'group' && line.quantity > 0
       ? [`${line.quantity} accompanying ${line.quantity === 1 ? 'adult' : 'adults'}, included`]
-      : [];
+      // SCRUM-1203 — "Adults pay": the accompanying adults at the ticket's adult price.
+      : line.kind === 'adults_paid' && line.payload?.campaign?.mode === 'group' && line.quantity > 0
+        ? [`${line.quantity} accompanying ${line.quantity === 1 ? 'adult' : 'adults'} × ${formatTHB(Math.round(line.grossSatang / line.quantity))} per adult`]
+        : [];
   // A Golden Ticket entry names what it redeemed: the entry and its length.
   const golden = campaign?.goldenOption
     ? [[campaign.name ?? 'Golden Ticket Entry', line.stayDurationLabel].filter((v) => !!v).join(' · ')]

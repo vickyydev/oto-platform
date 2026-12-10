@@ -75,7 +75,8 @@ import {
   EVENT_PASS_DURATION_LABEL,
   PROTOTYPE_BAHT_ROUNDING,
   priceCartLine,
-  groupAdultRules,
+  groupAdultRulesFor,
+  groupAdultUnit,
   saleRefundStatusOf,
   refundableSatang,
   splitLedgerUnitMoney,
@@ -96,10 +97,18 @@ import {
   type PartyLineRole,
   type PartySaleLineTag,
   type TicketFreebieRule,
+  type TierAdultRuleShape,
 } from '@oto/shared';
 import { errors } from '../lib/errors';
 import { audit } from './audit';
-import { assertCampaignLine, readCampaign, saleLineCampaignOf, type SaleLineCampaign } from './campaigns';
+import {
+  assertCampaignLine,
+  assertGroupAdultsPay,
+  groupAdultsChoices,
+  readCampaign,
+  saleLineCampaignOf,
+  type SaleLineCampaign,
+} from './campaigns';
 import { assertGoldenSoldNow } from './golden-sold-now';
 import { paidOnlineRefusal, paidOnlineStaysOf } from './booking-supervision';
 import { bindFoodNumber } from './food-pickup';
@@ -289,6 +298,12 @@ export interface CartLineInput {
    * code that item mints is used up when the sale closes (`golden-sold-now.ts`).
    */
   goldenSoldNow?: boolean;
+  /**
+   * SCRUM-1203 — "Adults pay" on a group sale: its accompanying adults are
+   * charged the ticket's own adult price for the day (`groupAdultRulesFor`).
+   * Absent or false is "Adults free". Checked by `assertGroupAdultsPay`.
+   */
+  groupAdultsPay?: boolean;
   /**
    * SCRUM-1048 — extra food credit for one child on a ticket line of this
    * cart: this line carries the credit (`foodProvision`, prepaid credit) and
@@ -1907,6 +1922,13 @@ export async function priceCart(
         `"${pkg.name}" has no ${lineTier} price, so it cannot be sold at that tier`,
       );
     }
+    // SCRUM-1203 — "Adults pay" on a group sale: the ticket's own adult price
+    // for this rate mode, refused when the ticket sets none.
+    const ticketAdultRules = (pkg.adultRules ?? null) as Record<string, TierAdultRuleShape> | null;
+    const groupAdultsPay = campaign?.mode === 'group' && line.groupAdultsPay === true;
+    if (sizes !== 'file') {
+      assertGroupAdultsPay(campaign, pkg, line, groupAdultUnit(ticketAdultRules?.[lineTier], ctx.mode));
+    }
     const socks = line.socks ?? 0;
     if (socks > 0 && !input.socks) {
       throw errors.badRequest('This cart has socks on it but no socks add-on was named');
@@ -1960,7 +1982,10 @@ export async function priceCart(
       // SCRUM-1203 — a group's adults are its accompanying adults, at ฿0.
       package: {
         prices,
-        adultRules: campaign?.mode === 'group' ? groupAdultRules(Object.keys(prices)) : (pkg.adultRules as never),
+        adultRules:
+          campaign?.mode === 'group'
+            ? groupAdultRulesFor(ticketAdultRules, Object.keys(prices), groupAdultsPay)
+            : (pkg.adultRules as never),
         freebies: readTicketFreebies(pkg.freebies),
       },
       tier: lineTier,
@@ -4586,6 +4611,8 @@ export async function commitSale(
     }
   }
 
+  // SCRUM-1203 — a group sale's accompanying adults: "Adults free" or "Adults pay", as chosen.
+  const groupAdults = groupAdultsChoices(priced.lines);
   await audit.record(tx, {
     actorAccountId: actor.accountId,
     operatorId: actor.operatorId,
@@ -4607,6 +4634,7 @@ export async function commitSale(
       status: values.status,
       /** SCRUM-478 — the registration(s) the children on this sale stand under, when any. */
       registrationIds: supervision?.registrationIds ?? [],
+      ...(groupAdults.length > 0 ? { groupAdults } : {}),
     },
   });
   /**

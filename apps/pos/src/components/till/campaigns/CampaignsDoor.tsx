@@ -8,7 +8,7 @@ import { NumberKeypad } from '@/components/till/NumberKeypad';
 import { TicketCard } from '@/components/till/TicketCard';
 import { GoldenTicketKindPicker, type GoldenTicketKind } from '@/components/till/campaigns/GoldenTicketKind';
 import type { MerchItem, TicketType } from '@/types';
-import { tierPriceTHB } from '@/lib/pricing';
+import { groupAdultUnitTHB, tierPriceTHB } from '@/lib/pricing';
 import {
   GOLDEN_GIFT_MAX,
   GROUP_SALE_TIER,
@@ -17,6 +17,7 @@ import {
   goldenNannyNotice,
   goldenPaidLine,
   goldenOptions,
+  groupAdultsPayBlocked,
   lineTierFor,
   voucherTickNeeded,
   type CampaignGroup,
@@ -40,8 +41,10 @@ interface CampaignsDoorProps {
   onBack: () => void;
   /** A standard campaign: the rate step (unless the tickets carry a fixed rate), then its tickets. */
   onStandard: (group: CampaignGroup) => void;
-  /** A group campaign, confirmed: straight to payment. */
-  onGroupSale: (group: CampaignGroup, ticket: TicketType, kids: number, voucherCollected: boolean, adults: number) => void;
+  /** A group campaign, confirmed: straight to payment. `adultsPay` is "Adults pay" (free is the starting choice). */
+  onGroupSale: (group: CampaignGroup, ticket: TicketType, kids: number, voucherCollected: boolean, adults: number, adultsPay: boolean) => void;
+  /** SCRUM-1203 — the till has no internet: a group's "Adults pay" is not offered (a box prices its adults free). */
+  offline?: boolean;
   /**
    * Golden Ticket Entry, the option chosen: a ticket collected (redeem), or
    * the Golden Ticket itself sold on this sale (`soldNow`, sell and enter now).
@@ -164,22 +167,30 @@ function CampaignList({ campaigns, onBack, onPick, goldenGift, onPickGift }: {
 
 /**
  * A GROUP SALE (School, International): the ticket, the number of children,
- * the accompanying adults (included at ฿0), the price to confirm. No phone, no
- * child form; one wristband per child and per adult.
+ * the accompanying adults (free, the starting choice, or "Adults pay" at the
+ * adult price set on the ticket in the Console), the price to confirm. No
+ * phone, no child form; one wristband per child and per adult.
  */
-export function GroupSale({ group, onBack, onConfirm }: {
+export function GroupSale({ group, onBack, onConfirm, offline = false }: {
   group: CampaignGroup;
   onBack: () => void;
-  onConfirm: (ticket: TicketType, kids: number, voucherCollected: boolean, adults: number) => void;
+  onConfirm: (ticket: TicketType, kids: number, voucherCollected: boolean, adults: number, adultsPay: boolean) => void;
+  offline?: boolean;
 }) {
   const [ticketId, setTicketId] = useState<string | null>(group.tickets.length === 1 ? group.tickets[0].id : null);
   const [kidsText, setKidsText] = useState('');
   const [adults, setAdults] = useState(0);
+  const [adultsPayChosen, setAdultsPayChosen] = useState(false);
   const [ticked, setTicked] = useState(false);
   const ticket = group.tickets.find((t) => t.id === ticketId) ?? null;
   const kids = Math.min(GROUP_MAX_KIDS, Number(kidsText) || 0);
   const tier = ticket ? lineTierFor(ticket, GROUP_SALE_TIER) : GROUP_SALE_TIER;
   const unit = ticket ? tierPriceTHB(ticket, tier) : null;
+  // SCRUM-1203 — "Adults pay": the ticket's adult price for today; greyed with no price, or offline.
+  const adultUnit = ticket ? groupAdultUnitTHB(ticket, tier) : 0;
+  const payBlocked = ticket ? groupAdultsPayBlocked(adultUnit, offline) : null;
+  const adultsPay = adultsPayChosen && ticket !== null && payBlocked === null;
+  const adultsTotal = adultsPay ? adults * adultUnit : 0;
   const ready = ticket !== null && kids > 0 && unit !== null && canAddCampaignTicket(ticket, ticked);
   return (
     <div className="@container/step flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300" data-testid="campaign-group-sale">
@@ -206,10 +217,30 @@ export function GroupSale({ group, onBack, onConfirm }: {
         </div>
         <div data-testid="group-adults">
           <h3 className="text-xl font-semibold mb-1">Accompanying adults</h3>
-          <p className="text-sm text-muted-foreground mb-3">The teachers or staff who bring the group. Included, no charge.</p>
-          <div className="flex flex-col items-center">
+          <p className="text-sm text-muted-foreground mb-3">
+            {adultsPay ? `The teachers or staff who bring the group. Each pays ฿${adultUnit}, the adult price on this ticket.` : 'The teachers or staff who bring the group. Included, no charge.'}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <QuantityStepper value={adults} max={GROUP_MAX_ADULTS} onChange={setAdults} ariaLabel="Accompanying adults" />
+            <div className="flex items-center gap-2" role="radiogroup" aria-label="Accompanying adults pay or not" data-testid="group-adults-choice">
+              {([
+                { pay: false, label: 'Adults free', testId: 'group-adults-free' },
+                { pay: true, label: ticket && adultUnit > 0 ? `Adults pay · ฿${adultUnit} each` : 'Adults pay', testId: 'group-adults-pay' },
+              ] as const).map((o) => {
+                const disabled = o.pay && payBlocked !== null;
+                const checked = adultsPay === o.pay;
+                return (
+                  <button key={o.testId} type="button" role="radio" aria-checked={checked} disabled={disabled}
+                    onClick={() => setAdultsPayChosen(o.pay)} data-testid={o.testId}
+                    className={`rounded-lg border px-4 py-2.5 text-base font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                      checked ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/20 bg-background hover:bg-foreground/5'}`}>
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
+          {payBlocked && <p className="text-sm text-muted-foreground mt-2 text-center" data-testid="group-adults-pay-blocked">{payBlocked}</p>}
         </div>
         {ticket && voucherTickNeeded(ticket) && <CollectedTick label="Voucher collected" checked={ticked} onChange={setTicked} />}
         {ticket && (
@@ -221,12 +252,17 @@ export function GroupSale({ group, onBack, onConfirm }: {
               <div className="space-y-1 text-lg">
                 <div className="flex justify-between"><span>{ticket.name}</span><span>{kids} {kids === 1 ? 'child' : 'children'}</span></div>
                 <div className="flex justify-between text-muted-foreground"><span>Price per child</span><span>฿{unit}</span></div>
-                {adults > 0 && (
+                {adults > 0 && !adultsPay && (
                   <div className="flex justify-between text-muted-foreground" data-testid="group-adults-included">
                     <span>{adults} accompanying {adults === 1 ? 'adult' : 'adults'}</span><span>Included</span>
                   </div>
                 )}
-                <div className="flex justify-between font-bold text-2xl border-t pt-2 mt-2"><span>Total</span><span data-testid="group-total">฿{unit * kids}</span></div>
+                {adults > 0 && adultsPay && (
+                  <div className="flex justify-between text-muted-foreground" data-testid="group-adults-paid">
+                    <span>{adults} accompanying {adults === 1 ? 'adult' : 'adults'} × ฿{adultUnit}</span><span>฿{adultsTotal}</span>
+                  </div>
+                )}
+                <div className="flex justify-between font-bold text-2xl border-t pt-2 mt-2"><span>Total</span><span data-testid="group-total">฿{unit * kids + adultsTotal}</span></div>
               </div>
             )}
           </Card>
@@ -234,7 +270,7 @@ export function GroupSale({ group, onBack, onConfirm }: {
       </div>
       <div className="shrink-0 mt-6 pt-6 border-t">
         <Button size="lg" className="h-16 w-full text-xl font-bold" disabled={!ready}
-          onClick={() => { if (ticket && ready) onConfirm(ticket, kids, ticked, adults); }} data-testid="group-sale-confirm">
+          onClick={() => { if (ticket && ready) onConfirm(ticket, kids, ticked, adults, adultsPay); }} data-testid="group-sale-confirm">
           Confirm and take payment
         </Button>
       </div>
@@ -459,7 +495,7 @@ type DoorScreen =
  * the branch sells the Golden Ticket gift, the Golden Ticket offers both: sell
  * one (the Shop's sale of that item) or the entry.
  */
-export function CampaignsDoor({ campaigns, onBack, onStandard, onGroupSale, onGolden, requirementForAge, goldenGift = null, onGoldenGiftSale }: CampaignsDoorProps) {
+export function CampaignsDoor({ campaigns, onBack, onStandard, onGroupSale, onGolden, requirementForAge, goldenGift = null, onGoldenGiftSale, offline = false }: CampaignsDoorProps) {
   const [screen, setScreen] = useState<DoorScreen>({ kind: 'list' });
   const gift = goldenGift && onGoldenGiftSale ? goldenGift : null;
   const toList = () => setScreen({ kind: 'list' });
@@ -485,8 +521,8 @@ export function CampaignsDoor({ campaigns, onBack, onStandard, onGroupSale, onGo
     const open = screen.group;
     const route = campaignRoute(open);
     if (route === 'group') {
-      return <GroupSale group={open} onBack={toList}
-        onConfirm={(ticket, kids, collected, adults) => onGroupSale(open, ticket, kids, collected, adults)} />;
+      return <GroupSale group={open} onBack={toList} offline={offline}
+        onConfirm={(ticket, kids, collected, adults, adultsPay) => onGroupSale(open, ticket, kids, collected, adults, adultsPay)} />;
     }
     if (route === 'golden') {
       return <GoldenEntry group={open} requirementForAge={requirementForAge}

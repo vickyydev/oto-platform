@@ -208,6 +208,53 @@ export function groupAdultRules(tiers: readonly string[]): Record<string, TierAd
   );
 }
 
+/**
+ * SCRUM-1203 — "ADULTS PAY" ON A GROUP SALE. Staff choose, per sale, whether
+ * a School or International group's accompanying adults go in free (the
+ * starting choice, `groupAdultRules`) or pay. When they pay, each adult is
+ * charged the adult price set on THAT ticket in the Console for the group's
+ * rate: its "Set adult price", or the price a "Free adults, then charge" rule
+ * charges past its free ones. "Same as kid price" (no rule saved) is no adult
+ * price: such a ticket cannot be set to "Adults pay". Works on a pair in any
+ * unit: satang on the platform and the box, baht on the till.
+ */
+export function groupAdultPricePair<P extends { weekday: number; weekend: number }>(
+  rule: { kind: string; price?: P | null; freeAdults?: number; overflow?: string | null } | null | undefined,
+): P | null {
+  if (!rule?.price) return null;
+  if (rule.kind === 'set_price' || (rule.kind === 'free_adults' && rule.overflow === 'set_price')) return rule.price;
+  return null;
+}
+
+/** What one paying accompanying adult is charged at this rate mode: 0 when the ticket sets no adult price. */
+export function groupAdultUnit(
+  rule: { kind: string; price?: WWPrice | null; freeAdults?: number; overflow?: string | null } | null | undefined,
+  mode: RateMode,
+): Satang {
+  const pair = groupAdultPricePair(rule);
+  return pair ? Math.max(0, resolveRate(pair, mode)) : 0;
+}
+
+/**
+ * The adult rules a group line is priced by: every adult free, as before; or,
+ * with "Adults pay", every adult at the ticket's own adult price (a rate with
+ * none keeps its adults free, and the platform refuses such a sale first).
+ */
+export function groupAdultRulesFor(
+  ticketRules: Record<string, TierAdultRuleShape> | null | undefined,
+  tiers: readonly string[],
+  adultsPay: boolean,
+): Record<string, TierAdultRuleShape> {
+  const free = groupAdultRules(tiers);
+  if (!adultsPay) return free;
+  return Object.fromEntries(
+    tiers.map((tier) => {
+      const pair = groupAdultPricePair(ticketRules?.[tier]);
+      return [tier, pair ? { kind: 'set_price' as const, price: pair } : free[tier]!];
+    }),
+  );
+}
+
 export interface TicketLineInput {
   pkg: PackagePricingShape;
   tier: string;

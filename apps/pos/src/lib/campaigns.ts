@@ -126,9 +126,25 @@ export function canAddCampaignTicket(ticket: TicketType, voucherTicked: boolean)
 export const GROUP_SALE_TIER: CustomerTier = 'tourist';
 
 /**
+ * SCRUM-1203 — "ADULTS PAY" ON A GROUP SALE: why the choice is greyed, or null
+ * when staff may take it. It needs an adult price set on the ticket in the
+ * Console for today (`groupAdultUnitTHB` above 0), and the internet: a counter
+ * box prices a group's adults free, so the choice is not offered offline.
+ */
+export const GROUP_ADULTS_NO_PRICE = 'No adult price is set on this ticket in the Console.';
+export const GROUP_ADULTS_PAY_OFFLINE = 'Adults pay needs the internet: this counter is offline. Adults free still sells.';
+
+export function groupAdultsPayBlocked(adultUnitTHB: number, offline: boolean): string | null {
+  if (!(adultUnitTHB > 0)) return GROUP_ADULTS_NO_PRICE;
+  if (offline) return GROUP_ADULTS_PAY_OFFLINE;
+  return null;
+}
+
+/**
  * A GROUP SALE'S LINE (School, International): the number of children on the
  * ticket, at the ticket's fixed rate or tourist, and the accompanying adults
- * who bring them, included at ฿0 (`resolveAdultLine`).
+ * who bring them, included at ฿0 (`resolveAdultLine`); or, with "Adults pay"
+ * (`adultsPay`), each at the adult price set on the ticket in the Console.
  */
 export function buildGroupLine(
   ticket: TicketType,
@@ -136,6 +152,7 @@ export function buildGroupLine(
   id: string,
   voucherCollected = false,
   accompanyingAdults = 0,
+  adultsPay = false,
 ): CartLine {
   const base = {
     ticketType: ticket,
@@ -144,6 +161,7 @@ export function buildGroupLine(
     adults: Math.max(0, Math.floor(accompanyingAdults)),
     socks: 0,
     addOns: [],
+    ...(adultsPay ? { groupAdultsPay: true } : {}),
   };
   return {
     id,

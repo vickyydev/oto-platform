@@ -639,6 +639,13 @@ export interface CartLine {
    */
   goldenSoldNow?: boolean;
   /**
+   * SCRUM-1203 — "Adults pay" on a group sale (School, International): each
+   * accompanying adult is charged the adult price set on the ticket in the
+   * Console for the day. Absent is "Adults free", the starting choice. The
+   * till sends the choice; the platform prices it.
+   */
+  groupAdultsPay?: boolean;
+  /**
    * SCRUM-1048 — extra food credit for one child on a ticket line, as its own
    * line on the order (`lib/extraCredit.ts`): nobody on it, the child's own
    * ticket, `lineTotal` the amount. `forLineId` is the ticket line,

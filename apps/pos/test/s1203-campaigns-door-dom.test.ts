@@ -107,7 +107,7 @@ describe('the Campaigns door', () => {
     press(buttonNamed('3'));
     expect(byTestId('group-total')?.textContent).toBe('฿5750');
     press(byTestId('group-sale-confirm'));
-    expect(h.onGroupSale).toHaveBeenCalledWith(groups[0], school, 23, false, 0);
+    expect(h.onGroupSale).toHaveBeenCalledWith(groups[0], school, 23, false, 0, false);
     expect(h.onStandard).not.toHaveBeenCalled();
   });
 
@@ -123,7 +123,7 @@ describe('the Campaigns door', () => {
     // The total stays children × price.
     expect(byTestId('group-total')?.textContent).toBe('฿3000');
     press(byTestId('group-sale-confirm'));
-    expect(h.onGroupSale).toHaveBeenCalledWith(groups[0], school, 12, false, 2);
+    expect(h.onGroupSale).toHaveBeenCalledWith(groups[0], school, 12, false, 2, false);
   });
 
   it('a standard campaign goes on to the till’s own steps', () => {
