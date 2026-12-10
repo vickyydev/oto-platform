@@ -292,6 +292,8 @@ export function NicknameField({
           doneLabel={t('display.keyboard.hide')}
           spaceLabel={t('display.keyboard.space')}
           backspaceLabel={t('display.keyboard.backspace')}
+          // SCRUM-1219 — a name: English letters whatever language the family chose.
+          layout="latin-only"
         />
       )}
     </div>
