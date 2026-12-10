@@ -25,6 +25,9 @@ import { BOX_CHECKIN_REFUSALS, type PickupView, type ReleaseView } from '@oto/sh
 import { type PrepaidFoodReconciliation } from '@/lib/dropoff';
 import { BandCreditRemaining, FoodReconciliationSummary } from '@/components/shared/FoodReconciliationSummary';
 import { CameraCapture } from '@/components/shared/CameraCapture';
+import { PayLaterOwedPanel } from '@/components/dropoff/PayLaterOwedPanel';
+import { useOperator } from '@/auth/OperatorContext';
+import { getBranchTimezone } from '@/lib/pricingMode';
 import type { DisplayPhotoOffer } from '@/lib/displayPhoto';
 import {
   pickupFromView,
@@ -166,6 +169,10 @@ export function CheckOutModal({
   const [pickupFileId, setPickupFileId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // SCRUM-1223 — Pay later owed: the release waits for it, or a manager's reason.
+  const { can } = useOperator();
+  const [contextRevision, setContextRevision] = useState(0);
+  const [overrideReason, setOverrideReason] = useState('');
   // One opening, one release id — a retried press is the same release.
   const releaseIdRef = useRef<string>(releaseApi.newId());
   // Each stored photo is read (and so access-logged) once per opening, not per render.
@@ -205,6 +212,7 @@ export function CheckOutModal({
     setSignUpPhotoUrl(undefined);
     setError(null);
     setBusy(false);
+    setOverrideReason('');
     releaseIdRef.current = releaseApi.newId();
     photoUrlsRef.current = new Map();
     void (async () => {
@@ -225,6 +233,21 @@ export function CheckOutModal({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- photoUrlOf and showPickups read refs and setters only; the stay is what reloads it
   }, [open, checkIn.id]);
+
+  // SCRUM-1223 — after a Pay later is paid here, read what is owed again (the steps stay where they are).
+  useEffect(() => {
+    if (!open || contextRevision === 0) return;
+    let live = true;
+    releaseApi.context(checkIn.id).then((ctx) => { if (live) setContext(ctx); }).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [open, checkIn.id, contextRevision]);
+  const owed = context?.payLaterOwed;
+  const owedSatang = owed?.totalSatang ?? 0;
+  const owedSales = [...new Set((owed?.items ?? []).map((item) => item.sourceSaleId))];
+  const canOverride = can('pos:cash:approve');
+  const owedBlocks = owedSatang > 0 && !(canOverride && overrideReason.trim());
 
   const reconciliation = useMemo<PrepaidFoodReconciliation | null>(
     () => (context?.reconciliation ? reconciliationFromWire(context.reconciliation) : null),
@@ -311,6 +334,7 @@ export function CheckOutModal({
         id: releaseIdRef.current,
         collector,
         pickupPhotoFileId: photo,
+        ...(owedSatang > 0 && overrideReason.trim() ? { payLaterOverride: { reason: overrideReason.trim() } } : {}),
       });
       const settled = release.settlement;
       const rec =
@@ -633,14 +657,38 @@ export function CheckOutModal({
               {/* SCRUM-1021 — a band with credit and no prepaid food (Eat & Play's own credit). */}
               {!hasFood && (bandCreditTHB ?? 0) > 0 && <BandCreditRemaining remainingTHB={bandCreditTHB!} />}
 
+              {/* SCRUM-1223 — Pay later still owed: take it here, or a manager releases with a reason. */}
+              {owedSales.map((saleId) => (
+                <PayLaterOwedPanel key={saleId} saleId={saleId} timezone={getBranchTimezone()}
+                  onChanged={() => setContextRevision((value) => value + 1)} />
+              ))}
+              {owedSatang > 0 && (
+                canOverride ? (
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-muted-foreground" htmlFor="pay-later-override">
+                      Manager: release anyway — reason
+                    </label>
+                    <Input id="pay-later-override" value={overrideReason} maxLength={500}
+                      placeholder="Why the child goes without paying"
+                      onChange={(event) => setOverrideReason(event.target.value)} />
+                  </div>
+                ) : (
+                  <p role="status" className="text-sm text-amber-500">
+                    Take the payment above before releasing. Only a manager can release with money owed.
+                  </p>
+                )
+              )}
+
               <Button
                 variant="destructive"
                 className="w-full h-14 text-lg gap-2"
-                disabled={(photosEnabled && (!pickupPhotoUrl || !pickupFileId)) || busy}
+                disabled={(photosEnabled && (!pickupPhotoUrl || !pickupFileId)) || busy || owedBlocks}
                 onClick={() => void handleConfirmCheckOut()}
               >
                 {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <LogOut className="w-5 h-5" />}
-                {!photosEnabled
+                {owedBlocks
+                  ? 'Payment owed — take it first'
+                  : !photosEnabled
                   ? 'Confirm pickup & check out'
                   : !pickupPhotoUrl
                     ? 'Capture a photo first'

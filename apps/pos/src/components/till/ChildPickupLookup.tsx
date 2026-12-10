@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 
 import { getBranchTimezone } from '@/lib/pricingMode';
 import { DropOffPhoto } from './DropOffPhoto';
+import { PayLaterOwedPanel } from '@/components/dropoff/PayLaterOwedPanel';
 
 interface Props {
   saleId: string;
@@ -82,6 +83,8 @@ export function ChildPickupLookup({ saleId, branchId, timezone = getBranchTimezo
       </DialogHeader>
       {detail && <>
         {(detail.sale.status === 'refunded' || detail.refundStatus === 'refunded') && <p role="status">This admission was refunded.</p>}
+        {/* SCRUM-1223 — Pay later owed on this admission: the amount, who added it, and the payment. */}
+        <PayLaterOwedPanel saleId={detail.sale.id} timezone={timezone} />
         <ul className="space-y-3">{detail.lines.filter(line => (line.kind === 'kids' || line.kind === 'service_fee') && line.quantity > 0 && line.pickupStay?.service === 'drop_off').map(line => {
           const bands = (detail.bands ?? []).filter(band => band.kind === 'kid' && band.saleLineId === line.id && band.status === 'active');
           const stay = line.pickupStay;
