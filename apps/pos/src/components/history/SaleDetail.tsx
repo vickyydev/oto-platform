@@ -12,6 +12,7 @@ import {
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
   PAYMENT_ATTEMPT_TERMINAL_STATUSES,
   SALE_REPRINT_KINDS,
+  PARTY_GUESTS_ARRIVED_AT_COUNTER,
   PARTY_GUESTS_ARRIVED_REFUSAL,
   type PartyRefundNotice,
   type RefundAllocationEntry,
@@ -1283,7 +1284,14 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
       } else {
         // SCRUM-1200 — the party's guests arrived since the window read them: it reads them again and warns.
         if (err instanceof ApiError && err.code === PARTY_GUESTS_ARRIVED_REFUSAL.code) reloadPartyArrivals();
-        setRefundError(err instanceof Error ? err.message : 'The refund could not be recorded.');
+        // The platform's words send a phone till to a counter; this IS the counter, so it says what to do here.
+        setRefundError(
+          err instanceof ApiError && err.code === PARTY_GUESTS_ARRIVED_REFUSAL.code
+            ? PARTY_GUESTS_ARRIVED_AT_COUNTER
+            : err instanceof Error
+              ? err.message
+              : 'The refund could not be recorded.',
+        );
       }
     } finally {
       if (activeSaleRef.current === sale.id) setRefundBusy(false);

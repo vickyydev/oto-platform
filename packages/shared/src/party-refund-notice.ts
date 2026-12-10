@@ -90,6 +90,10 @@ export const PARTY_GUESTS_ARRIVED_REFUSAL = {
     "This party's guests have already arrived on wristbands. Refund it at a counter till: its refund window lists the guests on the party's tab and asks you to tick that you have read the warning.",
 } as const;
 
+/** What a counter till says when that refusal comes back: its own window now shows the warning and the tick. */
+export const PARTY_GUESTS_ARRIVED_AT_COUNTER =
+  "This party's guests have already arrived on wristbands. Read the warning above, tick it, then confirm the refund again.";
+
 /** The party page's line once a refund left guests on the tab: why Settle party is refused. */
 export function partySettleBlockedByTabNote(count: number, satang: number): string {
   return `Settle party is refused: ${count} guest${count === 1 ? ' is' : 's are'} still on this party's tab (${baht(

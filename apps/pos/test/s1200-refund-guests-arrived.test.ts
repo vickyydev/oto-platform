@@ -12,7 +12,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PARTY_GUESTS_ARRIVED_REFUSAL, PARTY_REFUND_ACK_LABEL, type PartyRefundNotice } from '@oto/shared';
+import {
+  PARTY_GUESTS_ARRIVED_AT_COUNTER,
+  PARTY_GUESTS_ARRIVED_REFUSAL,
+  PARTY_REFUND_ACK_LABEL,
+  type PartyRefundNotice,
+} from '@oto/shared';
 
 // The dialog's portal is drawn in place, so the window's content is in the DOM.
 vi.mock('@/components/ui/dialog', () => {
@@ -161,6 +166,9 @@ describe('the phone till and the party page', () => {
     const detail = source('components/history/SaleDetail.tsx');
     expect(detail).toContain("...(result.arrivalsAcknowledged ? { arrivalsAcknowledged: true } : {}),");
     expect(detail).toContain('err.code === PARTY_GUESTS_ARRIVED_REFUSAL.code) reloadPartyArrivals();');
+    // A counter till never tells staff to go to a counter till: it says what to do in its own window.
+    expect(detail).toContain('? PARTY_GUESTS_ARRIVED_AT_COUNTER');
+    expect(PARTY_GUESTS_ARRIVED_AT_COUNTER).not.toContain('at a counter till');
     expect(detail).toContain('partyArrivals={partyArrivals}');
   });
 
