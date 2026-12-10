@@ -90,9 +90,10 @@ describe('SCRUM-1059 (9): a tick the family left after finishing', () => {
     expect(staffCopy(false, false).match(/\(the family ticks this on their screen\)/g)).toHaveLength(2);
   });
 
-  it('the till tells both of its staff copies when the family has finished', () => {
+  it('the till tells its staff copy when the family has finished', () => {
     const till = readFileSync(new URL('../src/pages/Till.tsx', import.meta.url), 'utf8');
-    expect(till.match(/<ConsentCapture staffScreen [^\n]*familyFinished=\{consentCandidate\.completed\}/g)).toHaveLength(2);
+    // SCRUM-1220 — one staff copy now ("Edit details"): "Private child details" is gone.
+    expect(till.match(/<ConsentCapture staffScreen [^\n]*familyFinished=\{consentCandidate\.completed\}/g)).toHaveLength(1);
   });
 });
 

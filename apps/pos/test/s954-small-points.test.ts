@@ -129,7 +129,8 @@ describe('SCRUM-954 (4) — a finger’s height on the display, nothing else mov
     expect(DISPLAY_TOUCH).toBe('min-h-11');
     expect(form).toContain('const touch = mirror ? undefined : DISPLAY_TOUCH;');
     expect(form).toContain('<LanguageSwitcher variant="dark" buttonClassName={DISPLAY_TOUCH} />');
-    expect(form.match(/<Button [^>]*className=\{touch\}/g)).toHaveLength(5);
+    // SCRUM-1220 — the last step has Done alone (no Continue before it).
+    expect(form.match(/<Button [^>]*className=\{touch\}/g)).toHaveLength(4);
     expect(form).toContain("'rounded-full border px-4 py-1.5 text-base font-semibold transition-colors', touch,");
   });
 

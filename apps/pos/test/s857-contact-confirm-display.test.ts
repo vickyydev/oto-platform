@@ -114,25 +114,24 @@ describe('the tick goes to the till, and Done waits for it', () => {
     const prompt = promptOf();
     const form = open(prompt);
     form.toAgreements();
-    // Ready on the till, but unconfirmed: no Done yet.
-    expect(form.button('common.done')).toBeDefined();
-    expect(form.button('common.done')!.props.disabled).toBe(true);
+    // Ready on the till, but unconfirmed: Done says so at the tick and does not finish (SCRUM-1220).
+    expect(form.button('common.done')!.props.disabled).toBe(false);
+    form.press('common.done');
+    expect(form.sent).toHaveLength(0);
+    expect(form.all().some(node => node.props['data-testid'] === 'consent-need-contact')).toBe(true);
     form.confirm();
-    // Unsaved, so the step is sent before the form can be finished.
-    expect(form.button('common.done')).toBeUndefined();
-    form.press('common.continue');
+    // Unsaved: Done sends the step first, and the form finishes once the till has it.
+    form.press('common.done');
     expect(form.sent).toHaveLength(1);
     expect(form.sent[0]).toMatchObject({ action: 'fill', guardianPhone: START, contactChannel: 'whatsapp', contactConfirmed: true });
     const parsed = ConsentActionSchema.safeParse(form.sent[0]);
     expect(parsed.success).toBe(true);
     expect(consentActionAllowed(prompt, parsed.data!)).toBe(true);
-    // The till's copy comes back confirmed: Done is open.
+    // The till's copy comes back confirmed: the Done the family pressed goes by itself.
     form.view.rerender(promptOf({ requestId: 'zz-test-request-2', contactConfirmed: true }));
     expect(form.tick()!.props.checked).toBe(true);
-    expect(form.button('common.done')).toBeDefined();
-    expect(form.button('common.done')!.props.disabled).toBe(false);
-    form.press('common.done');
-    expect(form.sent.at(-1)).toMatchObject({ action: 'done' });
+    expect(form.sent).toHaveLength(2);
+    expect(form.sent.at(-1)).toEqual({ requestId: 'zz-test-request-2', visitorId: prompt.visitorId, action: 'done' });
     form.view.unmount();
   });
 
@@ -143,11 +142,11 @@ describe('the tick goes to the till, and Done waits for it', () => {
     expect(form.sent).toHaveLength(0);
     expect(form.button('common.continue')).toBeUndefined();
     form.typePhone(OTHER_TYPED);
-    form.press('common.continue');
+    form.press('common.done');
     expect(form.sent.at(-1)).toMatchObject({ guardianPhone: OTHER_STORED, contactConfirmed: false });
     form.typePhone('+6621234567');
     form.confirm(); // the box is disabled on screen; even a stray tick is not sent as confirmed
-    form.press('common.continue');
+    form.press('common.done');
     expect(form.sent.at(-1)).toMatchObject({ guardianPhone: '+6621234567', contactConfirmed: false });
     form.view.unmount();
   });
@@ -161,7 +160,9 @@ describe('the tick goes to the till, and Done waits for it', () => {
     form.view.rerender(promptOf({ requestId: 'zz-test-request-3', guardianPhone: OTHER_STORED, contactConfirmed: false }));
     expect(form.field()!.props.value).toBe(OTHER_STORED);
     expect(form.tick()!.props.checked).toBe(false);
-    expect(form.button('common.done')!.props.disabled).toBe(true);
+    // SCRUM-1220 — Done can be pressed, and does not finish without the tick.
+    form.press('common.done');
+    expect(form.sent.some(action => action.action === 'done')).toBe(false);
     form.view.unmount();
   });
 
@@ -171,7 +172,7 @@ describe('the tick goes to the till, and Done waits for it', () => {
     form.confirm();
     form.view.rerender(promptOf({ requestId: 'zz-test-request-2', guardianName: 'ZZ TEST guardian Ploy' }));
     expect(form.tick()!.props.checked).toBe(true);
-    form.press('common.continue');
+    form.press('common.done');
     expect(form.sent.at(-1)).toMatchObject({ requestId: 'zz-test-request-2', guardianName: 'ZZ TEST guardian Ploy', contactConfirmed: true });
     form.view.unmount();
   });
@@ -187,7 +188,7 @@ describe('a form from a till that does not ask', () => {
     expect(form.text()).not.toContain('superviseConsent.phoneNeeded');
     expect(form.button('common.done')!.props.disabled).toBe(false);
     form.typePhone(OTHER_TYPED);
-    form.press('common.continue');
+    form.press('common.done');
     expect(form.sent).toHaveLength(1);
     expect('contactConfirmed' in form.sent[0]!).toBe(false);
     expect(form.sent[0]).toMatchObject({ guardianPhone: OTHER_STORED, contactChannel: 'whatsapp' });

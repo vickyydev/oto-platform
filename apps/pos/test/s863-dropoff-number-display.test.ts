@@ -88,9 +88,8 @@ describe('the parent’s block on the paired display', () => {
     // SCRUM-943 (c), the owner on 12 November: the number is drawn one way on
     // the display and the till's copy, so a complete one shows as it is kept.
     expect(form.field()!.props).toMatchObject({ value: OTHER_STORED, channel: 'telegram' });
-    // Unsaved, so the step is sent before the form can be finished.
-    expect(form.button('common.done')).toBeUndefined();
-    form.press('common.continue');
+    // Unsaved: Done sends the step first, and with the consent not ticked yet it does not finish (SCRUM-1220).
+    form.press('common.done');
     expect(form.sent).toHaveLength(1);
     expect(form.sent[0]).toMatchObject({ action: 'fill', guardianPhone: OTHER_STORED, contactChannel: 'telegram', guardianName: 'ZZ TEST guardian' });
     const parsed = ConsentActionSchema.safeParse(form.sent[0]);
@@ -123,7 +122,7 @@ describe('the parent’s block on the paired display', () => {
     // The family's number, drawn as it is kept (SCRUM-943 c).
     expect(form.field()!.props).toMatchObject({ value: OTHER_STORED, channel: 'line' });
     expect(form.all().find(node => node.props.id === 'public-consent-guardian')!.props.value).toBe('ZZ TEST guardian Ploy');
-    form.press('common.continue');
+    form.press('common.done');
     expect(form.sent.at(-1)).toMatchObject({ requestId: 'zz-test-request-2', guardianPhone: OTHER_STORED, contactChannel: 'line', guardianName: 'ZZ TEST guardian Ploy' });
     form.view.unmount();
   });
@@ -141,7 +140,7 @@ describe('the parent’s block on the paired display', () => {
     const form = open(promptOf());
     form.toAgreements();
     form.typeName('ZZ TEST guardian Dao');
-    form.press('common.continue');
+    form.press('common.done');
     expect(form.sent[0]).toMatchObject({ action: 'fill', guardianName: 'ZZ TEST guardian Dao', guardianPhone: START, contactChannel: 'whatsapp' });
     form.view.unmount();
   });
@@ -150,7 +149,7 @@ describe('the parent’s block on the paired display', () => {
     const form = open(promptOf());
     form.toAgreements();
     form.typePhone('');
-    form.press('common.continue');
+    form.press('common.done');
     expect(form.sent[0]).toMatchObject({ action: 'fill', guardianPhone: '', contactChannel: 'whatsapp' });
     expect(ConsentActionSchema.safeParse(form.sent[0]).success).toBe(true);
     form.view.unmount();
@@ -165,7 +164,7 @@ describe('a form from a till that does not take the number back', () => {
     expect(form.field()).toBeUndefined();
     expect(form.all().some(node => node.props['data-testid'] === 'consent-kept-phone')).toBe(true);
     form.typeName('ZZ TEST guardian Dao');
-    form.press('common.continue');
+    form.press('common.done');
     expect(form.sent).toHaveLength(1);
     expect('guardianPhone' in form.sent[0]!).toBe(false);
     expect('contactChannel' in form.sent[0]!).toBe(false);
@@ -178,7 +177,7 @@ describe('a form from a till that does not take the number back', () => {
     expect(form.field()!.props.channel).toBeUndefined();
     expect(form.field()!.props.onChannelChange).toBeUndefined();
     form.typePhone(OTHER_TYPED);
-    form.press('common.continue');
+    form.press('common.done');
     expect(form.sent[0]).toMatchObject({ action: 'fill', guardianPhone: OTHER_TYPED });
     expect('contactChannel' in form.sent[0]!).toBe(false);
     form.view.unmount();
@@ -198,7 +197,7 @@ describe('an ordinary group on the paired display, no child in care', () => {
     expect(words(form.view.result.current)).toContain('till.input.phoneKept');
     form.typeName('ZZ TEST guardian Mali');
     const before = form.sent.length;
-    form.press('common.continue');
+    form.press('common.done');
     const step = form.sent[before]!;
     expect(step).toMatchObject({ action: 'fill', guardianName: 'ZZ TEST guardian Mali' });
     expect('guardianPhone' in step).toBe(false);

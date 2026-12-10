@@ -110,10 +110,14 @@ describe('SCRUM-1020 (3): the till adds it where the form stands', () => {
     expect(back).toContain('setStep(3);');
   });
 
-  it('"Edit details" is on the form with a display paired or not, beside the private details', () => {
+  it('"Edit details" is on the form with a display paired or not, and is the one staff copy of it (SCRUM-1220)', () => {
     expect(till.match(/data-testid="edit-details-open"/g)).toHaveLength(2);
     expect(till).toContain('{linkedDisplay.connected.length === 0 && <div className="mb-3 flex justify-end">');
-    expect(till).toMatch(/onClick=\{\(\) => setEditDetailsOpen\(true\)\}>Edit details<\/Button>\s*<Button size="sm" className="min-h-11" variant="outline" disabled=\{gateSaving\} onClick=\{\(\) => setConsentPrivateOpen\(true\)\}>Private child details<\/Button>/);
+    // The owner, 10 December: "Private child details" opened the same form, and is gone.
+    expect(till).toMatch(/onClick=\{\(\) => setEditDetailsOpen\(true\)\}>Edit details<\/Button>\s*<\/div>/);
+    expect(till).not.toContain('Private child details</Button>');
+    expect(till).not.toContain('<DialogTitle>Private child details</DialogTitle>');
+    expect(till).not.toContain('setConsentPrivateOpen');
   });
 
   it('the dialog adds a saved child of this family or a new child, and shows the family\'s ticks without changing them', () => {
@@ -121,7 +125,8 @@ describe('SCRUM-1020 (3): the till adds it where the form stands', () => {
     expect(dialog).toContain('<DialogTitle>Edit details</DialogTitle>');
     expect(dialog).toContain('onClick={() => handleAddGateChild(line.id, child)}>+ {child.childName}</Button>');
     expect(dialog).toContain('onClick={() => handleAddGateChild(line.id)}>+ A new child</Button>');
-    expect(dialog).toContain('<ConsentCapture staffScreen ticksReadOnly slots={superSlots}');
+    // SCRUM-1220 — read-only ticks, except where "Private child details" let staff give them with the family.
+    expect(dialog).toContain('<ConsentCapture staffScreen slots={superSlots} ticksReadOnly={!staffGivesTicks}');
     expect(till).toContain('const editSavedOffForm = savedChildrenOffForm(member?.savedChildren ?? [], superSlots);');
     // Closed with the form: a new gate or a new sale starts without it.
     expect(till.match(/setEditDetailsOpen\(false\);/g)!.length).toBeGreaterThanOrEqual(2);

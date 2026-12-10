@@ -41,7 +41,7 @@ describe('SCRUM-1059 (7): the line, worked out', () => {
   it('both forms put it after what the family still has to do', () => {
     const src = (file: string) => readFileSync(new URL(`../src/components/till/${file}`, import.meta.url), 'utf8');
     expect(src('PublicConsentCapture.tsx')).toContain(
-      "const doneLine = careLine ?? missingLine ?? (slowSend ? t('display.sending') : null) ?? teamPhotoLine;");
+      "const doneLine = careLine ?? missingLine ?? (slowSend || doneQueued ? t('display.sending') : null) ?? teamPhotoLine;");
     expect(src('PublicConsentCapture.tsx')).toContain('photoWithStaff: prompt.photoWithStaff === true });');
     const half = src('ConsentCapture.tsx');
     expect(half).toContain('careLine ?? consentMissingLine(t, familyMissing, CHANNEL_LABEL[parentContactMethod]) ?? teamPhotoLine');
@@ -66,10 +66,11 @@ async function finish(page: Page): Promise<string> {
 
 describe.skipIf(!harness)("the family's form with the photo at the till (SCRUM-1059 7)", () => {
   for (const [size, theme] of [[{ width: 600, height: 1024 }, 'dark'], [{ width: 600, height: 1024 }, 'light'], [{ width: 768, height: 1024 }, 'dark']] as const) {
-    it(`at ${size.width}x${size.height}, ${theme}: the line says the team is checking the photo; Done waits`, async () => {
+    it(`at ${size.width}x${size.height}, ${theme}: the line says the team is checking the photo; Done can be pressed`, async () => {
       const page = await harness!.open(`screen=display&step=agreements&short=1&photoWithStaff=1&theme=${theme}`, size);
       expect(await finish(page)).toBe(LINE);
-      expect(await page.getByRole('button', { name: 'Done' }).isDisabled()).toBe(true);
+      // SCRUM-1220 — Done is never greyed: the family's part is done, and the form goes to the team.
+      expect(await page.getByRole('button', { name: 'Done' }).isDisabled()).toBe(false);
       // The line is one line of the bar, inside the screen.
       const box = (await page.getByTestId('consent-missing').boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);

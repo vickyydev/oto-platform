@@ -77,9 +77,15 @@ export function lockedFamilyFormLine(state: LockedFamilyForm): string | null {
  * saw it signed in — until somebody signs in (the till then shows the form
  * itself) or the sale is dropped (its screen goes, and the line with it).
  */
-export function useLockedFamilyFormWatch({ locked, formOpen, stationId, ended = false, available = true }: {
+export function useLockedFamilyFormWatch({ locked, formOpen, formDone = false, stationId, ended = false, available = true }: {
   locked: boolean;
   formOpen: boolean;
+  /**
+   * SCRUM-1220 — the family pressed Done before the till locked and the form
+   * waits for staff: the line says so from the start. The station reads such a
+   * form as no longer open, so it is not asked.
+   */
+  formDone?: boolean;
   stationId: string | null;
   ended?: boolean;
   /** A connection/quote blip cannot prove that the family left the form. */
@@ -91,6 +97,10 @@ export function useLockedFamilyFormWatch({ locked, formOpen, stationId, ended = 
   useEffect(() => {
     if (!locked && available) { lastOpen.current = formOpen; lastKnown.current = formOpen ? 'filling' : null; }
     else if (formOpen) lastOpen.current = true;
+    if (locked && formDone) {
+      lockedFamilyForm.set('done');
+      return () => { lockedFamilyForm.set(null); };
+    }
     const open = formOpen || (locked && ended && lastOpen.current);
     if (!locked || !open) {
       lockedFamilyForm.set(null);
@@ -121,5 +131,5 @@ export function useLockedFamilyFormWatch({ locked, formOpen, stationId, ended = 
       clearTimeout(timer);
       lockedFamilyForm.set(null);
     };
-  }, [locked, formOpen, stationId, ended, available]);
+  }, [locked, formOpen, formDone, stationId, ended, available]);
 }

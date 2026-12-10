@@ -10,7 +10,7 @@ import { chooseLanguageFirst } from './walk-in';
  * A till page and a separate, paired display page on one station. The display
  * runs in its own Chromium with the browser's fake camera and fake permission
  * prompt, so the only picture anywhere is Chromium's test pattern. The till
- * takes a drop-off walk-in to the form step, opens Private child details and
+ * takes a drop-off walk-in to the form step, opens Edit details and
  * presses "Take it on the customer display":
  *
  *   1. the display shows whose photo it is and counts down, the picture comes
@@ -198,8 +198,8 @@ test('SCRUM-1088: staff take the child’s photo with the customer display’s c
       await expect(consent).toBeVisible({ timeout: 20_000 });
       await nameChildOnDisplay(fixture.display, consent, CHILD, 6);
 
-      await page.getByRole('button', { name: 'Private child details', exact: true }).click();
-      const privateForm = page.getByRole('dialog', { name: 'Private child details', exact: true });
+      await page.getByRole('button', { name: 'Edit details', exact: true }).click();
+      const privateForm = page.getByRole('dialog', { name: 'Edit details', exact: true });
       await expect(privateForm.getByRole('button', { name: "Use this tablet's camera", exact: true })).toBeVisible({ timeout: 20_000 });
 
       // 1. Taken on the display, kept on the till.

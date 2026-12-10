@@ -506,13 +506,13 @@ async function staffCamera(page: Page): Promise<void> {
 }
 
 /**
- * Staff take the child's photo in Private child details and close it. A
+ * Staff take the child's photo in Edit details and close it. A
  * display is paired here, so the till offers it beside its own camera
  * (SCRUM-1088); staff use the till's own.
  */
 async function staffTakesPhoto(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Private child details', exact: true }).click();
-  const privateForm = page.getByRole('dialog', { name: 'Private child details', exact: true });
+  await page.getByRole('button', { name: 'Edit details', exact: true }).click();
+  const privateForm = page.getByRole('dialog', { name: 'Edit details', exact: true });
   await privateForm.getByRole('button', { name: "Use this tablet's camera", exact: true }).click();
   await privateForm.getByRole('button', { name: 'Take photo', exact: true }).click();
   await expect(privateForm.getByAltText('Captured', { exact: true })).toBeVisible();
@@ -1028,12 +1028,13 @@ test('separate display guardian acknowledgement retains lock and retry, while st
     await fixture.display.unroute('**/display/intents');
     await unlock(page);
     await expect(acknowledgement).toBeChecked();
-    await expect(consent.getByRole('button', { name: 'Done', exact: true })).toBeDisabled();
+    // SCRUM-1220 — Done is never greyed: pressed before the photo, it would say so at the photo.
+    await expect(consent.getByRole('button', { name: 'Done', exact: true })).toBeEnabled();
     await captureLocalCheck(fixture.display, 'ticket-display-consent-pending-local.png');
 
     await staffCamera(page);
-    await page.getByRole('button', { name: 'Private child details', exact: true }).click();
-    const privateForm = page.getByRole('dialog', { name: 'Private child details', exact: true });
+    await page.getByRole('button', { name: 'Edit details', exact: true }).click();
+    const privateForm = page.getByRole('dialog', { name: 'Edit details', exact: true });
     // SCRUM-1018 — staff's copy holds the profile's name and the number the
     // family started with: staff correct them here, the family cannot.
     await expect(privateForm.getByPlaceholder('Your full name', { exact: true })).toHaveValue('Mali', { timeout: 20_000 });
@@ -1066,7 +1067,7 @@ test('separate display guardian acknowledgement retains lock and retry, while st
     // before Done now: the family's Done moves the sale on by itself, so the
     // form is no longer there to correct after it (the owner's ruling of 8
     // November). What these steps prove is unchanged.
-    await page.getByRole('button', { name: 'Private child details', exact: true }).click();
+    await page.getByRole('button', { name: 'Edit details', exact: true }).click();
     await privateForm.getByPlaceholder('Your full name', { exact: true }).fill('ZZ TEST Mali corrected');
     await privateForm.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(consent.getByTestId('consent-kept-guardian')).toContainText('ZZ TEST Mali corrected', { timeout: 20_000 });
@@ -1239,8 +1240,8 @@ test('separate display drop-off form is mirrored live on the till and survives a
     await captureLocalCheck(fixture.display, 's874-reloaded-mid-form-local.png');
 
     // Staff help from the till: the family's screen follows it.
-    await page.getByRole('button', { name: 'Private child details', exact: true }).click();
-    const privateForm = page.getByRole('dialog', { name: 'Private child details', exact: true });
+    await page.getByRole('button', { name: 'Edit details', exact: true }).click();
+    const privateForm = page.getByRole('dialog', { name: 'Edit details', exact: true });
     await expect(privateForm.getByPlaceholder('Your full name', { exact: true })).toHaveValue('Live guardian Two', { timeout: 20_000 });
     await privateForm.getByPlaceholder('Your full name', { exact: true }).fill('Live guardian Staff');
     await privateForm.getByRole('button', { name: 'Close', exact: true }).click();
@@ -1397,7 +1398,7 @@ test('separate display drop-off: the family takes the photo, a half-done form wr
     const takePhoto = async () => {
       const photo = consent.getByTestId('consent-photo');
       await expect(photo.getByTestId('consent-photo-fallback')).toHaveCount(0);
-      await photo.getByRole('button', { name: 'Start camera', exact: true }).click();
+      // SCRUM-1220 — one press: the live picture counts down and takes the photo itself.
       await photo.getByRole('button', { name: 'Take photo', exact: true }).click();
       await expect(photo.getByTestId('consent-photo-received')).toHaveText('The team has this photo.', { timeout: 20_000 });
       // Staff see it where the family took it, on the till's copy of their screen.

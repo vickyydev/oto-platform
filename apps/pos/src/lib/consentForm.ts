@@ -9,7 +9,7 @@ import type { ContactChannel } from '@/types';
  *
  * The family fills the form on the customer screen and each step arrives at
  * the till; this is what that step changes on the till's own copy of each
- * child, so the staff gate and the private details show it. Only children on
+ * child, so the staff gate and "Edit details" show it. Only children on
  * this form are touched. A child from the family's saved profile keeps the care
  * notes the profile holds: those are changed with staff, never from the public
  * screen. Nothing staff decide — the photo, the food choice, a waiver — is in
@@ -346,7 +346,7 @@ export function staffCameraLine(input: {
   displayCamera: 'none' | 'refused' | null;
 }): string | null {
   if (!input.photoStillNeeded) return null;
-  const here = "Take each child's photo with the family here, in Private child details.";
+  const here = "Take each child's photo with the family here, in Edit details.";
   if (!input.displayAsked) return `The display does not take the photo at this station. ${here}`;
   if (input.displayCamera === 'none') return `The display has no camera. ${here}`;
   if (input.displayCamera === 'refused') return `The camera on the display was refused. ${here}`;

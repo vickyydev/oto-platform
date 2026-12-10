@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Camera, CheckCircle2 } from 'lucide-react';
 import { CameraCapture } from '@/components/shared/CameraCapture';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { DISPLAY_CONSENT_PHOTO_EDGE } from '@oto/shared';
+import { DISPLAY_CONSENT_PHOTO_EDGE, DISPLAY_PHOTO_COUNTDOWN_S } from '@oto/shared';
 import { DisplayError } from '@/api/display';
 
 /**
@@ -19,6 +19,16 @@ import { DisplayError } from '@/api/display';
  * When this screen has no camera, the browser refuses it, or permission is
  * denied, the screen says so and that reception will take the photo at the
  * counter — the flow never waits on a camera that is not there.
+ *
+ * SCRUM-1220 — THE FAMILY'S OWN BUTTON (the owner, 10 December: "they should
+ * have some trigger to take photos"). One press of "Take photo" opens the
+ * camera, shows the live picture with the countdown the photo staff ask for
+ * already uses (`DISPLAY_PHOTO_COUNTDOWN_S`), and takes it at 0; Retake does
+ * the same again. The picture is stored and named to the till exactly as
+ * before, where a photo staff take on the till, or ask this screen for, is
+ * kept. A camera that was refused leaves a plain line saying the team takes
+ * the photo at the counter, as no camera at all does: never a button that
+ * cannot work.
  */
 
 export type CameraPresence = 'unknown' | 'available' | 'none';
@@ -53,7 +63,7 @@ export function useCameraPresence(enabled: boolean): CameraPresence {
   return presence;
 }
 
-export function DisplayChildPhoto({ mark, presence, upload, onStored, onCameraTrouble }: {
+export function DisplayChildPhoto({ mark, presence, upload, onStored, onCameraTrouble, trouble = null }: {
   /** The till's mark for this child: it holds no photo yet, or it holds one. */
   mark: 'needed' | 'taken';
   presence: CameraPresence;
@@ -63,6 +73,8 @@ export function DisplayChildPhoto({ mark, presence, upload, onStored, onCameraTr
   onStored: (fileId: string) => void;
   /** SCRUM-943 — the camera was refused or is not there (null once it works). */
   onCameraTrouble?: (trouble: 'refused' | 'none' | null) => void;
+  /** SCRUM-1220 — what this screen's camera last said, for every child on the form: refused leaves the plain line. */
+  trouble?: 'refused' | 'none' | null;
 }) {
   const { t, lang } = useLanguage();
   const [picture, setPicture] = useState<string | undefined>(undefined);
@@ -81,14 +93,18 @@ export function DisplayChildPhoto({ mark, presence, upload, onStored, onCameraTr
   // family's own picture still on this screen: a photo staff took, or one
   // taken before the family moved between steps, is not shown here again,
   // and an empty camera frame would read as no photo at all.
-  const camera = presence === 'available' && (mark === 'needed' || picture !== undefined);
+  // SCRUM-1220 — a refused camera is the team's photo now: the plain line, as for no camera at all.
+  const refused = trouble === 'refused' && picture === undefined;
+  const camera = presence === 'available' && !refused && (mark === 'needed' || picture !== undefined);
   return <div data-testid="consent-photo">
     <label className="flex items-center gap-2 text-lg text-foreground/70"><Camera className="h-5 w-5" /> {t('superviseConsent.photoTitle')}</label>
     <p className="mt-1 text-sm text-foreground/50">{t('superviseConsent.photoInstructions')}</p>
-    {presence === 'none' && mark === 'needed' && <p className="mt-2 flex items-center gap-2 text-base text-foreground/70" data-testid="consent-photo-fallback">
-      <Camera className="h-5 w-5 shrink-0" />{t('camera.none')} · {t('superviseConsent.photoByReception')}</p>}
+    {(presence === 'none' || refused) && mark === 'needed' && <p className="mt-2 flex items-center gap-2 text-base text-foreground/70" data-testid="consent-photo-fallback">
+      <Camera className="h-5 w-5 shrink-0" />{t(refused ? 'camera.blocked' : 'camera.none')} · {t('superviseConsent.photoByReception')}</p>}
     {camera && <CameraCapture lang={lang} className="mt-2" maxEdge={DISPLAY_CONSENT_PHOTO_EDGE}
       unavailableNote={t('superviseConsent.photoByReception')}
+      // SCRUM-1220 — the family's own trigger: one press, the countdown, the photo.
+      startLabel={t('camera.take')} countdownSeconds={DISPLAY_PHOTO_COUNTDOWN_S}
       value={picture} onCapture={setPicture} onClear={() => setPicture(undefined)}
       upload={send} onUploaded={(fileId) => { if (fileId) onStored(fileId); }} onCameraTrouble={onCameraTrouble} />}
     {mark === 'taken' && <p className="mt-2 flex items-center gap-2 text-base text-foreground/70" data-testid="consent-photo-received">

@@ -149,7 +149,8 @@ describe('SCRUM-1021 (4): the till wires it, and the words exist in every langua
   it('the till publishes the food credit for a child in care and shows the included line on its own form', () => {
     const till = read('pages/Till.tsx');
     expect(till).toContain('...consentSlotFood(slot, outcome.needsConsent)');
-    expect(till.match(/includedCreditTHB=\{slotIncludedCreditTHB\}/g)).toHaveLength(3);
+    // SCRUM-1220 — the customer half and "Edit details": "Private child details" is gone.
+    expect(till.match(/includedCreditTHB=\{slotIncludedCreditTHB\}/g)).toHaveLength(2);
     expect(read('components/till/OrderSummary.tsx')).toContain('data-testid="order-food-credit"');
   });
 
