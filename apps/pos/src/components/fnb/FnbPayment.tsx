@@ -215,25 +215,38 @@ export function FnbPayment({ total, wristband, pickupCode, stage, onBack, credit
     if (!next) stage.setAmountSatang(outstandingSatang);
   };
 
+  const chosenLabel = !free && !creditCoversAll && stage.state.method
+    ? methods.find((method) => method.id === stage.state.method)?.label ?? null : null;
   return (
-    <div className="min-h-full flex flex-col items-center justify-center p-6 animate-in fade-in duration-300">
-      <div className="w-full max-w-xl">
-        <div className="text-center mb-6">
-          <div className="text-muted-foreground">Amount due</div>
-          {/* SCRUM-948 — grouped as it always was ("1,605"), an amount with satang to two places. */}
-          <div className="text-5xl font-bold tabular-nums">฿{groupedSatangText(outstandingSatang)}</div>
-          {outstandingSatang !== Math.round(total * 100) && outstandingSatang > 0 && (
-            <div className="mt-2 text-sm text-muted-foreground">Order total ฿{bahtText(total)}; the amount above is still unpaid.</div>
-          )}
+    /* SCRUM-1236 — the F&B and Shop payment as the owner's design draws it, the
+       ticket payment's look so staff learn one screen: a title row, Amount due
+       in a card, the method tiles three to a row with their sub-lines, the
+       till's tender workspace (`look="till"`). From the panel's @xl; narrower
+       (the phone) the tiles stand one under another as before. */
+    <div className="@container min-h-full flex flex-col p-5 animate-in fade-in duration-300">
+      <div className="mx-auto w-full max-w-xl @3xl:max-w-none">
+        <div className="mb-3 flex min-h-9 items-baseline gap-2.5">
+          <span className="text-[22px] font-bold leading-tight">Payment</span>
+          {chosenLabel && <span className="ml-1.5 text-sm text-muted-foreground">{chosenLabel}</span>}
+        </div>
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 rounded-2xl border bg-card px-[18px] py-3.5">
+          <div className="min-w-0">
+            <div className="text-xs font-bold uppercase tracking-[0.5px] text-muted-foreground">Amount due</div>
+            {/* SCRUM-948 — grouped as it always was ("1,605"), an amount with satang to two places. */}
+            <div className="text-[40px] font-extrabold leading-none text-primary tabular-nums">฿{groupedSatangText(outstandingSatang)}</div>
+            {outstandingSatang !== Math.round(total * 100) && outstandingSatang > 0 && (
+              <div className="mt-1.5 text-sm text-muted-foreground">Order total ฿{bahtText(total)}; the amount above is still unpaid.</div>
+            )}
+          </div>
           {pickupCode && (
-            <div className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full border bg-card text-sm text-muted-foreground">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border bg-background text-sm text-muted-foreground">
               <Hash className="w-3.5 h-3.5" />Pick-up code
               <span className="font-bold text-foreground tabular-nums tracking-widest">{pickupCode}</span>
             </div>
           )}
         </div>
 
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-2.5 @xl:grid-cols-3">
           {canTakeCredit && !free && (
             <Card
               role="button"
@@ -248,7 +261,7 @@ export function FnbPayment({ total, wristband, pickupCode, stage, onBack, credit
                 }
               }}
               className={cn(
-                'p-5 select-none transition-all',
+                'p-5 select-none transition-all rounded-[14px] shadow-none @xl:col-span-3',
                 stage.locked || creditApplied ? 'cursor-default' : 'cursor-pointer active:scale-[0.99]',
                 creditSelected || creditApplied ? 'border-primary bg-primary/10 ring-1 ring-primary' : 'hover:border-primary/50',
               )}
@@ -297,7 +310,7 @@ export function FnbPayment({ total, wristband, pickupCode, stage, onBack, credit
             of the wallet): the box's words on the credit card, nothing to press.
           */}
           {!canTakeCredit && !free && balance === 0 && wristband?.creditNote && (
-            <Card className="p-5 bg-muted/30" data-testid="credit-note">
+            <Card className="p-5 bg-muted/30 rounded-[14px] shadow-none @xl:col-span-3" data-testid="credit-note">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-xl bg-muted text-muted-foreground flex items-center justify-center shrink-0">
                   <Wallet className="w-6 h-6" />
@@ -310,7 +323,7 @@ export function FnbPayment({ total, wristband, pickupCode, stage, onBack, credit
             </Card>
           )}
           {free || creditCoversAll ? (
-            <Card className="p-6 border-primary/40 bg-primary/5">
+            <Card className="p-5 border-primary/40 bg-primary/5 rounded-2xl shadow-none @xl:col-span-3">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-xl bg-primary/20 text-primary flex items-center justify-center shrink-0"><CheckCircle2 className="w-6 h-6" /></div>
                 <div className="min-w-0 flex-1">
@@ -336,34 +349,34 @@ export function FnbPayment({ total, wristband, pickupCode, stage, onBack, credit
                     chooseMethod(method.id);
                   }
                 }}
-                className={cn('p-5 select-none transition-all', stage.locked ? 'cursor-default' : 'cursor-pointer active:scale-[0.99]', selected ? 'border-primary bg-primary/10 ring-1 ring-primary' : 'hover:border-primary/50')}
+                className={cn('relative p-5 select-none transition-all rounded-[14px] shadow-none @xl:flex @xl:min-h-16 @xl:items-center @xl:px-3.5 @xl:py-2', stage.locked ? 'cursor-default' : 'cursor-pointer active:scale-[0.99]', selected ? 'border-[1.5px] border-primary bg-primary/10' : 'hover:border-primary/50')}
               >
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-muted text-muted-foreground flex items-center justify-center shrink-0"><Icon className="w-6 h-6" /></div>
+                <div className="flex w-full items-center gap-4 @xl:gap-2.5">
+                  <div className={cn('w-12 h-12 rounded-xl bg-muted flex items-center justify-center shrink-0 @xl:h-auto @xl:w-auto @xl:bg-transparent', selected ? 'text-primary' : 'text-muted-foreground')}><Icon className="w-6 h-6 @xl:h-[22px] @xl:w-[22px]" /></div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold text-lg">{method.label}</div>
-                    <div className="text-sm text-muted-foreground">
+                    <div className="font-bold text-lg @xl:text-[15px] @xl:leading-tight">{method.label}</div>
+                    <div className="text-sm text-muted-foreground @xl:text-xs @xl:leading-snug">
                       {method.kind === 'cash' ? `Collect ฿${groupedSatangText(remainderSatang)} in cash` : method.kind === 'card' ? `Charge ฿${groupedSatangText(remainderSatang)} to card` : `Customer scans to pay ฿${groupedSatangText(remainderSatang)}`}
                     </div>
                   </div>
-                  {selected && <div className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0"><Check className="w-5 h-5" /></div>}
+                  {selected && <div className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 @xl:absolute @xl:right-2 @xl:top-2 @xl:h-5 @xl:w-5"><Check className="w-5 h-5 @xl:h-3 @xl:w-3" /></div>}
                 </div>
               </Card>
             );
           })}
-          {!free && !creditCoversAll && methods.length === 0 && <p role="alert" className="text-sm text-destructive">No enabled payment method is available.</p>}
+          {!free && !creditCoversAll && methods.length === 0 && <p role="alert" className="text-sm text-destructive @xl:col-span-3">No enabled payment method is available.</p>}
           {balance > 0 && !canTakeCredit && (
-            <Card className="p-4 bg-muted/30">
+            <Card className="p-4 bg-muted/30 rounded-[14px] shadow-none @xl:col-span-3">
               <div className="flex items-center gap-3 text-muted-foreground"><Wallet className="w-5 h-5" /><span>{creditLabel} balance ฿{bahtText(balance)}</span></div>
               <p className="mt-1 text-sm text-muted-foreground">Credit payments are not available at this station.</p>
             </Card>
           )}
         </div>
 
-        <div className="mt-6"><PaymentTenderPanel stage={stage} showSubmit={!free && !creditCoversAll} /></div>
+        <div className="mt-1"><PaymentTenderPanel stage={stage} showSubmit={!free && !creditCoversAll} look="till" /></div>
         {onSavePartPaid && <SavePartPaid stage={stage} saleWriting={saleWriting} onSave={onSavePartPaid} saleWord={saleWord} />}
         <div className="mt-4">
-          <Button variant="outline" size="lg" className="h-16 px-6 gap-2" disabled={!stage.canBack && !stage.canCancel}
+          <Button variant="outline" size="lg" className="h-14 px-6 gap-2 rounded-[14px] font-semibold" disabled={!stage.canBack && !stage.canCancel}
             onClick={stage.canCancel ? () => { void stage.cancel(); } : onBack}><ArrowLeft className="w-5 h-5" />Back</Button>
         </div>
       </div>
