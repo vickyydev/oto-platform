@@ -295,14 +295,14 @@ try {
     b: await signIn(B.admin.email),
   };
 
-  await check("manager HR sections are denied and assigned branches stay read-only", async () => {
+  await check("manager HR sections are denied and the branch list is the assigned branches", async () => {
     assert.equal(hasManagerHrRestrictions({ role: "manager" }), true);
     for (const role of ["staff", "admin", "operator_admin", "global_admin", "advisor"]) {
       assert.equal(hasManagerHrRestrictions({ role }), false);
     }
     assert.equal(hasManagerHrRestrictions({ role: "manager", advisorAccount: true }), false);
-    for (const path of ["/api/contracts", "/api/activity-logs", "/api/payroll/history", "/api/org-chart",
-      "/api/users", "/api/people", "/api/roles/unknown", "/api/employees/unknown/documents"]) {
+    for (const path of ["/api/contracts", "/api/activity-logs", "/api/payroll", "/api/payroll/history", "/api/org-chart",
+      "/api/users", "/api/people", "/api/roles/unknown", `/api/employees/${randomUUID()}`, "/api/employees/unknown/documents"]) {
       const response = await call("GET", path, { cookie: cookie.aLimited });
       assert.equal(response.status, 403, path);
     }
@@ -313,7 +313,14 @@ try {
     const branchList = await call("GET", "/api/branches", { cookie: cookie.aLimited });
     assert.equal(branchList.status, 200);
     assert.deepEqual(branchList.body.map((b: { id: string }) => b.id), [A.x]);
-    assert.equal((await call("PATCH", `/api/branches/${A.x}`, { cookie: cookie.aLimited, body: {} })).status, 403);
+    // SCRUM-1133: what the Branches page reads of it, and nothing of the platform's sync.
+    assert.deepEqual(Object.keys(branchList.body[0]).sort(), ["address", "archived", "calendarColor", "coreBranchId", "createdAt",
+      "googleDriveFolder", "googleDriveFolderName", "id", "logoUrl", "name", "timezone"]);
+    const one = await call("GET", `/api/branches/${A.x}`, { cookie: cookie.aLimited });
+    assert.equal(one.status, 200, show(one));
+    assert.ok(!("tenantId" in one.body) && !("coreSyncStatus" in one.body) && "createdAt" in one.body, show(one));
+    assert.equal((await call("GET", `/api/branches/${A.y}`, { cookie: cookie.aLimited })).status, 404);
+    assert.equal((await call("PATCH", `/api/branches/${A.y}`, { cookie: cookie.aLimited, body: {} })).status, 403);
     const roster = await call("GET", "/api/employees", { cookie: cookie.aLimited });
     assert.equal(roster.status, 200);
     for (const member of roster.body) {
@@ -907,23 +914,84 @@ try {
     assert.deepEqual([otherCode.status, otherCode.body.message], [404, "Branch not found"], show(otherCode));
     assert.deepEqual({ y: await codes(A.y), b: await codes(B.x) }, { y: before.y + 1, b: before.b });
   });
-  await check("the administrator's branch and tablet routes stay refused to a manager, on their own branch too, and write nothing", async () => {
+  // SCRUM-1133: the rest of the Branches page is a manager's too, for their
+  // assigned branches: edit, the logo and registering a time clock tablet.
+  // Delete stays with the settings.delete_data right.
+  await check("a manager edits an assigned branch, sets and removes its logo and registers a time clock tablet for it; delete stays with the delete right", async () => {
+    const branchRow = () => q<{ name: string; address: string; logo_url: string | null }>("select name, address, logo_url from branches where id = $1", [A.x]);
+    const [before] = await branchRow();
+    const edited = await call("PATCH", `/api/branches/${A.x}`, { cookie: cookie.aLimited, body: { name: `${before!.name} renamed`, address: "ZZ TEST road" } });
+    assert.equal(edited.status, 200, show(edited));
+    assert.deepEqual((await branchRow())[0], { ...before, name: `${before!.name} renamed`, address: "ZZ TEST road" });
+    const restored = await call("PATCH", `/api/branches/${A.x}`, { cookie: cookie.aLimited, body: { name: before!.name, address: before!.address } });
+    assert.equal(restored.status, 200, show(restored));
+    const form = new FormData();
+    form.append("logo", new Blob([randomBytes(16)], { type: "image/png" }), "zz-test-logo.png");
+    const logo = await fetch(`${ORIGIN}/api/branches/${A.x}/logo`, { method: "POST", headers: { cookie: cookie.aLimited }, body: form });
+    assert.equal(logo.status, 200, await logo.clone().text());
+    assert.match((await branchRow())[0]!.logo_url ?? "", /^\/api\/files\/branch-logos\/branch_/);
+    const removed = await call("DELETE", `/api/branches/${A.x}/logo`, { cookie: cookie.aLimited });
+    assert.equal(removed.status, 200, show(removed));
+    assert.deepEqual((await branchRow())[0], before);
+    const tablet = await call("POST", "/api/kiosk-devices", { cookie: cookie.aLimited, body: { branchId: A.x, name: "ZZ TEST manager tablet" } });
+    assert.equal(tablet.status, 201, show(tablet));
+    assert.ok(typeof tablet.body.deviceSecret === "string" && tablet.body.deviceSecret.length > 0, show(tablet));
+    assert.deepEqual(await q("select tenant_id, branch_id, is_active from kiosk_devices where id = $1", [tablet.body.id]),
+      [{ tenant_id: A.tenant, branch_id: A.x, is_active: true }]);
+    const deleted = await call("DELETE", `/api/branches/${A.x}`, { cookie: cookie.aLimited });
+    assert.deepEqual([deleted.status, deleted.body.message], [403, "This needs the settings.delete_data right"], show(deleted));
+    assert.equal(await count("select count(*) as n from branches where id = $1", [A.x]), 1);
+  });
+  await check("a manager who adds a branch is given it; a manager of every branch and an administrator are given nothing new", async () => {
+    const makerEmail = `zz-r5-a-maker-${run}@example.com`;
+    const maker = await user(A.tenant, "manager", makerEmail, A.x);
+    const makerCookie = await signIn(makerEmail);
+    const added = await call("POST", "/api/branches", { cookie: makerCookie, body: { name: `ZZ TEST r5 a added ${run}`, address: "ZZ TEST", timezone: "Asia/Bangkok" } });
+    assert.equal(added.status, 201, show(added));
+    assert.deepEqual(await q("select tenant_id, branch_id, access_scope from user_branch_access where user_id = $1 order by branch_id = $2", [maker, A.x]),
+      [{ tenant_id: A.tenant, branch_id: added.body.id, access_scope: "selected_branches" }, { tenant_id: A.tenant, branch_id: A.x, access_scope: "selected_branches" }]);
+    assert.equal((await q<{ tenant_id: string }>("select tenant_id from branches where id = $1", [added.body.id]))[0]!.tenant_id, A.tenant);
+    const listed = await call("GET", "/api/branches", { cookie: makerCookie });
+    assert.deepEqual(new Set(listed.body.map((b: { id: string }) => b.id)), new Set([A.x, added.body.id]), show(listed));
+    // Its controls are the maker's at once; another manager of X does not see it.
+    assert.equal((await call("PATCH", `/api/branches/${added.body.id}`, { cookie: makerCookie, body: { address: "ZZ TEST road" } })).status, 200);
+    assert.equal((await call("PATCH", `/api/branches/${added.body.id}`, { cookie: cookie.aLimited, body: { address: "ZZ TEST" } })).status, 403);
+    assert.equal((await call("GET", "/api/branches", { cookie: cookie.aLimited })).body.length, 1);
+    for (const [email, role] of [[`zz-r5-a-allmaker-${run}@example.com`, "manager"], [`zz-r5-a-adminmaker-${run}@example.com`, "admin"]] as const) {
+      const id = await user(A.tenant, role, email, null);
+      const made = await call("POST", "/api/branches", { cookie: await signIn(email), body: { name: `ZZ TEST r5 a ${role} added ${run}`, address: "ZZ TEST" } });
+      assert.equal(made.status, 201, `${role}: ${show(made)}`);
+      assert.deepEqual(await q("select branch_id, access_scope from user_branch_access where user_id = $1", [id]), [{ branch_id: null, access_scope: "all_branches" }], role);
+    }
+  });
+  await check("a manager is refused every branch control on a branch not assigned to them and on another park group's, and nothing is written", async () => {
     const FENCE = "Manager access is limited to Daily Operations and assigned branches in HR.";
-    const branchRow = () => q("select name, address, logo_url from branches where id = $1", [A.x]);
+    const rows = () => q("select id, name, address, logo_url from branches where id = any($1) order by id", [[A.y, B.x]]);
+    const devices = () => count("select count(*) as n from kiosk_devices where branch_id = any($1)", [[A.y, B.x]]);
+    const [rowsBefore, devicesBefore] = [await rows(), await devices()];
+    for (const branch of [A.y, B.x]) {
+      for (const [method, path, body] of [
+        ["PATCH", `/api/branches/${branch}`, { name: "ZZ TEST renamed" }],
+        ["DELETE", `/api/branches/${branch}`, undefined],
+        ["POST", `/api/branches/${branch}/logo`, {}],
+        ["DELETE", `/api/branches/${branch}/logo`, undefined],
+        ["POST", "/api/kiosk-devices", { branchId: branch, name: "ZZ TEST manager tablet" }],
+      ] as const) {
+        const refused = await call(method, path, { cookie: cookie.aLimited, body });
+        assert.deepEqual([refused.status, refused.body.message], [403, FENCE], `${method} ${path}: ${show(refused)}`);
+      }
+    }
+    assert.deepEqual([await rows(), await devices()], [rowsBefore, devicesBefore]);
+  });
+  await check("the administrator's tablet routes stay refused to a manager, on their own branch too, and write nothing", async () => {
+    const FENCE = "Manager access is limited to Daily Operations and assigned branches in HR.";
     const deviceRow = () => q("select name, is_active, branch_id from kiosk_devices where id = $1", [faceDevice]);
-    const [branchBefore, deviceBefore] = [await branchRow(), await deviceRow()];
     const devices = () => count("select count(*) as n from kiosk_devices where tenant_id = $1", [A.tenant]);
-    const branchCount = () => count("select count(*) as n from branches where tenant_id = $1", [A.tenant]);
-    const [devicesBefore, branchesBefore] = [await devices(), await branchCount()];
+    const [deviceBefore, devicesBefore] = [await deviceRow(), await devices()];
     for (const [method, path, body] of [
-      ["POST", "/api/branches", { name: "ZZ TEST manager branch", address: "ZZ TEST" }],
-      ["PATCH", `/api/branches/${A.x}`, { name: "ZZ TEST renamed" }],
-      ["DELETE", `/api/branches/${A.x}`, undefined],
-      ["POST", `/api/branches/${A.x}/logo`, {}],
-      ["DELETE", `/api/branches/${A.x}/logo`, undefined],
       ["GET", "/api/kiosk-devices", undefined],
       ["GET", `/api/kiosk-devices/${faceDevice}`, undefined],
-      ["POST", "/api/kiosk-devices", { branchId: A.x, name: "ZZ TEST manager tablet" }],
+      ["POST", "/api/kiosk-devices", { name: "ZZ TEST manager tablet" }],
       ["PATCH", `/api/kiosk-devices/${faceDevice}`, { name: "ZZ TEST renamed", isActive: false }],
       ["DELETE", `/api/kiosk-devices/${faceDevice}`, undefined],
       ["GET", `/api/branches/${A.x}/kiosk-devices`, undefined],
@@ -933,7 +1001,7 @@ try {
       const refused = await call(method, path, { cookie: cookie.aLimited, body });
       assert.deepEqual([refused.status, refused.body.message], [403, FENCE], `${method} ${path}: ${show(refused)}`);
     }
-    assert.deepEqual([await branchRow(), await deviceRow(), await devices(), await branchCount()], [branchBefore, deviceBefore, devicesBefore, branchesBefore]);
+    assert.deepEqual([await deviceRow(), await devices()], [deviceBefore, devicesBefore]);
     // The administrator keeps them: the same tablet list read answers.
     assert.equal((await call("GET", `/api/branches/${A.x}/kiosk-devices`, { cookie: cookie.a })).status, 200);
   });
