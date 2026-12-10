@@ -787,7 +787,8 @@ describe('SCRUM-1100 H1 — bank transfer, and a write-back that waits', () => {
     const eod = await endOfDay(T);
     const base = depositBody({ amount: 80_000, method: 'card' });
     for (const approvalCode of [undefined, 'Z']) {
-      const refused = await takeDeposit(id, { ...base, paymentId: newId(), tender: { ...base.tender, staffConfirmed: true as const, ...(approvalCode ? { approvalCode } : {}) } });
+      const refusedBody = { ...base, paymentId: newId(), tender: { ...base.tender, staffConfirmed: true as const, ...(approvalCode ? { approvalCode } : {}) } };
+      const refused = await takeDeposit(id, refusedBody);
       expect(refused.status, JSON.stringify(refused.body)).toBe(400);
       expect((refused.body as unknown as { error: { code: string } }).error.code).toBe('CARD_REFERENCE_REQUIRED');
     }
