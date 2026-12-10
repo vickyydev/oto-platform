@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PARTY_MENU_PRICE_MAX_SATANG } from './party-menu';
 import type { RateMode } from './pricing-mode';
 import { resolveRate } from './pricing-mode';
 import { priceForTier, type PackagePricingShape } from './pricing';
@@ -297,6 +298,14 @@ export function customPartyLinesProblemOf(
     if (l.priceBasis === 'free' && l.unitSatang !== 0) return { lineId: l.id, message: `"${l.name}" is free as agreed, so its price must be 0.` };
     const priceProblem = customPartyUnitPriceProblemOf(l.unitSatang);
     if (priceProblem) return { lineId: l.id, message: `"${l.name}": ${priceProblem}` };
+    // SCRUM-1200 — food and drinks go onto the OTO App's kitchen plan, whose own ceiling is
+    // lower than a line's (PARTY_MENU_PRICE_MAX_SATANG): said here, never refused there unexplained.
+    if (l.category === 'food' && l.unitSatang > PARTY_MENU_PRICE_MAX_SATANG) {
+      return {
+        lineId: l.id,
+        message: `"${l.name}": food and drinks can be at most ${bahtWords(PARTY_MENU_PRICE_MAX_SATANG)} a unit on the kitchen plan. Check the price.`,
+      };
+    }
     if (l.category !== 'admission' && l.quantity < 1) return { lineId: l.id, message: `"${l.name}" needs a quantity of at least 1.` };
   }
   const { kids, adults } = customPartyAdmissionOf(lines);

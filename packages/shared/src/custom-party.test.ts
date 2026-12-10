@@ -168,6 +168,13 @@ describe('Custom Party checks', () => {
       lineId: null,
       message: 'The party’s lines add up to more than ฿20,000,000. Check the prices.',
     });
+    // Food and drinks go onto the kitchen plan, whose own ceiling is ฿100,000 a unit: said in words.
+    const cake = line({ category: 'food', source: { kind: 'menu_product', ref: 'prod-1' }, name: 'ZZ TEST Cake', quantity: 1, unitSatang: 10_000_000, priceBasis: 'agreed', catalogueUnitSatang: 90_000 });
+    expect(customPartyLinesProblemOf([...base, cake])).toBeNull();
+    expect(customPartyLinesProblemOf([...base, { ...cake, unitSatang: 10_000_001 }])).toEqual({
+      lineId: cake.id,
+      message: '"ZZ TEST Cake": food and drinks can be at most ฿100,000 a unit on the kitchen plan. Check the price.',
+    });
   });
 
   it('the booking body takes a build; a fixed package reads as before', () => {
