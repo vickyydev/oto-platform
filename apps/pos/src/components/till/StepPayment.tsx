@@ -234,7 +234,7 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
         ? <div role="alert" className="mt-3 mb-4 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" data-testid="voucher-price-unavailable">{voucherPriceUnavailableLine(priceUnavailable)}</div>
         : <p role="status" className="mt-3 mb-4 text-sm text-muted-foreground">Waiting for the voucher price...</p>)}
       {notice}
-      {paymentStage && !amountUnavailable && <PaymentTenderPanel stage={paymentStage} showSubmit={false} {...(fixedAmount ? { fixedAmount } : {})} {...(stickyFoot ? { errorShownElsewhere: true } : {})} />}
+      {paymentStage && !amountUnavailable && <PaymentTenderPanel stage={paymentStage} showSubmit={false} look="till" {...(fixedAmount ? { fixedAmount } : {})} {...(stickyFoot ? { errorShownElsewhere: true } : {})} />}
       {holdControls}
 
       {/* SCRUM-884 — in the split view at 1440x900 the tender (Partial

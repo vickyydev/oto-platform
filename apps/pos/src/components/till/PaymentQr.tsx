@@ -18,6 +18,25 @@ export function PaymentQr({ payload, imageUrl, className, label = 'Payment QR', 
     : <div className={className} role="status" aria-label={waitingLabel} data-testid="payment-qr-waiting" />;
 }
 
+/**
+ * SCRUM-1236 — the QR's time left as a bar, for the till's payment step: the
+ * share of the gateway's own expiry window (`expiryTimerMs`) still to run.
+ * Nothing when the gateway gave no window.
+ */
+export function PaymentExpiryBar({ expiresAt, windowMs }: { expiresAt: string | null; windowMs: number | null }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!expiresAt || !windowMs) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [expiresAt, windowMs]);
+  if (!expiresAt || !windowMs || windowMs <= 0) return null;
+  const share = Math.min(1, Math.max(0, (Date.parse(expiresAt) - now) / windowMs));
+  return <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-border">
+    <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.round(share * 100)}%` }} />
+  </span>;
+}
+
 export function PaymentExpiry({ expiresAt }: { expiresAt: string | null }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {

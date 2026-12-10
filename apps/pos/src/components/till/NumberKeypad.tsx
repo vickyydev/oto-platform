@@ -10,9 +10,10 @@ interface NumberKeypadProps {
   /**
    * SCRUM-1213 — 'md': 56px keys, for a staff screen on an iPad mini where the
    * pad shares the step with other choices (the group sale). Left out, the
-   * 80px keys of the customer's screen and the kiosk.
+   * 80px keys of the customer's screen and the kiosk. SCRUM-1236 — 'fill': the
+   * till's payment step, keys that stretch to fill their column (54px at least).
    */
-  size?: 'lg' | 'md';
+  size?: 'lg' | 'md' | 'fill';
 }
 
 export function NumberKeypad({ value, onChange, maxLength = 10, clearLabel = 'Clear', backspaceLabel = 'Backspace', size = 'lg' }: NumberKeypadProps) {
@@ -23,18 +24,22 @@ export function NumberKeypad({ value, onChange, maxLength = 10, clearLabel = 'Cl
   const backspace = () => onChange(value.slice(0, -1));
 
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
-  const md = size === 'md';
-  const key = md ? 'h-14 rounded-xl' : 'h-20 rounded-2xl';
-  const digit = md ? 'text-3xl' : 'text-4xl';
+  const fill = size === 'fill';
+  const md = size === 'md' || fill;
+  const key = fill ? 'h-full min-h-[54px] rounded-xl' : md ? 'h-14 rounded-xl' : 'h-20 rounded-2xl';
+  const digit = fill ? 'text-[22px]' : md ? 'text-3xl' : 'text-4xl';
+  // The till's payment step: white keys on the card, Clear and Backspace on the page's tint.
+  const face = fill ? 'bg-card border border-border' : 'bg-foreground/5 border border-foreground/10';
+  const side = fill ? 'bg-background border border-border' : face;
 
   return (
-    <div className={`grid grid-cols-3 w-full max-w-md mx-auto ${md ? 'gap-2' : 'gap-3'}`}>
+    <div className={fill ? 'grid h-full w-full grid-cols-3 grid-rows-4 gap-2' : `grid grid-cols-3 w-full max-w-md mx-auto ${md ? 'gap-2' : 'gap-3'}`}>
       {keys.map((k) => (
         <button
           key={k}
           type="button"
           onClick={() => press(k)}
-          className={`${key} bg-foreground/5 border border-foreground/10 ${digit} font-bold text-foreground transition-transform active:scale-95 hover:bg-foreground/10`}
+          className={`${key} ${face} ${digit} ${fill ? 'font-semibold' : 'font-bold'} text-foreground transition-transform active:scale-95 hover:bg-foreground/10`}
         >
           {k}
         </button>
@@ -42,24 +47,24 @@ export function NumberKeypad({ value, onChange, maxLength = 10, clearLabel = 'Cl
       <button
         type="button"
         onClick={() => onChange('')}
-        className={`${key} bg-foreground/5 border border-foreground/10 ${md ? 'text-lg' : 'text-xl'} font-semibold text-foreground/70 transition-transform active:scale-95 hover:bg-foreground/10`}
+        className={`${key} ${side} ${fill ? 'text-sm' : md ? 'text-lg' : 'text-xl'} font-semibold text-foreground/70 transition-transform active:scale-95 hover:bg-foreground/10`}
       >
         {clearLabel}
       </button>
       <button
         type="button"
         onClick={() => press('0')}
-        className={`${key} bg-foreground/5 border border-foreground/10 ${digit} font-bold text-foreground transition-transform active:scale-95 hover:bg-foreground/10`}
+        className={`${key} ${face} ${digit} ${fill ? 'font-semibold' : 'font-bold'} text-foreground transition-transform active:scale-95 hover:bg-foreground/10`}
       >
         0
       </button>
       <button
         type="button"
         onClick={backspace}
-        className={`${key} bg-foreground/5 border border-foreground/10 flex items-center justify-center text-foreground/70 transition-transform active:scale-95 hover:bg-foreground/10`}
+        className={`${key} ${side} flex items-center justify-center text-foreground/70 transition-transform active:scale-95 hover:bg-foreground/10`}
         aria-label={backspaceLabel}
       >
-        <Delete className={md ? 'w-7 h-7' : 'w-8 h-8'} />
+        <Delete className={fill ? 'w-[22px] h-[22px]' : md ? 'w-7 h-7' : 'w-8 h-8'} />
       </button>
     </div>
   );
