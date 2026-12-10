@@ -106,7 +106,8 @@ describe('a found Add Drop-Off charge', () => {
     expect(read.json().supervisionAddition).toMatchObject({
       status: 'pending', sourceSaleId: source.id, sourceReceiptNumber: source.receiptNumber, bandId: source.kid.id,
       checkinId: f.checkinId, registrationId: f.registrationId, childName: 'ZZ TEST Child', service: 'drop_off',
-      stayStatus: 'registered', payable: true, refusal: null,
+      stayStatus: 'registered', payable: true, resumable: true, missing: [], refusal: null,
+      guardianName: 'ZZ TEST Guardian', guardianPhone: expect.stringContaining('800000101'), contactChannel: 'whatsapp',
     });
     expect(read.json().supervisionAddition.bandShortCode).toEqual(expect.any(String));
     // Any other sale answers none: the admission itself is not a charge.
@@ -192,7 +193,7 @@ describe('a found Add Drop-Off charge', () => {
     expect(found).toMatchObject({ payable: false, refusal: { code: 'SUPERVISION_ADDITION_TIME_ENDED' } });
   });
 
-  it('cannot be paid when its form is no longer waiting, or its answers were not saved', async () => {
+  it('cannot be resumed when its form is no longer waiting, or the guardian gave no consent', async () => {
     const first = await leftBehindCharge();
     await ctx.db.update(checkin).set({ status: 'cancelled', cancelledAt: new Date() }).where(eq(checkin.id, first.form.checkinId));
     expect((await detail(first.chargeId)).json().supervisionAddition).toMatchObject({ payable: false, refusal: { code: 'SUPERVISION_ADDITION_STAY_TAKEN' } });
@@ -203,10 +204,45 @@ describe('a found Add Drop-Off charge', () => {
     expect(found).toMatchObject({ payable: false, refusal: { code: 'CONSENT_REQUIRED' } });
     expect(found.refusal.message).toContain('start Add Drop-Off again: the form is asked again');
 
-    // The form's photo never saved: the form is asked again before any stay starts.
-    const third = await leftBehindCharge({ photo: false });
-    const noPhoto = (await detail(third.chargeId)).json().supervisionAddition;
-    expect(noPhoto).toMatchObject({ payable: false, refusal: { code: 'PHOTO_REQUIRED' } });
-    expect(noPhoto.refusal.message).toContain('the form and its photo are asked again');
+    expect(found).toMatchObject({ resumable: false });
+  });
+
+  it('its photo never saved: resumed, not refused; the photo is taken on the SAME form, then paid on the SAME charge once', async () => {
+    const { source, form: f, chargeId } = await leftBehindCharge({ photo: false, entered: new Date(Date.now() - 10 * 60_000) });
+    const noPhoto = (await detail(chargeId)).json().supervisionAddition;
+    expect(noPhoto).toMatchObject({ resumable: true, payable: false, refusal: null, missing: ['photo'], registrationId: f.registrationId, checkinId: f.checkinId });
+    // The safety step is never skipped: the platform's own answer is not payable until the photo is on file.
+    const photo = newId();
+    await ctx.db.insert(fileObject).values({ id: photo, operatorId, bucket: 'test', contentType: 'image/jpeg',
+      objectKey: `${f.registrationId}/${photo}.jpg`, ownerEntityType: 'registration', ownerEntityId: f.registrationId });
+    const attach = await ctx.app.inject({ method: 'POST', url: `/checkin/registrations/${f.registrationId}/photo`,
+      headers: { cookie, 'idempotency-key': newId() }, payload: { fileId: photo, checkinIds: [f.checkinId] } });
+    expect(attach.statusCode, attach.body).toBe(200);
+    expect((await detail(chargeId)).json().supervisionAddition).toMatchObject({ resumable: true, payable: true, missing: [], refusal: null });
+    const closed = await ctx.app.inject({ method: 'POST', url: `/sales/${chargeId}/finalise`, headers: { cookie }, payload: { actionId: newId() } });
+    expect(closed.statusCode, closed.body).toBe(200);
+    expect((await ctx.db.select().from(checkin).where(eq(checkin.id, f.checkinId)))[0]).toMatchObject({ status: 'in_park', bandId: source.kid.id, saleId: chargeId });
+    const additions = await ctx.db.select().from(saleSupervisionAddition).where(eq(saleSupervisionAddition.sourceSaleId, source.id));
+    expect(additions).toEqual([expect.objectContaining({ chargeSaleId: chargeId, status: 'applied' })]);
+  });
+
+  it('a colleague at the same till resumes and pays it: the charge keeps who rang it up, the payment names who took the money', async () => {
+    const { form: f, chargeId } = await leftBehindCharge({ entered: new Date(Date.now() - 10 * 60_000) });
+    const [rungUp] = await ctx.db.select({ by: sale.createdByAccountId }).from(sale).where(eq(sale.id, chargeId));
+    const colleague = await signInAs(ctx.app, ADMIN.phone, ADMIN.password);
+    await takeStation(ctx.app, colleague, stationId);
+    const read = await ctx.app.inject({ method: 'GET', url: `/sales/${chargeId}`, headers: { cookie: colleague } });
+    expect(read.json().supervisionAddition).toMatchObject({ resumable: true, payable: true });
+    const closed = await ctx.app.inject({ method: 'POST', url: `/sales/${chargeId}/finalise`, headers: { cookie: colleague }, payload: { actionId: newId() } });
+    expect(closed.statusCode, closed.body).toBe(200);
+    const [after] = await ctx.db.select({ by: sale.createdByAccountId, status: sale.status }).from(sale).where(eq(sale.id, chargeId));
+    expect(after).toEqual({ by: rungUp!.by, status: 'finalised' });
+    const me = await ctx.app.inject({ method: 'GET', url: '/me', headers: { cookie: colleague } });
+    const colleagueId = (me.json().account?.id ?? me.json().id) as string;
+    expect(colleagueId).not.toBe(rungUp!.by);
+    const [addition] = await ctx.db.select().from(saleSupervisionAddition).where(eq(saleSupervisionAddition.chargeSaleId, chargeId));
+    const applied = await ctx.db.select().from(auditLog).where(and(eq(auditLog.action, 'sale.supervision_addition.apply'), eq(auditLog.entityId, addition!.id)));
+    expect(applied.map((row) => row.actorAccountId)).toEqual([colleagueId]);
+    expect((await ctx.db.select().from(checkin).where(eq(checkin.id, f.checkinId)))[0]).toMatchObject({ status: 'in_park', saleId: chargeId });
   });
 });

@@ -345,12 +345,13 @@ function RungUpSaleOffer({
   onResume,
   voidLabel = 'Void that unpaid sale and use the voucher here',
   onPay,
+  payLabel = 'Pay it',
   payRefusal = null,
   paying = false,
 }: {
   sale: RungUpSale;
   busy?: boolean;
-  /** SCRUM-1204 — Pay it is reading the charge: every press waits, and the void does not say it is voiding. */
+  /** SCRUM-1204 — Resume is reading the charge: every press waits, and the void does not say it is voiding. */
   paying?: boolean;
   onVoid?: () => void;
   /**
@@ -361,9 +362,11 @@ function RungUpSaleOffer({
   onResume?: () => void;
   /** SCRUM-407 — the press's words where no voucher is waiting on the void. */
   voidLabel?: string;
-  /** SCRUM-1204 — Pay it, on a found Add Drop-Off charge: its own payment window, the same charge. */
+  /** SCRUM-1204 — Resume, on a found Add Drop-Off charge: its own form and payment window, the same charge. */
   onPay?: () => void;
-  /** SCRUM-1204 — why that charge cannot be paid, in the platform's plain words; hides Pay it. */
+  /** SCRUM-1204 — the words on that press. */
+  payLabel?: string;
+  /** SCRUM-1204 — why that charge cannot be resumed, in the platform's plain words; hides the press. */
   payRefusal?: string | null;
 }) {
   const facts = [
@@ -393,9 +396,9 @@ function RungUpSaleOffer({
           className="h-auto w-full whitespace-normal py-1.5"
           disabled={busy || paying}
           onClick={onPay}
-          data-testid="pay-dropoff-charge"
+          data-testid="resume-dropoff-charge"
         >
-          Pay it
+          {payLabel}
         </Button>
       )}
       {onResume && (
@@ -440,12 +443,12 @@ export function LeftBehindSaleNotice({
   onVoid,
   onResume,
   onOpenParty,
-  onPayDropOff,
-  payRefusal,
+  onResumeDropOff,
+  resumeRefusal,
   paying,
   onDismiss,
 }: {
-  sale: RungUpSale & { partySettlement?: { eventId: string }; dropOffCharge?: { mayPay: boolean } };
+  sale: RungUpSale & { partySettlement?: { eventId: string }; dropOffCharge?: { mayResume: boolean } };
   busy?: boolean;
   /** Absent for an account without the void permission. */
   onVoid?: () => void;
@@ -453,16 +456,16 @@ export function LeftBehindSaleNotice({
   onResume?: () => void;
   /** SCRUM-889 — the way to the party page, for a party's settlement. */
   onOpenParty?: () => void;
-  /** SCRUM-1204 — Pay it, for an Add Drop-Off charge this account rang up here. */
-  onPayDropOff?: () => void;
-  /** SCRUM-1204 — why the found Add Drop-Off charge cannot be paid, in plain words. */
-  payRefusal?: string | null;
-  /** SCRUM-1204 — Pay it is reading the charge. */
+  /** SCRUM-1204 — Resume, for an Add Drop-Off charge rung up at this till (any staff who may add a Drop-Off). */
+  onResumeDropOff?: () => void;
+  /** SCRUM-1204 — why the found Add Drop-Off charge cannot be resumed, in plain words. */
+  resumeRefusal?: string | null;
+  /** SCRUM-1204 — Resume is reading the charge. */
   paying?: boolean;
   onDismiss: () => void;
 }) {
   if (sale.partySettlement) return <PartySettlementLeftOpen sale={sale} onDismiss={onDismiss} {...(onOpenParty ? { onOpenParty } : {})} />;
-  // SCRUM-1204 — an Add Drop-Off charge: Pay it in the add's own window, or Cancel it.
+  // SCRUM-1204 — an Add Drop-Off charge: Resume it in the add's own form and window, or Cancel it.
   if (sale.dropOffCharge) {
     return (
       <TillRefusalNotice
@@ -472,12 +475,13 @@ export function LeftBehindSaleNotice({
       >
         <RungUpSaleOffer
           sale={sale}
-          voidLabel="Cancel it"
-          payRefusal={payRefusal ?? null}
+          voidLabel="Cancel"
+          payLabel="Resume"
+          payRefusal={resumeRefusal ?? null}
           paying={paying === true}
           {...(busy !== undefined ? { busy } : {})}
           {...(onVoid ? { onVoid } : {})}
-          {...(onPayDropOff ? { onPay: onPayDropOff } : {})}
+          {...(onResumeDropOff ? { onPay: onResumeDropOff } : {})}
         />
       </TillRefusalNotice>
     );

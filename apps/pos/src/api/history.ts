@@ -1324,6 +1324,17 @@ export interface FoundDropOffCharge {
   stayStatus: string | null;
   payable: boolean;
   refusal: { code: string; message: string } | null;
+  /**
+   * SCRUM-1204 — resumed, not refused, when only the form's photo did not
+   * save (`missing`): the photo is asked again on the same form, then paid.
+   * What the form saved, shown again: who collects and the number. Absent
+   * from an older platform, which answers `payable` alone.
+   */
+  resumable?: boolean;
+  missing?: 'photo'[];
+  guardianName?: string | null;
+  guardianPhone?: string | null;
+  contactChannel?: string | null;
 }
 export interface SupervisionAdditionsRead {
   open: boolean;

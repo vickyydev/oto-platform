@@ -5,20 +5,23 @@ import { apiSale, settle } from './support/fixtures';
 import { renderHook } from './support/hooks';
 import { salesApi } from '@/api/sales';
 import type { ApiSaleDetail, FoundDropOffCharge } from '@/api/history';
-import { useLeftBehindSales } from '@/lib/leftBehindSale';
+import { dropOffResumableHere, useLeftBehindSales } from '@/lib/leftBehindSale';
 import { FOUND_CHARGE_UNREADABLE, foundDropOffPayment } from '@/lib/supervisionAddition';
 
 /**
- * SCRUM-1204 — A FOUND ADD DROP-OFF CHARGE CAN BE PAID, NOT ONLY CANCELLED.
+ * SCRUM-1204 — A FOUND ADD DROP-OFF CHARGE CAN BE RESUMED OR CANCELLED BY
+ * STAFF: any staff member at that till who may add a Drop-Off, not only the
+ * one who rang it up.
  *
- * A reload in the middle of paying an Add Drop-Off fee leaves its charge
- * unpaid at the till. The till finds it again and offers two actions, Pay it
- * and Cancel it. Pay it opens the add's own payment window on the SAME charge
- * with its own ids (never a second sale or charge), for the same child and
- * visit, with every tender the fee offers; the window's payment step counts
- * what is already recorded on the charge and asks only for the rest, and the
- * platform's close of the charge starts the stay once. A charge whose child
- * has left or whose visit has closed is refused in plain words, beside Cancel.
+ * A reload in the middle of an Add Drop-Off leaves its charge unpaid at the
+ * till. The till finds it again and offers two actions, Resume and Cancel.
+ * Resume goes on from where it stopped, on the SAME charge with its own ids
+ * (never a second sale or charge), for the same child and visit: a form saved
+ * whole opens the add's own payment window, whose payment step counts what is
+ * already recorded and asks only for the rest; a form whose photo did not
+ * save asks the photo first, on the same form. The platform's close of the
+ * charge starts the stay once. A charge whose child has left or whose visit
+ * has closed is refused in plain words, beside Cancel.
  */
 vi.mock('react', () => import('./support/hooks'));
 vi.mock('@/api/sales', async (importOriginal) => {
@@ -53,7 +56,7 @@ afterEach(() => {
 });
 
 describe('the till finds an Add Drop-Off charge left unpaid', () => {
-  it('offers Pay it for its own charge, never as a ticket resume, and Cancel only for a colleague’s', async () => {
+  it('offers Resume for every Add Drop-Off charge at this till, whoever rang it up, never as a ticket resume', async () => {
     listSales.mockResolvedValue({
       sales: [
         apiSale({ id: 'my-charge', stationId: 'station-1', soldBy: mine, lineKinds: ['service_fee'] }),
@@ -69,12 +72,19 @@ describe('the till finds an Add Drop-Off charge left unpaid', () => {
     );
     await settle();
     expect(view.result.current.sales.map((s) => [s.saleId, s.resumable, s.dropOffCharge ?? null])).toEqual([
-      ['my-charge', false, { mayPay: true }],
-      ['their-charge', false, { mayPay: false }],
+      ['my-charge', false, { mayResume: true }],
+      ['their-charge', false, { mayResume: true }],
       ['ticket-sale', false, null],
     ]);
-    // Never opened by itself: staff choose Pay it or Cancel it.
+    // Never opened by itself: staff choose Resume or Cancel.
     expect(view.result.current.resumeId).toBeNull();
+  });
+
+  it('a charge rung up at another till, or no longer unpaid, is not resumed here', () => {
+    expect(dropOffResumableHere({ status: 'tendering', stationId: 'station-1' }, 'station-1')).toBe(true);
+    expect(dropOffResumableHere({ status: 'tendering', stationId: 'station-2' }, 'station-1')).toBe(false);
+    expect(dropOffResumableHere({ status: 'voided', stationId: 'station-1' }, 'station-1')).toBe(false);
+    expect(dropOffResumableHere({ status: 'finalised', stationId: 'station-1' }, 'station-1')).toBe(false);
   });
 });
 
@@ -83,7 +93,8 @@ const found = (over: Partial<FoundDropOffCharge> = {}): FoundDropOffCharge => ({
   sourceCustomerTier: 'expat', sourceMemberId: 'member-1', bandId: 'band-1', bandShortCode: 'T1-AB12',
   checkinId: 'stay-1', registrationId: 'form-1', childName: 'ZZ TEST Child', service: 'drop_off', hours: 2,
   feeSatang: 22_500, foodSatang: 0, amountSatang: 22_500, createdAt: '2026-12-10T03:00:00.000Z', createdByName: 'ZZ TEST Staff',
-  stayHours: 2, stayStatus: 'registered', payable: true, refusal: null, ...over,
+  stayHours: 2, stayStatus: 'registered', payable: true, refusal: null, resumable: true, missing: [],
+  guardianName: 'ZZ TEST Guardian', guardianPhone: '+66800000101', contactChannel: 'whatsapp', ...over,
 });
 
 /** `'absent'`: an older platform's answer, with no `supervisionAddition` at all. */
@@ -107,11 +118,13 @@ function detail(over: { status?: 'tendering' | 'paid' | 'voided' | 'finalised'; 
 
 const here = { branchId: 'branch-1', stationId: 'station-1' };
 
-describe('Pay it on a found charge', () => {
-  it('opens the add’s own window on the SAME charge, for the same child, band, form and visit', () => {
+describe('Resume on a found charge', () => {
+  it('its form saved whole: opens the add’s own window on the SAME charge, for the same child, band, form and visit', () => {
     const plan = foundDropOffPayment(detail(), here);
     expect(plan.ok).toBe(true);
     if (!plan.ok) return;
+    // Nothing left to ask: straight to the payment step.
+    expect(plan.form).toBeNull();
     // The charge as it is: its own id and amount. The window then rings nothing up.
     expect(plan.charge.progress.sale).toMatchObject({ id: 'charge-1', status: 'tendering', totals: { grossSatang: 22_500 } });
     expect(plan.charge.progress.addition).toMatchObject({ id: 'addition-1', chargeSaleId: 'charge-1', bandId: 'band-1',
@@ -137,15 +150,30 @@ describe('Pay it on a found charge', () => {
       .toEqual({ ok: false, message: closed });
   });
 
-  it('a form never finished is never skipped: the charge is refused and Add Drop-Off asks the form again', () => {
-    const message = "ZZ TEST Child's Drop-Off form was not finished, so this charge cannot be paid. Cancel it and start Add Drop-Off again: the form is asked again.";
-    expect(foundDropOffPayment(detail({}, found({ payable: false, refusal: { code: 'CONSENT_REQUIRED', message } })), here))
+  it('its photo did not save: resumed on the SAME form and charge, the photo asked first, showing what the form saved', () => {
+    const plan = foundDropOffPayment(detail({}, found({ payable: false, missing: ['photo'] })), here);
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    expect(plan.form).toEqual({ missing: ['photo'], guardianName: 'ZZ TEST Guardian', guardianPhone: '+66800000101', contactChannel: 'whatsapp' });
+    expect(plan.charge.progress.sale.id).toBe('charge-1');
+    expect(plan.charge).toMatchObject({ registrationId: 'form-1', checkinId: 'stay-1' });
+  });
+
+  it('the safety step is never skipped: a charge not payable for anything but the photo, or from an older platform, is refused', () => {
+    expect(foundDropOffPayment(detail({}, found({ payable: false, resumable: false, missing: ['photo'] })), here))
+      .toEqual({ ok: false, message: FOUND_CHARGE_UNREADABLE });
+    const older = found({ payable: false });
+    delete older.resumable;
+    delete older.missing;
+    expect(foundDropOffPayment(detail({}, older), here)).toEqual({ ok: false, message: FOUND_CHARGE_UNREADABLE });
+    const message = "ZZ TEST Child's Drop-Off form has no consent from the guardian, so this charge cannot be resumed. Cancel it and start Add Drop-Off again: the form is asked again.";
+    expect(foundDropOffPayment(detail({}, found({ payable: false, resumable: false, refusal: { code: 'CONSENT_REQUIRED', message } })), here))
       .toEqual({ ok: false, message });
   });
 
   it('refuses what is not this till’s to pay, a charge no longer open, and a platform that names no addition', () => {
     expect(foundDropOffPayment(detail({ stationId: 'station-2' }), here))
-      .toEqual({ ok: false, message: 'This charge was rung up at another till. Pay or cancel it there.' });
+      .toEqual({ ok: false, message: 'This charge was rung up at another till. Resume or cancel it there.' });
     expect(foundDropOffPayment(detail({ branchId: 'branch-2' }), here).ok).toBe(false);
     expect(foundDropOffPayment(detail({ status: 'voided' }), here)).toEqual({ ok: false, message: 'This charge is already cancelled.' });
     expect(foundDropOffPayment(detail({ status: 'finalised' }), here)).toEqual({ ok: false, message: 'This charge is already paid.' });
@@ -160,11 +188,23 @@ describe('the till and the window', () => {
   const window = read('components', 'till', 'SupervisionAdditionPayment.tsx');
   const notice = read('components', 'till', 'RedeemVoucher.tsx');
 
-  it('Pay it reads the charge again and opens the add’s window on it; a refusal stays on the card', () => {
-    expect(till).toContain('const plan = foundDropOffPayment(await getSale(saleId), { branchId: branch.apiId ?? null, stationId: station?.stationId ?? null });');
+  it('Resume reads the charge again and goes on from where it stopped; a refusal stays on the card', () => {
+    expect(till).toContain('const plan = foundDropOffPayment(await getSale(saleId), foundChargeAt());');
+    expect(till).toContain('if (plan.form) { setFoundChargeForm({ saleId, charge: plan.charge, form: plan.form }); return; }');
     expect(till).toContain('setAdditionCharge(plan.charge);');
-    expect(till).toContain("{ onPayDropOff: () => void payFoundDropOffCharge(left.saleId) }");
-    expect(till).toContain('payRefusal={foundChargeRefusal?.saleId === left.saleId ? foundChargeRefusal.message : null}');
+    expect(till).toContain('resumeRefusal={foundChargeRefusal?.saleId === left.saleId ? foundChargeRefusal.message : null}');
+  });
+
+  it('Resume and Cancel are for staff at this till who may add a Drop-Off, whoever rang the charge up', () => {
+    expect(till).toContain("{...(left.dropOffCharge?.mayResume && can('pos:sale:create') && !resumed && !additionCharge && !foundChargeForm");
+    expect(till).toContain('? { onResumeDropOff: () => void resumeFoundDropOffCharge(left.saleId) }');
+    expect(till).toContain("{...(can('pos:sale:void') && (!left.dropOffCharge || can('pos:sale:create'))");
+  });
+
+  it('the photo is saved on the SAME form, and only a payable charge then opens the payment window', () => {
+    expect(till).toContain('await checkinApi.uploadPhoto(open.charge.registrationId, photo, [open.charge.checkinId]);');
+    expect(till).toContain('const plan = foundDropOffPayment(await getSale(open.saleId), foundChargeAt());');
+    expect(till).toContain("if (plan.form) return 'The photo is not on file yet, so the payment cannot be taken. Press Save again in a moment.';");
   });
 
   it('the window never rings up a second charge for a charge it was given, and reads what is recorded on it', () => {
@@ -172,11 +212,11 @@ describe('the till and the window', () => {
     expect(window).toContain('resumeSaleId: charge?.id,');
   });
 
-  it('the card offers Pay it and Cancel it, in the till’s notice', () => {
+  it('the card offers Resume and Cancel, in the till’s notice', () => {
     expect(notice).toContain('message="An Add Drop-Off payment at this till was left unpaid"');
-    expect(notice).toContain('voidLabel="Cancel it"');
-    expect(notice).toContain('data-testid="pay-dropoff-charge"');
-    expect(notice).toMatch(/\{onPay && !payRefusal && \(\s*<Button[\s\S]*?Pay it\s*<\/Button>/);
-    expect(notice).toContain('{...(onPayDropOff ? { onPay: onPayDropOff } : {})}');
+    expect(notice).toContain('voidLabel="Cancel"');
+    expect(notice).toContain('payLabel="Resume"');
+    expect(notice).toContain('data-testid="resume-dropoff-charge"');
+    expect(notice).toContain('{...(onResumeDropOff ? { onPay: onResumeDropOff } : {})}');
   });
 });
