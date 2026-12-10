@@ -9,13 +9,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { idemKey } from '@/api/client';
 import { membersApi } from '@/api/platform';
 import {
-  KIND_LABEL,
   NAME_SEARCH_MIN,
   POS_MESSAGE_MAX,
   guestLastRefusal,
   guestsOf,
   insideLine,
   looksLikePhone,
+  messageKindLabel,
   posMessagesApi,
   recipientChanged,
   sendFailure,
@@ -53,7 +53,7 @@ const STATE_TONE: Record<PosMessage['state'], string> = {
 };
 
 /** The guest a new text goes to: a registered member, never a typed number. */
-interface Recipient {
+export interface Recipient {
   memberId: string;
   name: string;
   phone: string;
@@ -94,7 +94,7 @@ function GuestRow({ guest, active, onSelect }: { guest: PosGuest; active: boolea
       </span>
       <span className="text-xs font-mono text-muted-foreground">{phoneText(guest.phone)}</span>
       <span className="text-xs text-muted-foreground truncate">
-        {KIND_LABEL[guest.last.kind]} · {guest.last.body ?? 'Removed'}
+        {messageKindLabel(guest.last)} · {guest.last.body ?? 'Removed'}
       </span>
       <StateLine m={guest.last} />
     </button>
@@ -105,7 +105,7 @@ function Bubble({ m }: { m: PosMessage }) {
   return (
     <div className="flex flex-col items-end">
       <div className="max-w-[85%] rounded-2xl rounded-br-sm px-3 py-2 text-sm bg-emerald-600 text-white">
-        <p className="text-[10px] font-semibold uppercase tracking-wide opacity-80">{KIND_LABEL[m.kind]}</p>
+        <p className="text-[10px] font-semibold uppercase tracking-wide opacity-80">{messageKindLabel(m)}</p>
         <p className="whitespace-pre-wrap break-words">{m.body ?? 'This message was removed.'}</p>
         <p className="mt-1 text-[10px] text-white/80 text-right">
           {when(m.createdAt)}
@@ -120,14 +120,21 @@ function Bubble({ m }: { m: PosMessage }) {
   );
 }
 
-/** The check-and-send window: who and what, then Send. Copy copies the words. */
-function CheckAndSend({
+/**
+ * The check-and-send window: who and what, then Send. Copy copies the words.
+ * The Check-in board's pickup notice opens this same window with its own
+ * send (`sendWith`) and its own re-read after a refusal (`reread`).
+ */
+export function CheckAndSend({
   recipient,
   text,
   open,
   onOpenChange,
   onSent,
   onRecipientChanged,
+  sendWith,
+  reread,
+  numberNote,
 }: {
   recipient: Recipient;
   text: string;
@@ -136,6 +143,12 @@ function CheckAndSend({
   onSent: (m: PosMessage) => void;
   /** The member's number changed: the window shows their present details instead. */
   onRecipientChanged: (r: Recipient | null) => void;
+  /** A pickup notice's send, with this opening's key; the Messages tab's own text when absent. */
+  sendWith?: (key: string) => Promise<{ message: PosMessage }>;
+  /** Who it goes to now, after the platform refused a number or words that changed; the member's record when absent. */
+  reread?: () => Promise<Recipient | null>;
+  /** Which number this is, shown under it. */
+  numberNote?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -154,11 +167,23 @@ function CheckAndSend({
     setBusy(true);
     setError('');
     try {
-      const { message } = await posMessagesApi.send(recipient.memberId, text, recipient.phone, key.current);
+      const { message } = sendWith
+        ? await sendWith(key.current)
+        : await posMessagesApi.send(recipient.memberId, text, recipient.phone, key.current);
       setResult(message);
       onSent(message);
     } catch (failure) {
-      if (recipientChanged(failure)) {
+      if (recipientChanged(failure) && reread) {
+        // Nothing was sent. The window shows what the platform gives now; Send again is a new send.
+        key.current = idemKey();
+        try {
+          const now = await reread();
+          onRecipientChanged(now);
+          setError(`Not sent: ${failure instanceof Error ? failure.message : 'it changed since the window opened.'}`);
+        } catch {
+          setError(sendFailure(failure));
+        }
+      } else if (recipientChanged(failure)) {
         // Nothing was sent. Show who the member is now; pressing Send again is a new send.
         key.current = idemKey();
         try {
@@ -200,6 +225,7 @@ function CheckAndSend({
             <p className="text-xs text-muted-foreground">To</p>
             <p className="font-semibold">{recipient.name}</p>
             <p className="font-mono text-xs">{formatDisplayPhone(recipient.phone)}</p>
+            {numberNote && <p className="text-xs text-muted-foreground">{numberNote}</p>}
           </div>
           <div>
             <p className="text-xs text-muted-foreground">By text message (SMS)</p>

@@ -40,7 +40,72 @@ export const posMessagesApi = {
     api.get<ApiResponse<'/pos-messages/members', 'get'>>(`${POS_MESSAGES_PATH}/members?q=${encodeURIComponent(q.trim())}`),
   /** The families inside the park now at this branch: the guardian, how many children, and whether the till can write to them. */
   inside: () => api.get<ApiResponse<'/pos-messages/inside', 'get'>>(`${POS_MESSAGES_PATH}/inside`),
+  /** The newest pickup notice of each stay at this branch, for the Check-in board's cards (ids and states only). */
+  pickupNotices: () => api.get<ApiResponse<'/pos-messages/pickup-notices', 'get'>>(`${POS_MESSAGES_PATH}/pickup-notices`),
+  /** What "Send pickup notice" offers for one stay: the guardian, the number and which it is, the exact words. */
+  pickupNotice: (checkinId: string) =>
+    api.get<ApiResponse<'/pos-messages/pickup-notices/{checkinId}', 'get'>>(
+      `${POS_MESSAGES_PATH}/pickup-notices/${encodeURIComponent(checkinId)}`,
+    ),
+  /**
+   * Only ever called from the check-and-send window's Send button, with the
+   * number and the words the window showed: the platform refuses (409,
+   * nothing sent) when either is no longer what the stay gives.
+   */
+  sendPickupNotice: (
+    input: { checkinId: string; notice: PickupNoticeKind; expectedPhone: string; expectedBody: string },
+    key: string = idemKey(),
+  ) =>
+    api.post<ApiResponse<'/pos-messages/pickup-notices', 'post'>>(
+      `${POS_MESSAGES_PATH}/pickup-notices`,
+      { checkinId: input.checkinId, notice: input.notice, expectedPhone: input.expectedPhone, expectedBody: input.expectedBody },
+      { idempotencyKey: key },
+    ),
 };
+
+export type PickupNoticePreview = ApiResponse<'/pos-messages/pickup-notices/{checkinId}', 'get'>;
+export type PickupNoticeOption = PickupNoticePreview['options'][number];
+export type PickupNoticeKind = PickupNoticeOption['notice'];
+export type PickupNoticeStatus = ApiResponse<'/pos-messages/pickup-notices', 'get'>['notices'][number];
+
+export const PICKUP_NOTICE_LABEL: Record<PickupNoticeKind, string> = {
+  please_collect: 'Please collect',
+  time_almost_up: 'Time almost up',
+};
+
+/** Which number a pickup notice goes to, in the words the window shows under it. */
+export const PICKUP_PHONE_SOURCE_LABEL: Record<NonNullable<PickupNoticePreview['recipient']>['source'], string> = {
+  confirmed_on_form: 'The number confirmed on the Drop-Off form',
+  registered_member: "No number confirmed on the form: the guardian's registered number",
+};
+
+/**
+ * What a child's card says after a notice: "Pickup notice sent 14:05 · Please
+ * collect", or "not sent" with the reason. Never "sent" for a refusal.
+ */
+export function pickupNoticeLine(n: PickupNoticeStatus, clock: (iso: string) => string): string {
+  const what = PICKUP_NOTICE_LABEL[n.notice];
+  const at = clock(n.createdAt);
+  switch (n.state) {
+    case 'delivered':
+      return `Pickup notice delivered ${at} · ${what}`;
+    case 'sent':
+      return `Pickup notice sent ${at} · ${what}`;
+    case 'not_sent':
+      return `Pickup notice not sent ${at} · ${what}${n.reason ? `: ${n.reason}` : ''}`;
+    default:
+      return `Pickup notice sent ${at} · ${what} · no delivery report`;
+  }
+}
+
+/** The kind of a message as the list names it: a pickup notice by its text and the child's first name. */
+export function messageKindLabel(m: Pick<PosMessage, 'kind' | 'pickupNotice'>): string {
+  if (m.pickupNotice) {
+    const name = m.pickupNotice.childName ? ` · ${m.pickupNotice.childName}` : '';
+    return `Pickup notice: ${PICKUP_NOTICE_LABEL[m.pickupNotice.notice]}${name}`;
+  }
+  return KIND_LABEL[m.kind];
+}
 
 export type PosRecipientRow = ApiResponse<'/pos-messages/members', 'get'>['members'][number];
 export type InsideFamily = ApiResponse<'/pos-messages/inside', 'get'>['families'][number];

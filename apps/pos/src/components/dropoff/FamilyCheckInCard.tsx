@@ -28,8 +28,11 @@ import {
   ShieldCheck,
   Wallet,
   Ban,
+  BellRing,
 } from 'lucide-react';
 import { WaActionPanel } from './WaActionPanel';
+import { PickupNoticeLine, offersPickupNotice } from './PickupNoticeLine';
+import type { PickupNoticeStatus } from '@/api/posMessages';
 
 interface FamilyCheckInCardProps {
   family: CheckIn[];
@@ -55,6 +58,10 @@ interface FamilyCheckInCardProps {
    * Add drop-off picker offers it (SCRUM-862): opens the shared confirm.
    */
   onCancelBooking?: (booking: CancellableBooking) => void;
+  /** SCRUM-733 — each child's last pickup notice, by stay id. */
+  pickupNotices?: ReadonlyMap<string, PickupNoticeStatus>;
+  /** SCRUM-733 — "Send pickup notice" on a child in Drop-Off or Nanny care now; absent for staff who cannot send. */
+  onPickupNotice?: (checkIn: CheckIn) => void;
 }
 
 const NO_SALE: ReadonlySet<string> = new Set();
@@ -146,13 +153,20 @@ function ChildRow({
   showStatusBadge,
   onEdit,
   onAssignNanny,
+  pickupStatus,
+  onPickupNotice,
 }: {
   child: CheckIn;
   showStatusBadge: boolean;
   onEdit: (c: CheckIn) => void;
   onAssignNanny: (c: CheckIn) => void;
+  /** SCRUM-733 — this child's last pickup notice, when one was sent. */
+  pickupStatus?: PickupNoticeStatus;
+  /** SCRUM-733 — opens the pickup notice's choice; absent for staff who cannot send. */
+  onPickupNotice?: (c: CheckIn) => void;
 }) {
   const isNanny = child.serviceType === 'nanny';
+  const pickup = offersPickupNotice(child);
 
   return (
     <div className="flex items-start gap-3 py-2 first:pt-0 last:pb-0">
@@ -195,6 +209,22 @@ function ChildRow({
             </span>
           )}
           {showStatusBadge && <StatusBadge child={child} />}
+          {pickup && (onPickupNotice || pickupStatus) && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
+              {onPickupNotice && (
+                <button
+                  type="button"
+                  onClick={() => onPickupNotice(child)}
+                  aria-label={`Send pickup notice about ${child.childName}`}
+                  className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+                >
+                  <BellRing className="w-3.5 h-3.5" />
+                  Send pickup notice
+                </button>
+              )}
+              {pickupStatus && <PickupNoticeLine status={pickupStatus} />}
+            </div>
+          )}
         </div>
       </div>
 
@@ -237,6 +267,8 @@ export function FamilyCheckInCard({
   onSaveAndResend,
   onManagePickups,
   onCancelBooking,
+  pickupNotices,
+  onPickupNotice,
 }: FamilyCheckInCardProps) {
   const rep = family[0];
   const isMulti = family.length > 1;
@@ -344,6 +376,8 @@ export function FamilyCheckInCard({
             showStatusBadge={!allSameStatus}
             onEdit={onEdit}
             onAssignNanny={onAssignNanny}
+            pickupStatus={pickupNotices?.get(child.id)}
+            onPickupNotice={onPickupNotice}
           />
         ))}
       </div>
