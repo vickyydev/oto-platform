@@ -102,7 +102,7 @@ describe('the Kitchen & bar slips block', () => {
     expect(cancelled).not.toContain('party-slips-waiting');
   });
 
-  it('SCRUM-1200: a slip not printed names the till its run went through; none took it, no till online', () => {
+  it('SCRUM-1200: a slip not printed names the till its run went through; none took it, no till could send it', () => {
     expect(partySlipWords(record({ status: 'no_printer', printJobId: null, tillName: 'Counter 2' }), null, 'kitchen')).toBe(
       'No kitchen printer at Counter 2',
     );
@@ -110,7 +110,7 @@ describe('the Kitchen & bar slips block', () => {
     expect(
       partySlipWords(record({ status: 'no_printer', printJobId: null, tillName: 'Counter 2' }), { id: STATION, name: 'Reception Till 1' }, 'bar'),
     ).toBe('No bar printer at Counter 2');
-    expect(partySlipWords(record({ status: 'no_printer', printJobId: null, tillName: null }), null, 'bar')).toBe('Not printed: no till online');
+    expect(partySlipWords(record({ status: 'no_printer', printJobId: null, tillName: null }), null, 'bar')).toBe('Not printed: no till could send it');
     // An answer from before names no till: the till the slips go through first stands in.
     expect(partySlipWords(record({ status: 'no_printer', printJobId: null }), { id: STATION, name: 'Reception Till 1' }, 'bar')).toBe(
       'No bar printer at Reception Till 1',

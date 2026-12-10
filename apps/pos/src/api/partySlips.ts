@@ -84,8 +84,12 @@ export const PARTY_SLIPS_WAITING =
 /** A slip waiting for a till to come online: the row's short words. */
 export const PARTY_SLIP_WAITING = 'Waiting for a till';
 
-/** A slip no till could take: the row's short words. */
-export const PARTY_SLIP_NO_TILL = 'Not printed: no till online';
+/**
+ * A slip no till could take: the row's short words. True of a run recorded
+ * before SCRUM-1200 too (no till was set), so such a slip never reads "no till
+ * online" while the tills were.
+ */
+export const PARTY_SLIP_NO_TILL = 'Not printed: no till could send it';
 
 /** What one slip's state reads as on the party page. */
 export function partySlipWords(
