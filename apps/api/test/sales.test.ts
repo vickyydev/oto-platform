@@ -2062,6 +2062,8 @@ describe('the seam between this and the till', () => {
       '/sales/band-exit-pass',
       // S2-11 — History's band and phone search, a refund, and a reprint.
       '/sales/lookup',
+      // SCRUM-1200 — the refund window's read of a settled party's arrived guests.
+      '/sales/{id}/party-arrivals',
       '/sales/{id}/refunds',
       '/sales/{id}/undo-entry',
       '/sales/{id}/reprints',
@@ -2125,6 +2127,8 @@ describe('the seam between this and the till', () => {
       'GET /sales/:id/additions pos:sale:read no-target',
       'GET /sales/:id/extensions pos:sale:read no-target',
       'GET /sales/:id/food-pickup pos:sale:read no-target',
+      // SCRUM-1200 — the refund window's read takes the refund's permission, the branch checked on the sale row.
+      'GET /sales/:id/party-arrivals pos:refund:create no-target',
       // SCRUM-1204 — Drop-Off added inside checks the branch on the sale row, as Add time does.
       'GET /sales/:id/supervision-additions pos:sale:read no-target',
       'GET /sales/band-holder pos:checkin:read query.branchId',
