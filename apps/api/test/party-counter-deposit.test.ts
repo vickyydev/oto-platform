@@ -663,7 +663,7 @@ describe("SCRUM-1200 — a deposit pays towards the party's whole bill: beyond t
     expect(onSale.map((a) => a.amountSatang)).toEqual([packageTotal]);
 
     const party = (await getParty(id)).body.event.party!;
-    expect(carryOf(party)).toEqual([expect.objectContaining({ amountSatang: 100_000 })]);
+    expect(carryOf(party)).toEqual([expect.objectContaining({ amountSatang: 100_000, takenBy: expect.any(String) })]);
     expect(party.settlement).toMatchObject({ id: settlementId, depositCarriedSatang: 100_000 });
     // Take balance asks only for what is left: the tab's ฿3,000 less the ฿1,000 carried.
     expect(party.bill).toMatchObject({ outstandingSatang: 200_000 });

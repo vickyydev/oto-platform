@@ -255,10 +255,15 @@ export async function partyLedgersOf(
       grossSatang: sale.grossSatang,
       businessDate: sale.businessDate,
       writeBack: partyEdit.syncState,
+      // SCRUM-1200 — who settled it: the name on a deposit carried to the tab.
+      name: employee.name,
+      nickname: employee.nickname,
     })
     .from(partySettlement)
     .innerJoin(sale, eq(sale.id, partySettlement.saleId))
     .leftJoin(partyEdit, eq(partyEdit.id, partySettlement.writeBackEditId))
+    .leftJoin(account, eq(account.id, partySettlement.accountId))
+    .leftJoin(employee, eq(employee.id, account.employeeId))
     .where(
       and(
         eq(partySettlement.branchId, q.branchId),
@@ -310,7 +315,7 @@ export async function partyLedgersOf(
           amountSatang: carried,
           method: PARTY_DEPOSIT_CARRY.code,
           kind: 'deposit_carry',
-          takenBy: null,
+          takenBy: nameOf(st),
           takenById: st.row.accountId,
           takenAt: st.row.createdAt.toISOString(),
           businessDate: st.businessDate,
