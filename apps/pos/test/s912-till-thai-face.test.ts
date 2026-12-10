@@ -30,7 +30,8 @@ describe('SCRUM-912 — the Thai face travels with the till', () => {
   });
 
   it('the till\'s sans stack names it right after Inter', () => {
-    expect(read('src/index.css')).toContain("--app-font-sans: 'Inter', 'Till Thai', sans-serif;");
+    // SCRUM-1219 — the flags-only face goes first; its range is flags alone.
+    expect(read('src/index.css')).toContain("--app-font-sans: 'Twemoji Country Flags', 'Inter', 'Till Thai', sans-serif;");
   });
 
   it('it is precached for an offline load and served as a font', () => {
