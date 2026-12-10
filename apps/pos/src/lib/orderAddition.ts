@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { linkSaleAddition, type ApiSaleDetail, type SaleAdditionsRead } from '@/api/history';
 import type { SaleWriteState } from '@/lib/saleWriter';
 import type { Correction } from '@/lib/correctedOrder';
-import type { CustomerTier, Member } from '@/types';
+import type { CustomerTier, Member, Wristband } from '@/types';
 import { satangText } from '@/lib/bahtText';
 
 /**
@@ -45,12 +45,19 @@ export function additionTargetOf(detail: Pick<ApiSaleDetail, 'sale'>, read: Sale
  * The hand-over for "Add to this order": an empty cart at the chosen screen,
  * carrying the original's customer and rate. The member is read by the caller
  * (as "Start corrected order" does) and passed in.
+ *
+ * SCRUM-1222 — and the bracelet the order was found by, read again by the
+ * caller as the counters read a scan (`scanBand`): the food station and the
+ * shop open past their scan step, so without it the added sale never saw the
+ * bracelet's credit and offered no way to pay with it. With it, the credit is
+ * offered exactly as on a sale started by scanning that bracelet there.
  */
 export function additionHandoff(
   detail: Pick<ApiSaleDetail, 'sale'>,
   destination: AddDestination,
   target: OrderAdditionTarget,
   member?: Member | null,
+  wristband?: Wristband | null,
 ): Correction {
   const branchId = detail.sale.branchId;
   const notice = `Adding to order ${target.receiptNumber ?? ''}`.trim() + '. Choose what to add, then take payment as usual.';
@@ -59,9 +66,11 @@ export function additionHandoff(
     const customer = detail.sale.memberId
       ? { memberId: detail.sale.memberId, name: member?.nickname || null, phone: member?.phone || null }
       : null;
-    return { kind: 'shop', ...(branchId ? { branchId } : {}), addTo: target, ...(customer ? { customer } : {}) };
+    return { kind: 'shop', ...(branchId ? { branchId } : {}), addTo: target, ...(customer ? { customer } : {}), ...(wristband ? { wristband } : {}) };
   }
-  if (destination === 'fnb') return { kind: 'fnb', ...(branchId ? { branchId } : {}), lines: [], notice, addTo: target };
+  if (destination === 'fnb') {
+    return { kind: 'fnb', ...(branchId ? { branchId } : {}), lines: [], notice, addTo: target, ...(wristband ? { wristband } : {}) };
+  }
   return {
     kind: 'ticket',
     ...(branchId ? { branchId } : {}),
@@ -72,6 +81,21 @@ export function additionHandoff(
     notice,
     addTo: target,
   };
+}
+
+/**
+ * SCRUM-1222 — the bracelet whose credit an addition at the food station or
+ * the shop is offered: the one staff scanned to find the order, else the one
+ * the order itself was rung on (a food order on one child's band). None for
+ * the ticket till, which takes no credit on any sale.
+ */
+export function additionBandOf(
+  destination: AddDestination,
+  scannedBand: string | null | undefined,
+  detail: Pick<ApiSaleDetail, 'correctionBandShortCode'>,
+): string | null {
+  if (destination === 'till') return null;
+  return scannedBand?.trim() || detail.correctionBandShortCode?.trim() || null;
 }
 
 /** The link's action id: one per added sale, so a retry replays rather than writing twice. */

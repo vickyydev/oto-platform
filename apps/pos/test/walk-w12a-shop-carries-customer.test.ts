@@ -16,7 +16,7 @@ describe('W12a — the Shop takes the order\'s customer', () => {
 
   it('the hand-over with a customer opens the order stage, never the wristband scan', () => {
     const handoff = shop.slice(shop.indexOf('const handoff = takeShopAddition();'), shop.indexOf('const recordedPayments = useRecordedPaymentScope();'));
-    expect(handoff).toContain('setOrderCustomer(handoff.customer);');
+    expect(handoff).toContain('setOrderCustomer(handoff.customer ?? null);');
     expect(handoff).toContain("setStage('order');");
   });
 

@@ -4,12 +4,15 @@ import { useLocation } from 'wouter';
 import { readSaleAdditions, type ApiSaleDetail, type SaleAdditionsRead } from '@/api/history';
 import { membersApi } from '@/api/platform';
 import { apiMemberToMember } from '@/api/mappers';
+import { scanBand } from '@/api/wallet';
+import type { Wristband } from '@/types';
 import { useOperator } from '@/auth/OperatorContext';
 import { satangText } from '@/lib/bahtText';
 import { setCorrectedOrder } from '@/lib/correctedOrder';
 import {
   ADD_DESTINATIONS,
   addedItemRows,
+  additionBandOf,
   additionHandoff,
   additionTargetOf,
   removeItemNote,
@@ -35,6 +38,10 @@ interface EditableItem {
 }
 
 type Step = 'menu' | 'remove' | 'replace' | 'add';
+
+/** SCRUM-1222 — the bracelet's credit could not be read: nothing opened, and the press may go again. */
+export const ADDITION_BAND_UNREAD =
+  'The bracelet’s credit could not be read just now, so the order was not opened. Press again; if it keeps failing, check the connection.';
 
 /**
  * SCRUM-1204 — "EDIT ORDER" on a paid sale in History.
@@ -64,6 +71,7 @@ export function useOrderEdit({
   justRefundedId,
   fmt,
   compact = false,
+  scannedBand = null,
 }: {
   saleId: string;
   detail: ApiSaleDetail | null;
@@ -78,6 +86,11 @@ export function useOrderEdit({
   justRefundedId: string | null;
   fmt: (iso: string) => string;
   compact?: boolean;
+  /**
+   * SCRUM-1222 — the bracelet staff scanned in History to find this order. Its
+   * credit is offered on what is added at the food station or the shop.
+   */
+  scannedBand?: string | null;
 }): { card: ReactNode; button: ReactNode; dialogs: ReactNode } {
   const { can } = useOperator();
   const [, setLocation] = useLocation();
@@ -154,8 +167,19 @@ export function useOrderEdit({
           // still carries over by id, and never stops the addition.
           ? await membersApi.get(detail.sale.memberId).then((r) => apiMemberToMember(r.member), () => null)
           : null;
+      // SCRUM-1222 — the bracelet's credit, read as the counter reads a scan, so the added sale offers it.
+      const band = additionBandOf(destination, scannedBand, detail);
+      let wristband: Wristband | null = null;
+      if (band) {
+        try {
+          wristband = await scanBand(band, detail.sale.branchId);
+        } catch {
+          if (activeSale.current === saleId) setError(ADDITION_BAND_UNREAD);
+          return;
+        }
+      }
       if (activeSale.current !== saleId) return;
-      setCorrectedOrder(additionHandoff(detail, destination, target, member));
+      setCorrectedOrder(additionHandoff(detail, destination, target, member, wristband));
       setLocation(path);
     } catch (err) {
       if (activeSale.current === saleId) setError(err instanceof Error ? err.message : 'The order could not be opened.');
