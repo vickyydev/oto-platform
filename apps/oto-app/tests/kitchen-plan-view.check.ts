@@ -313,7 +313,7 @@ try {
     assert.equal(row.package.name, null);
     assert.deepEqual(row.package.included_lines, []);
     assert.deepEqual(row.add_ons, []);
-    assert.equal(row.kitchen.slips_time, "11:00");
+    assert.equal(row.kitchen.slips_time, "10:00");
     assert.deepEqual(row.kitchen_plan.lines.map((l: { name: string }) => l.name), ["Nuggets"]);
     assert.equal(await rowOf(ev.none), null, "no package, no kitchen plan, no bar plan: no row, as before");
   });

@@ -360,7 +360,7 @@ try {
     assert.equal(res.status, 201, show(res));
     assert.equal(res.body.priceWeekday, null);
     assert.equal(res.body.kidsIncluded, null);
-    assert.equal(res.body.slipsTime, "11:00:00", "the slip time defaults to 11:00");
+    assert.equal(res.body.slipsTime, "10:00:00", "the slip time defaults to 10:00 (SCRUM-1200, migration 0078)");
     assert.equal(res.body.basePrice, 500_000);
   });
 
@@ -682,7 +682,7 @@ try {
     assert.deepEqual(row.add_ons, []);
     assert.deepEqual(row.entertainment, []);
     assert.deepEqual(row.bar_items, []);
-    assert.deepEqual(row.kitchen, { kids_food_time: null, adults_food_time: null, ready_offset_minutes: 20, slips_time: "11:00" });
+    assert.deepEqual(row.kitchen, { kids_food_time: null, adults_food_time: null, ready_offset_minutes: 20, slips_time: "10:00" });
     assert.deepEqual(row.settlement, { deposit_satang: null, pos_sale_id: null });
   });
 
@@ -1478,7 +1478,7 @@ try {
     assert.equal(floresta.body.name, "Birthday package, Central Floresta", "the weekday row is the merged package");
     for (const [key, value] of Object.entries(FLORESTA_FIELDS)) assert.equal(floresta.body[key], value, key);
     assert.equal(floresta.body.basePrice, 1_690_000);
-    assert.equal(floresta.body.slipsTime, "11:00:00");
+    assert.equal(floresta.body.slipsTime, "10:00:00");
     assert.equal(floresta.body.branchId, C.branch);
     assert.equal(floresta.body.isActive, true);
     const menuId = (await q<{ id: string }>("select id from beo_set_menu_templates where tenant_id = $1 and name = 'Birthday set menu, Central Floresta'", [C.tenant]))[0].id;

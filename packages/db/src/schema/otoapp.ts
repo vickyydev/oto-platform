@@ -1363,7 +1363,7 @@ export interface OtoAppEventPackageBarItem {
   qty: number;
 }
 
-/** Times are HH:MM on the park's clock; slips_time is 11:00 unless the party says otherwise. */
+/** Times are HH:MM on the park's clock; slips_time is 10:00 unless the party says otherwise (11:00 before app migration 0078). */
 export interface OtoAppEventPackageKitchen {
   kids_food_time: string | null;
   adults_food_time: string | null;

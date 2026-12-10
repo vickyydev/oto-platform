@@ -386,10 +386,10 @@ describe('the slip, composed from the plan', () => {
     expect(compose(plan()).kitchen).not.toHaveProperty('readyByNote');
   });
 
-  it('the slip time is the party’s own, else 11:00', () => {
+  it('the slip time is the party’s own, else 10:00 (SCRUM-1200; 11:00 until 10 December)', () => {
     expect(partySlipsTime(plan())).toBe('11:00');
     expect(partySlipsTime({ kitchen: { kidsFoodTime: null, adultsFoodTime: null, readyOffsetMinutes: 20, slipsTime: '09:30' } })).toBe('09:30');
-    expect(partySlipsTime({ kitchen: null })).toBe('11:00');
+    expect(partySlipsTime({ kitchen: null })).toBe('10:00');
   });
 
   it('nothing on the plan for a station prints nothing there, and a room the event has none of is left off', () => {
@@ -1371,11 +1371,11 @@ describe('SCRUM-906 — the whole kitchen plan, through the OTO App view (0050)'
       ],
       barItems: [{ name: 'Kids juice', productCode: 'CF-66-1', qty: 6, origin: 'set_menu', onTillMenu: true }],
       cake: { type: 'own', qty: 1, time: '15:30', note: 'the family brings it' },
-      kitchen: { kidsFoodTime: '14:00', slipsTime: '11:00', barServiceTime: '14:00' },
+      kitchen: { kidsFoodTime: '14:00', slipsTime: '10:00', barServiceTime: '14:00' },
     });
-    expect(page.body.slips).toMatchObject({ slipsTime: '11:00', latest: { kitchen: null, bar: null } });
+    expect(page.body.slips).toMatchObject({ slipsTime: '10:00', latest: { kitchen: null, bar: null } });
     // The park's job began printing parties with no package before this one's slip time (see the next tests).
-    await scheduleStartAt(atBangkok(T, '10:00'));
+    await scheduleStartAt(atBangkok(T, '09:00'));
     await runPartySlipsJob(ctx.db, atBangkok(T, '16:01'));
     const rows = await slipsOf(id);
     expect(rows.map((r) => [r.station, r.status])).toEqual([
@@ -1407,22 +1407,22 @@ describe('SCRUM-906 — the whole kitchen plan, through the OTO App view (0050)'
     await nameStation(t1.id);
     await scheduleStartAt(null);
     const id = await noPackageParty("Ploy's 3rd");
-    const summary = await runPartySlipsJob(ctx.db, atBangkok(T, '11:00'));
+    const summary = await runPartySlipsJob(ctx.db, atBangkok(T, '10:00'));
     expect(summary.failed).toBe(0);
     const started = () => ctx.db.select().from(partySlipScheduleStart).where(eq(partySlipScheduleStart.branchId, central));
-    expect(await started()).toMatchObject([{ kind: 'no_package', startedAt: atBangkok(T, '11:00') }]);
+    expect(await started()).toMatchObject([{ kind: 'no_package', startedAt: atBangkok(T, '10:00') }]);
     const audited = await ctx.db
       .select()
       .from(auditLog)
       .where(and(eq(auditLog.action, 'party.slips_schedule_start'), eq(auditLog.entityId, central)));
-    expect(audited.map((a) => a.after)).toContainEqual({ kind: 'no_package', startedAt: atBangkok(T, '11:00').toISOString() });
+    expect(audited.map((a) => a.after)).toContainEqual({ kind: 'no_package', startedAt: atBangkok(T, '10:00').toISOString() });
     expect((await slipsOf(id)).map((r) => [r.station, r.trigger, r.status])).toEqual([
       ['kitchen', 'schedule', 'printed'],
       ['bar', 'schedule', 'nothing_to_print'],
     ]);
     // The ticks after it keep the moment it began.
-    await runPartySlipsJob(ctx.db, atBangkok(T, '11:30'));
-    expect(await started()).toMatchObject([{ startedAt: atBangkok(T, '11:00') }]);
+    await runPartySlipsJob(ctx.db, atBangkok(T, '10:30'));
+    expect(await started()).toMatchObject([{ startedAt: atBangkok(T, '10:00') }]);
   });
 
   it('a release does not catch up (2): a party with no package whose slip time passed before it is not printed by the schedule, over or not; a press prints it; a party with a package is caught up as before', async () => {
@@ -1431,7 +1431,7 @@ describe('SCRUM-906 — the whole kitchen plan, through the OTO App view (0050)'
     const over = await noPackageParty('Over before the release', ['09:00', '13:00']);
     const on = await noPackageParty('Still on at the release', ['13:00', '16:00']);
     const packaged = await appParty({ id: newId(), title: 'A package, its slip time missed', date: T, slipsTime: '11:31' });
-    // The release's first tick at the park, at 15:00: both parties with no package were due at 11:00.
+    // The release's first tick at the park, at 15:00: both parties with no package were due at 10:00.
     const summary = await runPartySlipsJob(ctx.db, atBangkok(T, '15:00'));
     expect(summary.failed).toBe(0);
     expect(summary.notCaughtUp).toBe(2);

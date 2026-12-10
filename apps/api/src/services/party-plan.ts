@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { product } from '@oto/db';
 import {
   PARTY_PLAN_LINE_QTY_MAX,
+  PARTY_SLIPS_DEFAULT_TIME,
   PartyKitchenPlanSchema,
   PartyPlanSchema,
   PartyProgrammeRowSchema,
@@ -208,7 +209,8 @@ function kitchenPartsOf(row: SeamEventPackage): Pick<PartyKitchenPlan, 'setMenu'
             kidsFoodTime: clock(kitchen.kids_food_time),
             adultsFoodTime: clock(kitchen.adults_food_time),
             readyOffsetMinutes: whole(kitchen.ready_offset_minutes),
-            slipsTime: clock(kitchen.slips_time) ?? '11:00',
+            // SCRUM-1200 — 10:00 on the party's day when the plan names no time.
+            slipsTime: clock(kitchen.slips_time) ?? PARTY_SLIPS_DEFAULT_TIME,
           }
         : null,
     };
@@ -221,7 +223,7 @@ function kitchenPartsOf(row: SeamEventPackage): Pick<PartyKitchenPlan, 'setMenu'
           kidsFoodTime: clock(kitchen.kids_food_time),
           adultsFoodTime: clock(kitchen.adults_food_time),
           readyOffsetMinutes: whole(kitchen.ready_offset_minutes),
-          slipsTime: clock(kitchen.slips_time) ?? '11:00',
+          slipsTime: clock(kitchen.slips_time) ?? PARTY_SLIPS_DEFAULT_TIME,
           barServiceTime: clock(kp.bar_service_time),
         }
       : null,

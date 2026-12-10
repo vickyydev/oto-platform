@@ -3453,7 +3453,7 @@ export const birthdayPackageTemplates = pgTable(
     /** The set menu the package comes with; the BEO's kitchen plan starts from it. */
     setMenuTemplateId: uuid("set_menu_template_id").references(() => beoSetMenuTemplates.id, { onDelete: "set null" }),
     /** When the party's kitchen and bar slips print, on the park's clock. */
-    slipsTime: time("slips_time").notNull().default("11:00"),
+    slipsTime: time("slips_time").notNull().default("10:00"),
     /** The park the package is sold at (`branches.id`); null for any park. */
     branchId: varchar("branch_id").references(() => branches.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
