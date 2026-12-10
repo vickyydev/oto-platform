@@ -40,7 +40,7 @@ import { attemptChildMerchant, failAttempt } from './payments/attempt';
 import { queueTerminalCommand } from './payments/terminal';
 import { accountNames, refundViewOf, settleRefundSlice, type RefundView } from './refund-slices';
 import { allocateReceipt, saleViewOf, type SaleView } from './sale';
-import { restoreForRefund, takeBackPrepaidForRefund, walletTenderOf } from './wallet';
+import { restoreForRefund, takeBackPrepaidForRefund, takeBackSharedCreditForRefund, walletTenderOf } from './wallet';
 import { restockForRefund } from './stock';
 import { releaseOpenHold } from './sale-hold-release';
 import { releaseEventPassHold } from './event-pass-hold';
@@ -635,6 +635,32 @@ export async function refundSale(
           wholeSale: full,
         },
       );
+
+  /**
+   * SCRUM-1205 — a refunded Eat & Play pass takes its share of the order's one
+   * credit back from what is still unspent, never below ฿0
+   * (`takeBackSharedCreditForRefund`). A part-paid sale never closed, so it
+   * granted nothing.
+   */
+  if (!partPaid) {
+    await takeBackSharedCreditForRefund(
+      tx,
+      { accountId: actor.accountId, operatorId: actor.operatorId, requestId: actor.requestId ?? null },
+      {
+        refundId,
+        saleId,
+        // The units each line still had to refund: a ticket line is refunded whole, once.
+        lines: full
+          ? lines
+              .filter((l) => l.quantity > 0 && !earlierLines.has(l.id))
+              .map((l) => ({ ...l, quantity: l.quantity - (refundedUnits.get(l.id) ?? 0) }))
+          : covered,
+        branchId: row.branchId,
+        stationId: actor.stationId,
+        now,
+      },
+    );
+  }
 
   /**
    * S2-14b — THE STOCK GOES BACK, in this transaction: each line the restock

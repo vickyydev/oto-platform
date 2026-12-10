@@ -28,6 +28,7 @@ import {
   formatTHB,
   grantExpiresAt,
   grantLinesOfLedger,
+  isEatAndPlayCreditRule,
   mintVoucherQr,
   nameIsPhoneNumber,
   newId,
@@ -981,7 +982,22 @@ export async function grantSaleCredit(
   );
   if (persons.length === 0 && partyCredits.length === 0 && extraCredits.length === 0) return [];
   const { expiresAt } = await expiryFor(tx, saleRow.branchId, saleRow.occurredAt);
+  /**
+   * SCRUM-1205 — THE ORDER'S ONE EAT & PLAY CREDIT. Every person on an Eat &
+   * Play pass of this sale (`isEatAndPlayCreditRule`) earns into ONE wallet,
+   * made for the first of them and loaded for each of the others under their
+   * own grant key, so each grant still says whose place it was and every band
+   * of the order is put on that one wallet (`attachSaleBandKeys`). The family
+   * eats from one pot; the wallet row's lock keeps two bands from overdrawing
+   * it. Every other ticket's person keeps a wallet of their own, as before.
+   */
+  const eatAndPlayPackages = new Set(packages.filter((p) => isEatAndPlayCreditRule(p.creditRule)).map((p) => p.id));
+  const packageOfCartLine = new Map(
+    lines.flatMap((l) => (l.ticketPackageId ? [[l.cartLineId, l.ticketPackageId] as const] : [])),
+  );
+  let sharedWalletId: string | null = null;
   for (const [personIndex, person] of persons.entries()) {
+    const shared = eatAndPlayPackages.has(packageOfCartLine.get(person.cartLineId) ?? '');
     const payload: WalletGrantEntryPayload = {
       cartLineId: person.cartLineId,
       role: person.role,
@@ -989,8 +1005,26 @@ export async function grantSaleCredit(
       personIndex,
       gateAccess: person.gateAccess,
       listUnitSatang: person.listSatang,
+      ...(shared ? { shared: true as const } : {}),
     };
-    await createWalletWithGrant(tx, actor, {
+    if (shared && sharedWalletId) {
+      await loadWallet(tx, actor, {
+        walletId: sharedWalletId,
+        actionId: grantActionId(saleRow.id, personIndex),
+        amountSatang: person.creditSatang,
+        source: 'ticket_sale',
+        branchId: saleRow.branchId,
+        saleId: saleRow.id,
+        stationId: saleRow.stationId,
+        boxId: saleRow.boxId,
+        businessDate: saleRow.businessDate,
+        expiresAt,
+        payload,
+        now,
+      });
+      continue;
+    }
+    const made = await createWalletWithGrant(tx, actor, {
       actionId: grantActionId(saleRow.id, personIndex),
       branchId: saleRow.branchId,
       memberId: saleRow.memberId,
@@ -998,8 +1032,9 @@ export async function grantSaleCredit(
       // `issueBookingBands`): a walk-in is a "Walk-in guest" whoever earned it,
       // shown by the sale's member's name where it is read (SCRUM-1200,
       // `shownHolderNamesOf`).
+      // SCRUM-1205 — the shared wallet is the family's: a booking's is its guest's.
       holderName: saleRow.bookingId
-        ? person.role === 'adult'
+        ? shared || person.role === 'adult'
           ? 'Booking guest'
           : 'Booking child'
         : WALK_IN_HOLDER_NAME,
@@ -1014,6 +1049,7 @@ export async function grantSaleCredit(
       payload,
       now,
     });
+    if (shared) sharedWalletId = made.wallet.id;
   }
   for (const [n, line] of partyCredits.entries()) {
     const personIndex = persons.length + n;
@@ -1143,7 +1179,25 @@ export async function grantsOfSale(db: Exec, saleId: string): Promise<WalletGran
     .where(inArray(walletKey.walletId, rows.map((r) => r.wallet.id)))
     .orderBy(asc(walletKey.createdAt));
   const shown = await shownHolderNamesOf(db, rows.map((r) => r.wallet));
+  /**
+   * SCRUM-1205 — the order's one Eat & Play wallet holds several people's
+   * grants: it is ONE credit, shown and printed once with their sum, at the
+   * place of the first person who earned into it.
+   */
+  const sumOf = new Map<string, number>();
+  for (const { entry } of rows) sumOf.set(entry.walletId, (sumOf.get(entry.walletId) ?? 0) + entry.amountSatang);
+  const firstOf = new Map<string, number>();
+  for (const { entry } of rows) {
+    const index = ((entry.payload ?? {}) as Partial<WalletGrantEntryPayload>).personIndex ?? 0;
+    const was = firstOf.get(entry.walletId);
+    if (was === undefined || index < was) firstOf.set(entry.walletId, index);
+  }
   return rows
+    .filter(({ entry }) => {
+      const index = ((entry.payload ?? {}) as Partial<WalletGrantEntryPayload>).personIndex ?? 0;
+      return firstOf.get(entry.walletId) === index;
+    })
+    .map(({ entry: first, wallet: w }) => ({ entry: { ...first, amountSatang: sumOf.get(w.id) ?? first.amountSatang }, wallet: w }))
     .map(({ entry, wallet: w }) => {
       const p = (entry.payload ?? {}) as Partial<WalletGrantEntryPayload>;
       const qr = keys.find((k) => k.walletId === w.id && k.kind === 'voucher_qr');
@@ -1187,9 +1241,13 @@ export async function attachSaleBandKeys(tx: Tx, saleRow: SaleRow, bands: readon
     );
   // SCRUM-1048 — an extra food credit's wallet carries its child's place as a
   // grant's does; one loaded onto the child's grant wallet is that wallet.
+  // SCRUM-1205 — the order's one Eat & Play wallet takes EVERY one of its
+  // people's bands: each of its grants is kept, not only the first.
   const seenWallets = new Set<string>();
+  const isShared = (payload: unknown) => (payload as Partial<WalletGrantEntryPayload> | null)?.shared === true;
   const grants = entries.filter((e) => {
     if (e.source === 'prepaid_food' && !(e.payload as { extraCredit?: unknown } | null)?.extraCredit) return false;
+    if (isShared(e.payload)) return true;
     if (seenWallets.has(e.walletId)) return false;
     seenWallets.add(e.walletId);
     return true;
@@ -1222,7 +1280,7 @@ export async function attachSaleBandKeys(tx: Tx, saleRow: SaleRow, bands: readon
   const walletsWithBand = new Set(held.map((h) => h.walletId));
   let attached = 0;
   for (const g of grants) {
-    if (walletsWithBand.has(g.walletId)) continue;
+    if (walletsWithBand.has(g.walletId) && !isShared(g.payload)) continue;
     const p = (g.payload ?? {}) as Partial<WalletGrantEntryPayload>;
     if (!p.cartLineId || !p.role || p.ordinal === undefined) continue;
     const b = slot.get(`${p.cartLineId}:${p.role}:${p.ordinal}`);
@@ -1537,6 +1595,91 @@ export async function takeBackPrepaidForRefund(
       now: input.now,
     });
     taken.push({ checkinId, walletId: held.walletId, amountSatang: held.loadedSatang });
+  }
+  return taken;
+}
+
+export function sharedCreditRefundActionId(refundId: string, cartLineId: string, role: 'adult' | 'kid'): string {
+  return `refund:${refundId}:shared:${cartLineId}:${role}`;
+}
+
+/**
+ * SCRUM-1205 — A REFUNDED EAT & PLAY PASS TAKES ITS SHARE OF THE ORDER'S ONE
+ * CREDIT BACK, from what is still unspent. A pass's share is the credit its
+ * refunded people earned into the shared wallet: the grants of that cart line,
+ * kids for its kids line and adults for its adult lines, in proportion to the
+ * units refunded. It comes off in the refund's transaction, under the wallet's
+ * own lock: all of it when the wallet still holds that much; when the family
+ * has already eaten part of the pot, whatever is left, so the wallet ends at
+ * ฿0 and never below it. The refund itself is never refused for credit already
+ * eaten: what was eaten is not recovered here, and the refund's money is what
+ * the refund rules decide. A pass's own wallet (every grant before this
+ * change, every other ticket) is untouched, as a refunded ticket's credit
+ * always was (OD-W4). Keyed `refund:<id>:shared:<cart line>:<role>`: a retried
+ * refund takes nothing twice.
+ */
+export async function takeBackSharedCreditForRefund(
+  tx: Tx,
+  actor: WalletActor,
+  input: {
+    refundId: string;
+    saleId: string;
+    lines: readonly { kind: string; cartLineId: string | null; quantity: number }[];
+    branchId: string;
+    stationId?: string | null;
+    now?: Date;
+  },
+): Promise<{ cartLineId: string; role: 'adult' | 'kid'; walletId: string; shareSatang: number; takenSatang: number }[]> {
+  const units = new Map<string, { cartLineId: string; role: 'adult' | 'kid'; units: number }>();
+  for (const line of input.lines) {
+    const role = line.kind === 'kids' ? 'kid' : line.kind === 'adults_paid' || line.kind === 'adults_free' ? 'adult' : null;
+    if (!role || !line.cartLineId || line.quantity <= 0) continue;
+    const key = `${line.cartLineId}:${role}`;
+    const had = units.get(key);
+    units.set(key, { cartLineId: line.cartLineId, role, units: (had?.units ?? 0) + line.quantity });
+  }
+  if (units.size === 0) return [];
+  const grants = (
+    await tx
+      .select({ walletId: walletEntry.walletId, amountSatang: walletEntry.amountSatang, payload: walletEntry.payload })
+      .from(walletEntry)
+      .where(and(eq(walletEntry.saleId, input.saleId), eq(walletEntry.kind, 'grant'), eq(walletEntry.source, 'ticket_sale')))
+  ).filter((g) => (g.payload as Partial<WalletGrantEntryPayload> | null)?.shared === true);
+  const taken: { cartLineId: string; role: 'adult' | 'kid'; walletId: string; shareSatang: number; takenSatang: number }[] = [];
+  for (const { cartLineId, role, units: refunded } of units.values()) {
+    const own = grants.filter((g) => {
+      const p = g.payload as Partial<WalletGrantEntryPayload>;
+      return p.cartLineId === cartLineId && p.role === role;
+    });
+    if (own.length === 0) continue;
+    const walletId = own[0]!.walletId;
+    const earned = own.reduce((sum, g) => sum + g.amountSatang, 0);
+    const shareSatang = Math.round((earned * Math.min(refunded, own.length)) / own.length);
+    if (shareSatang <= 0) continue;
+    const actionId = sharedCreditRefundActionId(input.refundId, cartLineId, role);
+    await lockAction(tx, actor.operatorId, actionId);
+    const done = await entryOfAction(tx, actor.operatorId, actionId);
+    if (done) {
+      taken.push({ cartLineId, role, walletId, shareSatang, takenSatang: -done.amountSatang });
+      continue;
+    }
+    const [locked] = await tx.select().from(wallet).where(eq(wallet.id, walletId)).for('update').limit(1);
+    const takenSatang = Math.min(shareSatang, Math.max(0, locked?.balanceSatang ?? 0));
+    if (takenSatang > 0) {
+      await debitWallet(tx, actor, {
+        walletId,
+        actionId,
+        amountSatang: takenSatang,
+        source: 'refund',
+        branchId: input.branchId,
+        refundId: input.refundId,
+        saleId: input.saleId,
+        stationId: input.stationId ?? null,
+        payload: { sharedCreditOf: cartLineId, role, shareSatang },
+        now: input.now,
+      });
+    }
+    taken.push({ cartLineId, role, walletId, shareSatang, takenSatang });
   }
   return taken;
 }
