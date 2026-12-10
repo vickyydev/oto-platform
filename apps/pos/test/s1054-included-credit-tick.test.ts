@@ -228,8 +228,9 @@ describe('SCRUM-1054 (4): the tills wire it, the box lane leaves it off, and the
 
   it('on the box lane neither till asks it: the counter half, staff’s copies and the phone till’s form', () => {
     const till = read('pages/Till.tsx');
-    expect(till.match(/includedCreditTHB=\{slotIncludedCreditTHB\} includedTickOffline=\{lane === 'box'\}/g)).toHaveLength(3);
-    expect(till.match(/<ConsentCapture/g)).toHaveLength(3);
+    // SCRUM-1220 — the customer half and "Edit details": "Private child details" is gone.
+    expect(till.match(/includedCreditTHB=\{slotIncludedCreditTHB\} includedTickOffline=\{lane === 'box'\}/g)).toHaveLength(2);
+    expect(till.match(/<ConsentCapture/g)).toHaveLength(2);
     expect(read('components/mobile/MobileTill.tsx')).toMatch(/includedCreditTHB=\{formIncludedCreditTHB\}\s+includedTickOffline=\{lane === 'box'\}/);
   });
 
