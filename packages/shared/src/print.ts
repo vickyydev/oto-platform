@@ -328,6 +328,8 @@ export const PRINT_SUBJECT_TYPES = [
   'prep_slip',
   /** SCRUM-1209 — a refund receipt prints one `pos.refund` row. */
   'refund',
+  /** SCRUM-1209 — a cash refund's drawer copy, signed and kept in the drawer: the same `pos.refund` row. */
+  'refund_drawer',
 ] as const;
 export type PrintSubjectType = (typeof PRINT_SUBJECT_TYPES)[number];
 

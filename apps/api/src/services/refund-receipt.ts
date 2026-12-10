@@ -37,10 +37,27 @@ import type { Tx } from './tx';
 
 export const REFUND_RECEIPT_SUBJECT = 'refund';
 
+/**
+ * SCRUM-1209 — A CASH REFUND'S SECOND PAPER, FOR THE DRAWER: the same refund
+ * on the same receipt template, with DRAWER COPY at its head and the lines
+ * for the guest's and the staff member's signatures at its foot
+ * (`refundReceiptDocument`'s `drawerCopy`). Queued with the receipt, once,
+ * right behind it on the same printer, only when money goes back in cash; a
+ * card or QR refund prints the one receipt.
+ */
+export const REFUND_DRAWER_SUBJECT = 'refund_drawer';
+
+/** Whether a refund hands money back in cash: any cash slice with an amount. */
+export function refundGivesCash(slices: readonly { route: string; amountSatang: number }[]): boolean {
+  return slices.some((s) => s.route === 'cash' && s.amountSatang > 0);
+}
+
 export const REFUND_RECEIPT_NO_PRINTER = 'Refund receipt not printed — no receipt printer at this station';
 
 export interface RefundReceiptOutcome {
   job: SalePrintJobView | null;
+  /** SCRUM-1209 — the drawer copy of a cash refund, queued behind the receipt; null otherwise. */
+  drawerJob?: SalePrintJobView | null;
   /** What the till says when no refund receipt is on its way; null when one is. */
   note: string | null;
 }
@@ -56,6 +73,8 @@ export async function queueRefundReceipt(
     actorAccountId: string;
     requestId?: string;
     now: Date;
+    /** SCRUM-1209 — money goes back in cash: the drawer copy prints behind the receipt. */
+    drawerCopy?: boolean;
   },
 ): Promise<RefundReceiptOutcome> {
   // A session at no till (a manager away from the counter) has no printer of
@@ -87,22 +106,28 @@ export async function queueRefundReceipt(
       if (!stationRow.boxId) {
         return { job: null, note: `Refund receipt not printed — ${stationRow.name} is not attached to a box` };
       }
-      const job = await writeJob(
-        sp,
-        {
-          operatorId: q.operatorId,
-          branchId: q.branchId,
-          saleId: null,
-          stationRow,
-          actorAccountId: q.actorAccountId,
-          actionId: `refund:${q.refundId}:receipt`,
-          ...(q.requestId ? { requestId: q.requestId } : {}),
-          now: q.now,
-        },
-        { kind: 'receipt', subjectType: REFUND_RECEIPT_SUBJECT, subjectId: q.refundId },
-        0,
-      );
-      return { job, note: job.status === 'skipped' ? REFUND_RECEIPT_NO_PRINTER : null };
+      const scope = {
+        operatorId: q.operatorId,
+        branchId: q.branchId,
+        saleId: null,
+        stationRow,
+        actorAccountId: q.actorAccountId,
+        actionId: `refund:${q.refundId}:receipt`,
+        ...(q.requestId ? { requestId: q.requestId } : {}),
+        now: q.now,
+      };
+      const job = await writeJob(sp, scope, { kind: 'receipt', subjectType: REFUND_RECEIPT_SUBJECT, subjectId: q.refundId }, 0);
+      // The drawer's copy, right behind the customer's on the same printer: written in
+      // the same savepoint as the receipt, so it is there exactly when the receipt is.
+      const drawerJob = q.drawerCopy
+        ? await writeJob(
+            sp,
+            { ...scope, actionId: `refund:${q.refundId}:drawer` },
+            { kind: 'receipt', subjectType: REFUND_DRAWER_SUBJECT, subjectId: q.refundId },
+            1,
+          )
+        : null;
+      return { job, drawerJob, note: job.status === 'skipped' ? REFUND_RECEIPT_NO_PRINTER : null };
     });
   } catch {
     return { job: null, note: 'The refund is recorded, but its receipt could not be queued' };

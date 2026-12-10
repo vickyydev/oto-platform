@@ -231,9 +231,19 @@ export interface JobRequest {
   /**
    * SCRUM-805 — `party_slip`: one row of `pos.party_slip_print`, a party's kitchen or bar slip.
    * SCRUM-1200 — `booking`: a party deposit's slip, naming its `party_payment` (`party-deposit-slip.ts`).
-   * SCRUM-1209 — `refund`: a refund's own receipt, naming its refund.
+   * SCRUM-1209 — `refund`: a refund's own receipt, naming its refund; `refund_drawer`: a cash refund's drawer copy.
    */
-  subjectType: 'sale' | 'band' | 'sale_line' | 'wallet' | 'end_of_day' | 'party_slip' | 'prep_slip' | 'booking' | 'refund';
+  subjectType:
+    | 'sale'
+    | 'band'
+    | 'sale_line'
+    | 'wallet'
+    | 'end_of_day'
+    | 'party_slip'
+    | 'prep_slip'
+    | 'booking'
+    | 'refund'
+    | 'refund_drawer';
   subjectId: string;
   reprintOf?: string | null;
   reprintReason?: string | null;
@@ -1195,7 +1205,9 @@ export async function printJobsOfSale(db: Exec, saleId: string): Promise<SalePri
   const refundIds = (await db.select({ id: refund.id }).from(refund).where(eq(refund.saleId, saleId))).map((r) => r.id);
   const subjects = [and(eq(printJob.subjectType, 'sale'), eq(printJob.subjectId, saleId))];
   if (refundIds.length) {
-    subjects.push(and(eq(printJob.subjectType, 'refund'), eq(printJob.kind, 'receipt'), inArray(printJob.subjectId, refundIds)));
+    subjects.push(
+      and(inArray(printJob.subjectType, ['refund', 'refund_drawer']), eq(printJob.kind, 'receipt'), inArray(printJob.subjectId, refundIds)),
+    );
   }
   if (bandIds.length) subjects.push(and(eq(printJob.subjectType, 'band'), inArray(printJob.subjectId, bandIds)));
   if (lineIds.length) {
@@ -1741,8 +1753,9 @@ export async function buildPrintDocument(
     return { ...base, job: data as RenderJob };
   }
   /** SCRUM-1209 — a refund receipt prints one refund, as it was recorded (`refundReceiptDocumentOf`). */
-  if (row.subjectType === 'refund' && row.kind === 'receipt' && row.subjectId) {
-    const data = await refundReceiptDocumentOf(db, row.operatorId, row.subjectId, copy);
+  // A cash refund's drawer copy is the same refund, headed DRAWER COPY with lines to sign.
+  if ((row.subjectType === 'refund' || row.subjectType === 'refund_drawer') && row.kind === 'receipt' && row.subjectId) {
+    const data = await refundReceiptDocumentOf(db, row.operatorId, row.subjectId, copy, row.subjectType === 'refund_drawer');
     if (!data) throw noDocument();
     return { ...base, job: data as RenderJob };
   }

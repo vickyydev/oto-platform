@@ -1101,7 +1101,8 @@ export async function refundReprintTarget(
   source: typeof printJob.$inferSelect,
   stationId: string | null | undefined,
 ): Promise<{ boxRow: typeof box.$inferSelect; stationId: string; deviceId: string | null } | null> {
-  if (source.subjectType !== 'refund' || !stationId) return null;
+  // SCRUM-1209 — a cash refund's drawer copy is printed again where it is asked for, as its receipt is.
+  if ((source.subjectType !== 'refund' && source.subjectType !== 'refund_drawer') || !stationId) return null;
   const [here] = await db
     .select()
     .from(station)

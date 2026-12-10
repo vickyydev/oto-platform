@@ -45,7 +45,7 @@ import { restockForRefund } from './stock';
 import { releaseOpenHold } from './sale-hold-release';
 import { releaseEventPassHold } from './event-pass-hold';
 import { queueRefundPrepSlips, refundPrepSlipNotes } from './prep-slips';
-import { queueRefundReceipt, refundReceiptNotes } from './refund-receipt';
+import { queueRefundReceipt, refundGivesCash, refundReceiptNotes } from './refund-receipt';
 import { withTx, type Exec, type OpContext, type Tx } from './tx';
 import { voidSoldVouchersForRefund } from './voucher-sale-issue';
 import { assertGoldenSoldNowRefundWhole } from './golden-sold-now';
@@ -809,6 +809,8 @@ export async function refundSale(
     actorAccountId: actor.accountId,
     ...(actor.requestId ? { requestId: actor.requestId } : {}),
     now,
+    // A cash refund's second, signed paper for the drawer; a card or QR refund prints one.
+    drawerCopy: refundGivesCash(slices),
   });
 
   await audit.record(tx, {
@@ -841,6 +843,7 @@ export async function refundSale(
       slices: slices.map((s) => ({ attemptId: s.attemptId, route: s.route, amountSatang: s.amountSatang, status: s.status })),
       revokedBandIds,
       receiptPrintJobId: receipt.job?.id ?? null,
+      ...(receipt.drawerJob ? { drawerCopyPrintJobId: receipt.drawerJob.id } : {}),
       ...(prepaidTakenBack.length ? { prepaidCreditTakenBack: prepaidTakenBack } : {}),
       ...(soldVouchersVoided.length ? { soldVouchersVoided } : {}),
       ...(releasedStayIds.length ? { releasedStayIds } : {}),

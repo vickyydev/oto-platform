@@ -697,6 +697,11 @@ export const VOUCHER_RELEASE_REASONS = [
   'moved',
   'lapsed',
   'sale_closed',
+  /**
+   * SCRUM-1203 — a ฿0 entry undone from History: the voucher it used up is
+   * unused again (a `released` row after its `consumed` one).
+   */
+  'entry_undone',
 ] as const;
 export type VoucherReleaseReason = (typeof VOUCHER_RELEASE_REASONS)[number];
 
@@ -759,7 +764,7 @@ export const voucherRedemption = promo.table(
     check(
       'voucher_redemption_reason_check',
       sql`(${t.kind} = 'released') = (${t.reason} is not null)
-          and (${t.reason} is null or ${t.reason} in ('line_removed','sale_voided','moved','lapsed','sale_closed'))`,
+          and (${t.reason} is null or ${t.reason} in ('line_removed','sale_voided','moved','lapsed','sale_closed','entry_undone'))`,
     ),
   ],
 );

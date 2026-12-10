@@ -65,8 +65,11 @@ import { NO_ADDRESS_CODE } from '@/lib/salePrinting';
 import { ROLES_OF_REPRINT, jobStateOf, type JobState } from '@/lib/printingState';
 import { bandPrintStates, reprintFlash, reprintsAwaitingPrinter, type ReprintAnswerLike } from '@/lib/salePrintStatus';
 import {
+  PRINT_DRAWER_COPY_AGAIN,
   PRINT_REFUND_RECEIPT_AGAIN,
+  REFUND_DRAWER_COPY_LABEL,
   REFUND_RECEIPT_LABEL,
+  type RefundPaper,
   printJobLabel,
   refundReceiptStatus,
   refundReceiptsAwaitingPrinter,
@@ -621,8 +624,8 @@ export function RefundHistory({
   fmt: (iso: string) => string;
   /** SCRUM-1209 — the sale's print jobs, which carry each refund's receipt. */
   jobs?: readonly ApiSalePrintJob[];
-  /** SCRUM-1209 — "Print refund receipt again"; absent where the till may not reprint. */
-  onPrintAgain?: (refundId: string, rootJobId: string) => void;
+  /** SCRUM-1209 — "Print refund receipt again" (or the drawer copy's); absent where the till may not reprint. */
+  onPrintAgain?: (refundId: string, rootJobId: string, paper: RefundPaper) => void;
   /** The refund whose copy is being asked for now: its button waits. */
   printingRefundId?: string | null;
 }) {
@@ -663,13 +666,20 @@ export function RefundHistory({
                 })}
               </div>
               {(r.retainedPartyDepositSatang ?? 0) > 0 && <p className="text-sm text-muted-foreground">Deposit stays with the party: THB {satangText(r.retainedPartyDepositSatang!)}</p>}
-              {(() => {
-                const paper = refundReceiptStatus(jobs, r.id);
+              {/* SCRUM-1209 — the customer's receipt, and a cash refund's signed drawer copy, each with its own Print again. */}
+              {(['refund', 'refund_drawer'] as const).map((which) => {
+                const paper = refundReceiptStatus(jobs, r.id, which);
                 if (!paper) return null;
+                const drawer = which === 'refund_drawer';
+                const pressing = printingRefundId === (drawer ? `${r.id}:drawer` : r.id);
                 return (
-                  <div className="mt-1 flex items-center justify-between gap-2" data-testid="refund-receipt-status">
+                  <div
+                    key={which}
+                    className="mt-1 flex items-center justify-between gap-2"
+                    data-testid={drawer ? 'refund-drawer-copy-status' : 'refund-receipt-status'}
+                  >
                     <span className={`text-xs ${refundReceiptTone(paper.view.state)}`}>
-                      {REFUND_RECEIPT_LABEL}: {paper.view.text}
+                      {drawer ? REFUND_DRAWER_COPY_LABEL : REFUND_RECEIPT_LABEL}: {paper.view.text}
                     </span>
                     {onPrintAgain && (
                       <Button
@@ -677,15 +687,15 @@ export function RefundHistory({
                         variant="outline"
                         className="h-7 px-2 text-xs shrink-0"
                         disabled={printingRefundId !== null}
-                        onClick={() => onPrintAgain(r.id, paper.rootJobId)}
-                        data-testid="refund-receipt-print-again"
+                        onClick={() => onPrintAgain(r.id, paper.rootJobId, which)}
+                        data-testid={drawer ? 'refund-drawer-copy-print-again' : 'refund-receipt-print-again'}
                       >
-                        {printingRefundId === r.id ? 'Sending…' : PRINT_REFUND_RECEIPT_AGAIN}
+                        {pressing ? 'Sending…' : drawer ? PRINT_DRAWER_COPY_AGAIN : PRINT_REFUND_RECEIPT_AGAIN}
                       </Button>
                     )}
                   </div>
                 );
-              })()}
+              })}
               <div className="text-xs text-muted-foreground">
                 by {by}
                 {r.approvedBy.accountId === r.createdBy.accountId
@@ -1486,24 +1496,28 @@ export function SaleDetail(props: SaleDetailProps) {
     adultBands,
     bandPrint,
   } = useSaleDetail(props);
-  const printRefundReceiptAgain = (refundId: string, rootJobId: string) => {
+  const printRefundReceiptAgain = (refundId: string, rootJobId: string, paper: RefundPaper = 'refund') => {
     if (refundReprintHeld.current) return;
     refundReprintHeld.current = true;
     let sent = false;
+    const drawer = paper === 'refund_drawer';
     void reprintGuard
       .guard(['receipt'], () => {
         sent = true;
         refundReprintHeld.current = true;
-        setRefundReprinting(refundId);
+        setRefundReprinting(drawer ? `${refundId}:drawer` : refundId);
         setFlash(null);
         void printApi
-          .reprintJob(rootJobId, PRINT_REFUND_RECEIPT_AGAIN)
+          .reprintJob(rootJobId, drawer ? PRINT_DRAWER_COPY_AGAIN : PRINT_REFUND_RECEIPT_AGAIN)
           .then((answer) => {
-            setFlash(refundReprintFlash(answer.printJob));
+            setFlash(refundReprintFlash(answer.printJob, paper));
             refresh();
           })
           .catch((err: unknown) => {
-            setFlash({ tone: 'bad', text: printAgainRefusal(err, 'The refund receipt could not be printed again.') });
+            setFlash({
+              tone: 'bad',
+              text: printAgainRefusal(err, drawer ? 'The drawer copy could not be printed again.' : 'The refund receipt could not be printed again.'),
+            });
           })
           .finally(() => {
             refundReprintHeld.current = false;
@@ -1882,11 +1896,22 @@ export function SaleDetail(props: SaleDetailProps) {
               {(() => {
                 // SCRUM-1209 — the refund's own receipt, in the Printing panel's words.
                 const paper = refundReceiptStatus(detail?.printJobs ?? [], justRefunded.id);
-                return paper ? (
-                  <div className={`text-sm ${refundReceiptTone(paper.view.state)}`} data-testid="refund-recorded-receipt">
-                    {REFUND_RECEIPT_LABEL}: {paper.view.text}
-                  </div>
-                ) : null;
+                // SCRUM-1209 — a cash refund's second paper: the drawer copy the guest and staff sign.
+                const drawer = refundReceiptStatus(detail?.printJobs ?? [], justRefunded.id, 'refund_drawer');
+                return (
+                  <>
+                    {paper && (
+                      <div className={`text-sm ${refundReceiptTone(paper.view.state)}`} data-testid="refund-recorded-receipt">
+                        {REFUND_RECEIPT_LABEL}: {paper.view.text}
+                      </div>
+                    )}
+                    {drawer && (
+                      <div className={`text-sm ${refundReceiptTone(drawer.view.state)}`} data-testid="refund-recorded-drawer-copy">
+                        {REFUND_DRAWER_COPY_LABEL}: {drawer.view.text}
+                      </div>
+                    )}
+                  </>
+                );
               })()}
               {(justRefunded.retainedPartyDepositSatang ?? 0) > 0 && <p>Deposit stays with the party: THB {satangText(justRefunded.retainedPartyDepositSatang!)}</p>}
               {justRefunded.tenderAllocation.map((slice, i) => {
