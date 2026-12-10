@@ -11,6 +11,7 @@ import { EodReceiptCard } from '@/components/eod/EodReceiptCard';
 import { ProvisionalBanner } from '@/components/eod/ProvisionalBanner';
 import { StrandedList } from '@/components/eod/StrandedList';
 import { OpenSalesCard } from '@/components/eod/OpenSalesCard';
+import { PayLaterOwedCard } from '@/components/eod/PayLaterOwedCard';
 import { SettlementPanel } from '@/components/eod/SettlementPanel';
 import { useEndOfDay } from '@/components/eod/useEndOfDay';
 import {
@@ -105,13 +106,19 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
   // SCRUM-774 — a part-paid sale of the day refuses the close until it is resolved.
   const partPaidRefusal = readOnly ? null : partPaidCloseRefusal(apiRecord.openSales?.rows ?? []);
   const clockNeedsReview = provisional.some(box => box.reason === 'clock');
+  // SCRUM-1223 — Pay later still owed refuses the close until it is paid or marked not collected.
+  const payLaterOwed = !readOnly && (apiRecord.payLater?.totalSatang ?? 0) > 0;
   const closeBlocked =
-    clockNeedsReview || partPaidRefusal !== null || (stranded.length > 0 && !(canOverride && overrideReason.trim()));
+    clockNeedsReview || partPaidRefusal !== null || payLaterOwed || (stranded.length > 0 && !(canOverride && overrideReason.trim()));
   /** Why Close Day is shut, in words beside it (the owner's rule: never a dead button). */
   const closeBlockedReason = clockNeedsReview
     ? 'Check the clock warning above before closing the day.'
     : partPaidRefusal
       ? partPaidRefusal
+      : payLaterOwed
+        ? canOverride
+          ? 'Pay later is still owed: take it at pick-up, or mark it not collected with a reason.'
+          : 'Pay later is still owed: take it at pick-up, or ask a manager to mark it not collected.'
       : stranded.length > 0 && !(canOverride && overrideReason.trim())
         ? canOverride
           ? 'Resolve everyone still counted inside, or give a reason to close over them.'
@@ -141,6 +148,11 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
       <ProvisionalBanner boxes={provisional} canRequestStop={!closeBlocked} onRecheck={() => void recheck()} />
       {/* SCRUM-774 — the day's held and part-paid sales */}
       {!readOnly && <OpenSalesCard openSales={apiRecord.openSales} />}
+      {/* SCRUM-1223 — Owed, Pay later */}
+      {!readOnly && (
+        <PayLaterOwedCard payLater={apiRecord.payLater} branchApiId={apiRecord.branchId} canMark={canOverride}
+          onChanged={() => void recheck()} />
+      )}
 
       {/* Summary bar */}
       <ReconSummary record={record} />

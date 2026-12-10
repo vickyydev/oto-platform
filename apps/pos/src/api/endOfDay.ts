@@ -169,3 +169,20 @@ export function closeBodyOf(
     notes: rec.notes,
   };
 }
+
+/**
+ * SCRUM-1223 — a manager marks one Pay later amount of the day "not
+ * collected", with the reason, so the day can close. One key per press.
+ */
+export function markPayLaterNotCollected(
+  branchApiId: string,
+  extensionId: string,
+  reason: string,
+  idempotencyKey: string = idemKey(),
+): Promise<{ replay: boolean; extensionId: string }> {
+  return api.post<{ replay: boolean; extensionId: string }>(
+    `${branchPath(branchApiId)}/end-of-day/pay-later/${encodeURIComponent(extensionId)}/not-collected`,
+    { reason },
+    { idempotencyKey },
+  );
+}
