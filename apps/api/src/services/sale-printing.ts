@@ -74,6 +74,11 @@ import { bandHolderOfSale, isPrepaidSetAside } from './band-food';
 import { endOfDayReceiptDocumentOf } from './end-of-day-receipt';
 import { PARTY_DEPOSIT_SLIP_SUBJECT, storedDepositSlipOf } from './party-deposit-slip-store';
 import { refundReceiptDocumentOf } from './refund-receipt-document';
+import {
+  PARTY_CANCEL_DRAWER_SUBJECT,
+  PARTY_CANCEL_RECEIPT_SUBJECT,
+  partyCancelReceiptDocumentOf,
+} from './party-cancel-receipt-document';
 import { tillVoucherDocumentOf } from './voucher-promotions';
 import { maskedVoucherLineLabel, saleVoucherCodes } from './vouchers';
 import { issuedVouchersOfSale } from './voucher-sale-issue';
@@ -244,7 +249,9 @@ export interface JobRequest {
     | 'prep_slip'
     | 'booking'
     | 'refund'
-    | 'refund_drawer';
+    | 'refund_drawer'
+    | 'party_cancel'
+    | 'party_cancel_drawer';
   subjectId: string;
   reprintOf?: string | null;
   reprintReason?: string | null;
@@ -1775,6 +1782,12 @@ export async function buildPrintDocument(
   // A cash refund's drawer copy is the same refund, headed DRAWER COPY with lines to sign.
   if ((row.subjectType === 'refund' || row.subjectType === 'refund_drawer') && row.kind === 'receipt' && row.subjectId) {
     const data = await refundReceiptDocumentOf(db, row.operatorId, row.subjectId, copy, row.subjectType === 'refund_drawer');
+    if (!data) throw noDocument();
+    return { ...base, job: data as RenderJob };
+  }
+  /** SCRUM-1200 — the money handed back when a party is cancelled, and its drawer copy when cash went back. */
+  if ((row.subjectType === PARTY_CANCEL_RECEIPT_SUBJECT || row.subjectType === PARTY_CANCEL_DRAWER_SUBJECT) && row.kind === 'receipt' && row.subjectId) {
+    const data = await partyCancelReceiptDocumentOf(db, row.operatorId, row.subjectId, copy, row.subjectType === PARTY_CANCEL_DRAWER_SUBJECT);
     if (!data) throw noDocument();
     return { ...base, job: data as RenderJob };
   }

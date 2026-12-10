@@ -69320,6 +69320,114 @@
                                   ],
                                   "additionalProperties": false
                                 }
+                              },
+                              "cancellation": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "type": "string"
+                                  },
+                                  "businessDate": {
+                                    "type": "string"
+                                  },
+                                  "cancelledAt": {
+                                    "type": "string"
+                                  },
+                                  "cancelledBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "decidedBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "depositSatang": {
+                                    "type": "integer"
+                                  },
+                                  "handedBackSatang": {
+                                    "type": "integer"
+                                  },
+                                  "keptSatang": {
+                                    "type": "integer"
+                                  },
+                                  "slices": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "attemptId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "method": {
+                                          "type": "string"
+                                        },
+                                        "methodCode": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "route": {
+                                          "type": "string",
+                                          "enum": [
+                                            "wallet",
+                                            "cash",
+                                            "terminal_void",
+                                            "gateway_refund",
+                                            "manual"
+                                          ]
+                                        },
+                                        "amountSatang": {
+                                          "type": "integer"
+                                        },
+                                        "status": {
+                                          "type": "string",
+                                          "enum": [
+                                            "done",
+                                            "pending",
+                                            "failed"
+                                          ]
+                                        },
+                                        "fallback": {
+                                          "type": "string",
+                                          "enum": [
+                                            "cash"
+                                          ],
+                                          "nullable": true
+                                        },
+                                        "detail": {
+                                          "type": "string",
+                                          "nullable": true
+                                        }
+                                      },
+                                      "required": [
+                                        "attemptId",
+                                        "method",
+                                        "methodCode",
+                                        "route",
+                                        "amountSatang",
+                                        "status"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "reason",
+                                  "businessDate",
+                                  "cancelledAt",
+                                  "cancelledBy",
+                                  "decidedBy",
+                                  "depositSatang",
+                                  "handedBackSatang",
+                                  "keptSatang",
+                                  "slices"
+                                ],
+                                "additionalProperties": false,
+                                "nullable": true
                               }
                             },
                             "required": [
@@ -70871,6 +70979,114 @@
                                   ],
                                   "additionalProperties": false
                                 }
+                              },
+                              "cancellation": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "type": "string"
+                                  },
+                                  "businessDate": {
+                                    "type": "string"
+                                  },
+                                  "cancelledAt": {
+                                    "type": "string"
+                                  },
+                                  "cancelledBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "decidedBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "depositSatang": {
+                                    "type": "integer"
+                                  },
+                                  "handedBackSatang": {
+                                    "type": "integer"
+                                  },
+                                  "keptSatang": {
+                                    "type": "integer"
+                                  },
+                                  "slices": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "attemptId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "method": {
+                                          "type": "string"
+                                        },
+                                        "methodCode": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "route": {
+                                          "type": "string",
+                                          "enum": [
+                                            "wallet",
+                                            "cash",
+                                            "terminal_void",
+                                            "gateway_refund",
+                                            "manual"
+                                          ]
+                                        },
+                                        "amountSatang": {
+                                          "type": "integer"
+                                        },
+                                        "status": {
+                                          "type": "string",
+                                          "enum": [
+                                            "done",
+                                            "pending",
+                                            "failed"
+                                          ]
+                                        },
+                                        "fallback": {
+                                          "type": "string",
+                                          "enum": [
+                                            "cash"
+                                          ],
+                                          "nullable": true
+                                        },
+                                        "detail": {
+                                          "type": "string",
+                                          "nullable": true
+                                        }
+                                      },
+                                      "required": [
+                                        "attemptId",
+                                        "method",
+                                        "methodCode",
+                                        "route",
+                                        "amountSatang",
+                                        "status"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "reason",
+                                  "businessDate",
+                                  "cancelledAt",
+                                  "cancelledBy",
+                                  "decidedBy",
+                                  "depositSatang",
+                                  "handedBackSatang",
+                                  "keptSatang",
+                                  "slices"
+                                ],
+                                "additionalProperties": false,
+                                "nullable": true
                               }
                             },
                             "required": [
@@ -72240,6 +72456,114 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "cancellation": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "businessDate": {
+                                  "type": "string"
+                                },
+                                "cancelledAt": {
+                                  "type": "string"
+                                },
+                                "cancelledBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "decidedBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "depositSatang": {
+                                  "type": "integer"
+                                },
+                                "handedBackSatang": {
+                                  "type": "integer"
+                                },
+                                "keptSatang": {
+                                  "type": "integer"
+                                },
+                                "slices": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "attemptId": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "method": {
+                                        "type": "string"
+                                      },
+                                      "methodCode": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "route": {
+                                        "type": "string",
+                                        "enum": [
+                                          "wallet",
+                                          "cash",
+                                          "terminal_void",
+                                          "gateway_refund",
+                                          "manual"
+                                        ]
+                                      },
+                                      "amountSatang": {
+                                        "type": "integer"
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "done",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "fallback": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cash"
+                                        ],
+                                        "nullable": true
+                                      },
+                                      "detail": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptId",
+                                      "method",
+                                      "methodCode",
+                                      "route",
+                                      "amountSatang",
+                                      "status"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reason",
+                                "businessDate",
+                                "cancelledAt",
+                                "cancelledBy",
+                                "decidedBy",
+                                "depositSatang",
+                                "handedBackSatang",
+                                "keptSatang",
+                                "slices"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -73608,6 +73932,114 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "cancellation": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "businessDate": {
+                                  "type": "string"
+                                },
+                                "cancelledAt": {
+                                  "type": "string"
+                                },
+                                "cancelledBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "decidedBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "depositSatang": {
+                                  "type": "integer"
+                                },
+                                "handedBackSatang": {
+                                  "type": "integer"
+                                },
+                                "keptSatang": {
+                                  "type": "integer"
+                                },
+                                "slices": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "attemptId": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "method": {
+                                        "type": "string"
+                                      },
+                                      "methodCode": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "route": {
+                                        "type": "string",
+                                        "enum": [
+                                          "wallet",
+                                          "cash",
+                                          "terminal_void",
+                                          "gateway_refund",
+                                          "manual"
+                                        ]
+                                      },
+                                      "amountSatang": {
+                                        "type": "integer"
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "done",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "fallback": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cash"
+                                        ],
+                                        "nullable": true
+                                      },
+                                      "detail": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptId",
+                                      "method",
+                                      "methodCode",
+                                      "route",
+                                      "amountSatang",
+                                      "status"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reason",
+                                "businessDate",
+                                "cancelledAt",
+                                "cancelledBy",
+                                "decidedBy",
+                                "depositSatang",
+                                "handedBackSatang",
+                                "keptSatang",
+                                "slices"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -75674,6 +76106,114 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "cancellation": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "businessDate": {
+                                  "type": "string"
+                                },
+                                "cancelledAt": {
+                                  "type": "string"
+                                },
+                                "cancelledBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "decidedBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "depositSatang": {
+                                  "type": "integer"
+                                },
+                                "handedBackSatang": {
+                                  "type": "integer"
+                                },
+                                "keptSatang": {
+                                  "type": "integer"
+                                },
+                                "slices": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "attemptId": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "method": {
+                                        "type": "string"
+                                      },
+                                      "methodCode": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "route": {
+                                        "type": "string",
+                                        "enum": [
+                                          "wallet",
+                                          "cash",
+                                          "terminal_void",
+                                          "gateway_refund",
+                                          "manual"
+                                        ]
+                                      },
+                                      "amountSatang": {
+                                        "type": "integer"
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "done",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "fallback": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cash"
+                                        ],
+                                        "nullable": true
+                                      },
+                                      "detail": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptId",
+                                      "method",
+                                      "methodCode",
+                                      "route",
+                                      "amountSatang",
+                                      "status"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reason",
+                                "businessDate",
+                                "cancelledAt",
+                                "cancelledBy",
+                                "decidedBy",
+                                "depositSatang",
+                                "handedBackSatang",
+                                "keptSatang",
+                                "slices"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -78596,6 +79136,114 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "cancellation": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "businessDate": {
+                                  "type": "string"
+                                },
+                                "cancelledAt": {
+                                  "type": "string"
+                                },
+                                "cancelledBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "decidedBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "depositSatang": {
+                                  "type": "integer"
+                                },
+                                "handedBackSatang": {
+                                  "type": "integer"
+                                },
+                                "keptSatang": {
+                                  "type": "integer"
+                                },
+                                "slices": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "attemptId": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "method": {
+                                        "type": "string"
+                                      },
+                                      "methodCode": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "route": {
+                                        "type": "string",
+                                        "enum": [
+                                          "wallet",
+                                          "cash",
+                                          "terminal_void",
+                                          "gateway_refund",
+                                          "manual"
+                                        ]
+                                      },
+                                      "amountSatang": {
+                                        "type": "integer"
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "done",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "fallback": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cash"
+                                        ],
+                                        "nullable": true
+                                      },
+                                      "detail": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptId",
+                                      "method",
+                                      "methodCode",
+                                      "route",
+                                      "amountSatang",
+                                      "status"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reason",
+                                "businessDate",
+                                "cancelledAt",
+                                "cancelledBy",
+                                "decidedBy",
+                                "depositSatang",
+                                "handedBackSatang",
+                                "keptSatang",
+                                "slices"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -80577,6 +81225,114 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "cancellation": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "businessDate": {
+                                  "type": "string"
+                                },
+                                "cancelledAt": {
+                                  "type": "string"
+                                },
+                                "cancelledBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "decidedBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "depositSatang": {
+                                  "type": "integer"
+                                },
+                                "handedBackSatang": {
+                                  "type": "integer"
+                                },
+                                "keptSatang": {
+                                  "type": "integer"
+                                },
+                                "slices": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "attemptId": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "method": {
+                                        "type": "string"
+                                      },
+                                      "methodCode": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "route": {
+                                        "type": "string",
+                                        "enum": [
+                                          "wallet",
+                                          "cash",
+                                          "terminal_void",
+                                          "gateway_refund",
+                                          "manual"
+                                        ]
+                                      },
+                                      "amountSatang": {
+                                        "type": "integer"
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "done",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "fallback": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cash"
+                                        ],
+                                        "nullable": true
+                                      },
+                                      "detail": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptId",
+                                      "method",
+                                      "methodCode",
+                                      "route",
+                                      "amountSatang",
+                                      "status"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reason",
+                                "businessDate",
+                                "cancelledAt",
+                                "cancelledBy",
+                                "decidedBy",
+                                "depositSatang",
+                                "handedBackSatang",
+                                "keptSatang",
+                                "slices"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -84416,6 +85172,114 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "cancellation": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "businessDate": {
+                                  "type": "string"
+                                },
+                                "cancelledAt": {
+                                  "type": "string"
+                                },
+                                "cancelledBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "decidedBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "depositSatang": {
+                                  "type": "integer"
+                                },
+                                "handedBackSatang": {
+                                  "type": "integer"
+                                },
+                                "keptSatang": {
+                                  "type": "integer"
+                                },
+                                "slices": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "attemptId": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "method": {
+                                        "type": "string"
+                                      },
+                                      "methodCode": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "route": {
+                                        "type": "string",
+                                        "enum": [
+                                          "wallet",
+                                          "cash",
+                                          "terminal_void",
+                                          "gateway_refund",
+                                          "manual"
+                                        ]
+                                      },
+                                      "amountSatang": {
+                                        "type": "integer"
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "done",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "fallback": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cash"
+                                        ],
+                                        "nullable": true
+                                      },
+                                      "detail": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptId",
+                                      "method",
+                                      "methodCode",
+                                      "route",
+                                      "amountSatang",
+                                      "status"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reason",
+                                "businessDate",
+                                "cancelledAt",
+                                "cancelledBy",
+                                "decidedBy",
+                                "depositSatang",
+                                "handedBackSatang",
+                                "keptSatang",
+                                "slices"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -86137,6 +87001,114 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "cancellation": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "businessDate": {
+                                  "type": "string"
+                                },
+                                "cancelledAt": {
+                                  "type": "string"
+                                },
+                                "cancelledBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "decidedBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "depositSatang": {
+                                  "type": "integer"
+                                },
+                                "handedBackSatang": {
+                                  "type": "integer"
+                                },
+                                "keptSatang": {
+                                  "type": "integer"
+                                },
+                                "slices": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "attemptId": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "method": {
+                                        "type": "string"
+                                      },
+                                      "methodCode": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "route": {
+                                        "type": "string",
+                                        "enum": [
+                                          "wallet",
+                                          "cash",
+                                          "terminal_void",
+                                          "gateway_refund",
+                                          "manual"
+                                        ]
+                                      },
+                                      "amountSatang": {
+                                        "type": "integer"
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "done",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "fallback": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cash"
+                                        ],
+                                        "nullable": true
+                                      },
+                                      "detail": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptId",
+                                      "method",
+                                      "methodCode",
+                                      "route",
+                                      "amountSatang",
+                                      "status"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reason",
+                                "businessDate",
+                                "cancelledAt",
+                                "cancelledBy",
+                                "decidedBy",
+                                "depositSatang",
+                                "handedBackSatang",
+                                "keptSatang",
+                                "slices"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -87854,6 +88826,114 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "cancellation": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "businessDate": {
+                                  "type": "string"
+                                },
+                                "cancelledAt": {
+                                  "type": "string"
+                                },
+                                "cancelledBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "decidedBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "depositSatang": {
+                                  "type": "integer"
+                                },
+                                "handedBackSatang": {
+                                  "type": "integer"
+                                },
+                                "keptSatang": {
+                                  "type": "integer"
+                                },
+                                "slices": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "attemptId": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "method": {
+                                        "type": "string"
+                                      },
+                                      "methodCode": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "route": {
+                                        "type": "string",
+                                        "enum": [
+                                          "wallet",
+                                          "cash",
+                                          "terminal_void",
+                                          "gateway_refund",
+                                          "manual"
+                                        ]
+                                      },
+                                      "amountSatang": {
+                                        "type": "integer"
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "done",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "fallback": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cash"
+                                        ],
+                                        "nullable": true
+                                      },
+                                      "detail": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptId",
+                                      "method",
+                                      "methodCode",
+                                      "route",
+                                      "amountSatang",
+                                      "status"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reason",
+                                "businessDate",
+                                "cancelledAt",
+                                "cancelledBy",
+                                "decidedBy",
+                                "depositSatang",
+                                "handedBackSatang",
+                                "keptSatang",
+                                "slices"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
                             }
                           },
                           "required": [
@@ -88412,6 +89492,1621 @@
                   "required": [
                     "replayed",
                     "party"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{id}/cancel": {
+      "post": {
+        "description": "SCRUM-1200 — CANCEL A PARTY BOOKING at the till. A party with no deposit taken at the POS is cancelled after a reason, by staff who may book (pos:party:book). A party WITH deposits taken at the POS is cancelled only on a manager's decision (pos:refund:approve at the branch, the permission a refund takes; 403 PARTY_CANCEL_NEEDS_MANAGER without it): `handBackSatang`, from 0 to the deposits together, goes back newest deposit first, each through its own tender as a sale's refund goes (cash out of this till's drawer, which opens, with the refund receipt and its signed drawer copy; a gateway QR through the gateway after the commit; a card slip or another tender recorded for staff to reverse by hand); the rest is kept by the park and stays the deposit payments it already is. End of Day takes what went back off its tender line on the day of the cancellation. A deposit QR still waiting is taken down first. The party is cancelled in the OTO App FIRST (the party edit path, status cancelled: calendar slot freed, no kitchen or bar slip); an app that cannot be reached cancels nothing and hands nothing back (503 PARTY_CANCEL_UNAVAILABLE). Refused with nothing done: PARTY_CANCEL_SETTLED, PARTY_CANCEL_UNDER_WAY, PARTY_CANCEL_GUESTS_ARRIVED (a guest wristband is live), PARTY_CANCEL_TAB_MONEY, PARTY_CANCEL_QR_NEEDS_A_PERSON, PARTY_CANCEL_HAND_BACK_REQUIRED / _TOO_MUCH / _BAHT, PARTY_CANCEL_DEPOSIT_CHANGED, PARTY_CANCEL_ALREADY. The same `cancellationId` again answers what it did, under x-oto-replay, and does nothing twice. A party the OTO App itself cancelled keeps its deposits; a manager decides on them afterwards through this same call, which then writes nothing to the app.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "stationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "cancellationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "handBackSatang": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "expectedDepositSatang": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "actionId": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "branchId",
+                  "stationId",
+                  "cancellationId",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "replayed": {
+                      "type": "boolean"
+                    },
+                    "party": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "branchId": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "party",
+                            "camp",
+                            "event"
+                          ]
+                        },
+                        "appEventType": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "upcoming",
+                            "in_progress",
+                            "completed",
+                            "cancelled"
+                          ]
+                        },
+                        "appStatus": {
+                          "type": "string"
+                        },
+                        "archived": {
+                          "type": "boolean"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "startDate": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "endDate": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                          "nullable": true
+                        },
+                        "cancelledDays": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "startTime": {
+                          "type": "string"
+                        },
+                        "endTime": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "location": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "expectedKids": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "expectedAdults": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "entryPrice": {
+                          "type": "object",
+                          "properties": {
+                            "weekdaySatang": {
+                              "type": "integer"
+                            },
+                            "weekendSatang": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "weekdaySatang",
+                            "weekendSatang"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        },
+                        "party": {
+                          "type": "object",
+                          "properties": {
+                            "childName": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "kidTurningAge": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "bookingName": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "parentName": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "parentPhone": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "activities": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "decoration": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "totalValueSatang": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "depositSatang": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "depositDate": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "walkUpCharges": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "amountSatang": {
+                                    "type": "integer"
+                                  },
+                                  "chargedBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "chargedById": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "chargedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "amountSatang",
+                                  "chargedBy",
+                                  "chargedById",
+                                  "chargedAt"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "charges": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "additionalBillId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ticket",
+                                      "fnb"
+                                    ]
+                                  },
+                                  "items": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "name": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 300
+                                        },
+                                        "qty": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 10000
+                                        },
+                                        "lineTotalSatang": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 10000000000
+                                        },
+                                        "prepStation": {
+                                          "type": "string",
+                                          "enum": [
+                                            "kitchen",
+                                            "bar",
+                                            "none"
+                                          ]
+                                        },
+                                        "note": {
+                                          "type": "string",
+                                          "maxLength": 500
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "qty",
+                                        "lineTotalSatang"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "chargedBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "chargedById": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "chargedAt": {
+                                    "type": "string"
+                                  },
+                                  "bandId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "items",
+                                  "totalSatang",
+                                  "chargedBy",
+                                  "chargedById",
+                                  "chargedAt"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "payments": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "additionalBillId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "amountSatang": {
+                                    "type": "integer"
+                                  },
+                                  "method": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "takenBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenById": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenAt": {
+                                    "type": "string"
+                                  },
+                                  "businessDate": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "attemptId": {
+                                    "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "amountSatang",
+                                  "method",
+                                  "kind",
+                                  "takenBy",
+                                  "takenById",
+                                  "takenAt",
+                                  "businessDate",
+                                  "attemptId"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "deposits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "additionalBillId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "amountSatang": {
+                                    "type": "integer"
+                                  },
+                                  "method": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "takenBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenById": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenAt": {
+                                    "type": "string"
+                                  },
+                                  "businessDate": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "attemptId": {
+                                    "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "amountSatang",
+                                  "method",
+                                  "kind",
+                                  "takenBy",
+                                  "takenById",
+                                  "takenAt",
+                                  "businessDate",
+                                  "attemptId"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "lastEdited": {
+                              "type": "object",
+                              "properties": {
+                                "by": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "byId": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "at": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "by",
+                                "byId",
+                                "at"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "editSync": {
+                              "type": "object",
+                              "properties": {
+                                "editId": {
+                                  "type": "string"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "pending",
+                                    "failed"
+                                  ]
+                                },
+                                "error": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "at": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "editId",
+                                "state",
+                                "error",
+                                "at"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "bill": {
+                              "type": "object",
+                              "properties": {
+                                "depositReviewRequired": {
+                                  "type": "boolean"
+                                },
+                                "depositReturnedSatang": {
+                                  "type": "integer"
+                                },
+                                "baseSatang": {
+                                  "type": "integer"
+                                },
+                                "chargesSatang": {
+                                  "type": "integer"
+                                },
+                                "totalSatang": {
+                                  "type": "integer"
+                                },
+                                "depositSatang": {
+                                  "type": "integer"
+                                },
+                                "paidSatang": {
+                                  "type": "integer"
+                                },
+                                "outstandingSatang": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "baseSatang",
+                                "chargesSatang",
+                                "totalSatang",
+                                "depositSatang",
+                                "paidSatang",
+                                "outstandingSatang"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "settlement": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "saleId": {
+                                  "type": "string"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "open",
+                                    "settled",
+                                    "voided",
+                                    "refunded"
+                                  ]
+                                },
+                                "receiptNumber": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "grossSatang": {
+                                  "type": "integer"
+                                },
+                                "paidSatang": {
+                                  "type": "integer"
+                                },
+                                "outstandingSatang": {
+                                  "type": "integer"
+                                },
+                                "depositSatang": {
+                                  "type": "integer"
+                                },
+                                "kids": {
+                                  "type": "integer"
+                                },
+                                "adults": {
+                                  "type": "integer"
+                                },
+                                "createdAt": {
+                                  "type": "string"
+                                },
+                                "settledAt": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "writeBack": {
+                                  "type": "string",
+                                  "enum": [
+                                    "synced",
+                                    "pending",
+                                    "failed"
+                                  ],
+                                  "nullable": true
+                                },
+                                "depositCarriedSatang": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "saleId",
+                                "state",
+                                "receiptNumber",
+                                "grossSatang",
+                                "paidSatang",
+                                "outstandingSatang",
+                                "depositSatang",
+                                "kids",
+                                "adults",
+                                "createdAt",
+                                "settledAt",
+                                "writeBack"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "additionalBills": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "eventId": {
+                                    "type": "string"
+                                  },
+                                  "mainSettlementId": {
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "open",
+                                      "paid"
+                                    ]
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "paidSatang": {
+                                    "type": "integer"
+                                  },
+                                  "outstandingSatang": {
+                                    "type": "integer"
+                                  },
+                                  "createdAt": {
+                                    "type": "string"
+                                  },
+                                  "paidAt": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "charges": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "additionalBillId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "ticket",
+                                            "fnb"
+                                          ]
+                                        },
+                                        "items": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 300
+                                              },
+                                              "qty": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 10000
+                                              },
+                                              "lineTotalSatang": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 10000000000
+                                              },
+                                              "prepStation": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "kitchen",
+                                                  "bar",
+                                                  "none"
+                                                ]
+                                              },
+                                              "note": {
+                                                "type": "string",
+                                                "maxLength": 500
+                                              }
+                                            },
+                                            "required": [
+                                              "name",
+                                              "qty",
+                                              "lineTotalSatang"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "totalSatang": {
+                                          "type": "integer"
+                                        },
+                                        "chargedBy": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "chargedById": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "chargedAt": {
+                                          "type": "string"
+                                        },
+                                        "bandId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "bandLabel": {
+                                          "type": "string",
+                                          "nullable": true
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind",
+                                        "items",
+                                        "totalSatang",
+                                        "chargedBy",
+                                        "chargedById",
+                                        "chargedAt"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "payments": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "additionalBillId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "amountSatang": {
+                                          "type": "integer"
+                                        },
+                                        "method": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string"
+                                        },
+                                        "takenBy": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "takenById": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "takenAt": {
+                                          "type": "string"
+                                        },
+                                        "businessDate": {
+                                          "type": "string",
+                                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                        },
+                                        "attemptId": {
+                                          "type": "string"
+                                        },
+                                        "writeBack": {
+                                          "type": "object",
+                                          "properties": {
+                                            "editId": {
+                                              "type": "string"
+                                            },
+                                            "syncState": {
+                                              "type": "string",
+                                              "enum": [
+                                                "synced",
+                                                "pending",
+                                                "failed"
+                                              ]
+                                            },
+                                            "syncError": {
+                                              "type": "string",
+                                              "nullable": true
+                                            }
+                                          },
+                                          "required": [
+                                            "editId",
+                                            "syncState",
+                                            "syncError"
+                                          ],
+                                          "additionalProperties": false,
+                                          "nullable": true
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "amountSatang",
+                                        "method",
+                                        "kind",
+                                        "takenBy",
+                                        "takenById",
+                                        "takenAt",
+                                        "businessDate",
+                                        "attemptId"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "receipt": {
+                                    "type": "object",
+                                    "properties": {
+                                      "saleId": {
+                                        "type": "string"
+                                      },
+                                      "receiptNumber": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "saleStatus": {
+                                        "type": "string"
+                                      },
+                                      "document": {
+                                        "type": "object",
+                                        "properties": {
+                                          "title": {
+                                            "type": "string"
+                                          },
+                                          "taxInvoiceLines": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "receiptNumber": {
+                                            "type": "string"
+                                          },
+                                          "dateTime": {
+                                            "type": "string"
+                                          },
+                                          "staffName": {
+                                            "type": "string"
+                                          },
+                                          "lines": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "qty": {
+                                                  "type": "number"
+                                                },
+                                                "name": {
+                                                  "type": "string"
+                                                },
+                                                "price": {
+                                                  "type": "string"
+                                                },
+                                                "note": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "qty",
+                                                "name"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "subtotal": {
+                                            "type": "string"
+                                          },
+                                          "discounts": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "label": {
+                                                  "type": "string"
+                                                },
+                                                "amount": {
+                                                  "type": "string"
+                                                },
+                                                "detail": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "label",
+                                                "amount"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "service": {
+                                            "type": "string"
+                                          },
+                                          "vat": {
+                                            "type": "string"
+                                          },
+                                          "total": {
+                                            "type": "string"
+                                          },
+                                          "tenders": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "label": {
+                                                  "type": "string"
+                                                },
+                                                "amount": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "label",
+                                                "amount"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "taxRows": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "label": {
+                                                  "type": "string"
+                                                },
+                                                "amount": {
+                                                  "type": "string"
+                                                },
+                                                "kind": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "label",
+                                                "amount",
+                                                "kind"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "title",
+                                          "lines",
+                                          "total"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "saleId",
+                                      "receiptNumber",
+                                      "saleStatus",
+                                      "document"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "eventId",
+                                  "mainSettlementId",
+                                  "state",
+                                  "totalSatang",
+                                  "paidSatang",
+                                  "outstandingSatang",
+                                  "createdAt",
+                                  "paidAt",
+                                  "charges",
+                                  "payments"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "bookingNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "guestOrdersPaidBy": {
+                              "type": "string",
+                              "enum": [
+                                "guests_pay",
+                                "host_pays"
+                              ],
+                              "nullable": true
+                            },
+                            "guestOrders": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "saleId": {
+                                    "type": "string"
+                                  },
+                                  "receiptNumber": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "paid",
+                                      "open",
+                                      "voided",
+                                      "refunded"
+                                    ]
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "bandId": {
+                                    "type": "string"
+                                  },
+                                  "bandLabel": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "orderedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "saleId",
+                                  "receiptNumber",
+                                  "state",
+                                  "totalSatang",
+                                  "bandId",
+                                  "bandLabel",
+                                  "orderedAt"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "cancellation": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "businessDate": {
+                                  "type": "string"
+                                },
+                                "cancelledAt": {
+                                  "type": "string"
+                                },
+                                "cancelledBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "decidedBy": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "depositSatang": {
+                                  "type": "integer"
+                                },
+                                "handedBackSatang": {
+                                  "type": "integer"
+                                },
+                                "keptSatang": {
+                                  "type": "integer"
+                                },
+                                "slices": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "attemptId": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "method": {
+                                        "type": "string"
+                                      },
+                                      "methodCode": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "route": {
+                                        "type": "string",
+                                        "enum": [
+                                          "wallet",
+                                          "cash",
+                                          "terminal_void",
+                                          "gateway_refund",
+                                          "manual"
+                                        ]
+                                      },
+                                      "amountSatang": {
+                                        "type": "integer"
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "done",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "fallback": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cash"
+                                        ],
+                                        "nullable": true
+                                      },
+                                      "detail": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptId",
+                                      "method",
+                                      "methodCode",
+                                      "route",
+                                      "amountSatang",
+                                      "status"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reason",
+                                "businessDate",
+                                "cancelledAt",
+                                "cancelledBy",
+                                "decidedBy",
+                                "depositSatang",
+                                "handedBackSatang",
+                                "keptSatang",
+                                "slices"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "childName",
+                            "kidTurningAge",
+                            "bookingName",
+                            "parentName",
+                            "parentPhone",
+                            "activities",
+                            "decoration",
+                            "totalValueSatang",
+                            "depositSatang",
+                            "depositDate",
+                            "walkUpCharges"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        },
+                        "attendeeCount": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "attendees": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "childId": {
+                                "type": "string"
+                              },
+                              "recordKind": {
+                                "type": "string",
+                                "enum": [
+                                  "camp_registration",
+                                  "event_attendee"
+                                ]
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "age": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "dateOfBirth": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "language": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "allergy": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "dietary": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "parentName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "parentPhone": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "parentAttending": {
+                                "type": "boolean"
+                              },
+                              "attendanceDays": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                }
+                              },
+                              "attendsAllDays": {
+                                "type": "boolean"
+                              },
+                              "attendsOnDate": {
+                                "type": "boolean"
+                              },
+                              "notes": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "isOneTime": {
+                                "type": "boolean"
+                              },
+                              "source": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "checkins": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "date": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "checked_in",
+                                        "checked_out"
+                                      ]
+                                    },
+                                    "checkedInAt": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "checkedInBy": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "checkedOutAt": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "checkedOutBy": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "checkinRef": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "posCheckinId": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "kidBandShortCode": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "parentBandShortCode": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "syncState": {
+                                      "type": "string",
+                                      "enum": [
+                                        "synced",
+                                        "pending",
+                                        "failed"
+                                      ],
+                                      "nullable": true
+                                    }
+                                  },
+                                  "required": [
+                                    "date",
+                                    "status",
+                                    "checkedInAt",
+                                    "checkedInBy",
+                                    "checkedOutAt",
+                                    "checkedOutBy",
+                                    "checkinRef"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "bucket": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out",
+                                  "outstanding",
+                                  "notToday"
+                                ]
+                              },
+                              "syncState": {
+                                "type": "string",
+                                "enum": [
+                                  "synced",
+                                  "pending",
+                                  "failed"
+                                ],
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "childId",
+                              "recordKind",
+                              "name",
+                              "age",
+                              "dateOfBirth",
+                              "language",
+                              "allergy",
+                              "dietary",
+                              "parentName",
+                              "parentPhone",
+                              "parentAttending",
+                              "attendanceDays",
+                              "attendsAllDays",
+                              "attendsOnDate",
+                              "notes",
+                              "isOneTime",
+                              "source",
+                              "checkins",
+                              "bucket",
+                              "syncState"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "roster": {
+                          "type": "object",
+                          "properties": {
+                            "arrived": {
+                              "type": "integer"
+                            },
+                            "expected": {
+                              "type": "integer"
+                            },
+                            "currentlyIn": {
+                              "type": "integer"
+                            },
+                            "outstanding": {
+                              "type": "integer"
+                            },
+                            "all": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "arrived",
+                            "expected",
+                            "currentlyIn",
+                            "outstanding",
+                            "all"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "branchId",
+                        "type",
+                        "appEventType",
+                        "status",
+                        "appStatus",
+                        "archived",
+                        "title",
+                        "startDate",
+                        "endDate",
+                        "cancelledDays",
+                        "startTime",
+                        "endTime",
+                        "location",
+                        "expectedKids",
+                        "expectedAdults",
+                        "entryPrice",
+                        "party",
+                        "attendeeCount",
+                        "roster"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "cancellation": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "businessDate": {
+                          "type": "string"
+                        },
+                        "cancelledAt": {
+                          "type": "string"
+                        },
+                        "cancelledBy": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "decidedBy": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "depositSatang": {
+                          "type": "integer"
+                        },
+                        "handedBackSatang": {
+                          "type": "integer"
+                        },
+                        "keptSatang": {
+                          "type": "integer"
+                        },
+                        "slices": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "attemptId": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "method": {
+                                "type": "string"
+                              },
+                              "methodCode": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "route": {
+                                "type": "string",
+                                "enum": [
+                                  "wallet",
+                                  "cash",
+                                  "terminal_void",
+                                  "gateway_refund",
+                                  "manual"
+                                ]
+                              },
+                              "amountSatang": {
+                                "type": "integer"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "done",
+                                  "pending",
+                                  "failed"
+                                ]
+                              },
+                              "fallback": {
+                                "type": "string",
+                                "enum": [
+                                  "cash"
+                                ],
+                                "nullable": true
+                              },
+                              "detail": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "attemptId",
+                              "method",
+                              "methodCode",
+                              "route",
+                              "amountSatang",
+                              "status"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reason",
+                        "businessDate",
+                        "cancelledAt",
+                        "cancelledBy",
+                        "decidedBy",
+                        "depositSatang",
+                        "handedBackSatang",
+                        "keptSatang",
+                        "slices"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receiptNotes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "replayed",
+                    "party",
+                    "cancellation"
                   ],
                   "additionalProperties": false
                 }

@@ -4,6 +4,7 @@ import { idPk, pos, timestamps } from './helpers';
 import { account, branch, operator } from './tenancy';
 import { box, station } from './fleet';
 import { band, paymentAttempt, sale } from './sales';
+import type { RefundAllocationEntry } from '@oto/shared';
 
 // --- The party tab: what the POS keeps of a party (schema `pos`) -------------
 //
@@ -496,5 +497,64 @@ export const partyBookingLink = pos.table(
     index('party_booking_link_branch_idx').on(t.branchId),
     index('party_booking_link_creator_idx').on(t.createdByAccountId),
     check('party_booking_link_code_check', sql`${t.code} ~ '^[2-9A-HJKMNP-Z]{6,8}$'`),
+  ],
+);
+
+/**
+ * SCRUM-1200 — A PARTY CANCELLED AT THE TILL, with what happened to its
+ * deposits. One row per party (a cancellation is final); `id` is the key the
+ * till minted, so the same press again is a replay.
+ *
+ * A party with deposits taken at the POS is cancelled only on a manager's
+ * decision (`pos:refund:approve`, the permission a refund takes): an amount
+ * handed back, from 0 to the whole of those deposits, and the rest kept by the
+ * park. What goes back follows each deposit's own tender, newest first, split
+ * by the refund's own rule (`allocateRefund`): cash out of the deciding till's
+ * drawer, a gateway QR back through the gateway, a card or another tender
+ * recorded for staff to hand back by hand. End of Day takes each slice off its
+ * tender's line on `business_date`, the day of the cancellation. Money kept
+ * stays the deposit payments it already is; nothing becomes a credit.
+ */
+export const partyCancellation = pos.table(
+  'party_cancellation',
+  {
+    id: idPk(),
+    operatorId: uuid('operator_id').notNull().references(() => operator.id, { onDelete: 'restrict' }),
+    branchId: uuid('branch_id').notNull().references(() => branch.id, { onDelete: 'restrict' }),
+    /** The OTO App's party. No foreign key: the app's tables are its own (C10). */
+    otoappEventId: uuid('otoapp_event_id').notNull(),
+    /** The till that cancelled it: cash handed back leaves this drawer. */
+    stationId: uuid('station_id').references(() => station.id, { onDelete: 'restrict' }),
+    /** The trading day of the cancellation: End of Day counts what went back on it. */
+    businessDate: date('business_date', { mode: 'string' }).notNull(),
+    reason: text('reason').notNull(),
+    /** The deposits taken at the POS when it was cancelled, together. */
+    depositSatang: bigint('deposit_satang', { mode: 'number' }).notNull().default(0),
+    handedBackSatang: bigint('handed_back_satang', { mode: 'number' }).notNull().default(0),
+    keptSatang: bigint('kept_satang', { mode: 'number' }).notNull().default(0),
+    /** How the money handed back went, slice by slice, as a refund's `tender_allocation`. */
+    tenderAllocation: jsonb('tender_allocation').$type<RefundAllocationEntry[]>().notNull().default([]),
+    /** The manager who decided on the deposit; null when there was none. */
+    decidedByAccountId: uuid('decided_by_account_id').references(() => account.id, { onDelete: 'restrict' }),
+    createdByAccountId: uuid('created_by_account_id')
+      .notNull()
+      .references(() => account.id, { onDelete: 'restrict' }),
+    /** The till's edit that set the party's status to cancelled in the OTO App. */
+    writeBackEditId: uuid('write_back_edit_id').references(() => partyEdit.id, { onDelete: 'restrict' }),
+    actionId: text('action_id'),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('party_cancellation_event_key').on(t.operatorId, t.otoappEventId),
+    index('party_cancellation_branch_day_idx').on(t.branchId, t.businessDate),
+    index('party_cancellation_station_idx').on(t.stationId),
+    index('party_cancellation_decided_by_idx').on(t.decidedByAccountId),
+    index('party_cancellation_created_by_idx').on(t.createdByAccountId),
+    index('party_cancellation_write_back_idx').on(t.writeBackEditId),
+    check('party_cancellation_reason_check', sql`length(trim(${t.reason})) > 0`),
+    check(
+      'party_cancellation_amount_check',
+      sql`${t.handedBackSatang} >= 0 and ${t.keptSatang} >= 0 and ${t.handedBackSatang} + ${t.keptSatang} = ${t.depositSatang}`,
+    ),
   ],
 );

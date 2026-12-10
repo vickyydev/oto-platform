@@ -349,6 +349,8 @@ function eventView(
                   additionalBills: tab.additionalBills ?? [],
                   // SCRUM-1200 — guests' own orders, apart from the bill.
                   ...(tab.guestOrders?.length ? { guestOrders: tab.guestOrders } : {}),
+                  // SCRUM-1200 — cancelled at the till: what went back, what was kept.
+                  ...(tab.cancellation ? { cancellation: tab.cancellation } : {}),
                 }
               : {}),
           }

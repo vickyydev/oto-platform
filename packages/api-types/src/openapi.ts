@@ -28258,6 +28258,30 @@ export interface paths {
                                         bandLabel: string | null;
                                         orderedAt: string;
                                     }[];
+                                    cancellation?: {
+                                        id: string;
+                                        reason: string;
+                                        businessDate: string;
+                                        cancelledAt: string;
+                                        cancelledBy: string | null;
+                                        decidedBy: string | null;
+                                        depositSatang: number;
+                                        handedBackSatang: number;
+                                        keptSatang: number;
+                                        slices: {
+                                            attemptId: string | null;
+                                            method: string;
+                                            methodCode: string | null;
+                                            /** @enum {string} */
+                                            route: "wallet" | "cash" | "terminal_void" | "gateway_refund" | "manual";
+                                            amountSatang: number;
+                                            /** @enum {string} */
+                                            status: "done" | "pending" | "failed";
+                                            /** @enum {string|null} */
+                                            fallback?: "cash" | null;
+                                            detail?: string | null;
+                                        }[];
+                                    } | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -28656,6 +28680,30 @@ export interface paths {
                                         bandLabel: string | null;
                                         orderedAt: string;
                                     }[];
+                                    cancellation?: {
+                                        id: string;
+                                        reason: string;
+                                        businessDate: string;
+                                        cancelledAt: string;
+                                        cancelledBy: string | null;
+                                        decidedBy: string | null;
+                                        depositSatang: number;
+                                        handedBackSatang: number;
+                                        keptSatang: number;
+                                        slices: {
+                                            attemptId: string | null;
+                                            method: string;
+                                            methodCode: string | null;
+                                            /** @enum {string} */
+                                            route: "wallet" | "cash" | "terminal_void" | "gateway_refund" | "manual";
+                                            amountSatang: number;
+                                            /** @enum {string} */
+                                            status: "done" | "pending" | "failed";
+                                            /** @enum {string|null} */
+                                            fallback?: "cash" | null;
+                                            detail?: string | null;
+                                        }[];
+                                    } | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -28988,6 +29036,30 @@ export interface paths {
                                         bandLabel: string | null;
                                         orderedAt: string;
                                     }[];
+                                    cancellation?: {
+                                        id: string;
+                                        reason: string;
+                                        businessDate: string;
+                                        cancelledAt: string;
+                                        cancelledBy: string | null;
+                                        decidedBy: string | null;
+                                        depositSatang: number;
+                                        handedBackSatang: number;
+                                        keptSatang: number;
+                                        slices: {
+                                            attemptId: string | null;
+                                            method: string;
+                                            methodCode: string | null;
+                                            /** @enum {string} */
+                                            route: "wallet" | "cash" | "terminal_void" | "gateway_refund" | "manual";
+                                            amountSatang: number;
+                                            /** @enum {string} */
+                                            status: "done" | "pending" | "failed";
+                                            /** @enum {string|null} */
+                                            fallback?: "cash" | null;
+                                            detail?: string | null;
+                                        }[];
+                                    } | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -29320,6 +29392,30 @@ export interface paths {
                                         bandLabel: string | null;
                                         orderedAt: string;
                                     }[];
+                                    cancellation?: {
+                                        id: string;
+                                        reason: string;
+                                        businessDate: string;
+                                        cancelledAt: string;
+                                        cancelledBy: string | null;
+                                        decidedBy: string | null;
+                                        depositSatang: number;
+                                        handedBackSatang: number;
+                                        keptSatang: number;
+                                        slices: {
+                                            attemptId: string | null;
+                                            method: string;
+                                            methodCode: string | null;
+                                            /** @enum {string} */
+                                            route: "wallet" | "cash" | "terminal_void" | "gateway_refund" | "manual";
+                                            amountSatang: number;
+                                            /** @enum {string} */
+                                            status: "done" | "pending" | "failed";
+                                            /** @enum {string|null} */
+                                            fallback?: "cash" | null;
+                                            detail?: string | null;
+                                        }[];
+                                    } | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -29916,6 +30012,30 @@ export interface paths {
                                         bandLabel: string | null;
                                         orderedAt: string;
                                     }[];
+                                    cancellation?: {
+                                        id: string;
+                                        reason: string;
+                                        businessDate: string;
+                                        cancelledAt: string;
+                                        cancelledBy: string | null;
+                                        decidedBy: string | null;
+                                        depositSatang: number;
+                                        handedBackSatang: number;
+                                        keptSatang: number;
+                                        slices: {
+                                            attemptId: string | null;
+                                            method: string;
+                                            methodCode: string | null;
+                                            /** @enum {string} */
+                                            route: "wallet" | "cash" | "terminal_void" | "gateway_refund" | "manual";
+                                            amountSatang: number;
+                                            /** @enum {string} */
+                                            status: "done" | "pending" | "failed";
+                                            /** @enum {string|null} */
+                                            fallback?: "cash" | null;
+                                            detail?: string | null;
+                                        }[];
+                                    } | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -30582,6 +30702,30 @@ export interface paths {
                                         bandLabel: string | null;
                                         orderedAt: string;
                                     }[];
+                                    cancellation?: {
+                                        id: string;
+                                        reason: string;
+                                        businessDate: string;
+                                        cancelledAt: string;
+                                        cancelledBy: string | null;
+                                        decidedBy: string | null;
+                                        depositSatang: number;
+                                        handedBackSatang: number;
+                                        keptSatang: number;
+                                        slices: {
+                                            attemptId: string | null;
+                                            method: string;
+                                            methodCode: string | null;
+                                            /** @enum {string} */
+                                            route: "wallet" | "cash" | "terminal_void" | "gateway_refund" | "manual";
+                                            amountSatang: number;
+                                            /** @enum {string} */
+                                            status: "done" | "pending" | "failed";
+                                            /** @enum {string|null} */
+                                            fallback?: "cash" | null;
+                                            detail?: string | null;
+                                        }[];
+                                    } | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -31076,6 +31220,30 @@ export interface paths {
                                         bandLabel: string | null;
                                         orderedAt: string;
                                     }[];
+                                    cancellation?: {
+                                        id: string;
+                                        reason: string;
+                                        businessDate: string;
+                                        cancelledAt: string;
+                                        cancelledBy: string | null;
+                                        decidedBy: string | null;
+                                        depositSatang: number;
+                                        handedBackSatang: number;
+                                        keptSatang: number;
+                                        slices: {
+                                            attemptId: string | null;
+                                            method: string;
+                                            methodCode: string | null;
+                                            /** @enum {string} */
+                                            route: "wallet" | "cash" | "terminal_void" | "gateway_refund" | "manual";
+                                            amountSatang: number;
+                                            /** @enum {string} */
+                                            status: "done" | "pending" | "failed";
+                                            /** @enum {string|null} */
+                                            fallback?: "cash" | null;
+                                            detail?: string | null;
+                                        }[];
+                                    } | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -32021,6 +32189,30 @@ export interface paths {
                                         bandLabel: string | null;
                                         orderedAt: string;
                                     }[];
+                                    cancellation?: {
+                                        id: string;
+                                        reason: string;
+                                        businessDate: string;
+                                        cancelledAt: string;
+                                        cancelledBy: string | null;
+                                        decidedBy: string | null;
+                                        depositSatang: number;
+                                        handedBackSatang: number;
+                                        keptSatang: number;
+                                        slices: {
+                                            attemptId: string | null;
+                                            method: string;
+                                            methodCode: string | null;
+                                            /** @enum {string} */
+                                            route: "wallet" | "cash" | "terminal_void" | "gateway_refund" | "manual";
+                                            amountSatang: number;
+                                            /** @enum {string} */
+                                            status: "done" | "pending" | "failed";
+                                            /** @enum {string|null} */
+                                            fallback?: "cash" | null;
+                                            detail?: string | null;
+                                        }[];
+                                    } | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -32438,6 +32630,30 @@ export interface paths {
                                         bandLabel: string | null;
                                         orderedAt: string;
                                     }[];
+                                    cancellation?: {
+                                        id: string;
+                                        reason: string;
+                                        businessDate: string;
+                                        cancelledAt: string;
+                                        cancelledBy: string | null;
+                                        decidedBy: string | null;
+                                        depositSatang: number;
+                                        handedBackSatang: number;
+                                        keptSatang: number;
+                                        slices: {
+                                            attemptId: string | null;
+                                            method: string;
+                                            methodCode: string | null;
+                                            /** @enum {string} */
+                                            route: "wallet" | "cash" | "terminal_void" | "gateway_refund" | "manual";
+                                            amountSatang: number;
+                                            /** @enum {string} */
+                                            status: "done" | "pending" | "failed";
+                                            /** @enum {string|null} */
+                                            fallback?: "cash" | null;
+                                            detail?: string | null;
+                                        }[];
+                                    } | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -32853,6 +33069,30 @@ export interface paths {
                                         bandLabel: string | null;
                                         orderedAt: string;
                                     }[];
+                                    cancellation?: {
+                                        id: string;
+                                        reason: string;
+                                        businessDate: string;
+                                        cancelledAt: string;
+                                        cancelledBy: string | null;
+                                        decidedBy: string | null;
+                                        depositSatang: number;
+                                        handedBackSatang: number;
+                                        keptSatang: number;
+                                        slices: {
+                                            attemptId: string | null;
+                                            method: string;
+                                            methodCode: string | null;
+                                            /** @enum {string} */
+                                            route: "wallet" | "cash" | "terminal_void" | "gateway_refund" | "manual";
+                                            amountSatang: number;
+                                            /** @enum {string} */
+                                            status: "done" | "pending" | "failed";
+                                            /** @enum {string|null} */
+                                            fallback?: "cash" | null;
+                                            detail?: string | null;
+                                        }[];
+                                    } | null;
                                 } | null;
                                 attendeeCount: number | null;
                                 attendees?: {
@@ -32967,6 +33207,398 @@ export interface paths {
                                 syncError: string | null;
                                 ignored: string[];
                             };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description SCRUM-1200 — CANCEL A PARTY BOOKING at the till. A party with no deposit taken at the POS is cancelled after a reason, by staff who may book (pos:party:book). A party WITH deposits taken at the POS is cancelled only on a manager's decision (pos:refund:approve at the branch, the permission a refund takes; 403 PARTY_CANCEL_NEEDS_MANAGER without it): `handBackSatang`, from 0 to the deposits together, goes back newest deposit first, each through its own tender as a sale's refund goes (cash out of this till's drawer, which opens, with the refund receipt and its signed drawer copy; a gateway QR through the gateway after the commit; a card slip or another tender recorded for staff to reverse by hand); the rest is kept by the park and stays the deposit payments it already is. End of Day takes what went back off its tender line on the day of the cancellation. A deposit QR still waiting is taken down first. The party is cancelled in the OTO App FIRST (the party edit path, status cancelled: calendar slot freed, no kitchen or bar slip); an app that cannot be reached cancels nothing and hands nothing back (503 PARTY_CANCEL_UNAVAILABLE). Refused with nothing done: PARTY_CANCEL_SETTLED, PARTY_CANCEL_UNDER_WAY, PARTY_CANCEL_GUESTS_ARRIVED (a guest wristband is live), PARTY_CANCEL_TAB_MONEY, PARTY_CANCEL_QR_NEEDS_A_PERSON, PARTY_CANCEL_HAND_BACK_REQUIRED / _TOO_MUCH / _BAHT, PARTY_CANCEL_DEPOSIT_CHANGED, PARTY_CANCEL_ALREADY. The same `cancellationId` again answers what it did, under x-oto-replay, and does nothing twice. A party the OTO App itself cancelled keeps its deposits; a manager decides on them afterwards through this same call, which then writes nothing to the app. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        branchId: string;
+                        /** Format: uuid */
+                        stationId: string;
+                        /** Format: uuid */
+                        cancellationId: string;
+                        reason: string;
+                        handBackSatang?: number;
+                        expectedDepositSatang?: number;
+                        actionId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            replayed: boolean;
+                            party: {
+                                id: string;
+                                branchId: string;
+                                /** @enum {string} */
+                                type: "party" | "camp" | "event";
+                                appEventType: string;
+                                /** @enum {string} */
+                                status: "upcoming" | "in_progress" | "completed" | "cancelled";
+                                appStatus: string;
+                                archived: boolean;
+                                title: string;
+                                startDate: string;
+                                endDate: string | null;
+                                cancelledDays: string[];
+                                startTime: string;
+                                endTime: string | null;
+                                location: string | null;
+                                expectedKids: number | null;
+                                expectedAdults: number | null;
+                                entryPrice: {
+                                    weekdaySatang: number;
+                                    weekendSatang: number;
+                                } | null;
+                                party: {
+                                    childName: string | null;
+                                    kidTurningAge: number | null;
+                                    bookingName: string | null;
+                                    parentName: string | null;
+                                    parentPhone: string | null;
+                                    activities: string | null;
+                                    decoration: string | null;
+                                    totalValueSatang: number | null;
+                                    depositSatang: number | null;
+                                    depositDate: string | null;
+                                    walkUpCharges: {
+                                        id: string;
+                                        name: string;
+                                        amountSatang: number;
+                                        chargedBy: string | null;
+                                        chargedById: string | null;
+                                        chargedAt: string;
+                                    }[];
+                                    charges?: {
+                                        additionalBillId?: string | null;
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "ticket" | "fnb";
+                                        items: {
+                                            name: string;
+                                            qty: number;
+                                            lineTotalSatang: number;
+                                            /** @enum {string} */
+                                            prepStation?: "kitchen" | "bar" | "none";
+                                            note?: string;
+                                        }[];
+                                        totalSatang: number;
+                                        chargedBy: string | null;
+                                        chargedById: string | null;
+                                        chargedAt: string;
+                                        bandId?: string | null;
+                                        bandLabel?: string | null;
+                                    }[];
+                                    payments?: {
+                                        additionalBillId?: string | null;
+                                        id: string;
+                                        amountSatang: number;
+                                        method: string;
+                                        kind: string;
+                                        takenBy: string | null;
+                                        takenById: string | null;
+                                        takenAt: string;
+                                        businessDate: string;
+                                        attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
+                                    }[];
+                                    deposits?: {
+                                        additionalBillId?: string | null;
+                                        id: string;
+                                        amountSatang: number;
+                                        method: string;
+                                        kind: string;
+                                        takenBy: string | null;
+                                        takenById: string | null;
+                                        takenAt: string;
+                                        businessDate: string;
+                                        attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
+                                    }[];
+                                    lastEdited?: {
+                                        by: string | null;
+                                        byId: string | null;
+                                        at: string;
+                                    } | null;
+                                    editSync?: {
+                                        editId: string;
+                                        /** @enum {string} */
+                                        state: "pending" | "failed";
+                                        error: string | null;
+                                        at: string;
+                                    } | null;
+                                    bill?: {
+                                        depositReviewRequired?: boolean;
+                                        depositReturnedSatang?: number;
+                                        baseSatang: number;
+                                        chargesSatang: number;
+                                        totalSatang: number;
+                                        depositSatang: number;
+                                        paidSatang: number;
+                                        outstandingSatang: number;
+                                    };
+                                    settlement?: {
+                                        id: string;
+                                        saleId: string;
+                                        /** @enum {string} */
+                                        state: "open" | "settled" | "voided" | "refunded";
+                                        receiptNumber: string | null;
+                                        grossSatang: number;
+                                        paidSatang: number;
+                                        outstandingSatang: number;
+                                        depositSatang: number;
+                                        kids: number;
+                                        adults: number;
+                                        createdAt: string;
+                                        settledAt: string | null;
+                                        /** @enum {string|null} */
+                                        writeBack: "synced" | "pending" | "failed" | null;
+                                        depositCarriedSatang?: number;
+                                    } | null;
+                                    additionalBills?: {
+                                        id: string;
+                                        eventId: string;
+                                        mainSettlementId: string;
+                                        /** @enum {string} */
+                                        state: "open" | "paid";
+                                        totalSatang: number;
+                                        paidSatang: number;
+                                        outstandingSatang: number;
+                                        createdAt: string;
+                                        paidAt: string | null;
+                                        charges: {
+                                            additionalBillId?: string | null;
+                                            id: string;
+                                            /** @enum {string} */
+                                            kind: "ticket" | "fnb";
+                                            items: {
+                                                name: string;
+                                                qty: number;
+                                                lineTotalSatang: number;
+                                                /** @enum {string} */
+                                                prepStation?: "kitchen" | "bar" | "none";
+                                                note?: string;
+                                            }[];
+                                            totalSatang: number;
+                                            chargedBy: string | null;
+                                            chargedById: string | null;
+                                            chargedAt: string;
+                                            bandId?: string | null;
+                                            bandLabel?: string | null;
+                                        }[];
+                                        payments: {
+                                            additionalBillId?: string | null;
+                                            id: string;
+                                            amountSatang: number;
+                                            method: string;
+                                            kind: string;
+                                            takenBy: string | null;
+                                            takenById: string | null;
+                                            takenAt: string;
+                                            businessDate: string;
+                                            attemptId: string;
+                                            writeBack?: {
+                                                editId: string;
+                                                /** @enum {string} */
+                                                syncState: "synced" | "pending" | "failed";
+                                                syncError: string | null;
+                                            } | null;
+                                        }[];
+                                        receipt?: {
+                                            saleId: string;
+                                            receiptNumber: string | null;
+                                            saleStatus: string;
+                                            document: {
+                                                title: string;
+                                                taxInvoiceLines?: string[];
+                                                receiptNumber?: string;
+                                                dateTime?: string;
+                                                staffName?: string;
+                                                lines: {
+                                                    qty: number;
+                                                    name: string;
+                                                    price?: string;
+                                                    note?: string;
+                                                }[];
+                                                subtotal?: string;
+                                                discounts?: {
+                                                    label: string;
+                                                    amount: string;
+                                                    detail?: string;
+                                                }[];
+                                                service?: string;
+                                                vat?: string;
+                                                total: string;
+                                                tenders?: {
+                                                    label: string;
+                                                    amount: string;
+                                                }[];
+                                                taxRows?: {
+                                                    label: string;
+                                                    amount: string;
+                                                    kind: string;
+                                                }[];
+                                            };
+                                        } | null;
+                                    }[];
+                                    bookingNumber?: string | null;
+                                    /** @enum {string|null} */
+                                    guestOrdersPaidBy?: "guests_pay" | "host_pays" | null;
+                                    guestOrders?: {
+                                        id: string;
+                                        saleId: string;
+                                        receiptNumber: string | null;
+                                        /** @enum {string} */
+                                        state: "paid" | "open" | "voided" | "refunded";
+                                        totalSatang: number;
+                                        bandId: string;
+                                        bandLabel: string | null;
+                                        orderedAt: string;
+                                    }[];
+                                    cancellation?: {
+                                        id: string;
+                                        reason: string;
+                                        businessDate: string;
+                                        cancelledAt: string;
+                                        cancelledBy: string | null;
+                                        decidedBy: string | null;
+                                        depositSatang: number;
+                                        handedBackSatang: number;
+                                        keptSatang: number;
+                                        slices: {
+                                            attemptId: string | null;
+                                            method: string;
+                                            methodCode: string | null;
+                                            /** @enum {string} */
+                                            route: "wallet" | "cash" | "terminal_void" | "gateway_refund" | "manual";
+                                            amountSatang: number;
+                                            /** @enum {string} */
+                                            status: "done" | "pending" | "failed";
+                                            /** @enum {string|null} */
+                                            fallback?: "cash" | null;
+                                            detail?: string | null;
+                                        }[];
+                                    } | null;
+                                } | null;
+                                attendeeCount: number | null;
+                                attendees?: {
+                                    id: string;
+                                    childId: string;
+                                    /** @enum {string} */
+                                    recordKind: "camp_registration" | "event_attendee";
+                                    name: string;
+                                    age: number | null;
+                                    dateOfBirth: string | null;
+                                    language: string | null;
+                                    allergy: string | null;
+                                    dietary: string | null;
+                                    parentName: string | null;
+                                    parentPhone: string | null;
+                                    parentAttending: boolean;
+                                    attendanceDays: string[];
+                                    attendsAllDays: boolean;
+                                    attendsOnDate: boolean;
+                                    notes: string | null;
+                                    isOneTime: boolean;
+                                    source: string | null;
+                                    checkins: {
+                                        date: string;
+                                        /** @enum {string} */
+                                        status: "checked_in" | "checked_out";
+                                        checkedInAt: string | null;
+                                        checkedInBy: string | null;
+                                        checkedOutAt: string | null;
+                                        checkedOutBy: string | null;
+                                        checkinRef: string | null;
+                                        posCheckinId?: string | null;
+                                        kidBandShortCode?: string | null;
+                                        parentBandShortCode?: string | null;
+                                        /** @enum {string|null} */
+                                        syncState?: "synced" | "pending" | "failed" | null;
+                                    }[];
+                                    /** @enum {string} */
+                                    bucket: "in" | "out" | "outstanding" | "notToday";
+                                    /** @enum {string|null} */
+                                    syncState: "synced" | "pending" | "failed" | null;
+                                }[];
+                                roster: {
+                                    arrived: number;
+                                    expected: number;
+                                    currentlyIn: number;
+                                    outstanding: number;
+                                    all: number;
+                                } | null;
+                            };
+                            cancellation: {
+                                id: string;
+                                reason: string;
+                                businessDate: string;
+                                cancelledAt: string;
+                                cancelledBy: string | null;
+                                decidedBy: string | null;
+                                depositSatang: number;
+                                handedBackSatang: number;
+                                keptSatang: number;
+                                slices: {
+                                    attemptId: string | null;
+                                    method: string;
+                                    methodCode: string | null;
+                                    /** @enum {string} */
+                                    route: "wallet" | "cash" | "terminal_void" | "gateway_refund" | "manual";
+                                    amountSatang: number;
+                                    /** @enum {string} */
+                                    status: "done" | "pending" | "failed";
+                                    /** @enum {string|null} */
+                                    fallback?: "cash" | null;
+                                    detail?: string | null;
+                                }[];
+                            };
+                            receiptNotes?: string[];
                         };
                     };
                 };
