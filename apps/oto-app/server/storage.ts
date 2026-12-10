@@ -477,7 +477,7 @@ export interface IStorage {
 
         getBranches(): Promise<Branch[]>;
         getBranch(id: string): Promise<Branch | undefined>;
-        createBranch(branch: InsertBranch): Promise<Branch>;
+        createBranch(branch: InsertBranch, grantToUserId?: string): Promise<Branch>;
         updateBranch(
                 id: string,
                 branch: Partial<InsertBranch> & {
@@ -2873,7 +2873,8 @@ export class DatabaseStorage implements IStorage {
                 return branch || undefined;
         }
 
-        async createBranch(branch: InsertBranch): Promise<Branch> {
+        /** `grantToUserId`: a manager of selected branches who adds one is given it (SCRUM-1133). */
+        async createBranch(branch: InsertBranch, grantToUserId?: string): Promise<Branch> {
                 return db.transaction(async (tx) => {
                         await tx.execute(
                                 sql`SELECT pg_advisory_xact_lock(hashtextextended(${branch.tenantId}::text, 0))`,
@@ -2890,6 +2891,14 @@ export class DatabaseStorage implements IStorage {
                                 .insert(branches)
                                 .values({ ...branch, calendarColor })
                                 .returning();
+                        if (grantToUserId) {
+                                await tx.insert(userBranchAccess).values({
+                                        tenantId: branch.tenantId,
+                                        userId: grantToUserId,
+                                        branchId: newBranch.id,
+                                        accessScope: "selected_branches",
+                                });
+                        }
                         return newBranch;
                 });
         }

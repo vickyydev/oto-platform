@@ -17,6 +17,8 @@ export function managerHrApiAllowed(method: string, path: string, body: unknown,
   if (api !== "api") return true;
   const read = method === "GET" || method === "HEAD";
   if (family === "branches") {
+    // SCRUM-1133: Add Branch; the route gives the new branch to the manager who adds it.
+    if (parts.length === 3 && method === "POST") return true;
     if (parts.length <= 4) return read;
     return read && parts.length === 5 && (action === "departments" || action === "shifts");
   }
@@ -57,15 +59,51 @@ export function accountantHrApiAllowed(method: string, path: string, canPrepare 
   return /^\/api\/(?:payroll(?:\/|$)|contracts(?:\/[^/]+(?:\/(?:pdf|download-signed-pdf-auth|signed-pdf))?)?\/?$)/i.test(path);
 }
 
+// SCRUM-1133: the Branches page's controls a manager uses: edit and delete a
+// branch, its logo, the guest check-in QR, the reception kiosk set-up code and
+// registering a time clock tablet. Each names its branch and is let through
+// for a branch the manager is assigned to; each route still decides on its own
+// (another park group's branch, an unassigned one, the delete right).
+export function managerBranchToolBranch(method: string, path: string, body?: unknown): string | undefined {
+  const parts = path.replace(/\/+$/, "").split("/");
+  const [, api, family, id, action, tool] = parts.map(part => part.toLowerCase());
+  if (api !== "api") return undefined;
+  if ((method === "GET" || method === "HEAD") && parts.length === 6 && family === "admin" && id === "branches" && tool === "qr") return parts[4];
+  if (family === "branches") {
+    if ((method === "PATCH" || method === "DELETE") && parts.length === 4) return parts[3];
+    if ((method === "POST" || method === "DELETE") && parts.length === 5 && action === "logo") return parts[3];
+    if (method === "POST" && parts.length === 5 && action === "kiosk-code") return parts[3];
+  }
+  if (method === "POST" && parts.length === 3 && family === "kiosk-devices" && body && typeof body === "object") {
+    const branchId = (body as { branchId?: unknown }).branchId;
+    if (typeof branchId === "string" && branchId) return branchId;
+  }
+  return undefined;
+}
+
+const assignedTo = (user: { hasAllBranchesAccess: boolean; allowedBranchIds: string[] }, branchId: string) =>
+  user.hasAllBranchesAccess || user.allowedBranchIds.includes(branchId);
+
 export function managerHrFence(req: Request, res: Response, next: NextFunction) {
   if (hasAccountantAccess(req.userWithAccess) && accountantHrApiAllowed(req.method, req.path, canPreparePayroll(req.userWithAccess))) {
     return next();
   }
-  if (hasManagerHrRestrictions(req.userWithAccess) &&
-      !managerHrApiAllowed(req.method, req.path, req.body, req.query.personType === "ADVISOR")) {
+  const toolBranch = managerBranchToolBranch(req.method, req.path, req.body);
+  if (hasManagerHrRestrictions(req.userWithAccess) && !(toolBranch === undefined
+    ? managerHrApiAllowed(req.method, req.path, req.body, req.query.personType === "ADVISOR")
+    : assignedTo(req.userWithAccess!, toolBranch))) {
     return res.status(403).json({ message: "Manager access is limited to Daily Operations and assigned branches in HR." });
   }
   next();
+}
+
+// SCRUM-1133: what the Branches page and the branch pickers read of a manager's
+// assigned branch; the edit form sends the Drive folder back as it was.
+const branchFields = ["id", "name", "address", "logoUrl", "calendarColor", "timezone", "archived", "coreBranchId",
+  "createdAt", "googleDriveFolder", "googleDriveFolderName"];
+
+export function managerBranch(row: object) {
+  return Object.fromEntries(Object.entries(row).filter(([key]) => branchFields.includes(key)));
 }
 
 // Every field here is consumed by a Daily Operations screen or an Ops/Events picker.

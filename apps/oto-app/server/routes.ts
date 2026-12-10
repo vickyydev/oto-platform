@@ -34,7 +34,7 @@ import { createServer as _createServer, type Server } from "http";
 import { storage, assertScheduleDeleteScope, resolveFixReportStatusFilter, type ActivityParkGroup, type AttentionReadScope } from "./storage";
 import { registerSopRoutes, canReadSopArticle } from "./sop-routes";
 import { registerCampRegistrationRoutes } from "./camp-registration-routes";
-import { accountantHrApiAllowed, managerHrFence, managerRosterMember } from "./lib/managerHrAccess";
+import { accountantHrApiAllowed, managerBranch, managerHrFence, managerRosterMember } from "./lib/managerHrAccess";
 import { setupAuth, requireAuth, hashPassword } from "./auth";
 import { loadUserWithAccess, requireRole, requireAdmin, requireManager, requireGlobalAdmin, requireAction, isGlobalAdmin, filterByUserBranches as _filterByUserBranches, canUserAccessBranch, directoryApiRateLimit, getAllowedOperatorAndBranchIds, requireModule } from "./auth-middleware";
 import { generatePdf, generateSignedPdf, generateSignedLetterPdf, wrapContentInDocument } from "./pdf";
@@ -1984,6 +1984,15 @@ export async function registerRoutes(
     return linkedEmployee?.branchId === branch.id;
   };
 
+  // SCRUM-1133: the Branches page's controls. A manager held to daily work
+  // (SCRUM-1115) reaches only a branch assigned to them, not also the branch of
+  // their own employee record, which canAccessBranchRecord admits.
+  const canManageBranchRecord = async (
+    user: UserWithBranchAccess | undefined,
+    branch: { id: string; tenantId: string },
+  ): Promise<boolean> =>
+    (await canAccessBranchRecord(user, branch)) && (!hasManagerHrRestrictions(user) || canUserAccessBranch(user!, branch.id));
+
   // Branches routes - filter by the signed-in tenant and allowed branches.
   app.get("/api/branches", requireAuth, async (req, res, next) => {
     try {
@@ -2000,8 +2009,7 @@ export async function registerRoutes(
         .map(b => ({ ...b, archived: archived.has(b.id) }));
       if (hasManagerHrRestrictions(userWithAccess)) {
         const assigned = tenantBranches.filter(b => userWithAccess.hasAllBranchesAccess || userWithAccess.allowedBranchIds.includes(b.id));
-        return res.json(assigned.map(({ id, name, address, logoUrl, calendarColor, timezone, archived, coreBranchId }) =>
-          ({ id, name, address, logoUrl, calendarColor, timezone, archived, coreBranchId })));
+        return res.json(assigned.map(managerBranch));
       }
       if (!userWithAccess.hasAllBranchesAccess) {
         const allowedIds = new Set(userWithAccess.allowedBranchIds);
@@ -2026,11 +2034,10 @@ export async function registerRoutes(
         return res.status(404).json({ message: "Branch not found" });
       }
       if (req.userWithAccess && hasManagerHrRestrictions(req.userWithAccess)) {
-        const { id, name, address, logoUrl, calendarColor, timezone, coreBranchId } = branch;
-        if (!req.userWithAccess.hasAllBranchesAccess && !req.userWithAccess.allowedBranchIds.includes(id)) {
+        if (!req.userWithAccess.hasAllBranchesAccess && !req.userWithAccess.allowedBranchIds.includes(branch.id)) {
           return res.status(404).json({ message: "Branch not found" });
         }
-        return res.json({ id, name, address, logoUrl, calendarColor, timezone, coreBranchId });
+        return res.json(managerBranch(branch));
       }
       res.json(branch);
     } catch (error) {
@@ -2061,10 +2068,13 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/branches", requireAdmin, async (req, res, next) => {
+  // SCRUM-1133: managers have the Branches page's controls; each branch door
+  // below still holds them to the branches assigned to them.
+  app.post("/api/branches", requireManager, async (req, res, next) => {
     try {
-      const tenantId = req.userWithAccess?.tenantId;
-      if (!tenantId) return res.status(403).json({ message: "Access denied" });
+      const creator = req.userWithAccess;
+      const tenantId = creator?.tenantId;
+      if (!creator || !tenantId) return res.status(403).json({ message: "Access denied" });
       if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
         return res.status(400).json({ message: "Invalid branch data" });
       }
@@ -2074,18 +2084,21 @@ export async function registerRoutes(
       if (!parsed.success) {
         return res.status(400).json({ message: parsed.error.message });
       }
-      const branch = await storage.createBranch(parsed.data);
-      
+      // A manager of selected branches is given the branch they add, in the
+      // same transaction, so it is on their Branches page at once.
+      const grantTo = creator.role === "manager" && !creator.hasAllBranchesAccess ? creator.id : undefined;
+      const branch = await storage.createBranch(parsed.data, grantTo);
+
       res.status(201).json(branch);
     } catch (error) {
       next(error);
     }
   });
 
-  app.patch("/api/branches/:id", requireAdmin, async (req, res, next) => {
+  app.patch("/api/branches/:id", requireManager, async (req, res, next) => {
     try {
       const existing = await storage.getBranch(req.params.id);
-      if (!existing || !(await canAccessBranchRecord(req.userWithAccess, existing))) {
+      if (!existing || !(await canManageBranchRecord(req.userWithAccess, existing))) {
         return res.status(404).json({ message: "Branch not found" });
       }
       if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
@@ -2118,10 +2131,10 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/branches/:id", requireAdmin, requireAction("settings.delete_data", "settings"), async (req, res, next) => {
+  app.delete("/api/branches/:id", requireManager, requireAction("settings.delete_data", "settings"), async (req, res, next) => {
     try {
       const branch = await storage.getBranch(req.params.id);
-      if (!branch || !(await canAccessBranchRecord(req.userWithAccess, branch))) {
+      if (!branch || !(await canManageBranchRecord(req.userWithAccess, branch))) {
         return res.status(404).json({ message: "Branch not found" });
       }
       // One transaction, checked before anything is written (SCRUM-542): a
@@ -2142,14 +2155,14 @@ export async function registerRoutes(
   });
 
   // Upload branch logo to object storage
-  app.post("/api/branches/:id/logo", requireAdmin, logoUpload.single("logo"), fixMulterFilenames, async (req, res, next) => {
+  app.post("/api/branches/:id/logo", requireManager, logoUpload.single("logo"), fixMulterFilenames, async (req, res, next) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No logo file uploaded" });
       }
 
       const branch = await storage.getBranch(req.params.id);
-      if (!branch || !(await canAccessBranchRecord(req.userWithAccess, branch))) {
+      if (!branch || !(await canManageBranchRecord(req.userWithAccess, branch))) {
         return res.status(404).json({ message: "Branch not found" });
       }
 
@@ -2172,10 +2185,10 @@ export async function registerRoutes(
   });
 
   // Delete branch logo
-  app.delete("/api/branches/:id/logo", requireAdmin, async (req, res, next) => {
+  app.delete("/api/branches/:id/logo", requireManager, async (req, res, next) => {
     try {
       const branch = await storage.getBranch(req.params.id);
-      if (!branch || !(await canAccessBranchRecord(req.userWithAccess, branch))) {
+      if (!branch || !(await canManageBranchRecord(req.userWithAccess, branch))) {
         return res.status(404).json({ message: "Branch not found" });
       }
 
@@ -9729,7 +9742,9 @@ OTO Company Limited`,
     }
   });
 
-  app.post("/api/kiosk-devices", requireAuth, requireAdmin, async (req, res, next) => {
+  // SCRUM-1133: "Set up time clock" on the Branches page, a manager's too, for
+  // a branch assigned to them. The device list and its edits stay the administrator's.
+  app.post("/api/kiosk-devices", requireAuth, requireManager, async (req, res, next) => {
     try {
       const createSchema = z.object({
         branchId: z.string(),
@@ -9749,7 +9764,7 @@ OTO Company Limited`,
       const deviceBranch = await storage.getBranch(validationResult.data.branchId);
       const deviceTenantId = deviceBranch ? (deviceBranch.tenantId ?? callerTenantId) : null;
       if (!deviceBranch || !deviceTenantId || deviceTenantId !== callerTenantId ||
-          !(await canAccessBranchRecord(req.userWithAccess, deviceBranch))) {
+          !(await canManageBranchRecord(req.userWithAccess, deviceBranch))) {
         return res.status(404).json({ message: "Branch not found" });
       }
 
@@ -9946,6 +9961,10 @@ OTO Company Limited`,
       // with its branch — the row `resolveKioskDevice` calls corrupted — and
       // the tablet read that branch's guest check-ins.
       if (!branch || !tenantId || branch.tenantId !== tenantId) {
+        return res.status(404).json({ message: "Branch not found" });
+      }
+      // SCRUM-1133: a manager held to daily work, for a branch assigned to them only.
+      if (hasManagerHrRestrictions(req.userWithAccess) && !canUserAccessBranch(req.userWithAccess!, branchId)) {
         return res.status(404).json({ message: "Branch not found" });
       }
 

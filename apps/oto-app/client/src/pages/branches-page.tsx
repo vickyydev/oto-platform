@@ -1,5 +1,3 @@
-import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
-import { useAuth } from "@/hooks/use-auth";
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Branch } from "@shared/schema";
@@ -102,26 +100,13 @@ function BranchLogo({ logoUrl, name, className = "h-10 w-10", iconClassName = "h
   );
 }
 
-function ManagerBranches() {
-  const { data, isLoading, isError } = useQuery<Pick<Branch, "id" | "name" | "address">[]>({
-    queryKey: ["/api/branches"],
-  });
-  return <main className="p-6 space-y-4">
-    <h1 className="text-2xl font-semibold">Branches</h1>
-    {isLoading ? <Skeleton className="h-16 w-full" /> :
-      isError ? <p role="alert">Could not load branches.</p> :
-      data?.length ? <Table aria-label="Assigned branches">
-        <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Address</TableHead></TableRow></TableHeader>
-        <TableBody>{data.map(branch => <TableRow key={branch.id}>
-          <TableCell>{branch.name}</TableCell><TableCell>{branch.address}</TableCell>
-        </TableRow>)}</TableBody>
-      </Table> : <p>No assigned branches.</p>}
-  </main>;
-}
-
+// SCRUM-1133: a manager has the whole page, as an administrator does, for the
+// branches the server lists to them (their assigned branches): Add Branch,
+// each branch's logo, edit and delete, its kiosk link and time clock, and the
+// check-in tools. The server decides each action; deleting a branch stays with
+// the settings.delete_data right.
 export default function BranchesPage() {
-  const { user } = useAuth();
-  return hasManagerHrRestrictions(user) ? <ManagerBranches /> : <AdminBranches />;
+  return <AdminBranches />;
 }
 
 function AdminBranches() {
@@ -228,7 +213,7 @@ function AdminBranches() {
     }
   };
 
-  const { data: branches, isLoading } = useQuery<Branch[]>({
+  const { data: branches, isLoading, isError } = useQuery<Branch[]>({
     queryKey: ["/api/branches"],
   });
 
@@ -675,6 +660,12 @@ function AdminBranches() {
                 ))}
               </TableBody>
             </Table>
+          </CardContent>
+        </Card>
+      ) : isError ? (
+        <Card>
+          <CardContent className="py-16 text-center">
+            <p role="alert">Could not load branches.</p>
           </CardContent>
         </Card>
       ) : (
