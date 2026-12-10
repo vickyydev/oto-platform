@@ -156,7 +156,17 @@ try {
     const before = await q<{ event_id: string; held: unknown }>(`select event_id,to_jsonb(v)-array(select attname::text from pg_attribute where attrelid='otoapp_v.event_packages'::regclass and attnum>13 and not attisdropped) as held from otoapp_v.event_packages v where event_id in (select id::varchar from core_events where tenant_id=$1) order by event_id`, [tenant]);
     await q(oldSql.replace('CREATE OR REPLACE VIEW otoapp_v.event_packages', `CREATE OR REPLACE VIEW ${schema}.before_packages`));
     const old = await q<{ event_id: string; held: unknown }>(`select event_id,to_jsonb(v)-'kitchen_plan' as held from ${schema}.before_packages v where event_id in (select id::varchar from core_events where tenant_id=$1) order by event_id`, [tenant]);
-    assert.deepEqual(before,old);
+    // Two later migrations change the view on purpose, for every party: 0077 says whether the party is a
+    // Custom Party (none here is), and 0078 moves the slips' default time from 11:00 to 10:00. Each is
+    // checked, then set aside, so the rest is compared with 0050 as before.
+    const since0050 = before.map(({ event_id, held }) => {
+      const h = held as { package: Record<string, unknown>; kitchen: Record<string, unknown> };
+      const { custom, ...pkg } = h.package;
+      assert.equal(custom, false, "no party here is a Custom Party");
+      assert.equal(h.kitchen.slips_time, "10:00", "the slips' default time of 0078");
+      return { event_id, held: { ...h, package: pkg, kitchen: { ...h.kitchen, slips_time: "11:00" } } };
+    });
+    assert.deepEqual(since0050,old);
   });
   await check("CONTROL: CREATE OR REPLACE retains view OID, owner, grants and all fourteen column names/types", async () => {
     await q("savepoint ddl_contract");

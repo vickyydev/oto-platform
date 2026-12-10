@@ -609,8 +609,11 @@ try {
     assert.equal(row.end_time, "17:00:00");
     const partyDate = (await q<{ d: string }>("select party_date::text as d from otoapp_v.event_packages where event_id = $1", [party]))[0].d;
     assert.equal(partyDate, "2099-03-14");
+    // SCRUM-1200 (app migration 0077): the package says whether the party is a Custom Party; a
+    // party of a fixed package is not.
     assert.deepEqual(row.package, {
       template_id: packageId,
+      custom: false,
       name: `ZZ TEST Floresta ${run}`,
       hours: 3,
       kids_included: 10,

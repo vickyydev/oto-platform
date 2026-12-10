@@ -239,8 +239,17 @@ try {
       const old = new Map((await client.query("select event_id, to_jsonb(o) as row from otoapp_v.zz_1132_before o where event_id = any($1)", [ids])).rows.map((r) => [r.event_id, r.row]));
       assert.equal(now.size, ids.length);
       assert.equal(old.size, ids.length);
+      // Two later migrations change the view on purpose, for every party: 0077 says whether the
+      // party is a Custom Party (none here is), and 0078 moves the slips' default time from 11:00
+      // to 10:00. Each is checked, then set aside, so the rest is compared with 0065 as before.
+      const since0065 = (row: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any -- a view row read as json
+        const { custom, ...pkg } = row.package;
+        assert.equal(custom, false, "no party here is a Custom Party");
+        assert.equal(row.kitchen.slips_time, "10:00", "the slips' default time of 0078");
+        return { ...row, package: pkg, kitchen: { ...row.kitchen, slips_time: "11:00" } };
+      };
       for (const [id, kind] of before) {
-        const a = now.get(id);
+        const a = since0065(now.get(id));
         const b = old.get(id);
         if (kind === "unchanged") {
           assert.deepEqual(a, b, `${kind}: ${JSON.stringify(b?.kitchen_plan?.lines)}`);
