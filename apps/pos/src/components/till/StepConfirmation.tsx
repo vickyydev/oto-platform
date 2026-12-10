@@ -288,8 +288,14 @@ const DURATION_BADGE = 'px-2.5 py-1 rounded-full text-xs font-bold uppercase tra
  * credits two to a row, scrolling as one; on the right the receipt — the
  * sale's lines read-only, its tax rows, Paid, and Start New Sale at its foot.
  * Narrower (the split view's half) the receipt stands under the rest.
+ *
+ * The width is read on a frame round the screen (`FRAME`): a container query
+ * styles what is inside the container, never the container itself, so with
+ * the two on one element the two columns never came and on a 900x600 window
+ * the paper's rows were squeezed to a sliver (the owner's responsive note).
  */
-const SCREEN = '@container/paid flex h-full min-h-0 flex-col gap-4 overflow-y-auto @3xl/paid:grid @3xl/paid:grid-cols-[minmax(0,1fr)_320px] @3xl/paid:gap-6 @3xl/paid:overflow-hidden';
+const FRAME = '@container/paid h-full min-h-0';
+const SCREEN = 'flex h-full min-h-0 flex-col gap-4 overflow-y-auto @3xl/paid:grid @3xl/paid:grid-cols-[minmax(0,1fr)_320px] @3xl/paid:gap-6 @3xl/paid:overflow-hidden';
 const SECTION_HEAD = 'flex items-center justify-between gap-3 pt-0.5';
 const SECTION_TITLE = 'text-[13px] font-bold uppercase tracking-[0.5px] text-muted-foreground';
 const SECTION_COUNT = 'shrink-0 whitespace-nowrap text-xs text-muted-foreground';
@@ -433,6 +439,7 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
   const receiptNumber = issue.number.kind === 'receipt' ? issue.number.number : null;
 
   return (
+    <div className={FRAME}>
     <div className={cn(SCREEN, 'animate-in zoom-in-95 duration-500')}>
       <div className="flex min-w-0 flex-col gap-3 @3xl/paid:min-h-0">
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
@@ -589,10 +596,11 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
             <span className="text-2xl font-extrabold text-primary tabular-nums">฿{bahtText(sale.total)}</span>
           </div>
         </div>
-        <Button size="lg" className="w-full h-14 rounded-[14px] text-base font-bold" onClick={onNewSale}>
+        <Button size="lg" className="w-full h-(--btn) rounded-[14px] text-base font-bold" onClick={onNewSale}>
           Start New Sale
         </Button>
       </aside>
+    </div>
     </div>
   );
 }
