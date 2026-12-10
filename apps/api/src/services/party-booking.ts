@@ -1,6 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
-import { branch, type Db } from '@oto/db';
+import { branch, station, type Db } from '@oto/db';
 import {
   CUSTOM_PARTY_REFUSALS,
   PARTY_BOOKING_REFUSALS,
@@ -55,6 +55,8 @@ export interface PartyBookingActor {
   accountId: string;
   operatorId: string;
   requestId?: string;
+  /** SCRUM-1200 — the session's station, when it has one. */
+  stationId?: string | null;
 }
 
 const notConfigured = <T>(): DirectoryOutcome<T> => ({
@@ -186,6 +188,21 @@ export async function listBookingPackages(
   return { date: q.date, rateMode, packages: packages.map((p) => packageAtRate(p, rateMode)) };
 }
 
+/**
+ * SCRUM-1200 — the till a party is booked at: the station the till names (else
+ * the session's), kept only when it is a live station of the branch. Never a
+ * refusal: a booking is not lost over where it was made.
+ */
+async function bookedAtTillOf(db: Exec, operatorId: string, branchId: string, claimed: string | null | undefined): Promise<string | null> {
+  if (!claimed) return null;
+  const [row] = await db
+    .select({ id: station.id })
+    .from(station)
+    .where(and(eq(station.id, claimed), eq(station.branchId, branchId), eq(station.operatorId, operatorId), isNull(station.archivedAt)))
+    .limit(1);
+  return row?.id ?? null;
+}
+
 /** The phone in the audit row: its last four digits only. */
 const phoneTail = (e164: string) => `…${e164.replace(/\D/g, '').slice(-4)}`;
 
@@ -243,6 +260,8 @@ export async function createPartyBooking(
   };
   // A replay made nothing new in the app, so it records nothing new here.
   if (!made.replayed) {
+    // SCRUM-1200 — where it was booked: the party's kitchen and bar slips go through that till first.
+    const stationId = await bookedAtTillOf(deps.db, actor.operatorId, park.id, body.stationId ?? actor.stationId);
     await withTx(deps.db, op, PARTY_BOOKING_ACTION, (tx) =>
       audit.record(tx, {
         actorAccountId: actor.accountId,
@@ -256,6 +275,7 @@ export async function createPartyBooking(
           ...body,
           id,
           contactPhone: phoneTail(phone),
+          stationId,
           bookingNumber: answer.bookingNumber,
           overlapCount: answer.overlapCount,
           status: made.event.status,

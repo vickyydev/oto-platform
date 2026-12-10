@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   auditLog,
+  box,
   boxCommand,
   branch,
   device,
@@ -50,7 +51,8 @@ import {
 import { loadEnv } from '../src/env';
 import { buildDefaultJobs } from '../src/services/jobs';
 import { partyKitchenOfRow, partyPlanOfRow, readPartyPlan } from '../src/services/party-plan';
-import { PARTY_SLIPS_JOB, runPartySlipsJob } from '../src/services/party-slips';
+import { PARTY_BOOKED_AT_TILL_ACTION, PARTY_SLIPS_JOB, runPartySlipsJob } from '../src/services/party-slips';
+import { PARTY_BOOKING_ACTION } from '../src/services/party-booking';
 import { buildPrintDocument } from '../src/services/sale-printing';
 import {
   CENTRAL_BRANCH_CODE,
@@ -88,6 +90,8 @@ let reception: string;
 let admin: string;
 let chalongManager: string;
 let t1: typeof station.$inferSelect;
+/** SCRUM-1200 — the park's other till, on its own box. */
+let c2: typeof station.$inferSelect;
 let T: string;
 
 const appTenant = newId();
@@ -229,6 +233,13 @@ const slipsOf = async (eventId: string) =>
 const nameStation = (stationId: string | null) =>
   ctx.db.update(branch).set({ partySlipsStationId: stationId }).where(eq(branch.id, central));
 
+/**
+ * SCRUM-1200 — a till's box up or down. Up is a heartbeat a day ahead of the
+ * wall clock, so the box stays up however long the file runs.
+ */
+const setBoxUp = (boxId: string, up: boolean) =>
+  ctx.db.update(box).set({ lastHeartbeatAt: up ? new Date(Date.now() + 86_400_000) : null }).where(eq(box.id, boxId));
+
 beforeAll(async () => {
   ctx = await createTestContext({ otoapp: true });
   central = await branchIdByCode(ctx.db, CENTRAL_BRANCH_CODE);
@@ -241,6 +252,11 @@ beforeAll(async () => {
   T = businessDate(new Date(), hkt!.timezone, parseDayStart(hkt!.businessDayStart));
   const [till] = await ctx.db.select().from(station).where(and(eq(station.branchId, central), eq(station.codePrefix, 'T1')));
   t1 = till!;
+  const [counter] = await ctx.db.select().from(station).where(and(eq(station.branchId, central), eq(station.codePrefix, 'T2')));
+  c2 = counter!;
+  // SCRUM-1200 — the job sends a party's slips through a till whose box is online: Till 1's is up, Counter 2's down.
+  await setBoxUp(t1.boxId!, true);
+  await setBoxUp(c2.boxId!, false);
 
   // The till catalogue's codes the set menu names: the pizzas and the fries
   // print in the kitchen; a kids' juice at the bar.
@@ -502,34 +518,55 @@ describe('job:parties.slips — at the slip time, once', () => {
     expect(job?.intervalSeconds).toBe(60);
   });
 
-  it('no station named for the park: both slips recorded "no printer", nothing queued, and the party page says so', async () => {
+  it('SCRUM-1200: no station named and no till online: the slips wait, nothing is recorded, the party page says so; the next tick with a till online prints them through it', async () => {
     await nameStation(null);
-    const id = await appParty({ id: newId(), title: "Mali's 6th", date: T });
-    await runPartySlipsJob(ctx.db, atBangkok(T, '11:01'));
-    const rows = await slipsOf(id);
-    expect(rows.map((r) => [r.station, r.run, r.trigger, r.status, r.printJobId])).toEqual([
-      ['kitchen', 1, 'schedule', 'no_printer', null],
-      ['bar', 1, 'schedule', 'no_printer', null],
-    ]);
-    // What it would have printed is kept, as composed through the view.
-    expect((rows[0]!.document as PartySlipDocument).lines).toEqual([
-      { qty: 3, name: 'Pizza: Margherita' },
-      { qty: 2, name: 'French fries' },
-      { qty: 2, name: 'Fruit skewers', note: PARTY_NOT_ON_TILL_MENU },
-    ]);
-    expect((rows[1]!.document as PartySlipDocument).lines).toEqual([{ qty: 2, name: 'Juice pitcher', note: PARTY_NOT_ON_TILL_MENU }]);
-    const jobs = await ctx.db.select().from(printJob).where(eq(printJob.subjectType, 'party_slip'));
-    expect(jobs.filter((j) => rows.some((r) => r.id === j.subjectId))).toEqual([]);
+    await setBoxUp(t1.boxId!, false);
+    try {
+      // A slip time already passed on the wall clock, so the page's own read says the slips wait.
+      const id = await appParty({ id: newId(), title: "Mali's 6th", date: T, slipsTime: '00:01' });
+      const waited = await runPartySlipsJob(ctx.db, atBangkok(T, '11:01'));
+      expect(waited.waiting).toBeGreaterThanOrEqual(1);
+      expect(waited.failed).toBe(0);
+      expect(await slipsOf(id)).toEqual([]);
+      const page = await detail(id);
+      expect(page.status, JSON.stringify(page.body)).toBe(200);
+      expect(PartyDetailWithSlipsAnswerSchema.safeParse(page.body).success).toBe(true);
+      expect(page.body.slips).toMatchObject({
+        partyDate: T,
+        slipsTime: '00:01',
+        station: null,
+        waitingForTill: true,
+        latest: { kitchen: null, bar: null },
+      });
 
-    const page = await detail(id);
-    expect(page.status, JSON.stringify(page.body)).toBe(200);
-    expect(PartyDetailWithSlipsAnswerSchema.safeParse(page.body).success).toBe(true);
-    expect(page.body.slips).toMatchObject({
-      partyDate: T,
-      slipsTime: '11:00',
-      station: null,
-      latest: { kitchen: { status: 'no_printer', run: 1, trigger: 'schedule' }, bar: { status: 'no_printer' } },
-    });
+      // A till comes online: the next tick prints them through it, once. Till 1 has a
+      // kitchen printer and, until the park gives it one below, no bar printer.
+      await setBoxUp(t1.boxId!, true);
+      await runPartySlipsJob(ctx.db, atBangkok(T, '11:02'));
+      const rows = await slipsOf(id);
+      expect(rows.map((r) => [r.station, r.run, r.trigger, r.status])).toEqual([
+        ['kitchen', 1, 'schedule', 'printed'],
+        ['bar', 1, 'schedule', 'no_printer'],
+      ]);
+      // What it printed is kept, as composed through the view.
+      expect((rows[0]!.document as PartySlipDocument).lines).toEqual([
+        { qty: 3, name: 'Pizza: Margherita' },
+        { qty: 2, name: 'French fries' },
+        { qty: 2, name: 'Fruit skewers', note: PARTY_NOT_ON_TILL_MENU },
+      ]);
+      expect((rows[1]!.document as PartySlipDocument).lines).toEqual([{ qty: 2, name: 'Juice pitcher', note: PARTY_NOT_ON_TILL_MENU }]);
+      const [job] = await ctx.db.select().from(printJob).where(eq(printJob.id, rows[0]!.printJobId!));
+      expect(job?.stationId).toBe(t1.id);
+      const after = await detail(id);
+      expect(after.body.slips).toMatchObject({
+        waitingForTill: false,
+        latest: { kitchen: { status: 'printed', tillName: t1.name }, bar: { status: 'no_printer', tillName: t1.name } },
+      });
+      expect((await runPartySlipsJob(ctx.db, atBangkok(T, '11:03'))).alreadyPrinted).toBeGreaterThanOrEqual(1);
+      expect(await slipsOf(id)).toHaveLength(2);
+    } finally {
+      await setBoxUp(t1.boxId!, true);
+    }
   });
 
   it('the named station prints the kitchen slip on its kitchen printer and the bar slip on its bar printer, with the party heading and READY BY', async () => {
@@ -708,14 +745,11 @@ describe('job:parties.slips — at the slip time, once', () => {
     expect(await slipsOf(tomorrow)).toEqual([]);
   });
 
-  it('a party at another park prints with that park’s station — none named there, so no printer — never this one’s', async () => {
+  it('a party at another park waits for that park’s own till — none online there — never this one’s', async () => {
     const away = await appParty({ id: newId(), title: 'Chalong party', date: T, appBranch: appChalong });
-    await runPartySlipsJob(ctx.db, atBangkok(T, '11:05'));
-    const rows = await slipsOf(away);
-    expect(rows.map((r) => [r.branchId, r.status])).toEqual([
-      [chalong, 'no_printer'],
-      [chalong, 'no_printer'],
-    ]);
+    const summary = await runPartySlipsJob(ctx.db, atBangkok(T, '11:05'));
+    expect(summary.waiting).toBeGreaterThanOrEqual(1);
+    expect(await slipsOf(away)).toEqual([]);
     // And it is not one of this park's parties.
     expect((await detail(away)).status).toBe(404);
     expect((await printNow(away)).status).toBe(404);
@@ -794,22 +828,25 @@ describe('POST /parties/:id/slips/print — Print party slips now', () => {
   });
 
   it('prints before the slip time when pressed, and the job still prints at the slip time', async () => {
-    // Pressed before the park names a station: recorded "no printer". The
-    // station is named afterwards, and at the slip time the job's own run
+    // Pressed before the slip time with no station named (SCRUM-1200: from no
+    // till, through the till online). At the slip time the job's own run
     // reaches the kitchen and the bar — a press never stands in for it.
     await nameStation(null);
     const id = await appParty({ id: newId(), title: 'Early', date: T, slipsTime: '15:00' });
     try {
       const early = await printNow(id);
       expect(early.status).toBe(200);
-      expect(early.body.printed.map((r) => r.status)).toEqual(['no_printer', 'no_printer']);
+      expect(early.body.printed.map((r) => [r.status, r.tillName])).toEqual([
+        ['printed', t1.name],
+        ['printed', t1.name],
+      ]);
     } finally {
       await nameStation(t1.id);
     }
     await runPartySlipsJob(ctx.db, atBangkok(T, '15:01'));
     expect((await slipsOf(id)).map((r) => [r.run, r.trigger, r.status])).toEqual([
-      [1, 'reprint', 'no_printer'],
-      [1, 'reprint', 'no_printer'],
+      [1, 'reprint', 'printed'],
+      [1, 'reprint', 'printed'],
       [2, 'schedule', 'printed'],
       [2, 'schedule', 'printed'],
     ]);
@@ -819,18 +856,20 @@ describe('POST /parties/:id/slips/print — Print party slips now', () => {
     expect(await slipsOf(id)).toHaveLength(4);
   });
 
-  it('with no station named, records no printer and queues nothing', async () => {
+  it('SCRUM-1200: from no till, with no till online and none named, the first till lowest-named takes it — Counter 2: no kitchen printer there, its bar printer queued for when its box is back', async () => {
     await nameStation(null);
+    await setBoxUp(t1.boxId!, false);
     try {
       const id = await appParty({ id: newId(), title: 'Unnamed', date: T });
       const res = await printNow(id);
-      expect(res.body.printed.map((r) => [r.status, r.printJobId])).toEqual([
-        ['no_printer', null],
-        ['no_printer', null],
+      expect(res.body.printed.map((r) => [r.status, r.printJobId === null, r.tillName])).toEqual([
+        ['no_printer', true, c2.name],
+        ['printed', false, c2.name],
       ]);
       expect(res.body.slips.station).toBeNull();
     } finally {
       await nameStation(t1.id);
+      await setBoxUp(t1.boxId!, true);
     }
   });
 
@@ -1127,16 +1166,18 @@ describe('SCRUM-861 — a plan changed after the slips printed sends VOID and UP
     expect(await changesOf(id)).toEqual([]);
   });
 
-  it('with no station named, a change is recorded "no printer" once and queues nothing', async () => {
+  it('SCRUM-1200: with no station named, the slips and a change go through the till online, the change once', async () => {
     await nameStation(null);
     try {
       const id = await appParty({ id: newId(), title: 'Unnamed change', date: T });
       await runPartySlipsJob(ctx.db, atBangkok(T, '11:21'));
-      expect((await slipsOf(id)).map((r) => r.status)).toEqual(['no_printer', 'no_printer']);
+      expect((await slipsOf(id)).map((r) => r.status)).toEqual(['printed', 'printed']);
       await setBar(id, []);
       await runPartySlipsJob(ctx.db, atBangkok(T, '11:22'));
       const rows = await changesOf(id);
-      expect(rows.map((r) => [r.station, r.variant, r.status, r.printJobId])).toEqual([['bar', 'void', 'no_printer', null]]);
+      expect(rows.map((r) => [r.station, r.variant, r.status])).toEqual([['bar', 'void', 'printed']]);
+      const [job] = await ctx.db.select().from(printJob).where(eq(printJob.id, rows[0]!.printJobId!));
+      expect(job?.stationId).toBe(t1.id);
       await runPartySlipsJob(ctx.db, atBangkok(T, '11:23'));
       expect(await changesOf(id)).toHaveLength(1);
     } finally {
@@ -1808,5 +1849,184 @@ describe('SCRUM-906 — the whole kitchen plan, through the OTO App view (0050)'
     expect((await readPartyPlan(ctx.db, { branchId: central, eventId: id })).kitchen!.setMenu.some((m) => m.name === hidden.itemName)).toBe(true);
     await runPartySlipsJob(ctx.db, atBangkok(T, '18:12'));
     expect((await changesOf(id)).map((r) => [r.station, r.variant])).toEqual([['kitchen', 'void']]);
+  });
+});
+
+// =============================================================================
+// SCRUM-1200 — the till that made the booking sends its slips; either till can
+// =============================================================================
+
+describe('SCRUM-1200 — a party’s slips go through the till that made the booking; either till can send them', () => {
+  /** The booking's audit row, as POST /parties/bookings writes it at a till. */
+  const bookedAt = (eventId: string, stationId: string) =>
+    ctx.db.insert(auditLog).values({
+      id: newId(),
+      operatorId,
+      branchId: central,
+      action: PARTY_BOOKED_AT_TILL_ACTION,
+      entityType: 'party',
+      entityId: eventId,
+      after: { id: eventId, stationId },
+    });
+  /** The stations each of a party's printed slips went through. */
+  const jobStationsOf = async (eventId: string) => {
+    const rows = await slipsOf(eventId);
+    const jobs = await ctx.db.select().from(printJob).where(inArray(printJob.id, rows.map((r) => r.printJobId!).filter(Boolean)));
+    return rows.map((r) => [r.run, r.station, r.status, jobs.find((j) => j.id === r.printJobId)?.stationId ?? null]);
+  };
+  const c2Roles: string[] = [];
+
+  beforeAll(async () => {
+    // Counter 2 reaches the same kitchen printer as Till 1: here, its own receipt printer (its bar printer it has).
+    const roles = await ctx.db.select().from(stationDevice).where(eq(stationDevice.stationId, c2.id));
+    const receipt = roles.find((r) => r.role === 'receipt');
+    for (const role of ['kitchen', 'bar'] as const) {
+      if (roles.some((r) => r.role === role)) continue;
+      const id = newId();
+      await ctx.db.insert(stationDevice).values({ id, stationId: c2.id, role, deviceId: receipt!.deviceId });
+      c2Roles.push(id);
+    }
+  });
+
+  afterAll(async () => {
+    await ctx.db.delete(stationDevice).where(inArray(stationDevice.id, c2Roles));
+    await setBoxUp(c2.boxId!, false);
+    await setBoxUp(t1.boxId!, true);
+    await nameStation(t1.id);
+  });
+
+  it('the action the booking is recorded under is the one the routing reads', () => {
+    expect(PARTY_BOOKED_AT_TILL_ACTION).toBe(PARTY_BOOKING_ACTION);
+  });
+
+  it('booked at Counter 2: the job prints through Counter 2, whatever station the branch names; the page names it', async () => {
+    await nameStation(t1.id);
+    await setBoxUp(c2.boxId!, true);
+    const id = await appParty({ id: newId(), title: 'ZZ TEST booked at Counter 2', date: T, slipsTime: '12:00' });
+    await bookedAt(id, c2.id);
+    await runPartySlipsJob(ctx.db, atBangkok(T, '12:00'));
+    expect(await jobStationsOf(id)).toEqual([
+      [1, 'kitchen', 'printed', c2.id],
+      [1, 'bar', 'printed', c2.id],
+    ]);
+    // The box told to print them is Counter 2's.
+    const commands = await ctx.db.select().from(boxCommand).where(eq(boxCommand.boxId, c2.boxId!));
+    for (const r of await slipsOf(id)) {
+      expect(commands.some((c) => (c.payload as { printJobId?: string }).printJobId === r.printJobId)).toBe(true);
+    }
+    const page = await detail(id);
+    expect(page.body.slips).toMatchObject({
+      station: { id: c2.id, name: c2.name },
+      waitingForTill: false,
+      latest: { kitchen: { status: 'printed', tillName: c2.name }, bar: { status: 'printed', tillName: c2.name } },
+    });
+  });
+
+  it('booked at Counter 2 with its box down: the job prints through the other till online, once', async () => {
+    await setBoxUp(c2.boxId!, false);
+    const id = await appParty({ id: newId(), title: 'ZZ TEST Counter 2 down', date: T, slipsTime: '12:01' });
+    await bookedAt(id, c2.id);
+    await runPartySlipsJob(ctx.db, atBangkok(T, '12:01'));
+    expect(await jobStationsOf(id)).toEqual([
+      [1, 'kitchen', 'printed', t1.id],
+      [1, 'bar', 'printed', t1.id],
+    ]);
+    // The next tick, with Counter 2 back, prints nothing again.
+    await setBoxUp(c2.boxId!, true);
+    const again = await runPartySlipsJob(ctx.db, atBangkok(T, '12:02'));
+    expect(again.alreadyPrinted).toBeGreaterThanOrEqual(1);
+    expect(await slipsOf(id)).toHaveLength(2);
+  });
+
+  it('two tills online and two ticks at once: one run, through one till', async () => {
+    await setBoxUp(c2.boxId!, true);
+    const id = await appParty({ id: newId(), title: 'ZZ TEST both up', date: T, slipsTime: '12:03' });
+    await bookedAt(id, c2.id);
+    await Promise.all([runPartySlipsJob(ctx.db, atBangkok(T, '12:03')), runPartySlipsJob(ctx.db, atBangkok(T, '12:03'))]);
+    expect(await jobStationsOf(id)).toEqual([
+      [1, 'kitchen', 'printed', c2.id],
+      [1, 'bar', 'printed', c2.id],
+    ]);
+  });
+
+  it('booked in the OTO App: the station the branch names goes first; with none named, the lowest-named till online', async () => {
+    await setBoxUp(c2.boxId!, true);
+    await nameStation(t1.id);
+    const named = await appParty({ id: newId(), title: 'ZZ TEST app booked, named', date: T, slipsTime: '12:04' });
+    await runPartySlipsJob(ctx.db, atBangkok(T, '12:04'));
+    expect((await jobStationsOf(named)).map((r) => r[3])).toEqual([t1.id, t1.id]);
+    expect((await detail(named)).body.slips?.station).toEqual({ id: t1.id, name: t1.name });
+
+    await nameStation(null);
+    const unnamed = await appParty({ id: newId(), title: 'ZZ TEST app booked, none named', date: T, slipsTime: '12:05' });
+    await runPartySlipsJob(ctx.db, atBangkok(T, '12:05'));
+    // "Counter 2" before "Reception Till 1".
+    expect((await jobStationsOf(unnamed)).map((r) => r[3])).toEqual([c2.id, c2.id]);
+    const page = await detail(unnamed);
+    expect(page.body.slips).toMatchObject({ station: null, waitingForTill: false });
+
+    // The named station's box down: the lowest-named till online.
+    await nameStation(t1.id);
+    await setBoxUp(t1.boxId!, false);
+    try {
+      const down = await appParty({ id: newId(), title: 'ZZ TEST named down', date: T, slipsTime: '12:06' });
+      await runPartySlipsJob(ctx.db, atBangkok(T, '12:06'));
+      expect((await jobStationsOf(down)).map((r) => r[3])).toEqual([c2.id, c2.id]);
+    } finally {
+      await setBoxUp(t1.boxId!, true);
+    }
+  });
+
+  it('"Print party slips now" goes through the till it is pressed at, wherever the party was booked', async () => {
+    await setBoxUp(c2.boxId!, true);
+    await nameStation(t1.id);
+    const id = await appParty({ id: newId(), title: 'ZZ TEST pressed', date: T, slipsTime: '23:59' });
+    await bookedAt(id, t1.id);
+    const atCounter = await printNow(id, { stationId: c2.id });
+    expect(atCounter.status, JSON.stringify(atCounter.body)).toBe(200);
+    expect(atCounter.body.printed.map((r) => [r.status, r.tillName])).toEqual([
+      ['printed', c2.name],
+      ['printed', c2.name],
+    ]);
+    // Pressed at Counter 2 with its box down: still Counter 2's, queued for when it is back.
+    await setBoxUp(c2.boxId!, false);
+    const down = await printNow(id, { stationId: c2.id });
+    expect(down.body.printed.map((r) => [r.run, r.status, r.tillName])).toEqual([
+      [2, 'printed', c2.name],
+      [2, 'printed', c2.name],
+    ]);
+    // Pressed at Till 1.
+    const atTill = await printNow(id, { stationId: t1.id });
+    expect(atTill.body.printed.map((r) => [r.run, r.status, r.tillName])).toEqual([
+      [3, 'printed', t1.name],
+      [3, 'printed', t1.name],
+    ]);
+    expect((await jobStationsOf(id)).map((r) => r[3])).toEqual([c2.id, c2.id, c2.id, c2.id, t1.id, t1.id]);
+    // A press is never the job's run: the slip time still prints once.
+    expect((await slipsOf(id)).every((r) => r.trigger === 'reprint')).toBe(true);
+  });
+
+  it('pressed at a station with no kitchen or bar printer: recorded no printer there, nothing queued, the station named', async () => {
+    const [booth] = await ctx.db.select().from(station).where(and(eq(station.branchId, central), eq(station.codePrefix, 'B1')));
+    const id = await appParty({ id: newId(), title: 'ZZ TEST booth press', date: T, slipsTime: '23:59' });
+    const res = await printNow(id, { stationId: booth!.id });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.printed.map((r) => [r.status, r.printJobId, r.tillName])).toEqual([
+      ['no_printer', null, booth!.name],
+      ['no_printer', null, booth!.name],
+    ]);
+  });
+
+  it('a station of another park named on a press is not this park’s: the press goes the automatic way', async () => {
+    await setBoxUp(c2.boxId!, false);
+    await nameStation(t1.id);
+    const [away] = await ctx.db.select().from(station).where(eq(station.branchId, chalong)).limit(1);
+    const id = await appParty({ id: newId(), title: 'ZZ TEST away station', date: T, slipsTime: '23:59' });
+    const res = await printNow(id, { stationId: away!.id });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.printed.map((r) => [r.status, r.tillName])).toEqual([
+      ['printed', t1.name],
+      ['printed', t1.name],
+    ]);
   });
 });

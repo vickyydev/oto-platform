@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { auditLog, branch, partySlipBaseline, partySlipPrint, prepSlipPrint, product, productCategory, station } from '@oto/db';
+import { auditLog, box, branch, partySlipBaseline, partySlipPrint, prepSlipPrint, product, productCategory, station } from '@oto/db';
 import {
   PARTY_ADULTS_NOT_CHOSEN,
   PARTY_ADULTS_ONLY,
@@ -191,6 +191,9 @@ beforeAll(async () => {
   T = businessDate(new Date(), hkt!.timezone, parseDayStart(hkt!.businessDayStart));
   const [till] = await ctx.db.select().from(station).where(and(eq(station.branchId, central), eq(station.codePrefix, 'T1')));
   t1 = till!;
+  // SCRUM-1200 — the job sends a party's slips through a till whose box is online: Till 1's is up
+  // (a heartbeat a day ahead of the wall clock, so it stays up however long the file runs).
+  await ctx.db.update(box).set({ lastHeartbeatAt: new Date(Date.now() + 86_400_000) }).where(eq(box.id, t1.boxId!));
 
   const kitchenCat = newId();
   const barCat = newId();

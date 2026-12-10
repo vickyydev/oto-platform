@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { auditLog, branchHoliday } from '@oto/db';
+import { auditLog, branchHoliday, station } from '@oto/db';
 import { newId, type PartyBookingAnswer, type PartyBookingPackagesAnswer } from '@oto/shared';
 import type {
   DirectoryBirthdayPackagesAnswer,
@@ -11,6 +11,7 @@ import type {
 } from '../src/services/otoapp-directory';
 import {
   CENTRAL_BRANCH_CODE,
+  CHALONG_BRANCH_CODE,
   CHALONG_MANAGER,
   RECEPTION,
   branchIdByCode,
@@ -232,6 +233,26 @@ describe('POST /parties/bookings', () => {
     expect(after.contactPhone).toBe('…5678');
     expect(JSON.stringify(after)).not.toContain('812345678');
     expect(after.bookingNumber).toBe(body.bookingNumber);
+  });
+
+  it('SCRUM-1200: keeps the till it was booked at in its audit row; a station not of the branch is not kept, and never refuses the booking', async () => {
+    const [till] = await ctx.db.select().from(station).where(and(eq(station.branchId, central), eq(station.codePrefix, 'T2')));
+    const atTill = bookingBody({ stationId: till!.id });
+    expect((await book(reception, atTill)).status).toBe(201);
+    expect(((await auditsOf(atTill.id))[0]!.after as Record<string, unknown>).stationId).toBe(till!.id);
+    // The OTO App is not told the till: it is the platform's to route the slips by.
+    expect(bookingCalls[0]).not.toHaveProperty('stationId');
+
+    const chalong = await branchIdByCode(ctx.db, CHALONG_BRANCH_CODE);
+    const [away] = await ctx.db.select().from(station).where(eq(station.branchId, chalong)).limit(1);
+    const elsewhere = bookingBody({ stationId: away!.id });
+    expect((await book(reception, elsewhere)).status).toBe(201);
+    expect(((await auditsOf(elsewhere.id))[0]!.after as Record<string, unknown>).stationId).toBeNull();
+
+    // No till named, and a session with no station: none kept.
+    const none = bookingBody();
+    expect((await book(reception, none)).status).toBe(201);
+    expect(((await auditsOf(none.id))[0]!.after as Record<string, unknown>).stationId).toBeNull();
   });
 
   it('answers the same id again as a replay and records nothing new', async () => {

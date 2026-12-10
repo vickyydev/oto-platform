@@ -136,6 +136,8 @@ export const PartyBookingBodySchema = z
     approvalRequestId: z.string().uuid().optional(),
     /** SCRUM-1200 — a Custom Party's guest rate and lines (CUSTOM_PARTY_CONTRACT §7.2); only with the Custom Party package. */
     custom: CustomPartyBuildSchema.optional(),
+    /** SCRUM-1200 — the till the party is booked at: its kitchen and bar slips print through that till first. */
+    stationId: z.string().uuid().optional(),
   })
   .strict();
 export type PartyBookingBody = z.infer<typeof PartyBookingBodySchema>;

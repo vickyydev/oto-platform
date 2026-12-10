@@ -52,7 +52,15 @@ export async function partyDetailWithPlan(
   const plan =
     read.plan && kitchenPlan ? { ...read.plan, setMenu: kitchenPlan.setMenu, barItems: kitchenPlan.barItems } : read.plan;
   const slips = kitchenPlan
-    ? await partySlipsView(db, { operatorId: q.operatorId, branchId: q.branchId, eventId: answer.event.id, plan: kitchenPlan })
+    ? await partySlipsView(db, {
+        operatorId: q.operatorId,
+        branchId: q.branchId,
+        eventId: answer.event.id,
+        plan: kitchenPlan,
+        // SCRUM-1200 — whether the slips wait for a till to come online.
+        now: q.now,
+        cancelled: answer.event.archived || answer.event.status === 'cancelled',
+      })
     : null;
   // SCRUM-1100 (H3, R7): the programme rows the view publishes, where it does.
   return { ...answer, plan, planStatus: read.status, kitchenPlan, slips, ...(read.programme ? { programme: read.programme } : {}) };

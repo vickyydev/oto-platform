@@ -24,7 +24,7 @@ import { opCtx } from '../services/tx';
 
 function actorOf(req: FastifyRequest): PartyBookingActor {
   const auth = req.requireAuth();
-  return { accountId: auth.accountId, operatorId: auth.operatorId, requestId: req.id };
+  return { accountId: auth.accountId, operatorId: auth.operatorId, requestId: req.id, stationId: auth.stationId };
 }
 
 export async function partyBookingRoutes(app: App): Promise<void> {
@@ -62,7 +62,9 @@ export async function partyBookingRoutes(app: App): Promise<void> {
           'parties already overlap that time; `details` carries the overlap, and the booking goes again with a ' +
           "manager's `approvalRequestId`), 404 PARTY_PACKAGE_NOT_FOUND, 409 PARTY_BRANCH_NOT_MAPPED, 409 " +
           'PARTY_BOOKING_ID_IN_USE, 503 PARTY_BOOKING_UNAVAILABLE. The same id again answers what it made, under ' +
-          'x-oto-replay. Needs pos:party:book at the branch.',
+          'x-oto-replay. SCRUM-1200 — the till it is booked at (`stationId`, else the session\'s station) is kept ' +
+          "in the booking's audit row: the party's kitchen and bar slips go through that till first. A station " +
+          'that is not one of the branch\'s is not kept, and never refuses the booking. Needs pos:party:book at the branch.',
         body: PartyBookingBodySchema,
         response: { 200: PartyBookingAnswerSchema, 201: PartyBookingAnswerSchema },
       },
