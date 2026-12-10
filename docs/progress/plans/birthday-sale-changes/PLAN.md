@@ -1,7 +1,7 @@
 # Custom birthday sale: changes after the first counter test
 
 Raised at the park's reception on 10 Dec 2026, after the first bookings made by
-hand on the counter's iPad. **State: plan, waiting for the go. Nothing here is built.**
+hand on the counter's iPad. **State (10 Dec, 19:10): go given 18:39. Pieces 1, 2 and 4 are on main and on staging; piece 3 is being built.**
 
 ## What was found
 
@@ -76,7 +76,13 @@ Each lands on its own, so a fault in one never holds the others.
 7. Customer screen: "Parent's name" in place of "Your name"; the keyboard stays
    open while the family types, and opens by itself on the first field.
 
-## Decisions waiting for the owner
+## Decisions, answered by the owner on 10 Dec 2026
+
+1. Admission is optional: the till takes a quick booking without final details, the event's managers finish the party later, and the kids are counted on the party day.
+2. Every booking is stored as "the host pays" until a manager changes it in the BEO.
+3. The scanners work over Bluetooth.
+
+## The questions as they were asked
 
 1. A party with no admission ticket: its guests buy their own tickets at
    reception on the day (recommended), or the party's children enter free.
@@ -88,3 +94,14 @@ Each lands on its own, so a fault in one never holds the others.
 ## Done the same evening
 
 - The till locks after one hour untouched, not two minutes (`723ce952b`).
+
+## Landed
+
+- Piece 2, the screens: `9e3912585`. A kids' ticket is still required on the till (`CUSTOM_PARTY_ADMISSION_REQUIRED`) until piece 3 lands.
+- Piece 1, the deposit: `213088b39`.
+- Piece 4, the BEO control: `f6a5580ea` (the HR app on staging only).
+
+## Known limits
+
+- An item under the Shop tabs that is a menu product is still stored as a food line, so it reaches the kitchen plan and is read-only after booking, as before.
+- The HR app's own money read still shows no quote for a party of children with no adult.
