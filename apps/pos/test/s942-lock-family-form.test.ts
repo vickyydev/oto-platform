@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * SCRUM-942, FIRST PART — THE LOCK SCREEN SAYS A FAMILY IS FILLING THE FORM.
  *
- * A till nobody touches for two minutes locks while a family fills the
+ * A till nobody touches for an hour locks while a family fills the
  * drop-off form on its paired display, and a Done pressed meanwhile waits with
  * no sign on the lock screen. While the till is locked with the form open on
  * the display, the lock screen now says so in one line, and once the family
@@ -133,8 +133,8 @@ describe('the lock screen’s line', () => {
     const till = src('pages/Till.tsx');
     expect(till).toContain('useLockedFamilyFormWatch({ locked, stationId: station?.stationId ?? null,');
     expect(till).toContain('formOpen: consentMirror && !consentCandidate.completed && !consentFinishing });');
-    // The owner's open decision: the timer and what counts as activity stay as they were.
-    expect(INACTIVITY_TIMEOUT_MS).toBe(120_000);
+    // What counts as activity stays as it was; the timer is one hour (the park's reception, 10 Dec 2026).
+    expect(INACTIVITY_TIMEOUT_MS).toBe(3_600_000);
     expect(src('auth/OperatorContext.tsx')).toContain("const ACTIVITY_EVENTS = ['pointerdown', 'mousedown', 'keydown', 'touchstart'] as const;");
   });
 });

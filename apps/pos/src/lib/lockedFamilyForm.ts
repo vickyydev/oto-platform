@@ -5,7 +5,7 @@ import { bridgeApi } from '@/api/bridge';
  * SCRUM-942 (FIRST PART) — THE LOCK SCREEN SAYS WHEN A FAMILY IS FILLING THE
  * FORM ON THE DISPLAY.
  *
- * A till nobody touches for two minutes locks (`auth/timings.ts`
+ * A till nobody touches for an hour locks (`auth/timings.ts`
  * INACTIVITY_TIMEOUT_MS), also while a family is filling the drop-off or
  * nanny form on its paired display, and a Done the family presses meanwhile
  * waits for the unlock. The owner has not yet chosen between keeping the till
