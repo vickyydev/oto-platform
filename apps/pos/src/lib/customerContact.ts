@@ -36,3 +36,13 @@ export function routeToPayment(input: {
   if (input.phone.trim().length > 0 && !nameNeeded) return 'contact_known';
   return 'details';
 }
+
+/**
+ * SCRUM-1241 — what the details step is still waiting for: nothing when
+ * `routeToPayment` would not open it (Pay then goes on from it), else the
+ * number, or the name a verified rate needs.
+ */
+export function missingContactDetail(input: Parameters<typeof routeToPayment>[0]): 'phone' | 'name' | null {
+  if (routeToPayment(input) !== 'details') return null;
+  return input.phone.trim().length > 0 ? 'name' : 'phone';
+}
