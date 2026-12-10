@@ -29,6 +29,7 @@ import {
   giftTicketEntitlement,
   newId,
   saleReceiptDocument,
+  summariseAnalyticsDayV1,
 } from '@oto/shared';
 import {
   ADMIN,
@@ -40,6 +41,7 @@ import {
   type TestContext,
 } from './helpers';
 import { salePrintSnapshotOf } from '../src/services/sale-printing';
+import { saleFactsOf } from '../src/services/analytics-rollup';
 
 /**
  * SCRUM-798 — THE GOLDEN TICKET, end to end through the real routes.
@@ -722,6 +724,13 @@ describe('SCRUM-1203 — undo a ฿0 entry from History', () => {
     // Its wristbands stop.
     const bands = await ctx.db.select().from(band).where(eq(band.saleId, saleId));
     expect(bands.every((row) => row.status !== 'active')).toBe(true);
+
+    // Today's guests no longer count it: its facts read as an undone entry, which counts no guest.
+    const facts = (await saleFactsOf(ctx.db, hktId, after!.businessDate)).find((f) => f.saleId === saleId)!;
+    expect(facts.entryUndone).toBe(true);
+    expect(facts.kids).toBeGreaterThan(0);
+    expect(summariseAnalyticsDayV1([facts])).toMatchObject({ guestsKids: 0, guestsAdults: 0 });
+    expect(summariseAnalyticsDayV1([{ ...facts, entryUndone: undefined }]).guestsKids).toBe(facts.kids);
 
     // The same press again answers the undo it recorded and writes nothing more.
     const again = await undo(saleId, { reason: 'Rang up by mistake', actionId });

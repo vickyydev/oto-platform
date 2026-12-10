@@ -125,6 +125,12 @@ export interface AnalyticsSaleFacts {
   grossSatang: Satang;
   /** Every refund of this sale, whenever it was made. */
   refundedSatang: Satang;
+  /**
+   * SCRUM-1203 — a ฿0 entry undone from History (a closed sale of ฿0 that
+   * reads refunded): its bands are void, so its guests are not counted, as a
+   * ticket sale refunded whole. Absent on every other sale.
+   */
+  entryUndone?: boolean;
   /** Noncash deposit allocation released back to its party. */
   retainedPartyDepositSatang?: Satang;
   /** Money taken on the sale other than stored-value credit (cash, card, QR, other tenders). */
@@ -258,7 +264,7 @@ export function summariseAnalyticsDayV1(sales: readonly AnalyticsSaleFacts[]): A
     // Walk 2, X12 — a ticket sale refunded in whole let nobody in (its bands
     // are void): its guests and its mix are not counted. It stays a
     // transaction, and its money is already netted above.
-    const refundedWhole = sale.grossSatang > 0 && sale.refundedSatang >= sale.grossSatang;
+    const refundedWhole = (sale.grossSatang > 0 && sale.refundedSatang >= sale.grossSatang) || sale.entryUndone === true;
     if (sale.kind === 'ticket' && !refundedWhole) {
       kids += sale.kids;
       adults += sale.adults;
