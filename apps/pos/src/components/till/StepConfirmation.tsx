@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Sale, CreditGrant } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { CheckCircle2, Baby, User, Printer, UtensilsCrossed, ShoppingBag } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -278,44 +277,22 @@ const ROW_TEXT = 'min-w-[5.5rem] flex-1';
  */
 export const CREDIT_HEADING = 'Credit Grants Issued';
 
-/**
- * SCRUM-959 — THE TWO COLUMNS IN THE SPLIT VIEW. Each column's card is a
- * query container (`@container/col`). In the split view a column's content
- * is 273px wide at 1440 and 333px at 1680, under 24rem; a desk at full width
- * gives it 425px or more (a window of 1024), so nothing below applies there.
- * Under 24rem the bracelet row's caption wraps between its words instead of
- * being cut ("1 Hour • 1 H…", staging's 03d), and the heading keeps 12px from
- * its count, which stays on one line ("Credit Grants Issued" ran into
- * "1 TOTAL" at 1680, 06d).
- */
-const COLUMN_CARD = '@container/col p-6 flex flex-col bg-card/50 overflow-hidden';
-const COLUMN_HEAD = 'flex items-center justify-between mb-4 border-b pb-4 md:@max-sm/col:gap-3';
-const COLUMN_COUNT =
-  'text-sm font-bold uppercase tracking-wide text-muted-foreground md:@max-sm/col:shrink-0 md:@max-sm/col:whitespace-nowrap';
-const ROW_CAPTION = 'text-sm text-muted-foreground truncate md:@max-sm/col:whitespace-normal';
-const DURATION_BADGE = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide text-center';
+const ROW_CAPTION = 'text-xs text-muted-foreground truncate';
+const DURATION_BADGE = 'px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wide text-center';
 
 /**
- * SCRUM-1208 — ON AN iPad mini HELD SIDEWAYS. The counter's tills are iPad
- * minis in landscape: the desk layout at 1133 or 1024 wide, but under the
- * till's chrome and Safari's bars only some 400 to 500 pixels tall. Stacked,
- * the heading and Start New Sale left the bracelets card no room, and the
- * Printing rows (each kind's state and "Print again") never showed. Under
- * 1280 wide and wider than tall, the screen stands in two columns: the
- * heading over Start New Sale on the left, the cards on the right in a column
- * of their own that scrolls, one under the other. Under 1280 the Printing rows
- * come first in the bracelets card, above the bracelet rows, so they show
- * without scrolling. At 1280 and wider nothing here applies.
+ * SCRUM-1236 — THE PAID SCREEN AS THE OWNER'S DESIGN DRAWS IT. Where the step
+ * is 48rem wide and more (an iPad mini held sideways, a desk) it stands in two
+ * columns: on the left the green paid banner, the change to give, the paper's
+ * state with its Print again, the bracelets one row under another and the
+ * credits two to a row, scrolling as one; on the right the receipt — the
+ * sale's lines read-only, its tax rows, Paid, and Start New Sale at its foot.
+ * Narrower (the split view's half) the receipt stands under the rest.
  */
-const SCREEN_SIDEWAYS =
-  'max-xl:landscape:grid max-xl:landscape:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] max-xl:landscape:grid-rows-[minmax(0,1fr)_auto] max-xl:landscape:gap-x-6';
-const HEAD_SIDEWAYS =
-  'max-xl:landscape:col-start-1 max-xl:landscape:row-start-1 max-xl:landscape:mb-0 max-xl:landscape:min-h-0 max-xl:landscape:justify-start max-xl:landscape:overflow-y-auto';
-const CARDS_SIDEWAYS =
-  'max-xl:landscape:col-start-2 max-xl:landscape:row-start-1 max-xl:landscape:row-span-2 max-xl:landscape:min-h-0 max-xl:landscape:grid-cols-1 max-xl:landscape:auto-rows-max max-xl:landscape:content-start max-xl:landscape:gap-4 max-xl:landscape:overflow-y-auto';
-const NEW_SALE_SIDEWAYS = 'max-xl:landscape:col-start-1 max-xl:landscape:row-start-2 max-xl:landscape:mt-4';
-/** The bracelets card's list: a column under 1280 so the Printing rows can stand first. */
-const ROWS_LIST = 'space-y-3 max-xl:flex max-xl:flex-col max-xl:gap-3 max-xl:space-y-0';
+const SCREEN = '@container/paid flex h-full min-h-0 flex-col gap-4 overflow-y-auto @3xl/paid:grid @3xl/paid:grid-cols-[minmax(0,1fr)_320px] @3xl/paid:gap-6 @3xl/paid:overflow-hidden';
+const SECTION_HEAD = 'flex items-center justify-between gap-3 pt-0.5';
+const SECTION_TITLE = 'text-[13px] font-bold uppercase tracking-[0.5px] text-muted-foreground';
+const SECTION_COUNT = 'shrink-0 whitespace-nowrap text-xs text-muted-foreground';
 
 /**
  * The short codes the platform printed on these bands (`T1-7KMQ4X`), each with
@@ -339,31 +316,31 @@ function BandCodes({ bands }: { bands: readonly ShownBand[] }) {
 function CreditGrantRow({ voucher: grant, index, qrCode }: { voucher: CreditGrant; index: number; qrCode?: string | null }) {
   const isCredit = grant.type === 'fnb_credit';
   return (
-    <div className="flex items-center gap-4 bg-background border rounded-xl p-3 shrink-0">
+    <div className="flex min-w-0 items-center gap-3 rounded-[14px] border bg-card px-3 py-2.5">
       {/* S2-14a — an F&B credit row shows its wallet's ONE QR, the one its voucher printed. */}
-      <QrCode seed={qrCode ?? grant.id} className="w-16 h-16" />
+      <QrCode seed={qrCode ?? grant.id} className="w-12 h-12 shrink-0" />
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
+        <div className="flex items-center gap-1.5 text-sm font-bold">
           {/* `shrink-0`: in a row held to its column (ROWS_SCROLL) a long
               label would otherwise squeeze the icon rather than truncate. */}
           {isCredit ? (
-            <UtensilsCrossed className="w-4 h-4 shrink-0" />
+            <UtensilsCrossed className="w-4 h-4 shrink-0 text-primary" />
           ) : (
-            <ShoppingBag className="w-4 h-4 shrink-0" />
+            <ShoppingBag className="w-4 h-4 shrink-0 text-primary" />
           )}
           <span className="truncate" title={grant.label}>{grant.label}</span>
         </div>
-        {isCredit ? (
-          <div className="text-2xl font-bold text-primary leading-tight">
-            ฿{grant.valueTHB === undefined ? '' : bahtText(grant.valueTHB)} <span className="text-base font-medium text-muted-foreground">credit</span>
-          </div>
-        ) : (
-          <div className="text-2xl font-bold leading-tight">
-            ×{grant.quantity} <span className="text-base font-medium text-muted-foreground">to collect</span>
-          </div>
-        )}
+        <div className="text-xs text-muted-foreground font-mono">#{index + 1}</div>
       </div>
-      <div className="text-xs text-muted-foreground font-mono shrink-0">#{index + 1}</div>
+      {isCredit ? (
+        <div className="shrink-0 text-base font-extrabold text-primary tabular-nums">
+          ฿{grant.valueTHB === undefined ? '' : bahtText(grant.valueTHB)} <span className="text-xs font-medium text-muted-foreground">credit</span>
+        </div>
+      ) : (
+        <div className="shrink-0 text-base font-extrabold tabular-nums">
+          ×{grant.quantity} <span className="text-xs font-medium text-muted-foreground">to collect</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -453,82 +430,85 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
       />
     ) : null;
 
+  const receiptNumber = issue.number.kind === 'receipt' ? issue.number.number : null;
+
   return (
-    <div className={cn('flex flex-col h-full animate-in zoom-in-95 duration-500', SCREEN_SIDEWAYS)}>
-      <div className={cn('flex flex-col items-center justify-center text-center mb-6', HEAD_SIDEWAYS)}>
-        <div className="w-20 h-20 bg-emerald-500/20 rounded-full flex items-center justify-center mb-3 text-emerald-500">
-          <CheckCircle2 className="w-11 h-11" />
+    <div className={cn(SCREEN, 'animate-in zoom-in-95 duration-500')}>
+      <div className="flex min-w-0 flex-col gap-3 @3xl/paid:min-h-0">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <h2 className="text-[22px] font-bold leading-tight">Payment Successful</h2>
+          {receiptTpl?.headerText && (
+            <p className="ml-1.5 text-sm text-muted-foreground">{receiptTpl.headerText}</p>
+          )}
         </div>
-        {receiptTpl?.headerText && (
-          <p className="text-muted-foreground/80 text-sm font-semibold tracking-wide mb-1">
-            {receiptTpl.headerText}
-          </p>
-        )}
-        <h2 className="text-4xl font-bold tracking-tight">Payment Successful</h2>
-        <p className="text-muted-foreground mt-2 text-xl">
-          {paidLineOf(sale, issue.number)}
-        </p>
-        <ChangeToGiveNotice change={change} className="mt-3" />
-        {showTaxBreakdown && taxRows.length > 0 && (
-          <p className="text-muted-foreground/80 mt-1 text-sm">
-            {taxRows.map((r) => `${r.label} ฿${bahtText(r.amount)}`).join(' · ')}
-          </p>
-        )}
-        {note && <div className="mt-2">{note}</div>}
+        <div className="flex items-center gap-3.5 rounded-2xl border border-emerald-600/25 bg-emerald-500/15 px-[18px] py-3.5">
+          <div aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white">
+            <CheckCircle2 className="h-7 w-7" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-lg font-extrabold leading-snug text-emerald-800 dark:text-emerald-300">
+              {paidLineOf(sale, issue.number)}
+            </p>
+            {showTaxBreakdown && taxRows.length > 0 && (
+              <p className="text-[13px] text-foreground/80">
+                {taxRows.map((r) => `${r.label} ฿${bahtText(r.amount)}`).join(' · ')}
+              </p>
+            )}
+          </div>
+        </div>
+        <ChangeToGiveNotice change={change} />
+        {note && <div>{note}</div>}
         {issue.issuedVouchers && issue.issuedVouchers.length > 0 && (
-          <div className="mt-2">
+          <div>
             <SoldVoucherCodes vouchers={issue.issuedVouchers} />
           </div>
         )}
         {receiptTpl?.footerText && (
-          <p className="text-muted-foreground/70 mt-1 text-xs italic">
+          <p className="text-muted-foreground/70 text-xs italic">
             {receiptTpl.footerText}
           </p>
         )}
-      </div>
 
-      <div className={cn('flex-1 grid gap-6 overflow-hidden', platformPrintsCredit ? 'grid-cols-2' : 'grid-cols-1', CARDS_SIDEWAYS)}>
-        <Card className={COLUMN_CARD}>
-          <div className={COLUMN_HEAD}>
-            <div className="flex items-center gap-3">
-              <Printer className="w-6 h-6 text-primary" />
-              <h3 className="text-2xl font-bold">Bracelets to Print</h3>
+        <ScrollArea className={cn(ROWS_SCROLL, 'min-h-0')}>
+          <div className="flex flex-col gap-3 pb-1">
+            {printStatus}
+            <div className={SECTION_HEAD}>
+              <h3 className={cn(SECTION_TITLE, 'flex items-center gap-2')}>
+                <Printer aria-hidden="true" className="h-4 w-4" />
+                Bracelets to Print
+              </h3>
+              <span className={SECTION_COUNT}>{totalBracelets} total</span>
             </div>
-            <span className={COLUMN_COUNT}>
-              {totalBracelets} total
-            </span>
-          </div>
-          <ScrollArea className={ROWS_SCROLL}>
-            <div className={ROWS_LIST}>
+            <div className="flex flex-col gap-1.5">
               {braceletRows.map((row) => {
                 const bands = rowBands(bandsOnRow(row.lineId, row.kind), row.checkinId, checkedIn);
                 return (
                 <div
                   key={row.id}
-                  className="flex items-center gap-4 bg-background border rounded-xl p-4 shrink-0"
+                  className="flex items-center gap-3 rounded-[14px] border bg-card px-3 py-2.5 shrink-0"
                 >
                   <div
                     className={cn(
-                      'w-12 h-12 rounded-full flex items-center justify-center shrink-0',
-                      row.kind === 'child' ? 'bg-primary/15 text-primary' : 'bg-sky-500/15 text-sky-400'
+                      'w-10 h-10 rounded-full flex items-center justify-center shrink-0',
+                      row.kind === 'child' ? 'bg-primary/15 text-primary' : 'bg-sky-500/15 text-sky-600'
                     )}
                   >
-                    {row.kind === 'child' ? <Baby className="w-6 h-6" /> : <User className="w-6 h-6" />}
+                    {row.kind === 'child' ? <Baby className="w-5 h-5" /> : <User className="w-5 h-5" />}
                   </div>
                   <div className={ROW_TEXT}>
-                    <div className="text-lg font-bold">
+                    <div className="text-sm font-bold">
                       {row.count}× {row.kind === 'child' ? 'Child' : 'Adult'} bracelet{row.count > 1 ? 's' : ''}
                     </div>
                     <div className={ROW_CAPTION} title={`${row.duration} • ${row.ticket}`}>
                       {row.duration} • {row.ticket}
                     </div>
-                    {row.atCheckIn && bands.length < row.count && <div className="text-sm text-muted-foreground">Prints at check-in</div>}
+                    {row.atCheckIn && bands.length < row.count && <div className="text-xs text-muted-foreground">Prints at check-in</div>}
                     <BandCodes bands={bands} />
                   </div>
                   <div
                     className={cn(
                       DURATION_BADGE,
-                      row.kind === 'child' ? 'bg-primary/15 text-primary' : 'bg-sky-500/15 text-sky-400'
+                      row.kind === 'child' ? 'bg-primary/15 text-primary' : 'bg-sky-500/15 text-sky-600'
                     )}
                   >
                     {row.duration}
@@ -537,7 +517,7 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
                 );
               })}
               {leftover.length > 0 && (
-                <div className="bg-background border rounded-xl p-4 shrink-0">
+                <div className="rounded-[14px] border bg-card px-3 py-2.5 shrink-0">
                   <div className="text-sm font-semibold text-muted-foreground">Band codes</div>
                   <BandCodes bands={leftover} />
                 </div>
@@ -547,34 +527,27 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
                   No issued bands are listed for this sale. Check the sale in History before handing over a band.
                 </p>
               )}
-              {printStatus && <div className="max-xl:order-first">{printStatus}</div>}
             </div>
-          </ScrollArea>
-        </Card>
 
-        {platformPrintsCredit && (
-          <Card className={COLUMN_CARD}>
-            <div className={COLUMN_HEAD}>
-              <div className="flex items-center gap-3">
-                <UtensilsCrossed className="w-6 h-6 text-primary" />
+            {platformPrintsCredit && (<>
+              <div className={SECTION_HEAD}>
                 {/* SCRUM-931 — `CREDIT_HEADING`: issued, not "to print". */}
-                <h3 className="text-2xl font-bold">{CREDIT_HEADING}</h3>
+                <h3 className={cn(SECTION_TITLE, 'flex items-center gap-2')}>
+                  <UtensilsCrossed aria-hidden="true" className="h-4 w-4" />
+                  {CREDIT_HEADING}
+                </h3>
+                <span className={SECTION_COUNT}>{creditGrants.length} total</span>
               </div>
-              <span className={COLUMN_COUNT}>
-                {creditGrants.length} total
-              </span>
-            </div>
-            {!showCreditInfo ? (
-              <div className="flex-1 flex items-center justify-center text-center text-muted-foreground px-4">
-                Credit details hidden by the receipt template.
-              </div>
-            ) : creditGrants.length === 0 ? (
-              <div className="flex-1 flex items-center justify-center text-center text-muted-foreground px-4">
-                No credit grants for this order.
-              </div>
-            ) : (
-              <ScrollArea className={ROWS_SCROLL}>
-                <div className="space-y-3">
+              {!showCreditInfo ? (
+                <p className="rounded-[14px] border bg-card px-4 py-3 text-center text-sm text-muted-foreground">
+                  Credit details hidden by the receipt template.
+                </p>
+              ) : creditGrants.length === 0 ? (
+                <p className="rounded-[14px] border bg-card px-4 py-3 text-center text-sm text-muted-foreground">
+                  No credit grants for this order.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 gap-2 @xl/paid:grid-cols-2">
                   {creditGrants.map((v, i) => (
                     <CreditGrantRow
                       key={v.id}
@@ -584,17 +557,42 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
                     />
                   ))}
                 </div>
-              </ScrollArea>
-            )}
-          </Card>
-        )}
+              )}
+            </>)}
+          </div>
+        </ScrollArea>
       </div>
 
-      <div className={cn('mt-6', NEW_SALE_SIDEWAYS)}>
-        <Button size="lg" className="w-full h-20 text-2xl font-bold" onClick={onNewSale}>
+      {/* The receipt: the sale's lines as they were paid, read-only. */}
+      <aside aria-label="Receipt" className="flex min-h-0 shrink-0 flex-col gap-2 rounded-2xl border bg-card p-4 @3xl/paid:p-5">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xl font-bold">Receipt</h3>
+          {receiptNumber && <span className="rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold">{receiptNumber}</span>}
+        </div>
+        <ul className="flex max-h-40 min-h-0 flex-col gap-2 overflow-y-auto @3xl/paid:max-h-none @3xl/paid:flex-1">
+          {sale.lines.map((line) => (
+            <li key={line.id} className="list-none rounded-xl border bg-background px-3 py-2.5">
+              <div className="truncate text-sm font-bold" title={line.ticketType.name}>{line.ticketType.name}</div>
+              {line.kids > 0 && <div className="flex justify-between text-[13px]"><span className="font-semibold">Kids</span><span className="font-semibold">× {line.kids}</span></div>}
+              {line.adults > 0 && <div className="flex justify-between text-[13px]"><span className="font-semibold">Adults</span><span className="font-semibold">× {line.adults}</span></div>}
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-col border-t pt-1.5">
+          {showTaxBreakdown && taxRows.map((r) => (
+            <div key={r.label} className="flex items-center justify-between text-xs text-muted-foreground leading-[22px]">
+              <span>{r.label}</span><span className="tabular-nums">฿{bahtText(r.amount)}</span>
+            </div>
+          ))}
+          <div className="flex items-center justify-between leading-[38px]">
+            <span className="text-xl font-bold">Paid</span>
+            <span className="text-2xl font-extrabold text-primary tabular-nums">฿{bahtText(sale.total)}</span>
+          </div>
+        </div>
+        <Button size="lg" className="w-full h-14 rounded-[14px] text-base font-bold" onClick={onNewSale}>
           Start New Sale
         </Button>
-      </div>
+      </aside>
     </div>
   );
 }

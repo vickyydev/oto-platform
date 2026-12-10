@@ -71,7 +71,7 @@ describe('1 — the bracelet rows fit their column', () => {
       expect(badge).not.toContain('shrink-0');
       expect(badge).toContain('text-center');
     }
-    const text = /<div class="([^"]*)"><div class="text-lg font-bold">1× Child bracelet/.exec(out)?.[1];
+    const text = /<div class="([^"]*)"><div class="text-sm font-bold">1× Child bracelet/.exec(out)?.[1];
     expect(classesOf(text)).toEqual(expect.arrayContaining(['flex-1', 'min-w-[5.5rem]']));
   });
 
