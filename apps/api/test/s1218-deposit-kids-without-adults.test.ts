@@ -22,6 +22,7 @@ import type {
   OtoAppDirectory,
 } from '../src/services/otoapp-directory';
 import { liveBill } from '../src/services/parties';
+import { batchItemOf, partyBillingForOtoApp } from '../src/services/party-billing';
 import { partyMoneyOf } from '../src/services/party-deposit-slip';
 import { readPartyPlan } from '../src/services/party-plan';
 import { CENTRAL_BRANCH_CODE, RECEPTION, branchIdByCode, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
@@ -35,7 +36,8 @@ import { CENTRAL_BRANCH_CODE, RECEPTION, branchIdByCode, createTestContext, sign
  * does, and Settle party refuses children with no adult (the party day's door
  * rule, `SALE_KIDS_WITHOUT_REGISTRATION`), so the read fell back to the tab's
  * empty bill. What a party owes is now priced without that rule; Settle party
- * and the preview its form asks still refuse it.
+ * and the preview its form asks still refuse it. The OTO App's BEO read the
+ * same refusal as "No quote"; its read now quotes the party too.
  *
  * The OTO App's edit door is its own write code (`eventWrites.ts`) against its
  * own tables, as `party-counter-deposit.test.ts` runs it; the plan view is the
@@ -236,6 +238,17 @@ describe('SCRUM-1218 — a party of children with no adult takes a deposit; Sett
     expect(bill.status, JSON.stringify(bill.body)).toBe(200);
     expect(bill.body.quote).toMatchObject({ totalSatang: TOTAL, balanceSatang: TOTAL });
     expect(await moneyOf(id)).toMatchObject({ totalSatang: TOTAL, paidSatang: 0, stillToPaySatang: TOTAL, depositRoomSatang: TOTAL });
+  });
+
+  it('the OTO App\'s BEO reads its quote, not "No quote": the same total, nothing paid yet', async () => {
+    const answer = await partyBillingForOtoApp(ctx.db, { operatorId, eventId: id });
+    expect(answer.state).toBe('quote');
+    expect(answer.noQuote).toBeNull();
+    expect(answer.party).toMatchObject({ kids: 1, adults: 0 });
+    expect(answer.quote).toMatchObject({ totalSatang: TOTAL, depositSatang: 0, balanceSatang: TOTAL });
+    expect(answer.quote!.lines.map((l) => l.label)).toContain('ZZ TEST Decoration');
+    // The Events page's figures for it are the same read's.
+    expect(batchItemOf(answer)).toMatchObject({ state: 'quote', depositSatang: 0, stillToPaySatang: TOTAL, totalSatang: TOTAL, noQuote: null });
   });
 
   it('one baht over its total is refused as too much, and nothing is taken', async () => {

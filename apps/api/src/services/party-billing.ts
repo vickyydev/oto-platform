@@ -49,8 +49,10 @@ import type { Exec } from './tx';
  *     the extras, the add-ons and entertainment, the items the BEO added
  *     (SCRUM-828), the free lines at 0, the deposit the app recorded (SCRUM-813)
  *     as paid in advance, and the balance. Where the till would refuse the
- *     counts (no package, an extra the package names no price for, children
- *     with no adult) the answer is `no_quote` with the till's own words;
+ *     counts (no package, an extra the package names no price for) the answer
+ *     is `no_quote` with the till's own words. SCRUM-1218: children with no
+ *     adult are quoted, as the party page's bill is (the door rule is the
+ *     settlement's);
  *   - AFTER settlement — a settlement sale open or paid holds the party — the
  *     SALE: its receipt number, its lines as the receipt lists them, every
  *     payment taken on it (the deposit among them), its totals, when it was
@@ -366,11 +368,15 @@ async function billingOfParty(
   const form = partySettleFormDefaults(plan, event);
   try {
     // Nobody is at a till: priced as the Settle form's preview, with no account and no station.
+    // SCRUM-1218 — what the party owes, as its page at the till shows it: without the party day's
+    // door rule, so a party booked with children and no adult shows its quote in the BEO. Settle
+    // party keeps the rule.
     const quote = await quotePartySettlement(
       db,
       { accountId: null, operatorId: q.operatorId, branchId },
       { branchId, event, plan, body: { branchId, ...form } },
       now,
+      { withoutDoorRule: true },
     );
     return {
       ...base,

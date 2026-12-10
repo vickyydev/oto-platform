@@ -56,8 +56,8 @@ import {
  *   - no plan at all; a kitchen plan and no package; a package with an add-on,
  *     a billed show, the kitchen plan's EXTRA lines (an entered price, a till
  *     product's price, an item made for the party alone) and a bar extra; a
- *     weekend party; a deposit typed in the BEO; counts the till refuses (no
- *     adult), said as its reason;
+ *     weekend party; a deposit typed in the BEO; children with no adult
+ *     (quoted, SCRUM-1218: the door rule is the settlement's);
  *   - a deposit taken at the POS whose write-back waits; a settled party (its
  *     sale open with the deposit on it); a settlement paid in full with an
  *     additional bill still open; a settlement voided, and one part-paid then
@@ -395,7 +395,8 @@ describe('the Events page’s batch read says what each party’s single read sa
     expect(await state('full')).toBe('quote');
     expect(await state('weekend')).toBe('quote');
     expect(await state('typed')).toBe('quote');
-    expect((await single(parties.noAdult!))!.noQuote?.code).toBe('SALE_KIDS_WITHOUT_REGISTRATION');
+    // SCRUM-1218: children with no adult are quoted; the door rule is the settlement's.
+    expect(await state('noAdult')).toBe('quote');
     expect(await state('posDeposit')).toBe('quote');
     expect(await state('settled')).toBe('sale');
     expect(await state('additional')).toBe('sale');
@@ -420,7 +421,7 @@ describe('the Events page’s batch read says what each party’s single read sa
     expect(batch.notFound.sort()).toEqual([parties.camp!, parties.otherOperator!, parties.nobody!].map((id) => id.toLowerCase()).sort());
     const byId = new Map(batch.parties.map((p) => [p.eventId, p]));
     expect(byId.get(parties.posDeposit!)).toMatchObject({ state: 'quote', depositSatang: 250_000 });
-    expect(byId.get(parties.noAdult!)).toMatchObject({ state: 'no_quote', depositSatang: null, noQuote: { code: 'SALE_KIDS_WITHOUT_REGISTRATION' } });
+    expect(byId.get(parties.noAdult!)).toMatchObject({ state: 'quote', noQuote: null });
     expect(byId.get(parties.noPlan!)).toMatchObject({ state: 'no_quote', noQuote: { code: 'PARTY_NO_PACKAGE' } });
   });
 
