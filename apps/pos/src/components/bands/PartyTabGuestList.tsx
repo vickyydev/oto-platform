@@ -15,16 +15,23 @@ export function PartyTabGuestList({
   guests,
   mayDiscard,
   onDiscard,
+  scrolls = true,
 }: {
   guests: readonly PartyRefundGuestOnTab[];
   /** `pos:band:discard`. */
   mayDiscard: boolean;
   onDiscard: (band: DiscardableBand) => void;
+  /**
+   * SCRUM-1213 — false where the list stands inside a window that scrolls as
+   * one piece (the refund window): the list is drawn whole, with no scroll of
+   * its own inside that scroll.
+   */
+  scrolls?: boolean;
 }) {
   if (guests.length === 0) return null;
   return (
     <>
-      <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+      <div className={scrolls ? 'max-h-36 overflow-y-auto space-y-1.5 pr-1' : 'space-y-1.5'}>
         {guests.map((g) => (
           <div
             key={g.linkId}

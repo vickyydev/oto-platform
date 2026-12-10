@@ -132,9 +132,9 @@ function CustomerScreenButton({ control, compact }: { control: CustomerScreenCon
       onClick={control.onToggle}
       aria-label={control.shown ? 'Hide customer display' : 'Show customer display'}
       title="Customer screen"
-      className={`shrink-0 flex items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${
-        compact ? 'h-9' : 'h-11'
-      } ${control.shown ? 'bg-muted text-foreground' : 'bg-card/60 hover:bg-muted'}`}
+      className={`shrink-0 flex h-11 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${
+        control.shown ? 'bg-muted text-foreground' : 'bg-card/60 hover:bg-muted'
+      }`}
     >
       <Monitor className="w-4 h-4 shrink-0" />
       <span className={compact ? undefined : 'hidden min-[1100px]:inline'}>Customer screen</span>
@@ -208,24 +208,26 @@ export function StationHeader({ active, customerScreen }: StationHeaderProps) {
     </>
   );
 
-  // Focus mode: a 44px strip in place of the row, on Tickets, F&B and Shop.
+  // Focus mode: a slim strip in place of the row, on Tickets, F&B and Shop. It is
+  // 48px, not the plan's 44px, so that each control on it is the 44px a press
+  // needs (rule 4) with the strip's edge clear of it.
   if (focusApplies(focus, active)) {
     const switchBtn = (on: boolean) =>
-      `shrink-0 whitespace-nowrap rounded-md px-3 h-9 flex items-center text-sm font-semibold transition-colors ${
+      `shrink-0 whitespace-nowrap rounded-xl px-3 h-11 flex items-center text-sm font-semibold transition-colors ${
         on ? 'bg-background shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
       }`;
     return (
       <>
-        <div className="shrink-0 h-11 flex items-center gap-2 px-3 border-b bg-card/30" data-testid="focus-strip">
+        <div className="shrink-0 h-12 flex items-center gap-2 px-3 border-b bg-card/30" data-testid="focus-strip">
           <button
             type="button"
             onClick={() => setFocus(false)}
-            className="shrink-0 flex items-center gap-2 rounded-xl border bg-card/60 px-3 h-9 text-sm font-semibold hover:bg-muted transition-colors"
+            className="shrink-0 flex items-center gap-2 rounded-xl border bg-card/60 px-3 h-11 text-sm font-semibold hover:bg-muted transition-colors"
           >
             <Minimize className="w-4 h-4" />
             Exit focus
           </button>
-          <nav className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5" aria-label="Selling screens">
+          <nav className="flex items-center gap-0.5 rounded-xl bg-muted" aria-label="Selling screens">
             {active === 'tickets' ? (
               <span className={switchBtn(true)}>Tickets</span>
             ) : (
@@ -253,7 +255,7 @@ export function StationHeader({ active, customerScreen }: StationHeaderProps) {
               <button
                 type="button"
                 onClick={() => openSettings('attention')}
-                className="shrink-0 flex items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-3 h-9 text-sm font-semibold text-destructive dark:text-red-300 hover:bg-destructive/15 transition-colors"
+                className="shrink-0 flex items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-3 h-11 text-sm font-semibold text-destructive dark:text-red-300 hover:bg-destructive/15 transition-colors"
               >
                 <AlertTriangle className="w-4 h-4" />
                 {needAttentionWords(count)}
@@ -265,7 +267,7 @@ export function StationHeader({ active, customerScreen }: StationHeaderProps) {
               onClick={lockNow}
               title="Lock screen"
               aria-label="Lock screen"
-              className="shrink-0 h-9 w-9 rounded-xl border bg-card/60 flex items-center justify-center hover:bg-muted transition-colors"
+              className="shrink-0 h-11 w-11 rounded-xl border bg-card/60 flex items-center justify-center hover:bg-muted transition-colors"
             >
               <Lock className="w-4 h-4" />
             </button>
@@ -280,7 +282,7 @@ export function StationHeader({ active, customerScreen }: StationHeaderProps) {
 
   return (
     <>
-      <div className="shrink-0 h-14 flex items-center gap-2 px-3 border-b bg-card/30">
+      <div className="shrink-0 h-14 flex items-center gap-2 px-3 border-b bg-card/30" data-testid="top-row">
         <div className="flex min-w-0 items-center gap-2">
           <Link href="/" aria-label="Oto home" className="shrink-0">
             <img src={logoUrl} alt="Oto" className="h-7 w-auto max-w-none cursor-pointer" />

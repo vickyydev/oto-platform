@@ -120,11 +120,7 @@ export function StepAddTicket({
     return (
       <div className="@container/step flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300">
         <div className="flex justify-between items-center mb-6 md:@max-xl/step:flex-wrap md:@max-xl/step:gap-3">
-          {/* SCRUM-1213 — today's pricing where the ticket is chosen (the top row no longer carries it). */}
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-3xl font-bold tracking-tight">Add to Sale</h2>
-            <PricingModePill />
-          </div>
+          <h2 className="text-3xl font-bold tracking-tight">Add to Sale</h2>
           <div className="flex items-center gap-3 md:@max-xl/step:flex-wrap">
             {!hideDropOff && (
               <Button variant="outline" size="lg" className="gap-2" onClick={onAddDropOff}>
@@ -143,6 +139,12 @@ export function StepAddTicket({
         <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
           <Ticket className="w-4 h-4" />
           <span>Add ticket — select a play ticket for kids and adults</span>
+          {/* SCRUM-1213 — today's pricing where the ticket is chosen (the top row no
+              longer carries it). On this line, not beside the title, so the title's
+              row does not wrap at 1024px; its negative margin keeps the line's height. */}
+          <div className="ml-auto -my-1 shrink-0">
+            <PricingModePill />
+          </div>
         </div>
         {/* The step's host clips at its own height, so a ticket list taller
             than the screen scrolls here rather than being cut off. */}

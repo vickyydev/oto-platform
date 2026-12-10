@@ -143,8 +143,11 @@ export function ManualDiscountModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      {/* SCRUM-1213 — on an iPad mini the window is never taller than the screen:
+          the body is its one scroll, and the foot (the discount and Apply) stays
+          in view under it, the keypad open or not. */}
+      <DialogContent className="sm:max-w-lg max-h-[calc(100dvh-2rem)] flex flex-col gap-0 p-0 overflow-hidden">
+        <DialogHeader className="shrink-0 px-6 pt-6 pb-2">
           <DialogTitle className="flex items-center gap-2">
             <BadgePercent className="w-5 h-5 text-primary" />
             Manual discount
@@ -154,177 +157,182 @@ export function ManualDiscountModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 py-2">
-          {/* Scope */}
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-muted-foreground">Apply to</p>
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                type="button"
-                variant={scope === 'order' ? 'default' : 'outline'}
-                className="h-12"
-                onClick={() => {
-                  setScope('order');
-                  setTargetLineId(null);
-                }}
-              >
-                Whole order
-              </Button>
-              <Button
-                type="button"
-                variant={scope === 'line' ? 'default' : 'outline'}
-                className="h-12"
-                disabled={lines.length === 0}
-                onClick={() => setScope('line')}
-              >
-                Single item
-              </Button>
-            </div>
-          </div>
-
-          {/* Line picker — ticket lines expand into their component rows */}
-          {scope === 'line' && (
+        <div className="min-h-0 flex-1 overflow-y-auto px-6" data-testid="manual-discount-body">
+          <div className="space-y-5 py-2">
+            {/* Scope */}
             <div className="space-y-2">
-              <p className="text-sm font-medium text-muted-foreground">Choose item</p>
-              <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
-                {lines.map((l) => {
-                  const hasComponents = !!l.components && l.components.length > 0;
-                  return (
-                    <div key={l.id} className={hasComponents ? 'space-y-1' : ''}>
-                      <button
-                        type="button"
-                        onClick={() => selectTarget(l.id, null)}
-                        className={`w-full flex items-center justify-between rounded-lg border p-3 text-left transition-colors ${
-                          isSelected(l.id, null)
-                            ? 'border-primary ring-1 ring-primary bg-primary/5'
-                            : 'hover:bg-muted'
-                        }`}
-                      >
-                        <span className="truncate pr-2">
-                          {l.label}
-                          {hasComponents && (
-                            <span className="text-muted-foreground text-xs ml-1.5">
-                              · whole line
-                            </span>
-                          )}
-                        </span>
-                        <span className="font-bold tabular-nums shrink-0">฿{bahtText(l.amount)}</span>
-                      </button>
-                      {hasComponents && (
-                        <div className="ml-3 pl-3 border-l space-y-1">
-                          {l.components!.map((c) => (
-                            <button
-                              key={componentKey(c.target)}
-                              type="button"
-                              onClick={() => selectTarget(l.id, c.target)}
-                              className={`w-full flex items-center justify-between rounded-lg border p-2.5 text-left text-sm transition-colors ${
-                                isSelected(l.id, c.target)
-                                  ? 'border-primary ring-1 ring-primary bg-primary/5'
-                                  : 'hover:bg-muted'
-                              }`}
-                            >
-                              <span className="truncate pr-2">{c.label}</span>
-                              <span className="font-bold tabular-nums shrink-0">฿{bahtText(c.amount)}</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+              <p className="text-sm font-medium text-muted-foreground">Apply to</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant={scope === 'order' ? 'default' : 'outline'}
+                  className="h-12"
+                  onClick={() => {
+                    setScope('order');
+                    setTargetLineId(null);
+                  }}
+                >
+                  Whole order
+                </Button>
+                <Button
+                  type="button"
+                  variant={scope === 'line' ? 'default' : 'outline'}
+                  className="h-12"
+                  disabled={lines.length === 0}
+                  onClick={() => setScope('line')}
+                >
+                  Single item
+                </Button>
               </div>
             </div>
-          )}
 
-          {/* Type */}
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-muted-foreground">Type</p>
-            <div className="grid grid-cols-3 gap-2">
-              <Button
-                type="button"
-                variant={type === 'percent' ? 'default' : 'outline'}
-                className="h-12"
-                onClick={() => setType('percent')}
-              >
-                Percent %
-              </Button>
-              <Button
-                type="button"
-                variant={type === 'fixed' ? 'default' : 'outline'}
-                className="h-12"
-                onClick={() => setType('fixed')}
-              >
-                Fixed ฿
-              </Button>
-              <Button
-                type="button"
-                variant={type === 'comp' ? 'default' : 'outline'}
-                className="h-12 gap-1.5"
-                onClick={() => setType('comp')}
-              >
-                <Gift className="w-4 h-4" />
-                Comp
-              </Button>
+            {/* Line picker — ticket lines expand into their component rows */}
+            {scope === 'line' && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-muted-foreground">Choose item</p>
+                {/* In the body's one scroll: no scroll of its own. */}
+                <div className="space-y-2">
+                  {lines.map((l) => {
+                    const hasComponents = !!l.components && l.components.length > 0;
+                    return (
+                      <div key={l.id} className={hasComponents ? 'space-y-1' : ''}>
+                        <button
+                          type="button"
+                          onClick={() => selectTarget(l.id, null)}
+                          className={`w-full flex items-center justify-between rounded-lg border p-3 text-left transition-colors ${
+                            isSelected(l.id, null)
+                              ? 'border-primary ring-1 ring-primary bg-primary/5'
+                              : 'hover:bg-muted'
+                          }`}
+                        >
+                          <span className="truncate pr-2">
+                            {l.label}
+                            {hasComponents && (
+                              <span className="text-muted-foreground text-xs ml-1.5">
+                                · whole line
+                              </span>
+                            )}
+                          </span>
+                          <span className="font-bold tabular-nums shrink-0">฿{bahtText(l.amount)}</span>
+                        </button>
+                        {hasComponents && (
+                          <div className="ml-3 pl-3 border-l space-y-1">
+                            {l.components!.map((c) => (
+                              <button
+                                key={componentKey(c.target)}
+                                type="button"
+                                onClick={() => selectTarget(l.id, c.target)}
+                                className={`w-full flex items-center justify-between rounded-lg border p-2.5 text-left text-sm transition-colors ${
+                                  isSelected(l.id, c.target)
+                                    ? 'border-primary ring-1 ring-primary bg-primary/5'
+                                    : 'hover:bg-muted'
+                                }`}
+                              >
+                                <span className="truncate pr-2">{c.label}</span>
+                                <span className="font-bold tabular-nums shrink-0">฿{bahtText(c.amount)}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Type */}
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-muted-foreground">Type</p>
+              <div className="grid grid-cols-3 gap-2">
+                <Button
+                  type="button"
+                  variant={type === 'percent' ? 'default' : 'outline'}
+                  className="h-12"
+                  onClick={() => setType('percent')}
+                >
+                  Percent %
+                </Button>
+                <Button
+                  type="button"
+                  variant={type === 'fixed' ? 'default' : 'outline'}
+                  className="h-12"
+                  onClick={() => setType('fixed')}
+                >
+                  Fixed ฿
+                </Button>
+                <Button
+                  type="button"
+                  variant={type === 'comp' ? 'default' : 'outline'}
+                  className="h-12 gap-1.5"
+                  onClick={() => setType('comp')}
+                >
+                  <Gift className="w-4 h-4" />
+                  Comp
+                </Button>
+              </div>
             </div>
-          </div>
 
-          {/* Value */}
-          {needsValue && (
+            {/* Value */}
+            {needsValue && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-muted-foreground">
+                  {type === 'percent' ? 'Percent off' : 'Amount off (฿)'}
+                </p>
+                <div className="flex items-baseline justify-between rounded-lg border bg-muted/40 px-4 h-14">
+                  <span className="text-3xl font-bold tabular-nums">
+                    {type === 'percent'
+                      ? `${value || '0'}%`
+                      : `฿${value || '0'}`}
+                  </span>
+                  {value !== '' && previewAmount > 0 && (
+                    <span className="text-lg font-semibold text-emerald-500 tabular-nums">
+                      = −฿{bahtText(previewAmount)}
+                    </span>
+                  )}
+                </div>
+                <TouchKeypad
+                  value={value}
+                  onChange={setValue}
+                  maxLength={type === 'percent' ? 3 : 6}
+                />
+              </div>
+            )}
+
+            {/* Reason */}
             <div className="space-y-2">
               <p className="text-sm font-medium text-muted-foreground">
-                {type === 'percent' ? 'Percent off' : 'Amount off (฿)'}
+                Reason <span className="text-destructive">*</span>
               </p>
-              <div className="flex items-baseline justify-between rounded-lg border bg-muted/40 px-4 h-14">
-                <span className="text-3xl font-bold tabular-nums">
-                  {type === 'percent'
-                    ? `${value || '0'}%`
-                    : `฿${value || '0'}`}
-                </span>
-                {value !== '' && previewAmount > 0 && (
-                  <span className="text-lg font-semibold text-emerald-500 tabular-nums">
-                    = −฿{bahtText(previewAmount)}
-                  </span>
-                )}
+              <div className="flex flex-wrap gap-2">
+                {reasons.map((r) => (
+                  <Button
+                    key={r}
+                    type="button"
+                    size="sm"
+                    variant={reason === r ? 'default' : 'outline'}
+                    onClick={() => setReason(r)}
+                  >
+                    {r}
+                  </Button>
+                ))}
               </div>
-              <TouchKeypad
-                value={value}
-                onChange={setValue}
-                maxLength={type === 'percent' ? 3 : 6}
+            </div>
+
+            {/* Note */}
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-muted-foreground">Note (optional)</p>
+              <Textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Add context for the report…"
+                rows={2}
               />
             </div>
-          )}
-
-          {/* Reason */}
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-muted-foreground">
-              Reason <span className="text-destructive">*</span>
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {reasons.map((r) => (
-                <Button
-                  key={r}
-                  type="button"
-                  size="sm"
-                  variant={reason === r ? 'default' : 'outline'}
-                  onClick={() => setReason(r)}
-                >
-                  {r}
-                </Button>
-              ))}
-            </div>
           </div>
+        </div>
 
-          {/* Note */}
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-muted-foreground">Note (optional)</p>
-            <Textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Add context for the report…"
-              rows={2}
-            />
-          </div>
-
+        <div className="shrink-0 space-y-3 border-t px-6 pt-4 pb-6" data-testid="manual-discount-footer">
           {/* Preview + apply */}
           <div className="flex items-center justify-between rounded-lg bg-muted p-4">
             <span className="text-muted-foreground">Discount</span>

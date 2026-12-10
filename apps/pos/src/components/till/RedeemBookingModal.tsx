@@ -288,7 +288,10 @@ export function RedeemBookingModal({
     : 0;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      {/* SCRUM-1213 — never taller than the screen: the bookings waiting are the
+          lookup's one scroll, as tall as the window leaves them; the summary
+          scrolls as one piece when it cannot fit. */}
+      <DialogContent className="max-w-lg max-h-[calc(100dvh-2rem)] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
             <QrCode className="w-5 h-5 text-primary" />
@@ -300,7 +303,7 @@ export function RedeemBookingModal({
         </DialogHeader>
 
         {stage === 'lookup' && (
-          <div className="space-y-5 pt-1">
+          <div className="flex min-h-0 flex-col space-y-5 pt-1">
             <div className="flex gap-2">
               <Input
                 ref={inputRef}
@@ -348,11 +351,11 @@ export function RedeemBookingModal({
             )}
 
             {waitingState === 'ready' && waiting.length > 0 && (
-              <div className="space-y-2">
+              <div className="flex min-h-0 flex-col space-y-2">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
                   Paid bookings waiting at reception
                 </p>
-                <div className="space-y-1.5 max-h-52 overflow-y-auto pr-0.5">
+                <div className="min-h-0 space-y-1.5 overflow-y-auto pr-0.5">
                   {waiting.map((b) => (
                     <button
                       key={b.id}
@@ -394,7 +397,7 @@ export function RedeemBookingModal({
         )}
 
         {stage === 'summary' && foundBooking && (
-          <div className="space-y-5 pt-1">
+          <div className="min-h-0 space-y-5 overflow-y-auto pt-1">
             <div className="rounded-xl border border-primary/30 bg-primary/5 px-5 py-4 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-mono font-bold text-lg tracking-wide">{foundBooking.reference}</span>

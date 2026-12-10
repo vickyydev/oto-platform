@@ -239,7 +239,7 @@ describe.skipIf(!browser)('SCRUM-505 — the header at nine widths', () => {
       const kids = [];
       for (const el of Array.from(strip.querySelectorAll('button, nav > span'))) {
         const b = el.getBoundingClientRect();
-        if (b.width > 0 && b.height > 0) kids.push({ name: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 30), l: b.left, r: b.right, t: b.top, b: b.bottom });
+        if (b.width > 0 && b.height > 0) kids.push({ name: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 30), l: b.left, r: b.right, t: b.top, b: b.bottom, h: b.height });
       }
       const overlaps = [];
       for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) {
@@ -249,11 +249,12 @@ describe.skipIf(!browser)('SCRUM-505 — the header at nine widths', () => {
       }
       const vw = document.documentElement.clientWidth;
       return { height: r.height, scrollWidth: strip.scrollWidth, width: r.width, names: kids.map((k) => k.name),
+        short: kids.filter((k) => k.h < 43.5).map((k) => k.name),
         overlaps, outside: kids.filter((k) => k.l < -0.5 || k.r > vw + 0.5).map((k) => k.name), row: !!document.querySelector('nav[class*="overflow-x-auto"]') };
     })()`;
 
     for (const width of [1024, 1133]) {
-      it(`${width}px: 44px high, everything on it, and the top row gone`, async () => {
+      it(`${width}px: 48px high with every control 44px, everything on it, and the top row gone`, async () => {
         await open(page, `${server.url}?focus=on&printer=bad`);
         await page.setViewportSize({ width, height: 744 });
         await page.waitForFunction(() => document.documentElement.dataset.layout === 'till');
@@ -261,9 +262,11 @@ describe.skipIf(!browser)('SCRUM-505 — the header at nine widths', () => {
         // The attention count arrives with the printers' first read.
         await page.waitForFunction(() => document.body.textContent?.includes('1 needs attention') ?? false, null, { timeout: 15_000 });
         const strip = (await page.evaluate(STRIP)) as {
-          height: number; scrollWidth: number; width: number; names: string[]; overlaps: string[]; outside: string[]; row: boolean;
+          height: number; scrollWidth: number; width: number; names: string[]; short: string[]; overlaps: string[]; outside: string[]; row: boolean;
         };
-        expect(strip.height).toBeCloseTo(44, 0);
+        // Slim, yet each press on it is 44px (PLAN.md rule 4).
+        expect(strip.height).toBeCloseTo(48, 0);
+        expect(strip.short).toEqual([]);
         expect(strip.overlaps).toEqual([]);
         expect(strip.outside).toEqual([]);
         expect(strip.scrollWidth).toBeLessThanOrEqual(strip.width + 0.5);

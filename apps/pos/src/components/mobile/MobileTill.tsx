@@ -3054,7 +3054,11 @@ export default function MobileTill() {
               <span className="font-medium text-foreground">
                 {pendingDropOffRegistration?.childNames.join(', ')}
               </span>
-              . Payment is complete. Open the Drop-Off board to confirm the visit photo, assign a nanny where needed and check in without paying again.
+              . Payment is complete.{' '}
+              {/* SCRUM-1213 — the board is a manager's: reception is told who checks the child in. */}
+              {seesCheckIn(operator)
+                ? 'Open the Drop-Off board to confirm the visit photo, assign a nanny where needed and check in without paying again.'
+                : 'A manager confirms the visit photo, assigns a nanny where needed and checks in on the Check-in board, without paying again.'}
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-3 pt-2">

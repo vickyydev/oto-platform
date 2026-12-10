@@ -154,6 +154,11 @@ interface OrderSummaryProps {
   notices?: ReactNode;
   /** Column only — drawn after the lines, inside their scroll (the branch's Held sales). */
   belowLines?: ReactNode;
+  /**
+   * Column only — something drawn in `belowLines` waits on staff (the Golden
+   * Ticket's card to ring up): folded, the rail marks it as it marks a refusal.
+   */
+  belowLinesAttention?: boolean;
   /** Column only — the held voucher as the "Discount or voucher" button names it. */
   appliedVoucher?: AppliedDiscount | null;
 }
@@ -420,7 +425,7 @@ function ExtraCreditAdder({
   );
 }
 
-export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLineId, discounts, manualDiscounts, onUpdateLine, onConfigureLine, onRemoveLine, onAddExtraCredit, onRemoveDiscount, onApplyPromoCode, promoError, onAddManualDiscount, onRemoveManualDiscount, onPay, onCancel, canPay, payBlockedReason, chargeTarget, payLabel, totals, priceNote, tierClaimRefusal, voucherLine, voucher, oneDiscountNote, column, voucherNotice, notices, belowLines, appliedVoucher }: OrderSummaryProps) {
+export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLineId, discounts, manualDiscounts, onUpdateLine, onConfigureLine, onRemoveLine, onAddExtraCredit, onRemoveDiscount, onApplyPromoCode, promoError, onAddManualDiscount, onRemoveManualDiscount, onPay, onCancel, canPay, payBlockedReason, chargeTarget, payLabel, totals, priceNote, tierClaimRefusal, voucherLine, voucher, oneDiscountNote, column, voucherNotice, notices, belowLines, belowLinesAttention = false, appliedVoucher }: OrderSummaryProps) {
   const [promoInput, setPromoInput] = useState('');
   // SCRUM-1213 — the "Discount or voucher" window, in the tablet till's column.
   const [discountOpen, setDiscountOpen] = useState(false);
@@ -1078,7 +1083,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
           payTitle={payBlockedReason ?? null}
           onPay={onPay}
           held={payBlockedReason ? { words: 'Pay held', reason: payBlockedReason } : null}
-          attention={Boolean(voucherNotice || notices || tierClaimRefusal || unpriced.length > 0)}
+          attention={Boolean(voucherNotice || notices || tierClaimRefusal || unpriced.length > 0 || belowLinesAttention)}
           onOpen={() => column.onFold(false)}
         />
       );

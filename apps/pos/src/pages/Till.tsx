@@ -5446,7 +5446,8 @@ export default function Till() {
             }
             // In the lines' scroll: the Golden Ticket's card (SCRUM-798 — the
             // child's age, the family's choice, the socks) and the branch's
-            // Held sales.
+            // Held sales. The card waiting to be rung up marks the folded rail.
+            belowLinesAttention={Boolean(voucher.held && isGiftTicket(voucher.held) && !lines.some((l) => l.voucherGift && l.ticketType.campaign))}
             belowLines={
               <div className="space-y-2">
                 {voucher.held && isGiftTicket(voucher.held) && !lines.some((l) => l.voucherGift && l.ticketType.campaign) && (
@@ -5819,7 +5820,11 @@ export default function Till() {
               <span className="font-medium text-foreground">
                 {pendingDropOffRegistration?.childNames.join(', ')}
               </span>
-              . Payment is complete. Open the Drop-Off board to confirm the visit photo, assign a nanny where needed and check in without paying again.
+              . Payment is complete.{' '}
+              {/* SCRUM-1213 — the board is a manager's: reception is told who checks the child in. */}
+              {seesCheckIn(operator)
+                ? 'Open the Drop-Off board to confirm the visit photo, assign a nanny where needed and check in without paying again.'
+                : 'A manager confirms the visit photo, assigns a nanny where needed and checks in on the Check-in board, without paying again.'}
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-3 pt-2">

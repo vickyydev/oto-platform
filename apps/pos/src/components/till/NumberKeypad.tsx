@@ -7,9 +7,15 @@ interface NumberKeypadProps {
   /** The two keys' words, on a customer's screen. Left out, English: the staff screens. */
   clearLabel?: string;
   backspaceLabel?: string;
+  /**
+   * SCRUM-1213 — 'md': 56px keys, for a staff screen on an iPad mini where the
+   * pad shares the step with other choices (the group sale). Left out, the
+   * 80px keys of the customer's screen and the kiosk.
+   */
+  size?: 'lg' | 'md';
 }
 
-export function NumberKeypad({ value, onChange, maxLength = 10, clearLabel = 'Clear', backspaceLabel = 'Backspace' }: NumberKeypadProps) {
+export function NumberKeypad({ value, onChange, maxLength = 10, clearLabel = 'Clear', backspaceLabel = 'Backspace', size = 'lg' }: NumberKeypadProps) {
   const press = (digit: string) => {
     if (value.length >= maxLength) return;
     onChange(value + digit);
@@ -17,15 +23,18 @@ export function NumberKeypad({ value, onChange, maxLength = 10, clearLabel = 'Cl
   const backspace = () => onChange(value.slice(0, -1));
 
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+  const md = size === 'md';
+  const key = md ? 'h-14 rounded-xl' : 'h-20 rounded-2xl';
+  const digit = md ? 'text-3xl' : 'text-4xl';
 
   return (
-    <div className="grid grid-cols-3 gap-3 w-full max-w-md mx-auto">
+    <div className={`grid grid-cols-3 w-full max-w-md mx-auto ${md ? 'gap-2' : 'gap-3'}`}>
       {keys.map((k) => (
         <button
           key={k}
           type="button"
           onClick={() => press(k)}
-          className="h-20 rounded-2xl bg-foreground/5 border border-foreground/10 text-4xl font-bold text-foreground transition-transform active:scale-95 hover:bg-foreground/10"
+          className={`${key} bg-foreground/5 border border-foreground/10 ${digit} font-bold text-foreground transition-transform active:scale-95 hover:bg-foreground/10`}
         >
           {k}
         </button>
@@ -33,24 +42,24 @@ export function NumberKeypad({ value, onChange, maxLength = 10, clearLabel = 'Cl
       <button
         type="button"
         onClick={() => onChange('')}
-        className="h-20 rounded-2xl bg-foreground/5 border border-foreground/10 text-xl font-semibold text-foreground/70 transition-transform active:scale-95 hover:bg-foreground/10"
+        className={`${key} bg-foreground/5 border border-foreground/10 ${md ? 'text-lg' : 'text-xl'} font-semibold text-foreground/70 transition-transform active:scale-95 hover:bg-foreground/10`}
       >
         {clearLabel}
       </button>
       <button
         type="button"
         onClick={() => press('0')}
-        className="h-20 rounded-2xl bg-foreground/5 border border-foreground/10 text-4xl font-bold text-foreground transition-transform active:scale-95 hover:bg-foreground/10"
+        className={`${key} bg-foreground/5 border border-foreground/10 ${digit} font-bold text-foreground transition-transform active:scale-95 hover:bg-foreground/10`}
       >
         0
       </button>
       <button
         type="button"
         onClick={backspace}
-        className="h-20 rounded-2xl bg-foreground/5 border border-foreground/10 flex items-center justify-center text-foreground/70 transition-transform active:scale-95 hover:bg-foreground/10"
+        className={`${key} bg-foreground/5 border border-foreground/10 flex items-center justify-center text-foreground/70 transition-transform active:scale-95 hover:bg-foreground/10`}
         aria-label={backspaceLabel}
       >
-        <Delete className="w-8 h-8" />
+        <Delete className={md ? 'w-7 h-7' : 'w-8 h-8'} />
       </button>
     </div>
   );

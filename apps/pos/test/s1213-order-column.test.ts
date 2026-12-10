@@ -250,6 +250,21 @@ describe('the ticket till’s column', () => {
     expect(out).toContain('Needs attention');
   });
 
+  it('folded, a card waiting in the lines (the Golden Ticket to ring up) is flagged on the rail', () => {
+    const out = html(React.createElement(OrderSummary, summary({
+      column: { folded: true, onFold: noop },
+      belowLines: React.createElement('p', null, 'ZZ TEST Golden Ticket card'),
+      belowLinesAttention: true,
+    })));
+    expect(out).toContain('data-testid="order-rail-attention"');
+    // A list in the lines that waits on nobody (the branch's Held sales) leaves the rail quiet.
+    const quiet = html(React.createElement(OrderSummary, summary({
+      column: { folded: true, onFold: noop },
+      belowLines: React.createElement('p', null, 'ZZ TEST Held sales'),
+    })));
+    expect(quiet).not.toContain('order-rail-attention');
+  });
+
   it('without the column (the phone till, a party’s tickets) the panel is as it was', () => {
     const out = html(React.createElement(OrderSummary, summary({ column: undefined })));
     expect(out).not.toContain('Fold the order panel');
