@@ -5880,6 +5880,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sales/{id}/undo-entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Undo a closed sale whose total is ฿0 (a Golden Ticket redeemed by its code or by a collected paper ticket, a campaign or comp entry), with a reason. Needs `pos:refund:approve` at the sale’s branch, as a refund does. In one transaction: its wristbands stop, its Golden Ticket is unused again (a collected paper ticket is recorded as handed back), free items it gave go back on the shelf, a stay it started is closed as a refund closes it, and the sale reads refunded. Refused (409) on a sale that took money (`ENTRY_UNDO_NOT_ZERO`: refund it), while a child of the entry is in the park on Drop-Off or the Nanny Service (`ENTRY_UNDO_CHILD_CHECKED_IN`), while an order on one of its wristbands is unpaid (`ENTRY_UNDO_UNPAID_ORDERS`), or when it used a voucher that is not a Golden Ticket (`ENTRY_UNDO_OTHER_VOUCHER`). Prints nothing. Replaying the same `actionId` answers the undo it recorded. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                        actionId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @default {
+                             *       "notes": []
+                             *     }
+                             */
+                            printing: {
+                                notes: string[];
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sales/{id}/reprints": {
         parameters: {
             query?: never;

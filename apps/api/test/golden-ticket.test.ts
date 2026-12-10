@@ -2,7 +2,10 @@ import { and, eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   auditLog,
+  band,
   branch,
+  checkin,
+  printJob,
   product,
   redemptionThrottle,
   refund,
@@ -14,6 +17,7 @@ import {
   voucher,
   voucherDefinition,
   voucherMiss,
+  voucherRedemption,
   voucherSaleItem,
   walletEntry,
 } from '@oto/db';
@@ -664,5 +668,107 @@ describe('refunding the sale that sold it takes the code back', () => {
     expect(res.json().error.code).toBe('SOLD_VOUCHER_HELD');
     expect(await ctx.db.select().from(refund).where(eq(refund.saleId, saleId))).toEqual([]);
     expect(await voucherRow(v.id)).toMatchObject({ status: 'issued', heldSaleId: cart });
+  });
+});
+
+describe('SCRUM-1203 — undo a ฿0 entry from History', () => {
+  const undo = (saleId: string, body: Record<string, unknown>, cookie = manager) =>
+    ctx.app.inject({ method: 'POST', url: `/sales/${saleId}/undo-entry`, headers: { cookie }, payload: body });
+
+  /** A Golden Ticket redeemed by its code at the till: the child, one adult and socks at ฿0. */
+  async function zeroEntry() {
+    const { answer } = await sellGolden(1);
+    const v = answer.issuedVouchers[0]!;
+    const saleId = newId();
+    expect((await hold(saleId, v.code)).statusCode).toBe(200);
+    const cart = { stationId: t1.id, socks: SOCKS, lines: [parentStays(1)], promoCodes: [v.code] };
+    expect((await commit({ id: saleId, ...cart })).statusCode).toBe(200);
+    const closed = await finalise(saleId);
+    expect(closed.statusCode, closed.body).toBe(200);
+    const [row] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    expect(row).toMatchObject({ status: 'finalised', grossSatang: 0 });
+    return { saleId, v };
+  }
+
+  it('undoes it in one go: the sale reads refunded, the Golden Ticket is unused again and can be redeemed again, one audit record, nothing printed', async () => {
+    const { saleId, v } = await zeroEntry();
+    const actionId = newId();
+    const res = await undo(saleId, { reason: 'Rang up by mistake', actionId });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().refundStatus).toBe('refunded');
+    expect(res.json().refund).toMatchObject({ amountSatang: 0, reason: 'Rang up by mistake', tenderAllocation: [] });
+    const [after] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    expect(after!.status).toBe('refunded');
+
+    const [code] = await ctx.db.select().from(voucher).where(eq(voucher.id, v.id));
+    expect(code).toMatchObject({ status: 'issued', saleId: null, redeemedAt: null });
+    const ledger = await ctx.db.select().from(voucherRedemption).where(eq(voucherRedemption.voucherId, v.id));
+    expect(ledger.map((r) => [r.kind, r.reason])).toEqual(expect.arrayContaining([['consumed', null], ['released', 'entry_undone']]));
+
+    const audits = await ctx.db.select().from(auditLog).where(and(eq(auditLog.entityId, saleId), eq(auditLog.action, 'sale.entry_undo')));
+    expect(audits).toHaveLength(1);
+    expect(audits[0]!.before).toMatchObject({ status: 'finalised', refundedSatang: 0 });
+    expect(audits[0]!.after).toMatchObject({ status: 'refunded', undoZeroEntry: true, amountSatang: 0, goldenTicketsReturned: [expect.objectContaining({ voucherId: v.id })] });
+    // No refund receipt and no drawer copy: no money went back.
+    const refundId = res.json().refund.id as string;
+    expect(await ctx.db.select().from(printJob).where(eq(printJob.subjectId, refundId))).toEqual([]);
+    // Its wristbands stop.
+    const bands = await ctx.db.select().from(band).where(eq(band.saleId, saleId));
+    expect(bands.every((row) => row.status !== 'active')).toBe(true);
+
+    // The same press again answers the undo it recorded and writes nothing more.
+    const again = await undo(saleId, { reason: 'Rang up by mistake', actionId });
+    expect(again.statusCode, again.body).toBe(200);
+    expect(again.json().replay).toBe(true);
+    expect(await ctx.db.select().from(refund).where(eq(refund.saleId, saleId))).toHaveLength(1);
+
+    // The family's Golden Ticket can be redeemed again.
+    expect((await hold(newId(), v.code)).statusCode).toBe(200);
+  });
+
+  it('a sale that took money is refused in plain words: it is a refund', async () => {
+    const saleId = newId();
+    expect((await commit({ id: saleId, stationId: t1.id, lines: [parentStays(0)] })).statusCode).toBe(200);
+    expect((await finalise(saleId)).statusCode).toBe(200);
+    const res = await undo(saleId, { reason: 'Rang up by mistake' });
+    expect(res.statusCode, res.body).toBe(409);
+    expect(res.json().error.code).toBe('ENTRY_UNDO_NOT_ZERO');
+    expect(await ctx.db.select().from(refund).where(eq(refund.saleId, saleId))).toEqual([]);
+  });
+
+  it('a reason is required, and reception without the right to approve is refused', async () => {
+    const { saleId } = await zeroEntry();
+    expect((await undo(saleId, { reason: '  ' })).statusCode).toBe(400);
+    const res = await undo(saleId, { reason: 'Rang up by mistake' }, till);
+    expect(res.statusCode, res.body).toBe(403);
+    const [row] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    expect(row!.status).toBe('finalised');
+  });
+
+  it('a child of the entry in the park on Drop-Off is refused until released; then the undo closes the stay as a refund does', async () => {
+    const { answer } = await sellGolden(1);
+    const v = answer.issuedVouchers[0]!;
+    const stayId = await registerStay(6, 'drop_off');
+    const saleId = newId();
+    expect((await hold(saleId, v.code)).statusCode).toBe(200);
+    const cart = {
+      stationId: t1.id,
+      lines: [{ id: stayId, packageId: fullDayHkt, kids: 1, adults: 0, serviceFee: { label: 'Drop-off service', amountSatang: b(300) }, voucherGift: true }],
+      promoCodes: [v.code],
+    };
+    expect((await commit({ id: saleId, ...cart })).statusCode).toBe(200);
+    expect((await finalise(saleId)).statusCode).toBe(200);
+    // The stay as the till files it on the entry that paid for it, then the child checked in.
+    await ctx.db.update(checkin).set({ saleId, status: 'in_park', checkedInAt: new Date() }).where(eq(checkin.id, stayId));
+    const refused = await undo(saleId, { reason: 'Rang up by mistake' });
+    expect(refused.statusCode, refused.body).toBe(409);
+    expect(refused.json().error.code).toBe('ENTRY_UNDO_CHILD_CHECKED_IN');
+    expect(refused.json().error.message).toContain('Release the child first');
+
+    await ctx.db.update(checkin).set({ status: 'registered', checkedInAt: null }).where(eq(checkin.id, stayId));
+    const res = await undo(saleId, { reason: 'Rang up by mistake' });
+    expect(res.statusCode, res.body).toBe(200);
+    const [released] = await ctx.db.select().from(checkin).where(eq(checkin.id, stayId));
+    expect(released!.saleId).toBeNull();
   });
 });

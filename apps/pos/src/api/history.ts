@@ -39,6 +39,7 @@ import {
   type RefundMode,
   type SaleReprintKind,
 } from '@oto/shared';
+import type { ApiResponse } from '@oto/api-types';
 import { api, idemKey } from './client';
 import type { TxnKind, TxnStatus, TxnSummary } from '@/types';
 
@@ -1026,6 +1027,18 @@ export function refundSale(saleId: string, body: SaleRefundBody): Promise<SaleRe
 
 /** A fresh action id for one Refund dialog, or one Reprint press. */
 export const newActionId = (): string => idemKey();
+
+/**
+ * SCRUM-1203 — "Undo this entry" (`POST /sales/:id/undo-entry`): a closed
+ * sale whose total is ฿0, undone with a reason. The same approval as a
+ * refund; the action id is one per dialog, so a retry replays the undo.
+ */
+export function undoZeroEntry(saleId: string, body: { reason: string; actionId: string }) {
+  return api.post<ApiResponse<'/sales/{id}/undo-entry', 'post'>>(`/sales/${encodeURIComponent(saleId)}/undo-entry`, body, {
+    idempotencyKey: `undo-entry:${saleId}:${body.actionId}:${digest(body)}`,
+    headers: { 'x-oto-action-id': body.actionId },
+  });
+}
 
 // --- S2-11: reprints ------------------------------------------------------------
 

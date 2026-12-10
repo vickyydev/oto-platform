@@ -454,6 +454,12 @@ const RefundBody = z
     path: ['amountSatang'],
   });
 
+/** SCRUM-1203 — "Undo this entry": the reason is required, as a refund's is. */
+const UndoEntryBody = z.object({
+  reason: z.string().trim().min(1).max(120),
+  actionId: z.string().min(1).max(200).optional(),
+});
+
 /**
  * SCRUM-900 — a refund's answer, of which only the part the till reads for
  * paper is declared: `printing.notes`, the void and updated slips the kitchen
@@ -1325,6 +1331,61 @@ export async function saleRoutes(app: App): Promise<void> {
       await settleGatewayRefunds(app.db, opCtx(req), result.refund.id, gatewayFor(app.env, req.log).qr);
       const refreshed = (await refundsOfSale(app.db, req.params.id)).find((r) => r.id === result.refund.id);
       return refreshed ? { ...result, refund: refreshed } : { ...result };
+    },
+  );
+
+  /**
+   * SCRUM-1203 — UNDO A ฿0 ENTRY (`entry-undo.ts`): History's "Undo this
+   * entry" on a closed sale whose total is 0, which a refund cannot put right
+   * because there is no money to return. The same permissions as a refund,
+   * the same transaction, numbered from the same refund series; it prints
+   * nothing. Replaying the same `actionId` answers the undo it recorded.
+   */
+  app.post(
+    '/:id/undo-entry',
+    {
+      config: { permission: 'pos:refund:create', stationTrading: true },
+      schema: {
+        description:
+          'Undo a closed sale whose total is ฿0 (a Golden Ticket redeemed by its code or by a collected paper ticket, a campaign or comp entry), with a reason. Needs `pos:refund:approve` at the sale’s branch, as a refund does. In one transaction: its wristbands stop, its Golden Ticket is unused again (a collected paper ticket is recorded as handed back), free items it gave go back on the shelf, a stay it started is closed as a refund closes it, and the sale reads refunded. Refused (409) on a sale that took money (`ENTRY_UNDO_NOT_ZERO`: refund it), while a child of the entry is in the park on Drop-Off or the Nanny Service (`ENTRY_UNDO_CHILD_CHECKED_IN`), while an order on one of its wristbands is unpaid (`ENTRY_UNDO_UNPAID_ORDERS`), or when it used a voucher that is not a Golden Ticket (`ENTRY_UNDO_OTHER_VOUCHER`). Prints nothing. Replaying the same `actionId` answers the undo it recorded.',
+        params: z.object({ id: z.string().uuid() }),
+        body: UndoEntryBody,
+        response: { 200: RefundAnswerSchema },
+      },
+    },
+    async (req, reply) => {
+      const auth = req.requireAuth();
+      const headerActionId = req.headers['x-oto-action-id'];
+      const actor: RefundActor = {
+        accountId: auth.accountId,
+        operatorId: auth.operatorId,
+        stationId: auth.stationId,
+        requestId: req.id,
+        assertBranchAllowed: async (branchId) => {
+          await req.requirePermission('pos:refund:create', { branchId });
+        },
+        assertCanApprove: async (branchId) => {
+          try {
+            await req.requirePermission('pos:refund:approve', { branchId });
+          } catch (err) {
+            if (err instanceof PermissionDeniedError) {
+              throw new AppError(403, 'REFUND_APPROVAL_REQUIRED', 'Undoing an entry needs a manager’s approval — ask a manager to do it');
+            }
+            throw err;
+          }
+        },
+      };
+      const result = await withTx(app.db, opCtx(req), 'sale.entry_undo', (tx) =>
+        refundSale(tx, actor, req.params.id, {
+          mode: 'whole',
+          reason: req.body.reason,
+          note: null,
+          actionId: req.body.actionId ?? (typeof headerActionId === 'string' ? headerActionId : null) ?? null,
+          undoZeroEntry: true,
+        }),
+      );
+      if (result.replay) reply.header('x-oto-replay', 'true');
+      return { ...result };
     },
   );
 

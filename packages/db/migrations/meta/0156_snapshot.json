@@ -1,5 +1,5 @@
 {
-  "id": "590d2cde-e1dc-4f51-9178-0648b224317a",
+  "id": "e0483df7-67c5-4d12-8eaa-14bab0e4a389",
   "prevId": "73de62a1-e619-475e-aae8-4655cfe1304d",
   "version": "7",
   "dialect": "postgresql",
@@ -19161,7 +19161,7 @@
       "checkConstraints": {
         "refund_amount_check": {
           "name": "refund_amount_check",
-          "value": "\"pos\".\"refund\".\"amount_satang\" >= 0 and \"pos\".\"refund\".\"retained_party_deposit_satang\" >= 0 and (\"pos\".\"refund\".\"amount_satang\" > 0 or (\"pos\".\"refund\".\"mode\" = 'whole' and \"pos\".\"refund\".\"retained_party_deposit_satang\" > 0))"
+          "value": "\"pos\".\"refund\".\"amount_satang\" >= 0 and \"pos\".\"refund\".\"retained_party_deposit_satang\" >= 0 and (\"pos\".\"refund\".\"amount_satang\" > 0 or \"pos\".\"refund\".\"mode\" = 'whole')"
         },
         "refund_mode_check": {
           "name": "refund_mode_check",

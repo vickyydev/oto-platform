@@ -101,6 +101,7 @@ import { RefundModal, type RefundResult } from './RefundModal';
 import { ReprintModal } from './ReprintModal';
 import { SaleVoucherCodes, usedGiftRefundBlock } from './SaleVoucherCodes';
 import { printAgainRefusal } from '@/lib/printAgainRefusal';
+import { UndoEntryPanel, offersUndoEntry } from './UndoEntry';
 import { SaleBandDiscards } from './SaleBandDiscards';
 import {
   AlertTriangle,
@@ -1991,6 +1992,9 @@ export function SaleDetail(props: SaleDetailProps) {
                     </p>
                   )}
                 </>
+              ) : detail && !detail.additionalBillReceipt && offersUndoEntry({ status, grossSatang: totals.grossSatang, refundedSatang: totals.refundedSatang ?? 0 }) ? (
+                // SCRUM-1203 — a ฿0 entry has no money to refund: it is undone instead.
+                <UndoEntryPanel saleId={sale.id} mayUndo={mayRefund} offline={offline} onDone={refresh} />
               ) : status === 'voided' ? null : closed && remainingSatang <= 0 && !detail?.canCloseWithRetainedDeposit && !detail?.partyDepositReviewRequired ? (
                 <div className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
                   {detail?.additionalBillReceipt && detail.sale.status !== 'refunded'

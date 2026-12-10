@@ -12360,6 +12360,81 @@
         }
       }
     },
+    "/sales/{id}/undo-entry": {
+      "post": {
+        "description": "Undo a closed sale whose total is ฿0 (a Golden Ticket redeemed by its code or by a collected paper ticket, a campaign or comp entry), with a reason. Needs `pos:refund:approve` at the sale’s branch, as a refund does. In one transaction: its wristbands stop, its Golden Ticket is unused again (a collected paper ticket is recorded as handed back), free items it gave go back on the shelf, a stay it started is closed as a refund closes it, and the sale reads refunded. Refused (409) on a sale that took money (`ENTRY_UNDO_NOT_ZERO`: refund it), while a child of the entry is in the park on Drop-Off or the Nanny Service (`ENTRY_UNDO_CHILD_CHECKED_IN`), while an order on one of its wristbands is unpaid (`ENTRY_UNDO_UNPAID_ORDERS`), or when it used a voucher that is not a Golden Ticket (`ENTRY_UNDO_OTHER_VOUCHER`). Prints nothing. Replaying the same `actionId` answers the undo it recorded.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "actionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "printing": {
+                      "type": "object",
+                      "properties": {
+                        "notes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "notes"
+                      ],
+                      "additionalProperties": false,
+                      "default": {
+                        "notes": []
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sales/{id}/reprints": {
       "post": {
         "description": "Print a finalised sale’s paper again: `receipt` (or `merch_receipt`), `kids_bands`, `adult_bands`, or `prep` (the F&B pick-up tickets). Each copy is a new print job whose `reprintOf` names the original, with an audit row. A band keeps its id and code; its old print is marked replaced by a `reprinted` band event. Prints at the station this session is at unless `stationId` names another at the same park.",
