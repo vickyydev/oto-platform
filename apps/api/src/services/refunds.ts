@@ -45,7 +45,8 @@ import { restockForRefund } from './stock';
 import { releaseOpenHold } from './sale-hold-release';
 import { releaseEventPassHold } from './event-pass-hold';
 import { queueRefundPrepSlips, refundPrepSlipNotes } from './prep-slips';
-import { queueRefundReceipt, refundReceiptNotes } from './refund-receipt';
+import { queueRefundReceipt, refundGivesCash, refundReceiptNotes } from './refund-receipt';
+import { assertEntryUndoable, paperTicketsOf, returnGoldenTicketsOfEntry } from './entry-undo';
 import { withTx, type Exec, type OpContext, type Tx } from './tx';
 import { voidSoldVouchersForRefund } from './voucher-sale-issue';
 import { assertGoldenSoldNowRefundWhole } from './golden-sold-now';
@@ -112,6 +113,12 @@ export interface RefundSaleInput {
   reason: string;
   note?: string | null;
   actionId?: string | null;
+  /**
+   * SCRUM-1203 — History's "Undo this entry": the whole refund of a closed ฿0
+   * sale, with nothing to give back (`entry-undo.ts`). Refused on a sale that
+   * took money; prints nothing; gives back the entry's Golden Ticket.
+   */
+  undoZeroEntry?: boolean;
 }
 
 export interface RefundSaleResult {
@@ -262,6 +269,10 @@ export async function refundSale(
    * benefit and the document check back, exactly as `voidSale` does.
    */
   const partPaid = row.status === 'tendering';
+  const undo = input.undoZeroEntry === true;
+  if (undo && input.mode !== 'whole') throw errors.badRequest('An entry is undone whole');
+  // SCRUM-1203 — a ฿0 entry only, refused in words before anything is written.
+  if (undo) await assertEntryUndoable(tx, row);
   if (row.status !== 'finalised' && !partPaid) throw notClosed();
   const reason = input.reason.trim();
   await assertNoPendingExtensions(tx, row.id);
@@ -310,7 +321,7 @@ export async function refundSale(
     heldVouchers = await lockVouchersHeldFor(tx, { saleId, operatorId: row.operatorId });
   }
   const retainOnly = !partPaid && input.mode === 'whole' && remaining === 0 && (party?.retainableSatang ?? 0) > 0;
-  if (remaining <= 0 && !retainOnly) throw errors.conflict('NOTHING_TO_REFUND', 'Nothing is left to refund on this sale');
+  if (remaining <= 0 && !retainOnly && !undo) throw errors.conflict('NOTHING_TO_REFUND', 'Nothing is left to refund on this sale');
   if (party && !partPaid) {
     const tried = await tx.select().from(paymentAttempt).where(eq(paymentAttempt.saleId, saleId));
     if (tried.some((a) => !PAYMENT_ATTEMPT_TERMINAL_STATUSES.includes(a.status) || isPaymentReversalPending(a.payload))) {
@@ -379,7 +390,7 @@ export async function refundSale(
       input.amountSatang !== undefined && input.amountSatang !== amount.amountSatang) {
     throw errors.conflict('REFUND_AMOUNT_CHANGED', 'The refundable amount changed. Refresh this receipt and review the units and amount again.');
   }
-  if (amount.amountSatang <= 0 && !retainOnly) throw errors.badRequest('A refund has to give something back');
+  if (amount.amountSatang <= 0 && !retainOnly && !undo) throw errors.badRequest('A refund has to give something back');
   const closesParty = party !== null && amount.amountSatang >= remaining;
   const retainedPartyDepositSatang = closesParty ? party.retainableSatang : 0;
   await assertExtensionRefund(tx, row.id, amount.amountSatang, remaining);
@@ -404,7 +415,8 @@ export async function refundSale(
       coveredLineIds: covered.map((l) => l.id),
       allLineIds: lines.filter((l) => l.quantity > 0).map((l) => l.id),
       alreadyRestocked: restocked,
-      earlierFullScope: row.refundedSatang >= row.grossSatang,
+      // SCRUM-1203 — a ฿0 entry has had no refund at all: its free items (the socks) go back on the shelf.
+      earlierFullScope: !undo && row.refundedSatang >= row.grossSatang,
     }),
   );
   const coveredIds = new Set(covered.map((l) => l.id));
@@ -800,7 +812,8 @@ export async function refundSale(
    * queued, no paper without its refund. Under its own savepoint, never
    * throwing, as the slips above.
    */
-  const receipt = await queueRefundReceipt(tx, {
+  // SCRUM-1203 — an undone ฿0 entry hands nothing back and prints nothing.
+  const receipt = undo ? { job: null, drawerJob: null, note: null } : await queueRefundReceipt(tx, {
     refundId,
     operatorId: row.operatorId,
     branchId: row.branchId,
@@ -809,13 +822,21 @@ export async function refundSale(
     actorAccountId: actor.accountId,
     ...(actor.requestId ? { requestId: actor.requestId } : {}),
     now,
+    // A cash refund's second, signed paper for the drawer; a card or QR refund prints one.
+    drawerCopy: refundGivesCash(slices),
   });
+
+  // SCRUM-1203 — the undone entry's Golden Ticket is unused again; a collected paper ticket is handed back.
+  const goldenTicketsReturned = undo
+    ? await returnGoldenTicketsOfEntry(tx, { accountId: actor.accountId, requestId: actor.requestId ?? null }, row, actor.stationId, now)
+    : [];
+  const paperTicketsHandedBack = undo ? paperTicketsOf(lines) : [];
 
   await audit.record(tx, {
     actorAccountId: actor.accountId,
     operatorId: actor.operatorId,
     branchId: row.branchId,
-    action: 'sale.refund',
+    action: undo ? 'sale.entry_undo' : 'sale.refund',
     entityType: 'sale',
     entityId: saleId,
     actionId: input.actionId ?? null,
@@ -841,6 +862,8 @@ export async function refundSale(
       slices: slices.map((s) => ({ attemptId: s.attemptId, route: s.route, amountSatang: s.amountSatang, status: s.status })),
       revokedBandIds,
       receiptPrintJobId: receipt.job?.id ?? null,
+      ...(receipt.drawerJob ? { drawerCopyPrintJobId: receipt.drawerJob.id } : {}),
+      ...(undo ? { undoZeroEntry: true, goldenTicketsReturned, paperTicketsHandedBack } : {}),
       ...(prepaidTakenBack.length ? { prepaidCreditTakenBack: prepaidTakenBack } : {}),
       ...(soldVouchersVoided.length ? { soldVouchersVoided } : {}),
       ...(releasedStayIds.length ? { releasedStayIds } : {}),

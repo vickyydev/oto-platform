@@ -46,7 +46,23 @@ export interface PartyDepositSlipInput {
   staffName: string | null;
   takenAt: Date;
   timezone: string;
+  /**
+   * SCRUM-1200 — a Custom Party's lines as they stand when the deposit is
+   * taken, priced as the party's total is (they add up to `totalSatang`). Null
+   * or absent for a fixed-package party, whose slip is unchanged.
+   */
+  partyLines?: readonly PartyDepositSlipLine[] | null;
 }
+
+/** One of a Custom Party's lines on its deposit slip: a line total of 0 prints as "Free". */
+export interface PartyDepositSlipLine {
+  name: string;
+  quantity: number;
+  totalSatang: number;
+}
+
+/** A free line's price on the slip. */
+export const PARTY_DEPOSIT_SLIP_FREE = 'Free';
 
 /** The receipt template's input (`ReceiptData` in `@oto/print`), as far as this slip fills it. */
 export interface PartyDepositSlipDocument {
@@ -71,8 +87,58 @@ function stampIn(instant: Date, timezone: string): string {
   return `${isoDateInTz(instant, timezone)} ${hh}:${mm}`;
 }
 
+/**
+ * SCRUM-1200 — A CUSTOM PARTY'S SLIP LISTS THE PARTY'S LINES: each line's
+ * quantity, name and total ("Free" for a line at ฿0; an agreed price is the
+ * price on its line), then TOTAL as the party's total, what this deposit paid
+ * and how, what is paid so far and what is still to pay. The same receipt
+ * template fields as the fixed-package slip, so every box prints it; a long
+ * list makes a longer slip.
+ */
+function customPartySlipDocument(
+  input: PartyDepositSlipInput,
+  partyLines: readonly PartyDepositSlipLine[],
+): PartyDepositSlipDocument {
+  const taken = formatTHB(input.amountSatang);
+  const tenders: { label: string; amount: string }[] = [
+    { label: 'Party date', amount: input.partyDate },
+    ...(input.partyStartTime ? [{ label: 'Party time', amount: input.partyStartTime }] : []),
+    { label: `Paid with this deposit (${input.methodLabel})`, amount: taken },
+  ];
+  if (input.tenderedSatang !== null && input.changeSatang !== null && input.changeSatang > 0) {
+    tenders.push({ label: 'Cash tendered', amount: formatTHB(input.tenderedSatang) });
+    tenders.push({ label: 'Change', amount: formatTHB(input.changeSatang) });
+  }
+  if (input.reference) tenders.push({ label: 'Reference', amount: input.reference });
+  tenders.push({ label: 'Paid so far', amount: formatTHB(input.paidSoFarSatang) });
+  tenders.push({ label: 'Still to pay', amount: formatTHB(input.balanceSatang) });
+  const named = input.operatorName && input.branchName;
+  return {
+    kind: 'receipt',
+    data: {
+      title: PARTY_DEPOSIT_SLIP_TITLE,
+      taxInvoiceLines: [
+        ...(named ? [`${input.operatorName} · ${input.branchName}`] : []),
+        ...(input.bookingNumber ? [input.partyTitle] : []),
+      ],
+      receiptNumber: input.bookingNumber ? `Booking ${input.bookingNumber}` : input.partyTitle,
+      dateTime: stampIn(input.takenAt, input.timezone),
+      ...(input.staffName ? { staffName: input.staffName } : {}),
+      lines: partyLines.map((l) => ({
+        qty: l.quantity,
+        name: l.name,
+        price: l.totalSatang > 0 ? formatTHB(l.totalSatang) : PARTY_DEPOSIT_SLIP_FREE,
+      })),
+      total: formatTHB(input.totalSatang),
+      tenders,
+      orderNote: PARTY_DEPOSIT_SLIP_NOT_TAX_INVOICE,
+    },
+  };
+}
+
 /** The slip, composed once from the recorded deposit; a copy says so in its title. */
 export function partyDepositSlipDocument(input: PartyDepositSlipInput): PartyDepositSlipDocument {
+  if (input.partyLines && input.partyLines.length > 0) return customPartySlipDocument(input, input.partyLines);
   const taken = formatTHB(input.amountSatang);
   // The party's day and its start on rows of their own: together they overrun the value column.
   const tenders: { label: string; amount: string }[] = [

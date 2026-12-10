@@ -342,6 +342,7 @@ const PLATFORM_NAMED: Record<string, string> = {
   'POST /payments/attempts/:id/inquire': 'derived: an inquiry of an attempt the caller already named',
   'POST /print-jobs/:id/reprint': 'a print job: the box names its own offline (OD-12); online the platform queues it',
   'POST /sales/:id/refunds': `${ACTION_KEYED} (\`refund_action_unique\`); refunds are online only (decision 8)`,
+  'POST /sales/:id/undo-entry': `${ACTION_KEYED} (\`refund_action_unique\`): the undo of a ฿0 entry is a refund of nothing, online only as a refund is`,
   'POST /sales/:id/extensions': `${ACTION_KEYED} (\`sale_extension_action_unique\`); paid time extensions are online only`,
   // SCRUM-1204: a Drop-Off added to a child already inside is a charge keyed as Add time is.
   'POST /sales/:id/supervision-additions': `${ACTION_KEYED} (\`sale_supervision_addition_action_unique\`); online only, like Add time`,

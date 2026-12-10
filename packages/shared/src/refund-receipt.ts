@@ -60,6 +60,42 @@ export interface RefundReceiptInput {
    */
   keptByPartySatang?: number;
   copy: boolean;
+  /**
+   * SCRUM-1209 — the drawer's copy of a cash refund: the same paper, with
+   * DRAWER COPY at its head and the lines to sign at its foot.
+   */
+  drawerCopy?: boolean;
+}
+
+/** SCRUM-1209 — the head of a cash refund's second paper, kept in the drawer. */
+export const REFUND_DRAWER_COPY_TITLE = 'REFUND — DRAWER COPY';
+
+/** The rule a signature is written on: short enough for a 58 mm head in the small size. */
+const SIGN_HERE = '______________________';
+
+/**
+ * SCRUM-1209 — the drawer copy's foot, under the reason: the guest signs, the
+ * member of staff writes their name and signs, and the refund's date and time.
+ * One text block with line breaks, which every box's receipt template already
+ * draws (`orderNote`, wrapped on its hard breaks), so no box needs a release.
+ */
+export function refundDrawerSignatureLines(dateTime: string): string[] {
+  return [
+    '',
+    'Guest signature:',
+    '',
+    SIGN_HERE,
+    '',
+    'Staff name:',
+    '',
+    SIGN_HERE,
+    '',
+    'Staff signature:',
+    '',
+    SIGN_HERE,
+    '',
+    `Date and time: ${dateTime}`,
+  ];
 }
 
 /** The till's words for a slice with no sentence of its own (`refundSliceWords` in the POS). */
@@ -140,23 +176,26 @@ export function refundReceiptDocument(input: RefundReceiptInput): { kind: 'recei
   );
   const reason = input.reason.trim();
   const note = input.note?.trim();
+  const dateTime = stampIn(input.at, input.timezone);
+  const reasonLine = `Reason: ${reason}${note ? ` — ${note}` : ''}`;
+  const head = input.drawerCopy ? REFUND_DRAWER_COPY_TITLE : 'REFUND';
   return {
     kind: 'receipt',
     data: {
-      title: input.copy ? 'REFUND (copy)' : 'REFUND',
+      title: input.copy ? `${head} (copy)` : head,
       taxInvoiceLines: [
         ...(named ? [`${input.operatorName} · ${input.branchName}`] : []),
         ...(input.refundNumber ? [`Refund no. ${input.refundNumber}`] : []),
         ...(vat > 0 ? ['VAT included'] : []),
       ],
       ...(input.originalReceiptNumber ? { receiptNumber: `Receipt ${input.originalReceiptNumber}` } : {}),
-      dateTime: stampIn(input.at, input.timezone),
+      dateTime,
       ...(input.staffName ? { staffName: input.staffName } : {}),
       lines,
       ...(vat > 0 ? { vat: formatTHB(vat) } : {}),
       total: formatTHB(input.amountSatang),
       tenders,
-      orderNote: `Reason: ${reason}${note ? ` — ${note}` : ''}`,
+      orderNote: input.drawerCopy ? [reasonLine, ...refundDrawerSignatureLines(dateTime)].join('\n') : reasonLine,
       copy: input.copy,
     },
   };

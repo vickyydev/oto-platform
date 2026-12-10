@@ -2,7 +2,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auditLog, box, boxCommand, branch, member, partySettlement, printJob, product, refund, sale, saleLine, station, stationDevice } from '@oto/db';
 import { formatTHB, newId, refundReceiptDocument, refundSliceLabel } from '@oto/shared';
-import { REFUND_RECEIPT_NO_PRINTER } from '../src/services/refund-receipt';
+import { REFUND_RECEIPT_NO_PRINTER, refundGivesCash } from '../src/services/refund-receipt';
 import { buildPrintDocument } from '../src/services/sale-printing';
 import { BRANCH_MANAGER, RECEPTION, createTestContext, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
 
@@ -451,5 +451,134 @@ describe('SCRUM-1209 — the paper’s words', () => {
     });
     expect(paper.data.vat).toBe(formatTHB(700));
     expect(paper.data.taxInvoiceLines).toContain('VAT included');
+  });
+});
+
+describe('SCRUM-1209 — a cash refund prints a second, signed copy for the drawer', () => {
+  const drawerJobsOf = (refundId: string) =>
+    ctx.db
+      .select()
+      .from(printJob)
+      .where(and(eq(printJob.subjectType, 'refund_drawer'), eq(printJob.subjectId, refundId)))
+      .orderBy(asc(printJob.queuedAt));
+
+  it('two papers at the till that made it: the receipt as before, then the drawer copy, which differs only at its head and foot', async () => {
+    const saleId = await cashSale();
+    const res = await refundOf(saleId, { mode: 'whole', reason: 'Guest left', actionId: newId() });
+    expect(res.statusCode, res.body).toBe(200);
+    const refundId = res.json().refund.id as string;
+    const [receiptJob] = await receiptJobsOf(refundId);
+    const drawerJobs = await drawerJobsOf(refundId);
+    expect(drawerJobs).toHaveLength(1);
+    expect(drawerJobs[0]).toMatchObject({ kind: 'receipt', role: 'receipt', status: 'queued', stationId: tillId, deviceId: receiptPrinterId, reprintOf: null });
+    // Right behind the customer's receipt, on the same printer, through the box's one print command.
+    expect(drawerJobs[0]!.queuedAt.getTime()).toBeGreaterThan(receiptJob!.queuedAt.getTime());
+    const commands = await ctx.db.select().from(boxCommand).where(eq(boxCommand.boxId, drawerJobs[0]!.boxId));
+    const command = commands.find((c) => (c.payload as { printJobId?: string }).printJobId === drawerJobs[0]!.id);
+    expect(command?.payload).toMatchObject({ kind: 'receipt', document: 'platform', subjectType: 'refund_drawer' });
+    expect(command?.payload).not.toHaveProperty('saleId');
+
+    const customer = await paperOf(receiptJob!.id);
+    const drawer = await paperOf(drawerJobs[0]!.id);
+    expect(customer.data.title).toBe('REFUND');
+    expect(customer.data.orderNote).toBe('Reason: Guest left');
+    expect(drawer.kind).toBe('receipt');
+    expect(drawer.data.title).toBe('REFUND — DRAWER COPY');
+    const foot = String(drawer.data.orderNote).split('\n');
+    expect(foot[0]).toBe('Reason: Guest left');
+    expect(foot).toEqual(expect.arrayContaining(['Guest signature:', 'Staff name:', 'Staff signature:', `Date and time: ${customer.data.dateTime}`]));
+    // Nothing else differs.
+    const { title: _t1, orderNote: _n1, ...customerRest } = customer.data;
+    const { title: _t2, orderNote: _n2, ...drawerRest } = drawer.data;
+    expect(drawerRest).toEqual(customerRest);
+
+    const [row] = await ctx.db.select().from(auditLog).where(and(eq(auditLog.action, 'sale.refund'), eq(auditLog.entityId, saleId)));
+    expect((row!.after as Record<string, unknown>).drawerCopyPrintJobId).toBe(drawerJobs[0]!.id);
+  });
+
+  it('once: the same press again prints no third paper', async () => {
+    const saleId = await cashSale();
+    const actionId = newId();
+    const first = await refundOf(saleId, { mode: 'whole', reason: 'Guest left', actionId });
+    expect(first.statusCode, first.body).toBe(200);
+    const again = await refundOf(saleId, { mode: 'whole', reason: 'Guest left', actionId });
+    expect(again.json().replay).toBe(true);
+    expect(await receiptJobsOf(first.json().refund.id)).toHaveLength(1);
+    expect(await drawerJobsOf(first.json().refund.id)).toHaveLength(1);
+  });
+
+  it('Print again offers each paper on its own, and each copy says so in its title', async () => {
+    const saleId = await cashSale();
+    const res = await refundOf(saleId, { mode: 'whole', reason: 'Guest left', actionId: newId() });
+    const refundId = res.json().refund.id as string;
+    const [receiptJob] = await receiptJobsOf(refundId);
+    const [drawerJob] = await drawerJobsOf(refundId);
+    await ctx.db.update(box).set({ registeredAt: new Date() }).where(eq(box.id, drawerJob!.boxId));
+    const press = (jobId: string) =>
+      ctx.app.inject({
+        method: 'POST',
+        url: `/print-jobs/${jobId}/reprint`,
+        headers: { cookie: manager, 'idempotency-key': `zz-s1209-drawer-${newId()}` },
+        payload: { reason: 'Print drawer copy again' },
+      });
+    const drawerCopy = await press(drawerJob!.id);
+    expect(drawerCopy.statusCode, drawerCopy.body).toBe(200);
+    expect(await receiptJobsOf(refundId)).toHaveLength(1);
+    const drawers = await drawerJobsOf(refundId);
+    expect(drawers).toHaveLength(2);
+    expect(drawers[1]!.reprintOf).toBe(drawerJob!.id);
+    expect((await paperOf(drawers[1]!.id)).data.title).toBe('REFUND — DRAWER COPY (copy)');
+    const receiptCopy = await press(receiptJob!.id);
+    expect(receiptCopy.statusCode, receiptCopy.body).toBe(200);
+    const receipts = await receiptJobsOf(refundId);
+    expect((await paperOf(receipts[1]!.id)).data.title).toBe('REFUND (copy)');
+    // The sale read lists both papers and their copies.
+    const detail = await ctx.app.inject({ method: 'GET', url: `/sales/${saleId}`, headers: { cookie: manager } });
+    const listed = (detail.json().printJobs as Array<{ subjectType: string }>).map((j) => j.subjectType);
+    expect(listed.filter((t) => t === 'refund')).toHaveLength(2);
+    expect(listed.filter((t) => t === 'refund_drawer')).toHaveLength(2);
+  });
+
+  it('only money handed back in cash makes a drawer copy: a card void, a gateway refund and a wallet do not', () => {
+    expect(refundGivesCash([{ route: 'cash', amountSatang: 10_700 }])).toBe(true);
+    expect(refundGivesCash([{ route: 'terminal_void', amountSatang: 10_700 }])).toBe(false);
+    expect(refundGivesCash([{ route: 'gateway_refund', amountSatang: 10_700 }])).toBe(false);
+    expect(refundGivesCash([{ route: 'wallet', amountSatang: 10_700 }])).toBe(false);
+    expect(refundGivesCash([{ route: 'manual', amountSatang: 10_700 }])).toBe(false);
+    // A wallet tender that could not take it all back hands the rest over in cash.
+    expect(refundGivesCash([{ route: 'wallet', amountSatang: 5_000 }, { route: 'cash', amountSatang: 5_700 }])).toBe(true);
+    expect(refundGivesCash([{ route: 'cash', amountSatang: 0 }])).toBe(false);
+    expect(refundGivesCash([])).toBe(false);
+  });
+
+  it('the drawer copy in words: the same refund, DRAWER COPY at its head, the lines to sign and its time at its foot', () => {
+    const input = {
+      operatorName: 'ZZ TEST Operator',
+      branchName: 'ZZ TEST Park',
+      timezone: 'Asia/Bangkok',
+      refundNumber: 'T1-R-000001',
+      originalReceiptNumber: 'T1-000042',
+      at: new Date('2026-12-09T12:30:00Z'),
+      staffName: 'ZZ TEST Staff',
+      lines: [{ label: 'Juice', quantity: 1, grossSatang: 10_700 }],
+      amountSatang: 10_700,
+      saleGrossSatang: 21_400,
+      saleTaxBreakdown: null,
+      slices: [{ method: 'cash', methodCode: null, route: 'cash', status: 'done', detail: null, amountSatang: 10_700 }] as const,
+      reason: 'Spilt',
+      note: 'Second cup',
+      paidSatang: 21_400,
+      refundedSoFarSatang: 10_700,
+      copy: false,
+    };
+    const customer = refundReceiptDocument(input);
+    const drawer = refundReceiptDocument({ ...input, drawerCopy: true });
+    expect(drawer.data.title).toBe('REFUND — DRAWER COPY');
+    expect(refundReceiptDocument({ ...input, drawerCopy: true, copy: true }).data.title).toBe('REFUND — DRAWER COPY (copy)');
+    expect(drawer.data.orderNote).toBe(
+      ['Reason: Spilt — Second cup', '', 'Guest signature:', '', '______________________', '', 'Staff name:', '', '______________________', '', 'Staff signature:', '', '______________________', '', 'Date and time: 2026-12-09 19:30'].join('\n'),
+    );
+    expect({ ...drawer.data, title: customer.data.title, orderNote: customer.data.orderNote }).toEqual(customer.data);
+    expect(customer.data.orderNote).toBe('Reason: Spilt — Second cup');
   });
 });

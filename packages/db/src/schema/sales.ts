@@ -1660,7 +1660,12 @@ export const refund = pos.table(
     index('refund_branch_created_idx').on(t.branchId, t.createdAt),
     index('refund_approved_by_idx').on(t.approvedByAccountId),
     index('refund_created_by_idx').on(t.createdByAccountId),
-    check('refund_amount_check', sql`${t.amountSatang} >= 0 and ${t.retainedPartyDepositSatang} >= 0 and (${t.amountSatang} > 0 or (${t.mode} = 'whole' and ${t.retainedPartyDepositSatang} > 0))`),
+    /**
+     * Money given back, or a whole refund of nothing: a party settlement whose
+     * deposit stays with the party (SCRUM-1208), or SCRUM-1203's undo of a ฿0
+     * entry, which gives back no money (`refundSale`'s `undoZeroEntry`).
+     */
+    check('refund_amount_check', sql`${t.amountSatang} >= 0 and ${t.retainedPartyDepositSatang} >= 0 and (${t.amountSatang} > 0 or ${t.mode} = 'whole')`),
     check('refund_mode_check', sql`${t.mode} in ('whole','items','custom')`),
     check('refund_reason_check', sql`length(trim(${t.reason})) > 0`),
   ],

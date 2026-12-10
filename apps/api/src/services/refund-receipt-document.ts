@@ -28,6 +28,8 @@ export async function refundReceiptDocumentOf(
   operatorId: string,
   refundId: string,
   copy: boolean,
+  /** SCRUM-1209 — the cash refund's drawer copy: DRAWER COPY at its head, lines to sign at its foot. */
+  drawerCopy = false,
 ): Promise<{ kind: 'receipt'; data: SaleReceiptDocument } | null> {
   const [row] = await db
     .select()
@@ -93,5 +95,6 @@ export async function refundReceiptDocumentOf(
     refundedSoFarSatang,
     keptByPartySatang,
     copy,
+    drawerCopy,
   });
 }

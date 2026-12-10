@@ -189,6 +189,7 @@ async function lockBranchDay(tx: Tx, table: 'daily' | 'hourly', branchId: string
 
 interface SaleFactRow extends Record<string, unknown> {
   id: string;
+  status: string;
   sales_channel: string;
   gross_satang: string | number;
   discount_satang: string | number;
@@ -237,7 +238,7 @@ export async function saleFactsOf(db: Exec, branchId: string, date: string): Pro
   const credit = sql`(a.method = ${WALLET_TENDER_METHOD} or a.method_code = ${WALLET_TENDER_CODE})`;
   const { rows } = await db.execute<SaleFactRow>(sql`
     with day as (
-      select s.id, s.sales_channel, s.gross_satang, s.discount_satang,
+      select s.id, s.status, s.sales_channel, s.gross_satang, s.discount_satang,
              s.service_charge_satang as service_satang,
              s.tax_inclusive_satang + s.tax_exclusive_satang as vat_satang,
              extract(hour from (s.occurred_at at time zone s.timezone))::int as hour
@@ -256,7 +257,7 @@ export async function saleFactsOf(db: Exec, branchId: string, date: string): Pro
         join day on day.id = l.sale_id
        group by l.sale_id, l.cart_line_id
     )
-    select day.id, day.sales_channel, day.gross_satang, day.discount_satang, day.service_satang, day.vat_satang, day.hour,
+    select day.id, day.status, day.sales_channel, day.gross_satang, day.discount_satang, day.service_satang, day.vat_satang, day.hour,
            (select count(*) from pos.sale_line l where l.sale_id = day.id
               and l.kind in ('kids', 'adults_paid', 'adults_free', 'socks', 'addon', 'service_fee', 'food_provision'))::int as ticket_lines,
            (select count(*) from pos.sale_line l where l.sale_id = day.id and l.kind = 'fnb_item')::int as fnb_lines,
@@ -300,6 +301,8 @@ export async function saleFactsOf(db: Exec, branchId: string, date: string): Pro
       hour: Number(r.hour),
       grossSatang: Number(r.gross_satang),
       refundedSatang: Number(r.refunded),
+      // SCRUM-1203 — a ฿0 entry undone from History let nobody in, as a ticket sale refunded whole.
+      ...(r.status === 'refunded' && Number(r.gross_satang) === 0 ? { entryUndone: true } : {}),
       retainedPartyDepositSatang: Number(r.retained_deposit),
       nonCreditSatang: Number(r.non_credit),
       creditUsedSatang: Number(r.credit_used),

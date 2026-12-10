@@ -3,7 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiRefund, ApiSalePrintJob } from '@/api/history';
 import {
+  PRINT_DRAWER_COPY_AGAIN,
   PRINT_REFUND_RECEIPT_AGAIN,
+  REFUND_DRAWER_COPY_LABEL,
+  refundReprintFlash,
   printJobLabel,
   refundReceiptJobs,
   refundReceiptStatus,
@@ -133,5 +136,51 @@ describe('SCRUM-1209 — a refund receipt in the till’s print words', () => {
     );
     expect(html).toContain('Sending…');
     expect(html).toMatch(/disabled=""[^>]*data-testid="refund-receipt-print-again"|data-testid="refund-receipt-print-again"[^>]*disabled=""/);
+  });
+});
+
+describe('SCRUM-1209 — a cash refund’s drawer copy in History', () => {
+  beforeEach(() => vi.stubGlobal('React', React));
+
+  const drawer = (over: Partial<ApiSalePrintJob> = {}) =>
+    job({ id: 'drawer-1', subjectType: 'refund_drawer', queuedAt: new Date(NOW - 59_000).toISOString(), ...over });
+
+  it('the receipt and the drawer copy are two papers, each found and judged on its own', () => {
+    const jobs = [job({ status: 'printed' }), drawer()];
+    expect(refundReceiptJobs(jobs, 'refund-1').map((j) => j.id)).toEqual(['job-1']);
+    expect(refundReceiptJobs(jobs, 'refund-1', 'refund_drawer').map((j) => j.id)).toEqual(['drawer-1']);
+    expect(refundReceiptStatus(jobs, 'refund-1')!.view.text).toBe('Printed');
+    const paper = refundReceiptStatus(jobs, 'refund-1', 'refund_drawer')!;
+    expect(paper.view.text).toBe('Waiting — not printed yet');
+    expect(paper.rootJobId).toBe('drawer-1');
+    expect(printJobLabel({ kind: 'receipt', subjectType: 'refund_drawer' })).toBe('Refund receipt — drawer copy');
+    expect(refundReceiptsAwaitingPrinter([job({ status: 'printed' }), drawer()], NOW)).toBe(true);
+  });
+
+  it('the refund card offers Print again for each paper separately; a card refund shows the receipt alone', () => {
+    const pressed: Array<[string, string, string]> = [];
+    const html = renderToStaticMarkup(
+      React.createElement(RefundHistory, {
+        refunds: [refund],
+        fmt: () => '',
+        jobs: [job({ status: 'printed' }), drawer({ status: 'printed' })],
+        onPrintAgain: (refundId: string, rootJobId: string, paper: string) => pressed.push([refundId, rootJobId, paper]),
+      }),
+    );
+    expect(html).toContain('Refund receipt: Printed');
+    expect(html).toContain(`${REFUND_DRAWER_COPY_LABEL}: Printed`);
+    expect(html).toContain(PRINT_REFUND_RECEIPT_AGAIN);
+    expect(html).toContain(PRINT_DRAWER_COPY_AGAIN);
+    const cardOnly = renderToStaticMarkup(
+      React.createElement(RefundHistory, { refunds: [refund], fmt: () => '', jobs: [job()], onPrintAgain: () => undefined }),
+    );
+    expect(cardOnly).not.toContain(REFUND_DRAWER_COPY_LABEL);
+    expect(cardOnly).not.toContain(PRINT_DRAWER_COPY_AGAIN);
+  });
+
+  it('the flash names the paper that was sent again, and says so when this till has no receipt printer', () => {
+    expect(refundReprintFlash({ status: 'queued' }, 'refund_drawer')).toEqual({ tone: 'ok', text: 'Drawer copy sent to the printer again' });
+    expect(refundReprintFlash({ status: 'skipped' }, 'refund_drawer').tone).toBe('bad');
+    expect(refundReprintFlash({ status: 'queued' })).toEqual({ tone: 'ok', text: 'Refund receipt sent to the printer again' });
   });
 });
