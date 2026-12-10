@@ -1218,6 +1218,13 @@ export interface Wristband {
    * the counter works without the internet; the credit card shows it as it is.
    */
   creditNote?: string;
+  /**
+   * SCRUM-1226 — the key the order spends `creditBalanceTHB` by, when it is
+   * not the scanned code: a plain wristband of a member's sale offers one of
+   * the member's wallets, spent by that wallet's voucher QR. Absent on every
+   * other tab, which spends by what was scanned (`walletKeyOf`).
+   */
+  creditKey?: string;
   // --- Allergy / medical + food consent (drop-off children) ---------------
   // These come from the drop-off web form via the child's CheckIn (the parent
   // declares allergies and whether staff may serve the child food). They are

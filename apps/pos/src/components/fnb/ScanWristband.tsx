@@ -4,7 +4,7 @@ import { BOX_WALLET_REFUSALS, bandShortCode, isBandCodeShape, normaliseBandCode,
 import { Wristband } from '@/types';
 import { getWristbandByCode, getMockWristbands } from '@/mockApi';
 import { api, ApiError } from '@/api/client';
-import { BOX_CREDIT_REFUSAL_CODES, lookupBandFoodOnBox, lookupWalletOnBox, scanBand, walletKeyOf, wristbandOfBoxScan, wristbandOfBoxWallet } from '@/api/wallet';
+import { BOX_CREDIT_REFUSAL_CODES, lookupBandFoodOnBox, lookupWalletOnBox, scanBand, walletEntriesOf, walletKeyOf, walletSpendableSatang, wristbandOfBoxScan, wristbandOfBoxWallet } from '@/api/wallet';
 import { apiBranchIdForSlug } from '@/api/catalogBridge';
 import { getActiveBranch } from '@/store/catalogStore';
 import { currentLane, isBoxLaneTrigger, laneStation, noteLaneFailure, useLane } from '@/lib/lane';
@@ -404,20 +404,68 @@ type BandHolderRead = ApiResponse<'/sales/band-holder', 'get'>;
  * which every counter role holds) — and a band they name opens its own tab:
  * the holder's name where one is recorded, else the band's kind, with the
  * printed short code (the party band's wording), and ฿0 credit. The order is
- * paid the normal ways; no credit is offered that the band does not hold.
+ * paid the normal ways; the only credit offered is its member's (below).
  *
  * Null for a code no band of this branch carries, an unclear short code, or a
  * read that could not be made: the station then refuses, with its guest button.
+ *
+ * Owner's answer of 11 December 2026 — the band's family is then read
+ * (`GET /wallets/band-family`) and folded in (`withBandFamily`). A family read
+ * that cannot be made leaves the tab exactly as it was.
  */
 export async function plainBandTab(branchApiId: string | null, code: string): Promise<Wristband | null> {
   const key = code.trim();
   if (!branchApiId || !key) return null;
+  let tab: Wristband;
   try {
-    const holder = await api.get<BandHolderRead>(`/sales/band-holder?${new URLSearchParams({ band: key, branchId: branchApiId })}`);
-    return holder.found ? plainBandTabOf(holder, key) : null;
+    const holder = await api.get<ApiResponse<'/sales/band-holder', 'get'>>(`/sales/band-holder?${new URLSearchParams({ band: key, branchId: branchApiId })}`);
+    if (!holder.found) return null;
+    tab = plainBandTabOf(holder, key);
   } catch {
     return null;
   }
+  try {
+    const family = await api.get<ApiResponse<'/wallets/band-family', 'get'>>(`/wallets/band-family?${new URLSearchParams({ key, branchId: branchApiId })}`);
+    return withBandFamily(tab, family);
+  } catch {
+    return tab;
+  }
+}
+
+type BandFamilyRead = ApiResponse<'/wallets/band-family', 'get'>;
+
+/**
+ * SCRUM-1226 — WHAT THE TILL KNOWS OF A PLAIN BAND'S WEARER, on its tab.
+ *
+ * A kid band issued to a saved child carries that child's allergy / medical
+ * line and food restriction, which the order shows in the banner a stay's
+ * child shows (`FoodSafetyBanner`); nothing when there are none. The band's
+ * member is named on the order as a member's band names it (`memberId`), so
+ * the prep ticket carries the member's children's allergy line it already
+ * prints for a member's order.
+ *
+ * And the member's credit: the wallet the platform offers for the member
+ * (`credit`) is the tab's credit, its balance and ledger read as a member's
+ * own band reads them (`wristbandOfWallet`), preselected on the payment's
+ * credit card and spent by that wallet's key (`creditKey`, `walletKeyOf`)
+ * through the same wallet tender. A band of no member, or a member with no
+ * credit, keeps ฿0.
+ */
+export function withBandFamily(tab: Wristband, family: BandFamilyRead): Wristband {
+  if (!family.found) return tab;
+  const kid = family.child;
+  const credit = family.credit;
+  const spendable = credit ? walletSpendableSatang(credit.wallet) : 0;
+  return {
+    ...tab,
+    ...(family.memberId ? { memberId: family.memberId } : {}),
+    ...(kid ? { holderName: kid.name } : {}),
+    ...(kid?.allergiesMedical ? { allergiesMedical: kid.allergiesMedical } : {}),
+    ...(kid?.foodRestrictions ? { foodRestrictions: kid.foodRestrictions } : {}),
+    ...(credit && spendable > 0
+      ? { creditBalanceTHB: spendable / 100, ledger: walletEntriesOf(credit.ledger), creditKey: credit.key }
+      : {}),
+  };
 }
 
 /** The tab for a band the park's records name: its own id, the scanned key, no credit. */

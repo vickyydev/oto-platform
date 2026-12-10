@@ -66519,6 +66519,276 @@
         }
       }
     },
+    "/wallets/band-family": {
+      "get": {
+        "description": "The family behind a wristband of this park that opened an F&B order with no wallet and no stay: the band’s member (its own, its sale’s, or the sale’s visit’s) and, on a kid band issued to a saved child, that child’s allergy / medical line and food restriction (with pos:checkin:read), and on an active band the member’s wallet the order may offer (this band’s sale’s first, then the most spendable credit), with the voucher QR the wallet tender spends it by. found false when the key names no band of this park, or more than one.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "key",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "branchId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "found": {
+                      "type": "boolean"
+                    },
+                    "memberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    },
+                    "child": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "allergiesMedical": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "foodRestrictions": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "allergiesMedical",
+                        "foodRestrictions"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "credit": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "wallet": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "branchId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "nullable": true
+                            },
+                            "memberId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "nullable": true
+                            },
+                            "holderName": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "active",
+                                "expired"
+                              ]
+                            },
+                            "balanceSatang": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "keys": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "band",
+                                      "voucher_qr",
+                                      "child",
+                                      "phone"
+                                    ]
+                                  },
+                                  "display": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "display"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "createdAt": {
+                              "type": "string"
+                            },
+                            "expiresAt": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "lapsedSatang": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "branchId",
+                            "memberId",
+                            "holderName",
+                            "status",
+                            "balanceSatang",
+                            "keys",
+                            "createdAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "ledger": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "grant",
+                                  "spend",
+                                  "refund",
+                                  "expire",
+                                  "reactivate"
+                                ]
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "ticket_sale",
+                                  "prepaid_food",
+                                  "fnb_order",
+                                  "merch_order",
+                                  "refund",
+                                  "expiry",
+                                  "reactivation",
+                                  "promo_voucher"
+                                ]
+                              },
+                              "amountSatang": {
+                                "type": "integer"
+                              },
+                              "balanceAfterSatang": {
+                                "type": "integer"
+                              },
+                              "saleId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              },
+                              "refundId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              },
+                              "branchId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              },
+                              "stationId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              },
+                              "offline": {
+                                "type": "boolean"
+                              },
+                              "businessDate": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "actorName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "expiresAt": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "at": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "source",
+                              "amountSatang",
+                              "balanceAfterSatang",
+                              "saleId",
+                              "refundId",
+                              "branchId",
+                              "stationId",
+                              "offline",
+                              "businessDate",
+                              "actorName",
+                              "expiresAt",
+                              "at"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "wallet",
+                        "ledger"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "found",
+                    "memberId",
+                    "child",
+                    "credit"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/wallets/policy": {
       "get": {
         "description": "The branch's wallet rules: when credit expires (same_day | days_n | never), the offline cap per wallet per day, and what happens to a child’s unused prepaid food. The seeded defaults when the branch has no row.",
