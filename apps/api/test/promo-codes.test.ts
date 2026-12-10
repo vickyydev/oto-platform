@@ -762,17 +762,16 @@ describe('codes on one sale', () => {
     ]);
   });
 
-  it('combines two stackable codes, each against what the one before it left', async () => {
-    const run = await quoteAndCommit(tillA, {
-      ...kids(),
-      promos: [described('STAFF10'), described('MEMBER20')],
+  it('SCRUM-1205 — refuses two codes on one order: an order takes one discount', async () => {
+    // Until SCRUM-1205 two stackable codes combined, each against what the one
+    // before it left. An order now takes one discount, stackable or not.
+    const quoted = await quote(tillA, { ...kids(), promos: [described('STAFF10'), described('MEMBER20')] });
+    expect(quoted.statusCode, quoted.body).toBe(409);
+    expect(quoted.json().error).toMatchObject({
+      code: 'ONE_DISCOUNT_PER_ORDER',
+      message:
+        'An order takes one discount. This one carries the promo code STAFF10 and the promo code MEMBER20: remove all but one and try again. Nothing was saved.',
     });
-    // 10 % of ฿890 is ฿89; 20 % of the ฿801 left is ฿160.20.
-    expect(run.quote.appliedPromos.map((p) => [p.code, p.amountSatang])).toEqual([
-      ['STAFF10', b(89)],
-      ['MEMBER20', b(160.2)],
-    ]);
-    expect(run.quote.totals.grossSatang).toBe(KID - b(89) - b(160.2));
   });
 
   it('refuses a promo code beside a held booth voucher — the voucher’s own rule', async () => {

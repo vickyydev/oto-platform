@@ -589,72 +589,26 @@ describe('(1) the figures are the platform’s, and they are the shared engine�
     expect(await ctx.db.select().from(benefitApplication).where(eq(benefitApplication.clientId, offlineComp.applicationId))).toEqual([]);
   });
 
-  it('Q11 on one sale: the order’s own manual discount, then the benefit (on the raw lines, capped), then the promo code on what is left', async () => {
+  it('SCRUM-1205 — a manual discount, the benefit and a promo code on one order are refused: an order takes one discount', async () => {
+    // Until SCRUM-1205 the three stacked (Q11: the manual discount, then the
+    // benefit on the raw lines, capped (H15), then the code on what was left).
+    // An order now takes one discount: the quote and the sale are refused in
+    // plain words, nothing is written and no quota is claimed.
     await resetUsage(people.som);
-    const items = () => [line(item.espresso, 1), line(item.hotdog, 2)];
-    const sample = items();
-    const effective = await effectiveBenefitOn(ctx.db, operatorId, people.som, today);
-    const expected = applyStaffBenefits(effective.profile, { freeItemsUsed: {}, creditUsedSatang: 0 }, engineLines(sample));
-    const raw = engineLines(sample).reduce((s, l) => s + l.lineTotal, 0);
-    const manual = 5_000;
-    // The engine reads the raw lines, before the manual discount (plan §9): a
-    // free coffee and 30 % off the hot dogs.
-    expect(expected.freeItemsSatang).toBe(6_000);
-    expect(expected.totalReliefSatang).toBe(6_000 + Math.round((price.hotdog * 2 * 30) / 10_000) * 100);
     const extra = {
-      manualDiscounts: [{ id: newId(), scope: 'order', type: 'fixed', value: manual, reason: 'Service recovery' }],
+      manualDiscounts: [{ id: newId(), scope: 'order', type: 'fixed', value: 5_000, reason: 'Service recovery' }],
       promos: [{ code: 'STAFF10', label: 'Staff Discount', type: 'percent', value: 10 }],
     };
-    const q = await quote(cart(sample, benefitOf(codes.som), extra));
-    expect(q.status, q.raw).toBe(200);
-
+    const q = await quote(cart([line(item.espresso, 1), line(item.hotdog, 2)], benefitOf(codes.som), extra));
+    expect(q.status, q.raw).toBe(409);
+    expect(q.body.error!.code).toBe('ONE_DISCOUNT_PER_ORDER');
     const saleId = newId();
-    const res = await commit(cart(items(), benefitOf(codes.som), extra), saleId);
-    expect(res.status, res.raw).toBe(200);
-    expect(res.body.sale.totals.grossSatang).toBe(q.body.totals.grossSatang);
-    const rows = await ctx.db.select().from(saleDiscount).where(eq(saleDiscount.saleId, saleId));
-    const manualRows = rows.filter((r) => r.kind === 'manual').sort((a, b) => a.sequence - b.sequence);
-    expect(manualRows.map((r) => [r.sequence, r.reason, r.amountSatang])).toEqual([
-      [1, 'Service recovery', manual],
-      [2, 'Staff benefit', expected.totalReliefSatang],
-    ]);
-    const promo = rows.find((r) => r.kind !== 'manual');
-    expect(promo, JSON.stringify(rows)).toBeTruthy();
-    expect(promo!.code).toBe('STAFF10');
-    // 10 % of what the manual discount AND the benefit left (฿104), not of
-    // what the manual discount alone left (฿230) or of the raw ฿280.
-    const left = raw - manual - expected.totalReliefSatang;
-    expect(Math.abs(promo!.amountSatang - left / 10)).toBeLessThanOrEqual(100);
-    expect(res.body.sale.totals.grossSatang).toBe(left - promo!.amountSatang);
-    const [app] = await applicationsOf(saleId);
-    expect(app).toMatchObject({ totalReliefSatang: expected.totalReliefSatang, appliedSatang: expected.totalReliefSatang });
-    const off = await call('DELETE', `/sales/${saleId}/benefit`, reception);
-    expect(off.status, off.raw).toBe(200);
-  });
-
-  it('H15 with a promo too: a manual discount that leaves less than the relief caps the row, and the application stores the cap', async () => {
-    await resetUsage(people.som);
-    const saleId = newId();
-    // ฿60 espresso, ฿55 off by hand: the free coffee can take only ฿5, and STAFF10 has nothing left.
-    const res = await commit(
-      cart([line(item.espresso)], benefitOf(codes.som), {
-        manualDiscounts: [{ id: newId(), scope: 'order', type: 'fixed', value: 5_500, reason: 'Service recovery' }],
-        promos: [{ code: 'STAFF10', label: 'Staff Discount', type: 'percent', value: 10 }],
-      }),
-      saleId,
-    );
-    expect(res.status, res.raw).toBe(200);
-    expect(res.body.sale.totals.grossSatang).toBe(0);
-    const [app] = await applicationsOf(saleId);
-    const [row] = await ctx.db
-      .select()
-      .from(saleDiscount)
-      .where(and(eq(saleDiscount.saleId, saleId), eq(saleDiscount.reason, 'Staff benefit')));
-    expect(app).toMatchObject({ totalReliefSatang: 6_000, appliedSatang: 500 });
-    expect(row!.amountSatang).toBe(app!.appliedSatang);
-    // The quota claimed is what the engine worked out (plan §9's known effect).
-    expect((await counter(people.som, 'free:coffee'))[0]!.qtyUsed).toBe(1);
-    expect((await call('DELETE', `/sales/${saleId}/benefit`, reception)).status).toBe(200);
+    const res = await commit(cart([line(item.espresso)], benefitOf(codes.som), extra), saleId);
+    expect(res.status, res.raw).toBe(409);
+    expect(res.body.error!.code).toBe('ONE_DISCOUNT_PER_ORDER');
+    expect(await ctx.db.select().from(sale).where(eq(sale.id, saleId))).toEqual([]);
+    expect(await applicationsOf(saleId)).toEqual([]);
+    expect(await usageOf(people.som)).toEqual([]);
   });
 });
 

@@ -127,15 +127,27 @@ type ToastFn = (input: { title: string; description?: string; variant?: 'destruc
  * finishes (`written`: paid and numbered) and disarms. Cancelling the cart
  * disarms it (`clear`), so the next customer's sale is never linked.
  */
-export function useAddedSaleLink(state: SaleWriteState, toast: ToastFn) {
+export function useAddedSaleLink(
+  state: SaleWriteState,
+  toast: ToastFn,
+  /**
+   * SCRUM-1205 — told the order whenever it is armed and when it disarms, so
+   * the screen can name it on the cart it sends (`addToSaleId`): an order
+   * takes one discount, the sales added to it included.
+   */
+  onTarget?: (target: OrderAdditionTarget | null) => void,
+) {
   /** The order, and the sale already on this screen when it was armed: that one is never linked. */
   const armed = useRef<{ target: OrderAdditionTarget; onScreen: string | null } | null>(null);
   const onScreen = useRef<string | null>(null);
+  const told = useRef(onTarget);
+  told.current = onTarget;
   onScreen.current = state.kind === 'idle' ? null : state.saleId;
   useEffect(() => {
     if (!armed.current || state.kind !== 'written' || state.saleId === armed.current.onScreen) return;
     const { target } = armed.current;
     armed.current = null;
+    told.current?.(null);
     const order = target.receiptNumber ?? 'the original order';
     linkAddedSale(target, state.saleId).then(
       () => toast({ title: `Added to order ${order}` }),
@@ -150,8 +162,12 @@ export function useAddedSaleLink(state: SaleWriteState, toast: ToastFn) {
   return useMemo(() => ({
     arm: (target: OrderAdditionTarget | undefined | null) => {
       armed.current = target ? { target, onScreen: onScreen.current } : null;
+      told.current?.(target ?? null);
     },
-    clear: () => { armed.current = null; },
+    clear: () => {
+      armed.current = null;
+      told.current?.(null);
+    },
     current: () => armed.current?.target ?? null,
   }), []);
 }

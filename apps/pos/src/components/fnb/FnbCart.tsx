@@ -70,6 +70,14 @@ interface FnbCartProps {
   onRemovePromoCode?: (code: string) => void;
   onScanStaffBenefit?: () => void;
   /**
+   * SCRUM-1205 — set when the order already carries its one discount: the
+   * promo code entry and "Add manual discount" are greyed and this says which
+   * discount the order has. `staffBenefitBlocked` greys "Scan staff benefit"
+   * when that discount is not the benefit (a new scan replaces a benefit).
+   */
+  oneDiscountNote?: string | null;
+  staffBenefitBlocked?: boolean;
+  /**
    * S2-10b — THE LUCKY WHEEL VOUCHER, in the till's own two places
    * (`components/till/OrderSummary.tsx`): `voucherLine` is the voucher as a line
    * of the order — the item a free-item voucher puts on the bill, or the prize a
@@ -147,6 +155,8 @@ export function FnbCart({
   onApplyPromoCode,
   onRemovePromoCode,
   onScanStaffBenefit,
+  oneDiscountNote,
+  staffBenefitBlocked,
   voucherLine,
   voucher,
 }: FnbCartProps) {
@@ -415,7 +425,7 @@ export function FnbCart({
             <PromoCodeEntry
               applied={promoCodes ?? []}
               {...(promoError ? { error: promoError } : {})}
-              disabled={isEmpty}
+              disabled={isEmpty || !!oneDiscountNote}
               onApply={onApplyPromoCode}
               onRemove={onRemovePromoCode}
             />
@@ -440,10 +450,15 @@ export function FnbCart({
           );
         })}
 
+        {/* SCRUM-1205 — one discount per order: which one this order has. */}
+        {oneDiscountNote && (
+          <p className="mb-2 px-1 text-xs text-foreground/60" data-testid="one-discount-note">{oneDiscountNote}</p>
+        )}
+
         <Button
           variant="outline"
           className="w-full gap-2 border-dashed mb-2"
-          disabled={isEmpty}
+          disabled={isEmpty || !!oneDiscountNote}
           onClick={onAddManualDiscount}
         >
           <BadgePercent className="w-4 h-4" />
@@ -454,7 +469,7 @@ export function FnbCart({
           <Button
             variant="outline"
             className="w-full gap-2 border-dashed mb-4"
-            disabled={isEmpty}
+            disabled={isEmpty || !!staffBenefitBlocked}
             onClick={onScanStaffBenefit}
           >
             <QrCodeIcon className="w-4 h-4" />

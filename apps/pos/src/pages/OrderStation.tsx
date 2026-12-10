@@ -86,7 +86,7 @@ import { dropDiscountsForRemovedLines } from '@/lib/manualDiscount';
 import { ScanWristband, useHeldBandOnBox } from '@/components/fnb/ScanWristband';
 import { FoodSafetyBanner } from '@/components/fnb/FoodSafetyBanner';
 import { BenefitScanModal, type ScannedBenefit } from '@/components/fnb/BenefitScanModal';
-import { newId } from '@oto/shared';
+import { newId, oneDiscountHeldWords, orderDiscountsOf } from '@oto/shared';
 import { MenuGrid } from '@/components/fnb/MenuGrid';
 import { FnbCart } from '@/components/fnb/FnbCart';
 import { FnbPayment, fnbPaymentResult, walletBalanceAfter } from '@/components/fnb/FnbPayment';
@@ -169,7 +169,9 @@ export default function OrderStation() {
    */
   const saleWriter = useSaleWriter();
   // SCRUM-1204 — "Add to this order" from History: the next order this station finishes is linked to that order.
-  const addedSaleLink = useAddedSaleLink(saleWriter.state, toast);
+  // SCRUM-1205 — the order rides on the cart, so its one discount counts.
+  const [addToSaleId, setAddToSaleId] = useState<string | null>(null);
+  const addedSaleLink = useAddedSaleLink(saleWriter.state, toast, (target) => setAddToSaleId(target?.sourceSaleId ?? null));
   const recordedPayments = useRecordedPaymentScope();
   /** The sale the platform holds for the order on the confirmation screen. */
   const [platformSale, setPlatformSale] = useState<ApiSale | null>(null);
@@ -325,8 +327,9 @@ export default function OrderStation() {
       // SCRUM-494 — the band's child, so the prep ticket prints their own
       // allergy line and the prepaid lines are served from their stay.
       bandHolder: bandHolderOf(wristband, foodOverride),
+      ...(addToSaleId ? { addToSaleId } : {}),
     };
-  }, [branch.id, station?.stationId, operator, pickupCode, pickupClaimId, wristband, foodOverride]);
+  }, [branch.id, station?.stationId, operator, pickupCode, pickupClaimId, wristband, foodOverride, addToSaleId]);
   const foodRecovery = useRecalledFoodPayment(orderIdentity?.branchId, orderIdentity?.stationId, operator?.id);
   /**
    * SCRUM-1200 — a party wristband on this order: who pays by the host's
@@ -786,7 +789,27 @@ export default function OrderStation() {
     });
   };
 
+  /**
+   * SCRUM-1205 — ONE DISCOUNT PER ORDER, said here before a second one is
+   * taken (the platform's list, `orderDiscountsOf`): a manual discount, a promo
+   * code, the staff benefit or a money-off voucher. A new benefit scan still
+   * replaces the one on the order.
+   */
+  const cartDiscounts = orderDiscountsOf({
+    manualDiscounts,
+    promoCodes: promoCodes.map((promo) => promo.code),
+    voucher: voucher.held ? { effectType: voucher.held.view.effect?.type } : null,
+    benefit: !!benefit,
+  });
+  const oneDiscountNote = oneDiscountHeldWords(cartDiscounts);
+  const oneDiscountNoteBesides = (kind: 'benefit') =>
+    oneDiscountHeldWords(cartDiscounts.filter((d) => d.kind !== kind));
+
   const handleApplyManualDiscount = (md: ManualDiscount) => {
+    if (oneDiscountNote) {
+      toast({ title: 'One discount per order', description: oneDiscountNote, variant: 'destructive' });
+      return;
+    }
     setManualDiscounts((prev) => [...prev, md]);
   };
 
@@ -818,6 +841,12 @@ export default function OrderStation() {
 
   /** A benefit scanned at the dialog or at this counter's scanner. One per order: a new scan replaces it. */
   const applyBenefit = (scanned: ScannedBenefit) => {
+    // SCRUM-1205 — one discount per order: the benefit replaces only a benefit.
+    const besides = oneDiscountNoteBesides('benefit');
+    if (besides) {
+      toast({ title: 'One discount per order', description: besides, variant: 'destructive' });
+      return;
+    }
     if (benefit && benefit.applicationId !== scanned.applicationId) removeBenefit();
     setBenefit(scanned);
   };
@@ -839,6 +868,11 @@ export default function OrderStation() {
     // here before the code is taken rather than at the charge.
     if (voucher.held) {
       setPromoError(VOUCHER_NOT_COMBINABLE);
+      return;
+    }
+    // SCRUM-1205 — one discount per order.
+    if (oneDiscountNote) {
+      setPromoError(oneDiscountNote);
       return;
     }
     const promo = getDiscountByCode(code);
@@ -1729,6 +1763,8 @@ export default function OrderStation() {
                 onApplyPromoCode={handleApplyPromoCode}
                 onRemovePromoCode={handleRemovePromoCode}
                 onScanStaffBenefit={() => setShowBenefitScan(true)}
+                oneDiscountNote={oneDiscountNote}
+                staffBenefitBlocked={!!oneDiscountNoteBesides('benefit')}
                 // The voucher is a line of the order only when it is what the
                 // order hands over — a free item, or a hand-over prize (C2) — so
                 // an order holding one of those alone is not empty and can be

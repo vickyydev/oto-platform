@@ -133,6 +133,12 @@ async function walletOnBand(code: string) {
   return row ?? null;
 }
 
+/** SCRUM-1205 — what the sale's tickets earned: on Eat & Play, the order's one shared pot. */
+async function potOf(saleId: string) {
+  const grants = await ctx.db.select().from(walletEntry).where(and(eq(walletEntry.saleId, saleId), eq(walletEntry.source, 'ticket_sale')));
+  return grants.reduce((sum, g) => sum + g.amountSatang, 0);
+}
+
 describe('SCRUM-1048 — extra food credit on a child ticket, as its own line', () => {
   it('is quoted and filed as its own ฿300 line, kept apart from the ticket it names', async () => {
     const { ticket, credit, lines } = cartOf(eatPlayId, 2, 1, { kidOrdinal: 1, satang: 30_000 });
@@ -157,18 +163,19 @@ describe('SCRUM-1048 — extra food credit on a child ticket, as its own line', 
     expect(shown).toMatchObject({ creditFor: { cartLineId: ticket.id, kidOrdinal: 1 }, supervised: false });
   });
 
-  it('loads on the named child’s band when paid, on top of the ticket’s own credit; the other child’s band is untouched', async () => {
+  it('loads on the named child’s band when paid, on top of the ticket’s own credit; on Eat & Play that band holds the order’s one pot', async () => {
     const { ticket, lines } = cartOf(eatPlayId, 2, 1, { kidOrdinal: 1, satang: 30_000 });
     const saleId = await commitLines(lines);
-    const done = await finalise(saleId);
-    // The receipt's credit vouchers are the ticket's own grants, as before.
-    const kidGrants = (done.grants as { role: string; creditSatang: number }[]).filter((g) => g.role === 'kid');
-    expect(kidGrants.map((g) => g.creditSatang)).toEqual([130_000, 130_000]);
+    await finalise(saleId);
+    // Each child still earns the ticket's own credit, as before.
+    const grants = await ctx.db.select().from(walletEntry).where(and(eq(walletEntry.saleId, saleId), eq(walletEntry.source, 'ticket_sale')));
+    expect(grants.filter((g) => (g.payload as { role?: string }).role === 'kid').map((g) => g.amountSatang)).toEqual([130_000, 130_000]);
 
+    // SCRUM-1205 — both children's bands are the order's one Eat & Play wallet, and the extra credit lands on it.
     const [first, second] = await kidBandsOf(saleId, ticket.id);
-    expect((await walletOnBand(first!.code))!.balanceSatang).toBe(130_000);
     const named = (await walletOnBand(second!.code))!;
-    expect(named.balanceSatang).toBe(160_000);
+    expect((await walletOnBand(first!.code))!.id).toBe(named.id);
+    expect(named.balanceSatang).toBe((await potOf(saleId)) + 30_000);
     const [load] = await ctx.db.select().from(walletEntry).where(eq(walletEntry.actionId, extraCreditActionId(saleId, (await extraLineOf(saleId)).id)));
     expect(load).toMatchObject({ walletId: named.id, kind: 'grant', source: 'prepaid_food', amountSatang: 30_000, saleId, branchId });
     expect(load!.expiresAt).not.toBeNull();
@@ -199,9 +206,10 @@ describe('SCRUM-1048 — extra food credit on a child ticket, as its own line', 
     const receipt = saleReceiptDocument(snapshot);
     const row = receipt.lines.find((l) => l.name === 'Prepaid food')!;
     expect(row.note).toBe(`On band ${bandShortCode(second!.code)}`);
-    // The named child's QR holds the ticket's ฿1,300 and the ฿300 this sale loaded.
-    expect(receipt.creditVouchers!.map((v) => v.balance)).toContain(formatTHB(160_000));
-    expect(snapshot.credits!.filter((c) => c.creditSatang === 130_000)).toHaveLength(1);
+    // SCRUM-1205 — the order's one Eat & Play QR holds what the passes earned and the ฿300 this sale loaded.
+    const pot = await potOf(saleId);
+    expect(receipt.creditVouchers!.map((v) => v.balance)).toContain(formatTHB(pot + 30_000));
+    expect(snapshot.credits!.filter((c) => c.creditSatang === pot + 30_000)).toHaveLength(1);
 
     // A ticket that earns the child nothing: the credit's own wallet and QR are on the receipt.
     const twoHours = cartOf(twoHoursId, 1, 1, { kidOrdinal: 0, satang: 20_000 });
@@ -230,7 +238,7 @@ describe('SCRUM-1048 — extra food credit on a child ticket, as its own line', 
     const loads = await ctx.db.select().from(walletEntry).where(eq(walletEntry.actionId, extraCreditActionId(saleId, extra.id)));
     expect(loads).toHaveLength(1);
     const [kidBand] = await kidBandsOf(saleId, ticket.id);
-    expect((await walletOnBand(kidBand!.code))!.balanceSatang).toBe(130_000 + 25_000);
+    expect((await walletOnBand(kidBand!.code))!.balanceSatang).toBe((await potOf(saleId)) + 25_000);
     const credit2 = await ctx.db.execute(
       sql`select coalesce(sum(amount_satang), 0)::int as n from pos.wallet_entry where sale_id = ${saleId} and source = 'prepaid_food'`,
     );
@@ -251,7 +259,7 @@ describe('SCRUM-1048 — extra food credit on a child ticket, as its own line', 
     expect(res.statusCode, res.body).toBe(200);
     const refundId = res.json().refund.id as string;
     const [kidBand] = await kidBandsOf(saleId, ticket.id);
-    expect((await walletOnBand(kidBand!.code))!.balanceSatang).toBe(130_000);
+    expect((await walletOnBand(kidBand!.code))!.balanceSatang).toBe(await potOf(saleId));
     const [taken] = await ctx.db.select().from(walletEntry).where(eq(walletEntry.refundId, refundId));
     expect(taken).toMatchObject({ kind: 'spend', source: 'refund', amountSatang: -30_000, saleId });
     await assertLedgerTruth();
@@ -274,7 +282,7 @@ describe('SCRUM-1048 — extra food credit on a child ticket, as its own line', 
       'This extra food credit has already been used (฿50 of ฿300), so this food line cannot be refunded.',
     );
     expect(await ctx.db.select().from(refund).where(eq(refund.saleId, saleId))).toHaveLength(0);
-    expect((await walletOnBand(kidBand!.code))!.balanceSatang).toBe(160_000 - 5_000);
+    expect((await walletOnBand(kidBand!.code))!.balanceSatang).toBe((await potOf(saleId)) + 30_000 - 5_000);
     await assertLedgerTruth();
   });
 
@@ -324,10 +332,11 @@ describe('SCRUM-1048 — extra food credit on a child ticket, as its own line', 
     const [load] = await ctx.db.select().from(walletEntry).where(eq(walletEntry.actionId, extraCreditActionId(saleId, extra.id)));
     expect(load!.amountSatang).toBe(15_000);
     const [kidBand] = await kidBandsOf(saleId, ticket.id);
-    expect((await walletOnBand(kidBand!.code))!.balanceSatang).toBe(130_000 + 15_000);
+    const pot = await potOf(saleId);
+    expect((await walletOnBand(kidBand!.code))!.balanceSatang).toBe(pot + 15_000);
     const res = await refundLine(saleId, extra.id);
     expect(res.statusCode, res.body).toBe(200);
-    expect((await walletOnBand(kidBand!.code))!.balanceSatang).toBe(130_000);
+    expect((await walletOnBand(kidBand!.code))!.balanceSatang).toBe(pot);
     await assertLedgerTruth();
   });
 

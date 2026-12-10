@@ -213,26 +213,22 @@ describe('a walk-in ticket sale grants credit as it closes', () => {
     await assertLedgerTruth();
   });
 
-  it('Eat & Play (both, full price): the ฿350 adult and the ฿1,300 kid each get their own wallet, both on the one receipt', async () => {
+  it('Eat & Play (both, full price): the ฿350 adult and the ฿1,300 kid earn into the order’s one wallet, on the one receipt (SCRUM-1205)', async () => {
     const { saleId, done } = await ticketSale(eatPlayId, 1, 1);
     const grants = done.grants as Grant[];
-    expect(grants.map((g) => [g.role, g.creditSatang, g.gateAccess])).toEqual([
-      ['adult', 35_000, true],
-      ['kid', 130_000, false],
-    ]);
-    expect(new Set(grants.map((g) => g.qrCode)).size).toBe(2);
+    expect(grants.map((g) => g.creditSatang)).toEqual([165_000]);
+    const earned = await ctx.db.select().from(walletEntry).where(eq(walletEntry.saleId, saleId));
+    expect(earned.map((e) => e.amountSatang).sort((a, b) => a - b)).toEqual([35_000, 130_000]);
+    expect(new Set(earned.map((e) => e.walletId)).size).toBe(1);
     const kinds = (done.printing.jobs as { kind: string }[]).map((j) => j.kind);
     expect(kinds.filter((k) => k === 'credit_voucher')).toHaveLength(0);
     expect(kinds.filter((k) => k === 'receipt')).toHaveLength(1);
-    // One section per wallet, in person order, each with its own QR.
+    // One section for the one wallet, with its QR.
     expect((await receiptCreditsOf(done)).map((c) => c.qrCode)).toEqual(grants.map((g) => g.qrCode));
-    // Each wallet is on the band of the person who earned it.
+    // The wallet is on both bands of the pass.
     const bands = await ctx.db.select().from(band).where(eq(band.saleId, saleId));
-    for (const g of grants) {
-      const [k] = await ctx.db.select().from(walletKey).where(and(eq(walletKey.walletId, g.walletId), eq(walletKey.kind, 'band')));
-      const b = bands.find((x) => x.code === k!.value)!;
-      expect(b.kind).toBe(g.role === 'adult' ? 'adult' : 'kid');
-    }
+    const keys = await ctx.db.select().from(walletKey).where(and(eq(walletKey.walletId, grants[0]!.walletId), eq(walletKey.kind, 'band')));
+    expect(keys.map((k) => bands.find((x) => x.code === k.value)!.kind).sort()).toEqual(['adult', 'kid']);
     await assertLedgerTruth();
   });
 
@@ -273,7 +269,8 @@ describe('a walk-in ticket sale grants credit as it closes', () => {
     const entries = await ctx.db.select().from(walletEntry).where(eq(walletEntry.saleId, saleId));
     expect(entries).toHaveLength(2);
     const wallets = await ctx.db.execute(sql`select count(distinct wallet_id)::int as n from pos.wallet_entry where sale_id = ${saleId}`);
-    expect((wallets.rows[0] as { n: number }).n).toBe(2);
+    // SCRUM-1205 — two grants on the order's one Eat & Play wallet.
+    expect((wallets.rows[0] as { n: number }).n).toBe(1);
     await assertLedgerTruth();
   });
 

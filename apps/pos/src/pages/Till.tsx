@@ -17,7 +17,8 @@ import { useCustomerDisplayPref } from '@/lib/customerDisplayPref';
 import { childReviewPatch, useChildReviewSave, useTicketDisplay } from '@/lib/displaySession';
 import { useDisplayPhoto } from '@/lib/displayPhoto';
 import { ChildReviewPromptSchema, childReviewAge, ConsentActionSchema, ConsentPromptSchema, consentSlotsComplete, consentActionAllowed,
-  childPickupReference, nameIsPhoneNumber, newId, SUPERVISION_ADDITION_REFUSALS, type ChildReviewPrompt, type ConsentFormStep, type ConsentPrompt } from '@oto/shared';
+  childPickupReference, nameIsPhoneNumber, newId, SUPERVISION_ADDITION_REFUSALS,
+  EAT_AND_PLAY_NO_DISCOUNT_WORDS, isEatAndPlayCreditRule, oneDiscountHeldWords, orderDiscountsOf, type ChildReviewPrompt, type ConsentFormStep, type ConsentPrompt } from '@oto/shared';
 import { familyReviewChange, familyReviewChangeLine } from '@/lib/familyReviewChange';
 import { careShownFor, displayCareLine, profileCareNote, profileMedicalNote } from '@/lib/displayCareNotes';
 import { asksOrderWithIncluded, extraCreditOfSlot, includedCreditTHB, includedTicksDropped, includedTicksDroppedNotice, ordersWithIncluded } from '@/lib/dropOffFoodCredit';
@@ -193,6 +194,7 @@ import { getSale, newActionId, resumeSupervisionAdditionCharge } from '@/api/his
 import { collectDisplayConsentPhoto } from '@/api/consentPhoto';
 import { hasBridgeOrigin } from '@/api/bridge';
 import { closedOnBox, EXTRA_CREDIT_NEEDS_INTERNET, laneSale } from '@/api/boxSales';
+import { EAT_AND_PLAY_DISCOUNT_OFFLINE, tillDiscountReachesEatAndPlay } from '@/lib/eatAndPlayDiscount';
 import { HeldSaleDeskDialog, HeldSaleDeskPanel, HoldSaleButtons } from '@/components/till/HeldSales';
 import { PairedDisplaysDialog } from '@/components/till/PairedDisplays';
 import { bahtLabel, holdButtonReasons, partPaidShown, useHeldSaleDesk, type ResumedHold } from '@/lib/heldSales';
@@ -277,7 +279,9 @@ export default function Till() {
    */
   const saleWriter = useSaleWriter();
   // SCRUM-1204 — "Add to this order" from History: the next sale this till finishes is linked to that order.
-  const addedSaleLink = useAddedSaleLink(saleWriter.state, toast);
+  // SCRUM-1205 — the order rides on the cart, so its one discount counts.
+  const [addToSaleId, setAddToSaleId] = useState<string | null>(null);
+  const addedSaleLink = useAddedSaleLink(saleWriter.state, toast, (target) => setAddToSaleId(target?.sourceSaleId ?? null));
   const recordedPayments = useRecordedPaymentScope();
   const completedPaymentRef = useRef<string | null>(null);
   const [completionRetry, setCompletionRetry] = useState<{
@@ -1068,6 +1072,7 @@ export default function Till() {
       customerNickname: customerNickname || member?.nickname || null,
       accountId: operator.id,
       accountName: operator.name,
+      ...(addToSaleId ? { addToSaleId } : {}),
     };
   }, [
     branch.id,
@@ -1078,6 +1083,7 @@ export default function Till() {
     member,
     customerPhone,
     customerNickname,
+    addToSaleId,
   ]);
 
   /**
@@ -1973,8 +1979,34 @@ export default function Till() {
     setManualDiscounts((mds) => dropOrphanedDiscounts(mds, followed));
   }, [lines]);
 
+  /**
+   * SCRUM-1205 — ONE DISCOUNT PER ORDER, said here before a second one is
+   * taken, so a till with no internet never queues a sale the platform would
+   * refuse. The list is the platform's (`orderDiscountsOf`); a Golden Ticket or
+   * a hand-over voucher is not a discount. And Eat & Play takes none: a
+   * discount on the whole order, or on the pass itself, is refused while the
+   * order holds one; a line discount on another ticket stands.
+   */
+  const cartDiscounts = orderDiscountsOf({
+    manualDiscounts,
+    promoCodes: discounts.map((d) => d.code),
+    voucher: voucher.held ? { effectType: voucher.held.view.effect?.type } : null,
+  });
+  const oneDiscountNote = oneDiscountHeldWords(cartDiscounts);
+  const eatAndPlayLineIds = new Set(
+    lines.filter((l) => !l.promoItem && l.kids + l.adults > 0 && isEatAndPlayCreditRule(l.ticketType?.creditRule)).map((l) => l.id),
+  );
+
   const handleApplyManualDiscount = (md: ManualDiscount) => {
     if (orderFrozen()) return;
+    if (oneDiscountNote) {
+      toast({ title: 'One discount per order', description: oneDiscountNote, variant: 'destructive' });
+      return;
+    }
+    if (eatAndPlayLineIds.size > 0 && (md.scope !== 'line' || !md.targetLineId || eatAndPlayLineIds.has(md.targetLineId))) {
+      toast({ title: 'Eat & Play takes no discount', description: EAT_AND_PLAY_NO_DISCOUNT_WORDS.replace(' Nothing was saved.', ''), variant: 'destructive' });
+      return;
+    }
     setManualDiscounts(prev => [...prev, md]);
   };
 
@@ -1996,7 +2028,17 @@ export default function Till() {
       setPromoError(VOUCHER_NOT_COMBINABLE);
       return;
     }
+    // SCRUM-1205 — one discount per order.
+    if (oneDiscountNote) {
+      setPromoError(oneDiscountNote);
+      return;
+    }
     const promo = getDiscountByCode(code);
+    // SCRUM-1205 — a code on an order holding Eat & Play would come off the pass.
+    if (promo && promo.type !== 'free_item' && eatAndPlayLineIds.size > 0) {
+      setPromoError(EAT_AND_PLAY_NO_DISCOUNT_WORDS.replace(' Nothing was saved.', ''));
+      return;
+    }
     if (!promo) {
       // A Lucky Wheel voucher typed or scanned into the promo box is never
       // taken as a discount code: its value is the platform's, and it goes on
@@ -4420,12 +4462,19 @@ export default function Till() {
   // SCRUM-1048 — extra food credit is sold online only: on the box lane Pay
   // waits, and says why, until the line is removed or the link is back.
   const extraCreditOffline = lane === 'box' && lines.some((l) => l.extraCredit);
+  // SCRUM-1205 — an Eat & Play pass added after a discount that would come off
+  // it: on the box lane the platform cannot refuse it before the sale is
+  // queued, so Pay waits, and says why, until the discount goes or moves.
+  const eatAndPlayDiscountOffline =
+    lane === 'box' &&
+    tillDiscountReachesEatAndPlay({ eatAndPlayLineIds, manualDiscounts, promoCodes: discounts });
   const canPay =
     (lines.some((l) => l.kids + l.adults > 0) || voucherGift) &&
     allLengthsChosen &&
     allNanniesAssigned &&
     !voucherHoldsPay &&
-    !extraCreditOffline;
+    !extraCreditOffline &&
+    !eatAndPlayDiscountOffline;
 
   // SCRUM-883 — the platform's answer for the finished sale, read once: both
   // halves show the credit it granted, never the till's own list. SCRUM-963 —
@@ -5227,11 +5276,16 @@ export default function Till() {
             onApplyPromoCode={handleApplyPromoCode}
             promoError={promoError}
             onAddManualDiscount={() => { if (!orderFrozen()) setShowManualDiscountModal(true); }}
+            oneDiscountNote={oneDiscountNote}
             onRemoveManualDiscount={handleRemoveManualDiscount}
             onPay={handlePay}
             onCancel={() => void handleCancel()}
             canPay={canPay}
-            {...(extraCreditOffline ? { payBlockedReason: EXTRA_CREDIT_NEEDS_INTERNET } : {})}
+            {...(extraCreditOffline
+              ? { payBlockedReason: EXTRA_CREDIT_NEEDS_INTERNET }
+              : eatAndPlayDiscountOffline
+                ? { payBlockedReason: EAT_AND_PLAY_DISCOUNT_OFFLINE }
+                : {})}
             // SCRUM-889 — a resumed sale's Pay names its balance, as Amount Due
             // does; SCRUM-902 — so does a sale part-paid on this screen.
             {...(payNamesBalance({ resumed: Boolean(resumed), step, paidOnScreenSatang: paidOnScreen }) ? { payLabel: resumedPayLabel(paymentStage.state.outstandingSatang) } : {})}
@@ -5261,6 +5315,12 @@ export default function Till() {
                     <p className="flex items-start gap-2 text-xs text-amber-300" data-testid="extra-credit-offline">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
                       <span>{EXTRA_CREDIT_NEEDS_INTERNET}</span>
+                    </p>
+                  )}
+                  {eatAndPlayDiscountOffline && (
+                    <p className="flex items-start gap-2 text-xs text-amber-300" data-testid="eat-and-play-discount-offline">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>{EAT_AND_PLAY_DISCOUNT_OFFLINE}</span>
                     </p>
                   )}
                 </>

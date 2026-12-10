@@ -4389,6 +4389,8 @@ export interface paths {
                         channel?: "till" | "fnb" | "shop";
                         /** Format: uuid */
                         memberId?: string | null;
+                        /** Format: uuid */
+                        addToSaleId?: string | null;
                         tier?: string;
                         tierClaimActionId?: string;
                         /** @enum {string} */
@@ -4631,6 +4633,8 @@ export interface paths {
                         channel?: "till" | "fnb" | "shop";
                         /** Format: uuid */
                         memberId?: string | null;
+                        /** Format: uuid */
+                        addToSaleId?: string | null;
                         tier?: string;
                         tierClaimActionId?: string;
                         /** @enum {string} */
@@ -4807,6 +4811,8 @@ export interface paths {
                             channel?: "till" | "fnb" | "shop";
                             /** Format: uuid */
                             memberId?: string | null;
+                            /** Format: uuid */
+                            addToSaleId?: string | null;
                             tier?: string;
                             tierClaimActionId?: string;
                             /** @enum {string} */
@@ -5322,6 +5328,8 @@ export interface paths {
                         channel?: "till" | "fnb" | "shop";
                         /** Format: uuid */
                         memberId?: string | null;
+                        /** Format: uuid */
+                        addToSaleId?: string | null;
                         tier?: string;
                         tierClaimActionId?: string;
                         /** @enum {string} */

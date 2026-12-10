@@ -231,13 +231,17 @@ describe('the wallet story, walked end to end: grant → spend → refund → ex
     expect(paid.statusCode, JSON.stringify(paid.body)).toBe(200);
     expect(paid.body.finalised).toBe(true);
     const grants = paid.body.grants as Array<{ walletId: string; role: string; creditSatang: number; qrCode: string }>;
-    const kid = grants.find((g) => g.role === 'kid')!;
-    expect(kid.creditSatang).toBe(130_000);
+    // SCRUM-1205 — the pass's kid and adult earn into the order's one Eat & Play wallet: one QR holds the pot.
+    expect(grants).toHaveLength(1);
+    const kid = grants[0]!;
     walk.kidWallet = kid.walletId;
     walk.kidQr = kid.qrCode;
     walk.grant = kid.creditSatang;
     const entries = await ctx.db.select().from(walletEntry).where(eq(walletEntry.walletId, kid.walletId));
-    expect(entries.map((e) => [e.kind, e.source, e.amountSatang])).toEqual([['grant', 'ticket_sale', 130_000]]);
+    expect(entries.every((e) => e.kind === 'grant' && e.source === 'ticket_sale')).toBe(true);
+    expect(entries.map((e) => e.amountSatang)).toContain(130_000);
+    expect(entries).toHaveLength(2);
+    expect(entries.reduce((sum, e) => sum + e.amountSatang, 0)).toBe(kid.creditSatang);
     // The cash that paid for the tickets is takings; the credit it granted is not a payment at all.
     const attempts = await ctx.db.select().from(paymentAttempt).where(eq(paymentAttempt.saleId, saleId));
     expect(attempts.every((a) => a.method === 'cash')).toBe(true);

@@ -127,6 +127,12 @@ interface OrderSummaryProps {
    */
   voucherLine?: ReactNode;
   voucher?: ReactNode;
+  /**
+   * SCRUM-1205 — set when the order already carries its one discount
+   * (`oneDiscountHeldWords`): the promo code box and "Add manual discount" are
+   * greyed and this says which discount the order has.
+   */
+  oneDiscountNote?: string | null;
 }
 
 function ManualDiscountRow({
@@ -391,7 +397,7 @@ function ExtraCreditAdder({
   );
 }
 
-export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLineId, discounts, manualDiscounts, onUpdateLine, onConfigureLine, onRemoveLine, onAddExtraCredit, onRemoveDiscount, onApplyPromoCode, promoError, onAddManualDiscount, onRemoveManualDiscount, onPay, onCancel, canPay, payBlockedReason, chargeTarget, payLabel, totals, priceNote, tierClaimRefusal, voucherLine, voucher }: OrderSummaryProps) {
+export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLineId, discounts, manualDiscounts, onUpdateLine, onConfigureLine, onRemoveLine, onAddExtraCredit, onRemoveDiscount, onApplyPromoCode, promoError, onAddManualDiscount, onRemoveManualDiscount, onPay, onCancel, canPay, payBlockedReason, chargeTarget, payLabel, totals, priceNote, tierClaimRefusal, voucherLine, voucher, oneDiscountNote }: OrderSummaryProps) {
   const [promoInput, setPromoInput] = useState('');
 
   const applyPromoInput = () => {
@@ -916,14 +922,14 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
                   if (e.key === 'Enter') applyPromoInput();
                 }}
                 placeholder="Promo code…"
-                className="flex-1 h-9 rounded-xl border border-foreground/10 bg-black/20 px-3 text-sm font-mono uppercase tracking-wide placeholder:normal-case placeholder:tracking-normal text-foreground placeholder:text-foreground/30 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-colors"
-                disabled={lines.length === 0}
+                className="flex-1 h-9 rounded-xl border border-foreground/10 bg-black/20 px-3 text-sm font-mono uppercase tracking-wide placeholder:normal-case placeholder:tracking-normal text-foreground placeholder:text-foreground/30 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-colors disabled:opacity-50"
+                disabled={lines.length === 0 || !!oneDiscountNote}
               />
               <Button
                 size="sm"
                 variant="outline"
                 className="h-9 px-3 shrink-0"
-                disabled={!promoInput.trim() || lines.length === 0}
+                disabled={!promoInput.trim() || lines.length === 0 || !!oneDiscountNote}
                 onClick={applyPromoInput}
               >
                 Apply
@@ -933,6 +939,10 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
               <p className="text-xs text-rose-400 px-1">{promoError}</p>
             )}
           </div>
+        )}
+        {/* SCRUM-1205 — one discount per order: which one this order has. */}
+        {oneDiscountNote && (
+          <p className="text-xs text-foreground/60 px-1" data-testid="one-discount-note">{oneDiscountNote}</p>
         )}
 
         {voucher}
@@ -956,7 +966,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
           variant="outline"
           className="w-full gap-2 border-dashed"
           onClick={onAddManualDiscount}
-          disabled={lines.length === 0}
+          disabled={lines.length === 0 || !!oneDiscountNote}
         >
           <BadgePercent className="w-4 h-4" />
           Add manual discount

@@ -308,6 +308,13 @@ const Cart = z.object({
   channel: z.enum(['till', 'fnb', 'shop']).optional(),
   memberId: z.string().uuid().nullish(),
   /**
+   * SCRUM-1205 — the paid order this cart is added to by Edit order
+   * (SCRUM-1204). An order takes one discount, the sales added to it included,
+   * so a discount here is refused `ONE_DISCOUNT_PER_ORDER` when the order
+   * already carries one.
+   */
+  addToSaleId: z.string().uuid().nullish(),
+  /**
    * The tier staff picked. Prices the cart only when it is the operator's
    * default tier (`resolveTier` in services/sale.ts); otherwise reported back
    * when it differs from the platform's.

@@ -1425,44 +1425,37 @@ describe('the payload the till actually sends', () => {
 });
 
 describe('discounts in the prototype’s order', () => {
-  it('takes the manual discount first and the code against what is left', async () => {
-    // Reversing the two moves the bill, so the assertion is on the ORDER and
-    // not only on the total: a ฿100 manual then 10 % is not 10 % then ฿100.
-    // STAFF10 is the park's own seeded code, 10 % off: since SCRUM-401 a code
-    // is priced from its definition, so it has to be one the park set up.
+  it('SCRUM-1205 — an order takes one discount: a manual discount and a code together are refused, each alone is taken', async () => {
+    // Until SCRUM-1205 the two stacked, the manual discount first and the code
+    // against what it left. An order now takes one discount: the pair is
+    // refused in plain words and nothing is written; each alone prices as it
+    // always did. STAFF10 is the park's own seeded code, 10 % off.
     const cartLine = line(twoHoursId, 2, 3);
-    const cart = {
-      memberId: jamesId,
-      lines: [cartLine],
-      manualDiscounts: [
-        { id: newId(), scope: 'order', type: 'fixed', value: b(100), reason: 'Loyalty' },
-      ],
-      promos: [{ code: 'STAFF10', label: 'Staff Discount', type: 'percent', value: 10 }],
-    };
-    const quoted = await quote(cart);
-    expect(quoted.statusCode, quoted.body).toBe(200);
-    const totals = quoted.json().quote.totals;
-    const subtotal = totals.subtotalSatang;
-    const promoExpected = Math.round(((subtotal - b(100)) * 10) / 100);
-    expect(totals.manualDiscountSatang).toBe(b(100));
-    expect(totals.promoDiscountSatang).toBe(promoExpected);
-    expect(totals.grossSatang).toBe(subtotal - b(100) - promoExpected);
+    const manualDiscount = { id: newId(), scope: 'order', type: 'fixed', value: b(100), reason: 'Loyalty' };
+    const code = { code: 'STAFF10', label: 'Staff Discount', type: 'percent', value: 10 };
+    const both = { memberId: jamesId, lines: [cartLine], manualDiscounts: [manualDiscount], promos: [code] };
+    const quoted = await quote(both);
+    expect(quoted.statusCode, quoted.body).toBe(409);
+    expect(quoted.json().error.code).toBe('ONE_DISCOUNT_PER_ORDER');
+    const refusedId = newId();
+    const refused = await commit({ ...both, id: refusedId });
+    expect(refused.statusCode).toBe(409);
+    expect(await ctx.db.select().from(sale).where(eq(sale.id, refusedId))).toEqual([]);
 
     const saleId = newId();
-    const res = await commit({ ...cart, id: saleId });
-    expect(res.statusCode).toBe(200);
+    const res = await commit({ memberId: jamesId, lines: [line(twoHoursId, 2, 3)], promos: [code], id: saleId });
+    expect(res.statusCode, res.body).toBe(200);
     const discounts = await ctx.db
       .select()
       .from(saleDiscount)
       .where(eq(saleDiscount.saleId, saleId));
-    const manual = discounts.find((d) => d.kind === 'manual')!;
-    const promo = discounts.find((d) => d.kind === 'promo')!;
-    // The sequence IS the money: a refund has to undo them in this order.
-    expect(manual.sequence).toBe(1);
-    expect(promo.sequence).toBe(2);
+    expect(discounts).toHaveLength(1);
+    const promo = discounts[0]!;
+    const subtotal = res.json().sale.totals.subtotalSatang as number;
+    expect(promo.sequence).toBe(1);
     expect(promo.code).toBe('STAFF10');
     expect(promo.percentBp).toBe(1000);
-    expect(promo.amountSatang).toBe(promoExpected);
+    expect(promo.amountSatang).toBe(Math.round((subtotal * 10) / 100));
   });
 });
 

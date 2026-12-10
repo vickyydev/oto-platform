@@ -237,6 +237,12 @@ export interface SaleCartPayload {
   channel: 'till' | 'fnb' | 'shop';
   tier: string;
   /**
+   * SCRUM-1205 — the paid order this cart is added to by Edit order
+   * (SCRUM-1204). An order takes one discount, the sales added to it included:
+   * the platform refuses a discount here when that order already carries one.
+   */
+  addToSaleId?: string | null;
+  /**
    * SCRUM-307 — the action id of a document check recorded through
    * `POST /sales/tier-claims`, when this cart is for a visitor who is not a
    * member yet.
@@ -906,6 +912,8 @@ export interface CartIdentity {
   /** The signed-in account, for the manual-discount rows the ledger requires. */
   accountId: string;
   accountName: string;
+  /** SCRUM-1205 — the paid order this cart is added to by Edit order. See `SaleCartPayload.addToSaleId`. */
+  addToSaleId?: string | null;
 }
 
 function promoPayload(promos: EngineCart['promos']): SaleCartPromoPayload[] {
@@ -1058,6 +1066,7 @@ export function buildCartPayload(
     memberId: identity.memberId ?? null,
     customerPhone: identity.customerPhone ?? null,
     customerNickname: identity.customerNickname ?? null,
+    ...(identity.addToSaleId ? { addToSaleId: identity.addToSaleId } : {}),
     expectedTotalSatang: options.expectedTotalSatang ?? totals.total,
   };
 }
@@ -1180,6 +1189,7 @@ export function buildItemCartPayload(
     memberId: identity.memberId ?? null,
     customerPhone: identity.customerPhone ?? null,
     customerNickname: identity.customerNickname ?? null,
+    ...(identity.addToSaleId ? { addToSaleId: identity.addToSaleId } : {}),
     expectedTotalSatang: toSatang(shownTotal),
     ...(identity.bandHolder
       ? {

@@ -97,6 +97,8 @@ export * from './event-checkin';
 export * from './booking-event-passes';
 export * from './benefit-credential';
 export * from './benefit-checkout';
+// SCRUM-1205: one discount per order; Eat & Play takes none.
+export * from './one-discount';
 export * from './display-date';
 export * from './chat-dates';
 export * from './scanner-burst';

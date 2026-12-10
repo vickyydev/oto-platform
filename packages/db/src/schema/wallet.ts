@@ -261,4 +261,10 @@ export interface WalletGrantEntryPayload {
   gateAccess: boolean;
   /** The list price the credit was computed from (OD-W2). */
   listUnitSatang: number;
+  /**
+   * SCRUM-1205 — this person's credit went into the ORDER'S ONE Eat & Play
+   * wallet, shared by every Eat & Play band of the sale, rather than a wallet
+   * of their own. Absent on every grant made before, and on every other ticket.
+   */
+  shared?: true;
 }

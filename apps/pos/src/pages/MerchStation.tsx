@@ -58,7 +58,7 @@ import { VariantPickerModal } from '@/components/shared/VariantPickerModal';
 import { ScanWristband, useHeldBandOnBox } from '@/components/fnb/ScanWristband';
 import { PartyOrderBanner, partyBandTab, usePartyOrder } from '@/components/fnb/PartyOrderBanner';
 import { linkGuestOrderToParty } from '@/api/partyGuestOrders';
-import { newId } from '@oto/shared';
+import { newId, oneDiscountHeldWords, orderDiscountsOf } from '@oto/shared';
 import { MerchGrid } from '@/components/merch/MerchGrid';
 import { ShopPaymentRecovery } from '@/components/merch/ShopPaymentRecovery';
 import { rememberShopPayment, forgetShopPayment } from '@/lib/shopPaymentBookmark';
@@ -132,7 +132,9 @@ export default function MerchStation() {
   /** The same writer the till and the F&B station use — see `lib/saleWriter.ts`. */
   const saleWriter = useSaleWriter();
   // SCRUM-1204 — "Add to this order" from History: the next shop sale finished here is linked to that order.
-  const addedSaleLink = useAddedSaleLink(saleWriter.state, toast);
+  // SCRUM-1205 — the order rides on the cart, so its one discount counts.
+  const [addToSaleId, setAddToSaleId] = useState<string | null>(null);
+  const addedSaleLink = useAddedSaleLink(saleWriter.state, toast, (target) => setAddToSaleId(target?.sourceSaleId ?? null));
   useEffect(() => {
     const handoff = takeShopAddition();
     if (!handoff) return;
@@ -245,8 +247,9 @@ export default function MerchStation() {
       customerNickname: orderCustomer?.name ?? null,
       accountId: operator.id,
       accountName: operator.name,
+      ...(addToSaleId ? { addToSaleId } : {}),
     };
-  }, [branch.id, station?.stationId, operator, orderCustomer]);
+  }, [branch.id, station?.stationId, operator, orderCustomer, addToSaleId]);
 
   /**
    * THE PRICE THE PLATFORM QUOTES FOR THIS SALE. The prototype totalled the
@@ -484,7 +487,16 @@ export default function MerchStation() {
     });
   };
 
+  /** SCRUM-1205 — one discount per order, said before a second one is taken (`orderDiscountsOf`). */
+  const oneDiscountNote = oneDiscountHeldWords(
+    orderDiscountsOf({ manualDiscounts, promoCodes: promoCodes.map((promo) => promo.code) }),
+  );
+
   const handleApplyManualDiscount = (md: ManualDiscount) => {
+    if (oneDiscountNote) {
+      toast({ title: 'One discount per order', description: oneDiscountNote, variant: 'destructive' });
+      return;
+    }
     setManualDiscounts((prev) => [...prev, md]);
   };
 
@@ -502,6 +514,10 @@ export default function MerchStation() {
    * it then comes off the sale with the platform's reason (below).
    */
   const handleApplyPromoCode = (code: string) => {
+    if (oneDiscountNote) {
+      setPromoError(oneDiscountNote);
+      return;
+    }
     const promo = getDiscountByCode(code);
     if (!promo) {
       setPromoError(`Code "${code.toUpperCase()}" was not found.`);
@@ -930,6 +946,7 @@ export default function MerchStation() {
                 promoCodes={sale.totals.scannedDiscounts}
                 promoError={promoError}
                 onApplyPromoCode={handleApplyPromoCode}
+                oneDiscountNote={oneDiscountNote}
                 onRemovePromoCode={handleRemovePromoCode}
               />
             </div>
