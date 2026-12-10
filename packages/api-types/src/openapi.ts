@@ -33250,6 +33250,8 @@ export interface paths {
                         handBackSatang?: number;
                         expectedDepositSatang?: number;
                         actionId?: string;
+                        /** Format: uuid */
+                        approvalRequestId?: string;
                     };
                 };
             };
@@ -34018,11 +34020,11 @@ export interface paths {
                         /** Format: uuid */
                         branchId: string;
                         /** @enum {string} */
-                        requestType: "party_fourth_at_time";
+                        requestType: "party_fourth_at_time" | "party_cancel_deposit";
                         reason: string;
                         subject: {
                             /** @enum {string} */
-                            type: "party_slot";
+                            type: "party_slot" | "party";
                             id?: string | null;
                             label: string;
                         };

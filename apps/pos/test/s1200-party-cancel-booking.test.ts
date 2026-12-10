@@ -6,10 +6,12 @@ import type { EventView, PartyCancellationView } from '@oto/shared';
 import { api, ApiError } from '@/api/client';
 import { toOtoEvent } from '@/api/events';
 import { cancelPartyOnPlatform } from '@/api/parties';
+import { readFileSync } from 'node:fs';
 import {
   PARTY_CANCEL_ASK_MANAGER,
   PartyCancelBookingDialog,
   PartyCancellationCard,
+  partyCancelApprovalLabel,
   partyCancelWindowOf,
 } from '@/components/parties/PartyCancelBooking';
 import type { PartyBooking } from '@/types';
@@ -20,8 +22,10 @@ import type { PartyBooking } from '@/types';
  *
  *   - the window says in plain words what will happen: how much goes back and
  *     how (newest deposit first), how much the park keeps;
- *   - staff without the permission a refund takes are told to ask a manager
- *     to sign in at this till, and the press stays off;
+ *   - staff without the permission a refund takes choose the amount they
+ *     propose and ask a manager from the till (the approval request), or a
+ *     manager signs in; the request carries the party and the amounts and the
+ *     cancel press carries the approval;
  *   - the press sends the reason, the amount in satang and the deposit shown,
  *     under one cancellation id kept for a retry;
  *   - the page shows Cancelled, what went back, what was kept, who decided.
@@ -100,7 +104,7 @@ describe('SCRUM-1200 — what the Cancel booking window says', () => {
     expect(partyCancelWindowOf(party(), '0').kept).toBe('฿4000 is kept by the park');
   });
 
-  it('tells staff without the permission to ask a manager to sign in at this till', () => {
+  it('staff without the permission propose the amount and ask a manager from the till, or a manager signs in', () => {
     const markup = renderToStaticMarkup(
       createElement(PartyCancelBookingDialog, {
         open: true,
@@ -110,27 +114,45 @@ describe('SCRUM-1200 — what the Cancel booking window says', () => {
         busy: false,
         error: null,
         onConfirm: () => undefined,
+        onAskManager: () => undefined,
         onClose: () => undefined,
       }),
     );
     expect(markup).toContain(PARTY_CANCEL_ASK_MANAGER);
-    expect(markup).not.toContain('party-cancel-hand-back');
-    expect(markup).toContain('Cancel booking');
+    expect(PARTY_CANCEL_ASK_MANAGER).toContain('Or ask a manager to sign in at this till.');
+    expect(markup).toContain('Hand back, as proposed to the manager (of ฿4000 deposit taken at the till)');
+    expect(markup).toContain('data-testid="party-cancel-ask-manager-send"');
+    expect(markup).toContain('Ask a manager');
+  });
+
+  it('the manager reads the party and the amounts in the bell and popup', () => {
+    expect(partyCancelApprovalLabel(party(), { handBack: 2_500, shownDeposit: 4_000 })).toBe(
+      "Cancel ZZ TEST Mila's birthday: hand back ฿2500 of the ฿4000 deposit, the park keeps ฿1500",
+    );
+  });
+
+  it('the party page sends the approval request with the party and the amounts, and cancels with the approval', () => {
+    const page = readFileSync(new URL('../src/components/parties/PartyDetail.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('requestType="party_cancel_deposit"');
+    expect(page).toContain("subject={{ type: 'party', id: party.id, label: partyCancelApprovalLabel(party, cancelAsk) }}");
+    expect(page).toContain('handBackSatang: Math.round((cancelAsk.handBack ?? 0) * 100)');
+    expect(page).toContain('void confirmCancelBooking(press, requestId);');
   });
 
   it('a manager sees the hand back field; a party with no deposit asks only for the reason', () => {
     const manager = renderToStaticMarkup(
       createElement(PartyCancelBookingDialog, {
         open: true, party: party(), mayDecide: true, blocker: null, busy: false, error: null,
-        onConfirm: () => undefined, onClose: () => undefined,
+        onConfirm: () => undefined, onAskManager: () => undefined, onClose: () => undefined,
       }),
     );
     expect(manager).toContain('id="party-cancel-hand-back"');
+    expect(manager).not.toContain('party-cancel-ask-manager-send');
     expect(manager).toContain('Hand back (of ฿4000 deposit taken at the till)');
     const none = renderToStaticMarkup(
       createElement(PartyCancelBookingDialog, {
         open: true, party: party({ partyDeposits: [], deposit: 0 }), mayDecide: false, blocker: null, busy: false, error: null,
-        onConfirm: () => undefined, onClose: () => undefined,
+        onConfirm: () => undefined, onAskManager: () => undefined, onClose: () => undefined,
       }),
     );
     expect(none).not.toContain(PARTY_CANCEL_ASK_MANAGER);
@@ -180,6 +202,18 @@ describe('SCRUM-1200 — the press and what the page shows after it', () => {
       expectedDepositSatang: 400_000,
     });
     expect(opts).toMatchObject({ idempotencyKey: `party-cancel:${cancellation.id}`, headers: { 'x-oto-action-id': 'act-1' } });
+  });
+
+  it('with a manager’s approval from the OTO App, the press carries the approval id', async () => {
+    const view = { id: PARTY, branchId: HKT_CENTRAL, type: 'party', title: "ZZ TEST Mila's birthday", status: 'cancelled' } as unknown as EventView;
+    vi.mocked(api.post).mockResolvedValueOnce({ replayed: false, party: view, cancellation, receiptNotes: [] });
+    const approval = '0190a0a0-0000-7000-8000-0000000ab001';
+    const outcome = await cancelPartyOnPlatform({
+      party: party(), reason: 'ZZ TEST moved abroad', handBack: 2_500, shownDeposit: 4_000, stationId: TILL,
+      ids: { id: cancellation.id, actionId: 'act-2' }, approvalRequestId: approval,
+    });
+    expect(outcome.ok).toBe(true);
+    expect(vi.mocked(api.post).mock.calls[0]![1]).toMatchObject({ handBackSatang: 250_000, approvalRequestId: approval });
   });
 
   it('a refusal comes back in the platform’s words; nothing answered may be pressed again', async () => {

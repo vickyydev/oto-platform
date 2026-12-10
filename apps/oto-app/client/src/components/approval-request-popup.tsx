@@ -49,6 +49,7 @@ const DISMISSED_STORE = "oto.approvalRequests.later";
 
 const TYPE_WORDS: Record<string, string> = {
   party_fourth_at_time: "A fourth party at the same time",
+  party_cancel_deposit: "A cancelled booking's deposit",
 };
 
 function readDismissed(): string[] {

@@ -408,6 +408,8 @@ export async function cancelPartyOnPlatform(args: {
   shownDeposit: number;
   stationId: string;
   ids: PartyWriteIds;
+  /** A manager's approval from the OTO App, for staff who may not decide on a deposit themselves. */
+  approvalRequestId?: string;
 }): Promise<PartyCancelOutcome> {
   const branchId = apiBranchIdForSlug(args.party.branchId);
   if (!branchId) return { ok: false, message: EVENTS_NOT_LINKED, retryable: false };
@@ -420,6 +422,7 @@ export async function cancelPartyOnPlatform(args: {
       reason: args.reason.trim(),
       ...(args.handBack === undefined ? {} : { handBackSatang: satang(args.handBack) }),
       expectedDepositSatang: satang(args.shownDeposit),
+      ...(args.approvalRequestId ? { approvalRequestId: args.approvalRequestId } : {}),
     });
     return {
       ok: true,

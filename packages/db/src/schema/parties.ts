@@ -534,8 +534,12 @@ export const partyCancellation = pos.table(
     keptSatang: bigint('kept_satang', { mode: 'number' }).notNull().default(0),
     /** How the money handed back went, slice by slice, as a refund's `tender_allocation`. */
     tenderAllocation: jsonb('tender_allocation').$type<RefundAllocationEntry[]>().notNull().default([]),
-    /** The manager who decided on the deposit; null when there was none. */
+    /** The manager who decided on the deposit at the till; null when there was none or it was decided in the OTO App. */
     decidedByAccountId: uuid('decided_by_account_id').references(() => account.id, { onDelete: 'restrict' }),
+    /** A manager's approval asked from the till and approved in the OTO App (the app's request id, no foreign key). */
+    approvalRequestId: uuid('approval_request_id'),
+    /** The OTO App manager who approved it, as the app names them. */
+    decidedByName: text('decided_by_name'),
     createdByAccountId: uuid('created_by_account_id')
       .notNull()
       .references(() => account.id, { onDelete: 'restrict' }),

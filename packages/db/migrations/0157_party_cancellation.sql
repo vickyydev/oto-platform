@@ -5,8 +5,9 @@
 --       hand back and the rest kept by the park (handed back + kept = deposit),
 --       how the money went back slice by slice (`tender_allocation`, a
 --       refund's own shape), the till, the trading day End of Day counts it
---       on, who cancelled and who decided, and the till's edit that set the
---       party cancelled in the OTO App.
+--       on, who cancelled and who decided (a manager at the till, or a
+--       manager's approval from the OTO App: its request id and the manager's
+--       name), and the till's edit that set the party cancelled in the app.
 --   edge.print_job.print_job_subject_check  dropped and added again with
 --       'party_cancel' and 'party_cancel_drawer' beside the words 0156 gave
 --       it: the refund receipt of the money handed back and, for cash, its
@@ -31,6 +32,8 @@ CREATE TABLE "pos"."party_cancellation" (
 	"kept_satang" bigint DEFAULT 0 NOT NULL,
 	"tender_allocation" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"decided_by_account_id" uuid,
+	"approval_request_id" uuid,
+	"decided_by_name" text,
 	"created_by_account_id" uuid NOT NULL,
 	"write_back_edit_id" uuid,
 	"action_id" text,

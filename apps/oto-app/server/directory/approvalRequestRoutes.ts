@@ -27,12 +27,14 @@ import { directoryClientOf, requireDirectoryClient } from "./clientAuth";
  */
 
 /** The kinds of request the POS may send. A new kind is a code change here, never a migration. */
-export const APPROVAL_REQUEST_TYPES = ["party_fourth_at_time"] as const;
+export const APPROVAL_REQUEST_TYPES = ["party_fourth_at_time", "party_cancel_deposit"] as const;
 export type ApprovalRequestType = (typeof APPROVAL_REQUEST_TYPES)[number];
 
 /** What a manager reads as the request's kind, in the bell's title. */
 export const APPROVAL_REQUEST_TYPE_WORDS: Record<ApprovalRequestType, string> = {
   party_fourth_at_time: "a fourth party at the same time",
+  /** SCRUM-1200 — a booking cancelled at the till: what is handed back of its deposit and what the park keeps. */
+  party_cancel_deposit: "a cancelled booking's deposit",
 };
 
 export const approvalRequestBodySchema = z
@@ -43,7 +45,7 @@ export const approvalRequestBodySchema = z
     reason: z.string().trim().min(1).max(1000),
     subject: z
       .object({
-        type: z.literal("party_slot"),
+        type: z.enum(["party_slot", "party"]),
         id: z.string().trim().min(1).max(64).nullable().optional(),
         label: z.string().trim().min(1).max(300),
       })

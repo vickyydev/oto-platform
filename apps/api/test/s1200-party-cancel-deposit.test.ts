@@ -27,6 +27,7 @@ import {
   type PartyWriteAnswer,
 } from '@oto/shared';
 import type {
+  DirectoryApprovalRequest,
   DirectoryEventEditAnswer,
   DirectoryEventEditBody,
   DirectoryOutcome,
@@ -116,10 +117,18 @@ const editCalls: Array<{ eventId: string; body: DirectoryEventEditBody }> = [];
 const unused = async () =>
   ({ ok: false as const, status: null, code: 'OTOAPP_DIRECTORY_UNREACHABLE', message: 'not used here', retryable: true as const });
 
+/** Approval requests as the OTO App holds them, by id: what a manager decided in the bell's popup. */
+const approvals = new Map<string, DirectoryApprovalRequest>();
+
 const directory: OtoAppDirectory = {
   configured: true,
   checkinAttendee: unused,
   addAttendee: unused,
+  async readApprovalRequest(id) {
+    const request = approvals.get(id);
+    if (!request) return { ok: false, status: 404, code: 'OTOAPP_APPROVAL_REQUEST_NOT_FOUND', message: 'not found', retryable: false };
+    return { ok: true, status: 200, body: { request } };
+  },
   async editEvent(eventId, body): Promise<DirectoryOutcome<DirectoryEventEditAnswer>> {
     editCalls.push({ eventId, body });
     if ((editPlan.shift() ?? 'app') === 'unreachable') {
@@ -336,7 +345,7 @@ describe('SCRUM-1200 — a party with deposits: a manager decides what happens t
     const res = await cancel(reception, id, { handBackSatang: 0 });
     expect(res.status).toBe(403);
     expect(res.body.error?.code).toBe('PARTY_CANCEL_NEEDS_MANAGER');
-    expect(res.body.error?.message).toContain('Ask a manager to sign in at this till');
+    expect(res.body.error?.message).toContain('ask a manager to sign in at this till');
     expect(await appStatus(id)).toBe('upcoming');
     expect(editCalls).toHaveLength(0);
     expect(await cancellationsOf(id)).toHaveLength(0);
@@ -423,6 +432,67 @@ describe('SCRUM-1200 — a party with deposits: a manager decides what happens t
       .innerJoin(paymentAttempt, eq(paymentAttempt.id, partyPayment.paymentAttemptId))
       .where(eq(partyPayment.otoappEventId, id));
     expect(attempts.every((r) => r.payment_attempt.status === 'approved')).toBe(true);
+  });
+});
+
+describe('SCRUM-1200 — staff without the permission ask a manager from the till; the approval stands in for them', () => {
+  const approval = (o: { id: string; eventId: string; status: 'pending' | 'approved' | 'refused'; handBack: number; deposit: number }) =>
+    approvals.set(o.id, {
+      id: o.id,
+      coreBranchId: central,
+      requestType: 'party_cancel_deposit',
+      reason: 'ZZ TEST the family moved abroad',
+      subject: { type: 'party', id: o.eventId, label: 'ZZ TEST cancel' },
+      payload: { eventId: o.eventId, handBackSatang: o.handBack, depositSatang: o.deposit },
+      status: o.status,
+      requestedByName: 'ZZ TEST reception',
+      decidedByName: o.status === 'pending' ? null : 'ZZ TEST app manager',
+      decisionNote: o.status === 'refused' ? 'Keep it all' : null,
+      decidedAt: o.status === 'pending' ? null : new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+    });
+
+  it('waits for the decision, refuses a refusal or other amounts, and cancels exactly as approved', async () => {
+    const id = await newParty('ZZ TEST approval from the app');
+    expect((await deposit(id, 200_000)).status).toBe(200);
+    editCalls.length = 0; // the deposit's own write-back to the app
+    const requestId = newId();
+
+    approval({ id: requestId, eventId: id, status: 'pending', handBack: 200_000, deposit: 200_000 });
+    const waiting = await cancel(reception, id, { handBackSatang: 200_000, approvalRequestId: requestId });
+    expect(waiting.status).toBe(409);
+    expect(waiting.body.error?.code).toBe('PARTY_CANCEL_APPROVAL_WAITING');
+
+    approval({ id: requestId, eventId: id, status: 'approved', handBack: 100_000, deposit: 200_000 });
+    const other = await cancel(reception, id, { handBackSatang: 200_000, approvalRequestId: requestId });
+    expect(other.status).toBe(409);
+    expect(other.body.error?.code).toBe('PARTY_CANCEL_APPROVAL_MISMATCH');
+
+    approval({ id: requestId, eventId: id, status: 'refused', handBack: 200_000, deposit: 200_000 });
+    const refused = await cancel(reception, id, { handBackSatang: 200_000, approvalRequestId: requestId });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error?.code).toBe('PARTY_CANCEL_APPROVAL_REFUSED');
+    expect(editCalls).toHaveLength(0);
+    expect(await appStatus(id)).toBe('upcoming');
+
+    const approvedId = newId();
+    approval({ id: approvedId, eventId: id, status: 'approved', handBack: 200_000, deposit: 200_000 });
+    const res = await cancel(reception, id, { handBackSatang: 200_000, approvalRequestId: approvedId });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.cancellation).toMatchObject({ handedBackSatang: 200_000, keptSatang: 0, decidedBy: 'ZZ TEST app manager' });
+    const [row] = await cancellationsOf(id);
+    expect(row).toMatchObject({ approvalRequestId: approvedId, decidedByName: 'ZZ TEST app manager', decidedByAccountId: null });
+    expect(await appStatus(id)).toBe('cancelled');
+  });
+
+  it('an approval for another party is refused', async () => {
+    const id = await newParty('ZZ TEST approval for another');
+    expect((await deposit(id, 100_000)).status).toBe(200);
+    const requestId = newId();
+    approval({ id: requestId, eventId: newId(), status: 'approved', handBack: 0, deposit: 100_000 });
+    const res = await cancel(reception, id, { handBackSatang: 0, approvalRequestId: requestId });
+    expect(res.status).toBe(409);
+    expect(res.body.error?.code).toBe('PARTY_CANCEL_APPROVAL_MISMATCH');
   });
 });
 

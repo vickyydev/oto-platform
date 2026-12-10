@@ -121,7 +121,13 @@ import {
 import { paymentMethodLabel, paymentMethodIcon, paymentMethodKind } from '@/lib/payments';
 import { bahtText, satangText } from '@/lib/bahtText';
 import { PartyArrivals } from './PartyArrivals';
-import { PartyCancelBookingDialog, PartyCancellationCard, type PartyCancelPress } from './PartyCancelBooking';
+import {
+  PartyCancelBookingDialog,
+  PartyCancellationCard,
+  partyCancelApprovalLabel,
+  type PartyCancelPress,
+} from './PartyCancelBooking';
+import { ApprovalRequestDialog } from '@/components/approvals/ApprovalRequestDialog';
 
 interface PartyDetailProps {
   party: PartyBooking;
@@ -230,6 +236,9 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
   const [cancelling, setCancelling] = useState<{ reason: string; busy: boolean } | null>(null);
   // SCRUM-1200 — Cancel booking: the window, whether the press is out, and why it was refused.
   const [cancelBooking, setCancelBooking] = useState<{ busy: boolean; error: string | null } | null>(null);
+  // SCRUM-1200 — staff without the permission: the amount proposed, asked of a manager; and the approval once given.
+  const [cancelAsk, setCancelAsk] = useState<PartyCancelPress | null>(null);
+  const [cancelApproved, setCancelApproved] = useState<{ press: string; id: string } | null>(null);
 
   const messageCtx: MessagingContext = {
     kind: 'party', branchId: apiBranchIdForSlug(party.branchId), recordId: party.id, name: party.parentName,
@@ -697,7 +706,13 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
     party.status !== 'in_progress' &&
     (party.status !== 'cancelled' || tillDepositSatang > 0) &&
     can('pos:party:book');
-  const confirmCancelBooking = async (press: PartyCancelPress) => {
+  const pressKeyOf = (press: PartyCancelPress) => JSON.stringify([press.reason, press.handBack ?? null, press.shownDeposit]);
+  const askManagerToCancel = (press: PartyCancelPress) => {
+    // Approved already for exactly this (an answer lost after the approval): cancel with it, never ask twice.
+    if (cancelApproved && cancelApproved.press === pressKeyOf(press)) void confirmCancelBooking(press, cancelApproved.id);
+    else setCancelAsk(press);
+  };
+  const confirmCancelBooking = async (press: PartyCancelPress, approvalRequestId?: string) => {
     if (!cancelBooking || cancelBooking.busy || !station?.stationId) return;
     setCancelBooking({ busy: true, error: null });
     const outcome = await cancelPartyOnPlatform({
@@ -706,7 +721,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
       ...(press.handBack === undefined ? {} : { handBack: press.handBack }),
       shownDeposit: press.shownDeposit,
       stationId: station.stationId,
-      ids: idsFor('cancel', JSON.stringify([press.reason, press.handBack ?? null, press.shownDeposit])),
+      ids: idsFor('cancel', JSON.stringify([pressKeyOf(press), approvalRequestId ?? null])),
+      ...(approvalRequestId ? { approvalRequestId } : {}),
     });
     if (!outcome.ok) {
       if (!outcome.retryable) ids.current.cancel = undefined;
@@ -720,6 +736,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
     }
     ids.current.cancel = undefined;
     setCancelBooking(null);
+    setCancelApproved(null);
     setFresh(outcome.party);
     onChanged();
     const c = outcome.cancellation;
@@ -1496,8 +1513,38 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
         busy={cancelBooking?.busy ?? false}
         error={cancelBooking?.error ?? null}
         onConfirm={(press) => void confirmCancelBooking(press)}
+        onAskManager={askManagerToCancel}
         onClose={() => setCancelBooking(null)}
       />
+      {cancelAsk && apiBranchIdForSlug(party.branchId) && (
+        <ApprovalRequestDialog
+          open
+          branchId={apiBranchIdForSlug(party.branchId)!}
+          requestType="party_cancel_deposit"
+          subject={{ type: 'party', id: party.id, label: partyCancelApprovalLabel(party, cancelAsk) }}
+          payload={{
+            eventId: party.id,
+            handBackSatang: Math.round((cancelAsk.handBack ?? 0) * 100),
+            depositSatang: Math.round(cancelAsk.shownDeposit * 100),
+          }}
+          explanation="This party has a deposit, so a manager decides what happens to it. The booking is cancelled exactly as proposed once a manager approves; nothing is cancelled before."
+          initialReason={cancelAsk.reason}
+          onApproved={(requestId) => {
+            const press = cancelAsk;
+            setCancelAsk(null);
+            setCancelApproved({ press: pressKeyOf(press), id: requestId });
+            void confirmCancelBooking(press, requestId);
+          }}
+          onRefused={(note) => {
+            setCancelAsk(null);
+            setCancelBooking({
+              busy: false,
+              error: `A manager refused the cancellation${note ? `: ${note}` : ''}. Nothing was cancelled.`,
+            });
+          }}
+          onClose={() => setCancelAsk(null)}
+        />
+      )}
       <Dialog
         open={cancelling !== null}
         onOpenChange={(next) => {

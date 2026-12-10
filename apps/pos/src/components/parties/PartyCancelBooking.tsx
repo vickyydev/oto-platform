@@ -25,8 +25,10 @@ import { satangText } from '@/lib/bahtText';
  * takes) chooses one amount to hand back for the deposits together, from ฿0 to
  * all of them; the rest is kept by the park. The window says in plain words
  * what will happen: how much goes back and how, newest deposit first, and how
- * much the park keeps. Staff without that permission are told to ask a manager
- * to sign in at this till; nothing is sent.
+ * much the park keeps. Staff without that permission choose the amount they
+ * propose and ask a manager from the till (the approval request: the bell and
+ * popup in the OTO App); the booking is cancelled, exactly as proposed, only
+ * once a manager approves. Or a manager signs in at this till and decides.
  *
  * Small enough for the iPad held sideways (1133 x 660): one column, the
  * reason, the amount and a few lines of what will happen.
@@ -34,10 +36,18 @@ import { satangText } from '@/lib/bahtText';
 
 export const PARTY_CANCEL_TITLE = 'Cancel booking';
 export const PARTY_CANCEL_ASK_MANAGER =
-  'This party has a deposit, so a manager decides what happens to it. Ask a manager to sign in at this till.';
+  'This party has a deposit, so a manager decides what happens to it. Choose the amount to propose and ask a manager from the till: the booking is cancelled only once a manager approves. Or ask a manager to sign in at this till.';
+
 
 const satang = (baht: number) => Math.round(baht * 100);
 const baht = (s: number) => `฿${satangText(s)}`;
+
+/** What the manager reads in the bell and popup, and the till shows while it waits. */
+export function partyCancelApprovalLabel(party: Pick<PartyBooking, 'title'>, press: { handBack?: number; shownDeposit: number }): string {
+  const back = satang(press.handBack ?? 0);
+  const deposit = satang(press.shownDeposit);
+  return `Cancel ${party.title}: hand back ${baht(back)} of the ${baht(deposit)} deposit, the park keeps ${baht(Math.max(0, deposit - back))}`;
+}
 
 /** How a deposit's money goes back, in the till's words. */
 export function handBackWords(method: string): string {
@@ -95,10 +105,12 @@ interface Props {
   busy: boolean;
   error: string | null;
   onConfirm: (press: PartyCancelPress) => void;
+  /** Staff without the permission: the amount proposed goes to a manager as an approval request. */
+  onAskManager: (press: PartyCancelPress) => void;
   onClose: () => void;
 }
 
-export function PartyCancelBookingDialog({ open, party, mayDecide, blocker, busy, error, onConfirm, onClose }: Props) {
+export function PartyCancelBookingDialog({ open, party, mayDecide, blocker, busy, error, onConfirm, onAskManager, onClose }: Props) {
   const [reason, setReason] = useState('');
   const [handBack, setHandBack] = useState('');
   useEffect(() => {
@@ -109,8 +121,13 @@ export function PartyCancelBookingDialog({ open, party, mayDecide, blocker, busy
 
   const { depositSatang, hasDeposit, elsewhereSatang, typed, handBackValid, back, kept } = partyCancelWindowOf(party, handBack);
   const alreadyCancelled = party.status === 'cancelled';
-  const ready =
-    !busy && !blocker && reason.trim() !== '' && (!hasDeposit || (mayDecide && handBackValid));
+  const ready = !busy && !blocker && reason.trim() !== '' && (!hasDeposit || handBackValid);
+  const asks = hasDeposit && !mayDecide;
+  const press = (): PartyCancelPress => ({
+    reason: reason.trim(),
+    ...(hasDeposit ? { handBack: typed ?? 0 } : {}),
+    shownDeposit: depositSatang / 100,
+  });
 
   return (
     <Dialog
@@ -141,15 +158,15 @@ export function PartyCancelBookingDialog({ open, party, mayDecide, blocker, busy
             />
             {reason.trim() === '' && <p className="text-xs text-muted-foreground">A reason is required.</p>}
           </div>
-          {hasDeposit && !mayDecide && (
+          {asks && (
             <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm" role="note" data-testid="party-cancel-ask-manager">
               {`Deposit taken at the till: ${baht(depositSatang)}. ${PARTY_CANCEL_ASK_MANAGER}`}
             </p>
           )}
-          {hasDeposit && mayDecide && (
+          {hasDeposit && (
             <div className="space-y-1.5">
               <Label htmlFor="party-cancel-hand-back">
-                Hand back (of {baht(depositSatang)} deposit taken at the till)
+                {asks ? 'Hand back, as proposed to the manager' : 'Hand back'} (of {baht(depositSatang)} deposit taken at the till)
               </Label>
               <div className="flex items-center gap-2">
                 <Input
@@ -198,19 +215,15 @@ export function PartyCancelBookingDialog({ open, party, mayDecide, blocker, busy
           <Button variant="outline" disabled={busy} onClick={onClose}>
             Back
           </Button>
-          <Button
-            variant="destructive"
-            disabled={!ready}
-            onClick={() =>
-              onConfirm({
-                reason: reason.trim(),
-                ...(hasDeposit ? { handBack: typed ?? 0 } : {}),
-                shownDeposit: depositSatang / 100,
-              })
-            }
-          >
-            {busy ? 'Cancelling…' : alreadyCancelled ? 'Confirm' : PARTY_CANCEL_TITLE}
-          </Button>
+          {asks ? (
+            <Button disabled={!ready} onClick={() => onAskManager(press())} data-testid="party-cancel-ask-manager-send">
+              {busy ? 'Cancelling…' : 'Ask a manager'}
+            </Button>
+          ) : (
+            <Button variant="destructive" disabled={!ready} onClick={() => onConfirm(press())}>
+              {busy ? 'Cancelling…' : alreadyCancelled ? 'Confirm' : PARTY_CANCEL_TITLE}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

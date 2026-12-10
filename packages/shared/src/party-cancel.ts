@@ -34,6 +34,12 @@ export const PartyCancelBodySchema = z.object({
   /** The deposits taken at the POS, together, as the window showed them: a change since is refused. */
   expectedDepositSatang: z.number().int().min(0).optional(),
   actionId: z.string().max(200).optional(),
+  /**
+   * A manager's approval asked from this till (`party_cancel_deposit`) for an
+   * account without the permission: approved in the OTO App for this party and
+   * these amounts, it stands in for the manager at the till.
+   */
+  approvalRequestId: z.string().uuid().optional(),
 });
 export type PartyCancelBody = z.infer<typeof PartyCancelBodySchema>;
 
@@ -92,7 +98,20 @@ export const PARTY_CANCEL_REFUSALS = {
   },
   NEEDS_MANAGER: {
     code: 'PARTY_CANCEL_NEEDS_MANAGER',
-    message: 'This party has a deposit, so a manager decides what happens to it. Ask a manager to sign in at this till. Nothing was cancelled.',
+    message:
+      'This party has a deposit, so a manager decides what happens to it. Ask a manager from the till, or ask a manager to sign in at this till. Nothing was cancelled.',
+  },
+  APPROVAL_WAITING: {
+    code: 'PARTY_CANCEL_APPROVAL_WAITING',
+    message: 'No manager has decided on this request yet. Nothing was cancelled.',
+  },
+  APPROVAL_REFUSED: {
+    code: 'PARTY_CANCEL_APPROVAL_REFUSED',
+    message: 'A manager refused this cancellation. Nothing was cancelled.',
+  },
+  APPROVAL_OTHER: {
+    code: 'PARTY_CANCEL_APPROVAL_MISMATCH',
+    message: 'The manager approved something else (another party or other amounts). Ask again. Nothing was cancelled.',
   },
   HAND_BACK_REQUIRED: {
     code: 'PARTY_CANCEL_HAND_BACK_REQUIRED',
@@ -113,6 +132,14 @@ export const PARTY_CANCEL_REFUSALS = {
   },
   REFUSED: { code: 'PARTY_CANCEL_REFUSED', message: 'The OTO App did not cancel the booking, so nothing was handed back.' },
 } as const;
+
+/** The approval kind a till sends for a cancellation's deposit, and what its payload carries. */
+export const PARTY_CANCEL_APPROVAL_TYPE = 'party_cancel_deposit' as const;
+export interface PartyCancelApprovalPayload {
+  eventId: string;
+  handBackSatang: number;
+  depositSatang: number;
+}
 
 /** What the window says will happen, in plain words: how much goes back and how, how much the park keeps. */
 export function partyCancelSummaryOf(input: {

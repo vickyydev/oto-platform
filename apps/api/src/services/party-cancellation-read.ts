@@ -38,7 +38,7 @@ export function cancellationViewOf(
     businessDate: r.businessDate,
     cancelledAt: r.createdAt.toISOString(),
     cancelledBy: nameOf(r.createdByAccountId),
-    decidedBy: r.decidedByAccountId ? nameOf(r.decidedByAccountId) : null,
+    decidedBy: r.decidedByAccountId ? nameOf(r.decidedByAccountId) : (r.decidedByName ?? null),
     depositSatang: r.depositSatang,
     handedBackSatang: r.handedBackSatang,
     keptSatang: r.keptSatang,

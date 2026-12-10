@@ -1,5 +1,5 @@
 {
-  "id": "986177f0-6542-4620-a537-1c505767241c",
+  "id": "71b4a0ea-7c4f-4f93-b4e4-c73b69febaa3",
   "prevId": "e0483df7-67c5-4d12-8eaa-14bab0e4a389",
   "version": "7",
   "dialect": "postgresql",
@@ -43238,6 +43238,18 @@
         "decided_by_account_id": {
           "name": "decided_by_account_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "approval_request_id": {
+          "name": "approval_request_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_by_name": {
+          "name": "decided_by_name",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

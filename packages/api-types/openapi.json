@@ -89539,6 +89539,10 @@
                   "actionId": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "approvalRequestId": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 },
                 "required": [
@@ -92207,7 +92211,8 @@
                   "requestType": {
                     "type": "string",
                     "enum": [
-                      "party_fourth_at_time"
+                      "party_fourth_at_time",
+                      "party_cancel_deposit"
                     ]
                   },
                   "reason": {
@@ -92221,7 +92226,8 @@
                       "type": {
                         "type": "string",
                         "enum": [
-                          "party_slot"
+                          "party_slot",
+                          "party"
                         ]
                       },
                       "id": {

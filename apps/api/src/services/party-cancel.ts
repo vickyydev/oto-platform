@@ -1,6 +1,7 @@
 import { and, eq, inArray, or } from 'drizzle-orm';
 import { partyCancellation, partyEdit, paymentAttempt } from '@oto/db';
 import {
+  PARTY_CANCEL_APPROVAL_TYPE,
   PARTY_CANCEL_REFUSALS,
   allocateRefund,
   businessDate,
@@ -38,6 +39,10 @@ import { withTx, type OpContext } from './tx';
  * with no deposit taken at the POS, after a reason. A party with deposits taken
  * at the POS is cancelled only by an account holding the permission a refund
  * takes (`pos:refund:approve`): `mayDecide` is that check at the party's branch.
+ * Staff without it send a manager the existing approval request from the till
+ * (`party_cancel_deposit`, the bell and popup in the OTO App) carrying the
+ * reason and the amounts; once a manager approves it, the same press with its
+ * id cancels, exactly as approved (`approvalFor`).
  *
  * WHAT IS REFUSED, with nothing cancelled and nothing handed back: a party that
  * is settled at the POS (its bill is refunded instead), under way or completed,
@@ -161,10 +166,13 @@ export async function cancelParty(
 
   const handBack = body.handBackSatang ?? 0;
   let decidedBy: string | null = null;
+  let approval: { id: string; decidedByName: string | null } | null = null;
   if (depositSatang > 0) {
-    if (!(await actor.mayDecide(clock.id))) throw refuse(403, PARTY_CANCEL_REFUSALS.NEEDS_MANAGER, { depositSatang });
     if (body.handBackSatang === undefined) throw refuse(400, PARTY_CANCEL_REFUSALS.HAND_BACK_REQUIRED, { depositSatang });
-    decidedBy = actor.accountId;
+    if (await actor.mayDecide(clock.id)) decidedBy = actor.accountId;
+    else if (body.approvalRequestId) {
+      approval = await approvalFor(deps, { branchId: clock.id, eventId: event.id, approvalRequestId: body.approvalRequestId, handBack, depositSatang });
+    } else throw refuse(403, PARTY_CANCEL_REFUSALS.NEEDS_MANAGER, { depositSatang });
   }
   if (handBack % 100 !== 0) throw refuse(400, PARTY_CANCEL_REFUSALS.HAND_BACK_BAHT, { handBackSatang: handBack });
   if (handBack > depositSatang) throw refuse(409, PARTY_CANCEL_REFUSALS.HAND_BACK_TOO_MUCH, { handBackSatang: handBack, depositSatang });
@@ -300,6 +308,8 @@ export async function cancelParty(
         keptSatang: held - handBack,
         tenderAllocation: slices,
         decidedByAccountId: decidedBy,
+        approvalRequestId: approval?.id ?? null,
+        decidedByName: approval?.decidedByName ?? null,
         createdByAccountId: actor.accountId,
         writeBackEditId: appCancelled ? editId : null,
         actionId: body.actionId ?? null,
@@ -330,6 +340,7 @@ export async function cancelParty(
         keptSatang: held - handBack,
         slices,
         decidedByAccountId: decidedBy,
+        ...(approval ? { approvalRequestId: approval.id, approvedByName: approval.decidedByName } : {}),
         stationId: counter.id,
         businessDate: tradingDay,
         cancelledInApp: appCancelled ? 'now' : 'before',
@@ -373,6 +384,38 @@ export async function cancelParty(
     drawerKick: done.drawerKick,
     gatewayPending: row.tenderAllocation.some((s) => s.route === 'gateway_refund' && s.status === 'pending'),
   };
+}
+
+/**
+ * A MANAGER'S APPROVAL FROM THE OTO APP, standing in for a manager at the till:
+ * the request the till sent (`party_cancel_deposit`), read back from the app,
+ * approved, at this branch, for this party and exactly these amounts. Anything
+ * else is refused in words and nothing is cancelled. A party is cancelled once,
+ * so an approval cannot be used twice.
+ */
+async function approvalFor(
+  deps: PartyTenderDeps,
+  q: { branchId: string; eventId: string; approvalRequestId: string; handBack: number; depositSatang: number },
+): Promise<{ id: string; decidedByName: string | null }> {
+  const outcome = deps.directory?.readApprovalRequest
+    ? await deps.directory.readApprovalRequest(q.approvalRequestId.toLowerCase())
+    : null;
+  if (!outcome || !outcome.ok) {
+    if (!outcome || outcome.retryable) throw refuse(503, PARTY_CANCEL_REFUSALS.UNAVAILABLE);
+    throw refuse(409, PARTY_CANCEL_REFUSALS.APPROVAL_OTHER);
+  }
+  const r = outcome.body.request;
+  const payload = r.payload as { eventId?: unknown; handBackSatang?: unknown; depositSatang?: unknown };
+  const same =
+    r.requestType === PARTY_CANCEL_APPROVAL_TYPE &&
+    (r.coreBranchId ?? '').toLowerCase() === q.branchId.toLowerCase() &&
+    String(payload.eventId ?? '').toLowerCase() === q.eventId.toLowerCase() &&
+    payload.handBackSatang === q.handBack &&
+    payload.depositSatang === q.depositSatang;
+  if (!same) throw refuse(409, PARTY_CANCEL_REFUSALS.APPROVAL_OTHER);
+  if (r.status === 'pending') throw refuse(409, PARTY_CANCEL_REFUSALS.APPROVAL_WAITING);
+  if (r.status === 'refused') throw refuse(409, PARTY_CANCEL_REFUSALS.APPROVAL_REFUSED, { note: r.decisionNote });
+  return { id: r.id, decidedByName: r.decidedByName };
 }
 
 /**
