@@ -101,14 +101,22 @@ const START_HOURS = [...new Set(START_TIMES.map((t) => t.slice(0, 2)))];
 const START_MINUTES = ['00', '15', '30', '45'] as const;
 const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TIME_CAPTION = 'text-[11px] font-bold uppercase tracking-wide text-muted-foreground';
-const TIME_BUTTON = 'h-10 min-w-0 rounded-[10px] border-[1.5px] flex items-center justify-center gap-0.5 text-sm tabular-nums transition-colors';
+const TIME_BUTTON = 'h-10 compact:h-9 min-w-0 rounded-[10px] border-[1.5px] flex items-center justify-center gap-0.5 text-sm tabular-nums transition-colors';
 const TIME_ON = 'border-primary bg-primary text-primary-foreground font-bold';
 const TIME_OFF = 'border-border bg-card font-semibold hover:bg-muted';
 const TIME_FULL = 'border-amber-500/60 bg-card text-amber-600 font-semibold hover:bg-muted';
 
-/** SCRUM-1236 — the booking pane's two buttons: Back (or the lesser choice) and the step's main press. */
-const BACK_BUTTON = 'h-14 px-3 rounded-[14px] gap-2 text-[15px] font-semibold whitespace-normal leading-tight';
-const MAIN_BUTTON = 'h-14 px-3 rounded-[14px] gap-2 text-base font-bold whitespace-normal leading-tight';
+/**
+ * SCRUM-1236 — the booking pane's two buttons: Back (or the lesser choice) and the step's main press.
+ * Their height is the till's `--btn` token (56px; 48px on the small screen). On the small screen
+ * (`compact:`) the words stand on one line: smaller text and tighter padding, and Back takes its
+ * own width, at least 96px (`FOOT_GRID`), the main press the rest.
+ */
+const BACK_BUTTON =
+  'h-(--btn) px-3 rounded-[14px] gap-2 text-[15px] font-semibold whitespace-normal leading-tight compact:min-w-24 compact:gap-1.5 compact:text-sm compact:whitespace-nowrap';
+const MAIN_BUTTON =
+  'h-(--btn) px-3 rounded-[14px] gap-2 text-base font-bold whitespace-normal leading-tight compact:px-2.5 compact:gap-1.5 compact:text-sm compact:whitespace-nowrap';
+const FOOT_GRID = 'grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2.5 compact:grid-cols-[auto_minmax(0,1fr)] compact:gap-2';
 /** SCRUM-1236 — the Host and guests fields as the counter iPad draws them. */
 const FIELD = 'h-14 rounded-xl bg-card text-base';
 
@@ -350,7 +358,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
 
   return (
     <div className="flex h-full w-full bg-background text-foreground overflow-hidden" data-testid="birthday-sale-flow">
-      <main className="flex-1 min-w-0 flex flex-col gap-2.5 px-5 pt-3.5 pb-4">
+      <main className="flex-1 min-w-0 flex flex-col gap-2.5 px-5 pt-3.5 pb-4 compact:gap-2 compact:px-(--pad) compact:pt-2.5 compact:pb-3">
         {/* The flow's heading and step bar, in the till's frame. */}
         <div className="shrink-0 h-7 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -373,11 +381,19 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
           >
             {steps.map((s, i) => {
               const state = i === stepIndex ? 'current' : i < stepIndex ? 'done' : 'next';
+              // SCRUM-1236 — under 1000px wide (the owner's responsive note) a done step folds to its
+              // tick and, in the five-step Custom Party, a step after the next one to its number; the
+              // current step and the next always keep their words. A folded step's words stay its
+              // accessible name and its title.
+              const folds = state === 'done' || (steps.length > 4 && i > stepIndex + 1);
               return (
                 <li key={s.key} className="shrink-0 flex items-center gap-1.5" aria-current={state === 'current' ? 'step' : undefined}>
-                  {i > 0 && steps.length <= 4 && <span aria-hidden="true" className="w-4 h-px bg-border" />}
+                  {i > 0 && steps.length <= 4 && <span aria-hidden="true" className="w-4 narrow:w-2 h-px bg-border" />}
                   <span
-                    className={`h-9 rounded-full flex items-center gap-2 pl-1.5 whitespace-nowrap ${steps.length > 4 ? 'pr-2.5 text-xs' : 'pr-3.5 text-[13px]'} ${
+                    title={folds ? s.label : undefined}
+                    className={`h-9 rounded-full flex items-center gap-2 pl-1.5 whitespace-nowrap ${steps.length > 4 ? 'pr-2.5 text-xs' : 'pr-3.5 text-[13px] narrow:text-xs'} ${
+                      folds ? 'narrow:w-9 narrow:pl-0 narrow:pr-0 narrow:justify-center' : steps.length > 4 ? '' : 'narrow:pr-2.5'
+                    } ${
                       state === 'current' ? 'bg-primary text-primary-foreground font-bold' : state === 'done' ? 'bg-primary/15 text-primary font-semibold' : 'bg-muted text-muted-foreground font-semibold'
                     }`}
                   >
@@ -388,7 +404,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                     >
                       {state === 'done' ? <Check className="w-3 h-3" strokeWidth={3} /> : i + 1}
                     </span>
-                    {s.label}
+                    <span className={folds ? 'narrow:sr-only' : undefined}>{s.label}</span>
                   </span>
                 </li>
               );
@@ -406,7 +422,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
             {step === 'when' && (
               // SCRUM-1236 — the calendar across the pane, the start time under it and the step's alerts
               // pinned to its foot; the chosen day's parties stand in the booking pane on the right.
-              <div className="min-h-full flex flex-col gap-2.5" data-testid="birthday-when">
+              <div className="min-h-full flex flex-col gap-2.5 compact:gap-2" data-testid="birthday-when">
                 <PartyCalendar
                   compact
                   windowStart={sale.windowStart}
@@ -420,7 +436,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                   error={calendar.error}
                   isPickable={(date) => date >= today}
                 />
-                <section aria-label="Pick a start time" className="shrink-0 rounded-2xl border bg-card px-3.5 pt-2.5 pb-3 flex flex-col gap-2">
+                <section aria-label="Pick a start time" className="shrink-0 rounded-2xl border bg-card px-3.5 pt-2.5 pb-3 flex flex-col gap-2 compact:pt-2 compact:pb-2.5 compact:gap-1.5">
                   <div className="h-6 flex items-center justify-between gap-2">
                     <Label htmlFor="booking-time" className="text-[15px] font-bold">Start time</Label>
                     <span className="flex items-center gap-2 min-w-0">
@@ -437,7 +453,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                       )}
                     </span>
                   </div>
-                  <div className="flex flex-col gap-1">
+                  <div className="flex flex-col gap-1 compact:gap-0.5">
                     <span className={TIME_CAPTION}>Hour</span>
                     <div className="grid grid-cols-11 gap-1.5">
                       {START_HOURS.map((hour) => {
@@ -462,7 +478,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1 compact:gap-0.5">
                       <span className={TIME_CAPTION}>
                         Minute
                         {!timeHour && <span className="normal-case tracking-normal font-medium"> · choose the hour first</span>}
@@ -490,7 +506,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                         })}
                       </div>
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1 compact:gap-0.5">
                       <span className={TIME_CAPTION}>Other time</span>
                       <Input
                         id="booking-time"
@@ -498,7 +514,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                         step={900}
                         value={draft.startTime}
                         onChange={(e) => set('startTime', e.target.value.slice(0, 5))}
-                        className="h-10 rounded-[10px] bg-card tabular-nums"
+                        className="h-10 compact:h-9 rounded-[10px] bg-card tabular-nums"
                       />
                     </div>
                   </div>
@@ -779,7 +795,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
       </main>
 
       {/* SCRUM-1236 — the booking so far, and the step's own buttons at its foot, where Pay stands on Tickets. */}
-      <aside aria-label="Booking summary" className="w-[344px] shrink-0 min-h-0 bg-card border-l flex flex-col gap-2 px-5 pt-4 pb-5">
+      <aside aria-label="Booking summary" className="w-[344px] shrink-0 min-h-0 bg-card border-l flex flex-col gap-2 px-5 pt-4 pb-5 compact:px-(--pad) compact:pt-3 compact:pb-(--pad)">
         <BirthdayOrderPanel
           sale={sale}
           pkg={pkg}
@@ -805,7 +821,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
             Done waits while a deposit is being taken.
           </p>
         )}
-        <div className="shrink-0 grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2.5">
+        <div className={`shrink-0 grid ${FOOT_GRID}`}>
           {step === 'when' && (
             <Button className={`${MAIN_BUTTON} col-span-2`} onClick={() => next('package')} data-testid="birthday-next">
               {nextWords('package')} <ArrowRight className="w-[18px] h-[18px]" />
