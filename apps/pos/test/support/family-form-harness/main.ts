@@ -29,6 +29,9 @@ import '../../../src/index.css';
  *  &step=children|care|agreements   where the display's form opens
  *  &theme=light|dark  the display's look
  *  &camera=none|refused  a display with no camera, or one whose camera is refused
+ *  &camera=busy      a display whose camera is there but will not start (in use
+ *                    elsewhere): the notice over the camera's frame (SCRUM-1220:
+ *                    a refused camera leaves the plain line instead)
  *  &reconnecting=1   the display's reconnecting line over the form, as Display.tsx draws it
  *
  * SCRUM-963:
@@ -69,11 +72,13 @@ const theme = query.get('theme') === 'light' ? 'light' : 'dark';
 const camera = query.get('camera');
 const reconnecting = query.get('reconnecting') === '1';
 
-if (camera === 'none' || camera === 'refused') {
-  const refused = Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' });
+if (camera === 'none' || camera === 'refused' || camera === 'busy') {
+  const failure = camera === 'busy'
+    ? Object.assign(new Error('Could not start video source'), { name: 'NotReadableError' })
+    : Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' });
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: {
     enumerateDevices: async () => (camera === 'none' ? [{ kind: 'audioinput' }] : [{ kind: 'videoinput' }]),
-    getUserMedia: async () => { throw refused; },
+    getUserMedia: async () => { throw failure; },
   } });
 }
 

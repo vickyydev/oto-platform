@@ -17,7 +17,8 @@ import { startFamilyFormHarness } from './support/family-form-harness/server';
  * on the keys is in the box and reaches the till. The same on the till's own
  * customer half. Then the small points a browser shows: at phone width the
  * language button stays off the heading (943 g); on a light display the camera
- * notice reads, and the dark look is as it was (943 f); the display tells the
+ * notice reads, and the dark look is as it was (943 f; SCRUM-1220: a refused
+ * camera leaves the plain line no camera at all does); the display tells the
  * till it has no camera, or that the camera was refused (943 a).
  *
  * SCRUM-963, at the end: the real display page with its connection dropped
@@ -214,8 +215,13 @@ function contrast(ink: number[], backdrop: number[]): number {
   return (hi! + 0.05) / (lo! + 0.05);
 }
 
+/**
+ * The notice over the camera's frame, for a camera that is there but will not
+ * start (`camera=busy`). SCRUM-1220 — a camera the browser refused no longer
+ * shows it: that leaves the plain line (`cameraLine`), as no camera at all does.
+ */
 async function cameraNotice(page: Page) {
-  await page.getByRole('button', { name: 'Start camera' }).click();
+  await page.getByRole('button', { name: 'Take photo' }).click();
   await page.getByTestId('camera-notice').waitFor({ timeout: 10_000 });
   return page.evaluate(() => {
     const parse = (value: string) => {
@@ -232,6 +238,49 @@ async function cameraNotice(page: Page) {
   });
 }
 
+/**
+ * SCRUM-1220 — the plain line a refused camera, or none at all, leaves under
+ * the photo's title: its words, its look, the presses left beside it, and its
+ * ink against what lies under it at each stop of the form's gradient (read
+ * back through a canvas, so any colour the browser computes is the sRGB it draws).
+ */
+async function cameraLine(page: Page) {
+  await page.getByTestId('consent-photo-fallback').waitFor({ timeout: 10_000 });
+  return page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1; canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const paint = (layers: string[]) => {
+      ctx.clearRect(0, 0, 1, 1);
+      for (const colour of layers) { ctx.fillStyle = colour; ctx.fillRect(0, 0, 1, 1); }
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3);
+    };
+    const css = (c: number[]) => `rgb(${c.join(',')})`;
+    const lum = (c: number[]) => {
+      const [r, g, b] = c.map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (a: number[], b: number[]) => { const [hi, lo] = [lum(a), lum(b)].sort((p, q) => q - p); return (hi! + 0.05) / (lo! + 0.05); };
+    const line = document.querySelector('[data-testid="consent-photo-fallback"]')!;
+    // Each paint between the line and the form's gradient, the outermost first.
+    const paints: string[] = [];
+    let at: Element | null = line;
+    while (at && getComputedStyle(at).backgroundImage === 'none') { paints.unshift(getComputedStyle(at).backgroundColor); at = at.parentElement; }
+    const stops = getComputedStyle(at!).backgroundImage.match(/rgba?\([^)]*\)/g)!;
+    const style = getComputedStyle(line);
+    return {
+      words: line.textContent, look: [style.color, style.fontSize, style.backgroundColor],
+      presses: [...line.closest('[data-testid="consent-photo"]')!.querySelectorAll('button')].map((b) => b.textContent?.trim()),
+      ratios: stops.map((stop) => {
+        const back = paint([stop, ...paints]);
+        return Math.round(ratio(paint([css(back), style.color]), back) * 100) / 100;
+      }),
+    };
+  });
+}
+
+const REFUSED_LINE = 'Camera access blocked · Reception will take the photo of you both at the counter instead.';
+
 describe.skipIf(!harness)('the camera notice on the display (SCRUM-943 a, f)', () => {
   /** The cream under the form on a light display (the middle of its gradient), and the dark one's. */
   const CREAM = [255, 238, 222];
@@ -240,17 +289,35 @@ describe.skipIf(!harness)('the camera notice on the display (SCRUM-943 a, f)', (
     return [0, 1, 2].map((i) => top[i]! * a + under[i]! * (1 - a));
   };
 
-  it('on a light display both lines read: dark ink on a pale veil', async () => {
-    const page = await harness!.open('screen=display&step=care&theme=light&camera=refused', { width: 600, height: 1024 });
+  it('on a light display a refused camera’s line reads, with no dead button; a camera that will not start: both lines, dark ink on a pale veil', async () => {
+    // SCRUM-1220 — refused: "Take photo" leaves the plain line, and nothing left to press.
+    const refused = await harness!.open('screen=display&step=care&theme=light&camera=refused', { width: 600, height: 1024 });
+    await refused.getByRole('button', { name: 'Take photo' }).click();
+    const line = await cameraLine(refused);
+    expect(line.words).toBe(REFUSED_LINE);
+    expect(line.presses).toEqual([]);
+    expect(line.ratios.length, JSON.stringify(line)).toBe(3);
+    for (const ratio of line.ratios) expect(ratio, JSON.stringify(line)).toBeGreaterThanOrEqual(4.5);
+    // The notice over the frame, where the camera is there but will not start.
+    const page = await harness!.open('screen=display&step=care&theme=light&camera=busy', { width: 600, height: 1024 });
     const seen = await cameraNotice(page);
-    expect(seen.words).toBe('Camera access blocked / Reception will take the photo of you both at the counter instead.');
+    expect(seen.words).toBe('No camera available / Reception will take the photo of you both at the counter instead.');
     const backdrop = lay(seen.veil, lay(seen.frame, CREAM));
     expect(contrast(seen.title, backdrop)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(seen.note, backdrop)).toBeGreaterThanOrEqual(4.5);
   }, TAPS);
 
-  it('on a dark display the look is as it was: amber-300 on the frame, the note at half strength, no veil', async () => {
-    const page = await harness!.open('screen=display&step=care&theme=dark&camera=refused', { width: 600, height: 1024 });
+  it('on a dark display the look is as it was: a refused camera’s line is the no-camera line; the notice amber-300 on the frame, the note at half strength, no veil', async () => {
+    const size = { width: 600, height: 1024 };
+    const refused = await harness!.open('screen=display&step=care&theme=dark&camera=refused', size);
+    await refused.getByRole('button', { name: 'Take photo' }).click();
+    const line = await cameraLine(refused);
+    const none = await cameraLine(await harness!.open('screen=display&step=care&theme=dark&camera=none', size));
+    expect([line.words, none.words]).toEqual([REFUSED_LINE, 'No camera available · Reception will take the photo of you both at the counter instead.']);
+    expect(line.look).toEqual(none.look);
+    expect([line.presses, none.presses]).toEqual([[], []]);
+    for (const ratio of line.ratios) expect(ratio, JSON.stringify(line)).toBeGreaterThanOrEqual(4.5);
+    const page = await harness!.open('screen=display&step=care&theme=dark&camera=busy', size);
     const seen = await cameraNotice(page);
     // The very colour the notice's text-amber-300 drew: Tailwind's amber-300, as this browser computes it.
     const amber300 = readFileSync(path.resolve(import.meta.dirname, '../node_modules/tailwindcss/theme.css'), 'utf8')
@@ -270,7 +337,8 @@ describe.skipIf(!harness)('the camera notice on the display (SCRUM-943 a, f)', (
 
   it('the till hears that the camera was refused, and that a display has none', async () => {
     const refused = await harness!.open('screen=display&step=care&theme=dark&camera=refused', { width: 600, height: 1024 });
-    await cameraNotice(refused);
+    await refused.getByRole('button', { name: 'Take photo' }).click();
+    expect((await cameraLine(refused)).words).toBe(REFUSED_LINE);
     await expect.poll(async () => (await till(refused)).heard?.camera, { timeout: 5_000 }).toBe('refused');
     const none = await harness!.open('screen=display&step=care&camera=none', { width: 600, height: 1024 });
     await expect.poll(async () => (await till(none)).heard?.camera, { timeout: 5_000 }).toBe('none');
@@ -473,6 +541,8 @@ describe.skipIf(!harness)('SCRUM-954 (6): the phone till’s form has the phone'
       // The heading, the bar and "Return phone to staff" left the form under half of a 390x844 phone.
       expect(share.share, share.box).toBeGreaterThan(0.6);
       expect(share.sideways).toBe(false);
+      // The phone's own camera keeps "Start camera": SCRUM-1220's "Take photo" is the customer
+      // display's, and SCRUM-1230's photo panel stands beside the counter till's copy of the form.
       for (const target of [
         { name: 'Start camera' }, { testId: 'consent-contact-confirm' }, { testId: 'consent-missing' },
         { name: 'Done' }, { name: 'Return phone to staff' },
