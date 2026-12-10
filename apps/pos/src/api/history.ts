@@ -980,6 +980,8 @@ export interface SaleRefundBody {
   reason: string;
   note?: string | null;
   actionId: string;
+  /** SCRUM-1200 — the refund window's tick that the party's guests have arrived (a settlement only). */
+  arrivalsAcknowledged?: boolean;
 }
 
 export interface SaleRefundAnswer {
@@ -1025,6 +1027,16 @@ export function refundSale(saleId: string, body: SaleRefundBody): Promise<SaleRe
     idempotencyKey: `refund:${saleId}:${body.actionId}:${digest(body)}`,
     headers: { 'x-oto-action-id': body.actionId },
   });
+}
+
+/**
+ * SCRUM-1200 — what a party settlement's refund window shows before anything
+ * can be confirmed (`GET /sales/:id/party-arrivals`): the guests banded, those
+ * still active, and the guests on the party's tab. `party` is null for any
+ * other sale.
+ */
+export function readSalePartyArrivals(saleId: string): Promise<ApiResponse<'/sales/{id}/party-arrivals', 'get'>> {
+  return api.get<ApiResponse<'/sales/{id}/party-arrivals', 'get'>>(`/sales/${encodeURIComponent(saleId)}/party-arrivals`);
 }
 
 /** A fresh action id for one Refund dialog, or one Reprint press. */

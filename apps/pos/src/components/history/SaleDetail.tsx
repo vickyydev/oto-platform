@@ -12,6 +12,8 @@ import {
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
   PAYMENT_ATTEMPT_TERMINAL_STATUSES,
   SALE_REPRINT_KINDS,
+  PARTY_GUESTS_ARRIVED_REFUSAL,
+  type PartyRefundNotice,
   type RefundAllocationEntry,
   type RefundMode,
   type SaleReprintKind,
@@ -34,6 +36,7 @@ import {
   PARTY_SETTLEMENT_LABEL,
   refundRemainingSatang,
   refundSale,
+  readSalePartyArrivals,
   reprintOptions,
   reprintSale,
   bandsToIssue,
@@ -891,6 +894,8 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
   const [justRefunded, setJustRefunded] = useState<ApiRefund | null>(null);
   /** SCRUM-1204 — Edit order opens the item refund on the item it chose; null opens it as before. */
   const [refundInitialLineId, setRefundInitialLineId] = useState<string | null>(null);
+  /** SCRUM-1200 — a party settlement's guests: banded, still active, and on the party's tab. Null for any other sale. */
+  const [partyArrivals, setPartyArrivals] = useState<PartyRefundNotice | null>(null);
   const [reprintOpen, setReprintOpen] = useState(false);
   const reprintKeys = useRef(new Map<SaleReprintKind, string>());
   const [reprintBusy, setReprintBusy] = useState(false);
@@ -912,6 +917,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
     setJustRefunded(null);
     setRefundOpen(false);
     setRefundBusy(false);
+    setPartyArrivals(null);
     setReprintBusy(false);
     setReprintOpen(false);
     reprintKeys.current.clear();
@@ -1176,12 +1182,36 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
   const refundHint =
     takenMethods.length > 0 && takenMethods.every((m) => m === 'cash') ? ('manual' as const) : undefined;
 
+  /**
+   * SCRUM-1200 — A PARTY'S SETTLEMENT: its guests, read for the refund window
+   * (`GET /sales/:id/party-arrivals`), when the sale opens and each time the
+   * window opens or a band is discarded from it. Never asked for any other
+   * sale, so its refund window is exactly as before; a read that fails leaves
+   * the window as before too, and the platform still refuses the refund in
+   * words until the warning is read.
+   */
+  const settlementSale = isPartySettlementSale(txn.ledger);
+  const reloadPartyArrivals = useCallback(() => {
+    if (!settlementSale) return;
+    const saleId = txn.id;
+    readSalePartyArrivals(saleId)
+      .then((answer) => {
+        if (activeSaleRef.current === saleId) setPartyArrivals(answer.party ?? null);
+      })
+      .catch(() => undefined);
+  }, [txn.id, settlementSale]);
+  const detailSaleId = detail?.sale.id ?? null;
+  useEffect(() => {
+    if (detailSaleId && mayRefund) reloadPartyArrivals();
+  }, [detailSaleId, mayRefund, reloadPartyArrivals]);
+
   const openRefund = (lineId?: unknown) => {
     // A button's click passes its event: only Edit order names an item.
     setRefundInitialLineId(typeof lineId === 'string' ? lineId : null);
     setRefundError(null);
     setRefundActionId(newActionId());
     setFlash(null);
+    reloadPartyArrivals();
     setRefundOpen(true);
   };
 
@@ -1228,6 +1258,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
         reason,
         note: result.note ?? null,
         actionId: refundActionId || newActionId(),
+        ...(result.arrivalsAcknowledged ? { arrivalsAcknowledged: true } : {}),
       });
       if (activeSaleRef.current !== sale.id) return;
       clearRefundRequests(sale.id);
@@ -1250,6 +1281,8 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
             : 'No connection to the platform, so nothing was refunded. Refunds are online only — you can note the request on this till instead.',
         );
       } else {
+        // SCRUM-1200 — the party's guests arrived since the window read them: it reads them again and warns.
+        if (err instanceof ApiError && err.code === PARTY_GUESTS_ARRIVED_REFUSAL.code) reloadPartyArrivals();
         setRefundError(err instanceof Error ? err.message : 'The refund could not be recorded.');
       }
     } finally {
@@ -1367,6 +1400,9 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
     refundOpen,
     setRefundOpen,
     refundInitialLineId,
+    partyArrivals,
+    reloadPartyArrivals,
+    mayDiscardBands: can('pos:band:discard'),
     refundBusy,
     refundError,
     justRefunded,
@@ -1445,6 +1481,9 @@ export function SaleDetail(props: SaleDetailProps) {
     refundOpen,
     setRefundOpen,
     refundInitialLineId,
+    partyArrivals,
+    reloadPartyArrivals,
+    mayDiscardBands,
     refundBusy,
     refundError,
     justRefunded,
@@ -2088,6 +2127,9 @@ export function SaleDetail(props: SaleDetailProps) {
         busy={refundBusy}
         error={refundError}
         offline={offline}
+        partyArrivals={partyArrivals}
+        mayDiscardBands={mayDiscardBands}
+        onBandDiscarded={reloadPartyArrivals}
       />
 
       <ReprintModal

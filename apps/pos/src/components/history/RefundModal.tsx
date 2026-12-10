@@ -11,7 +11,10 @@ import { Button } from '@/components/ui/button';
 import { TouchKeypad } from '@/components/shared/TouchKeypad';
 import type { RefundMode } from '@/lib/payments';
 import { refundAmountFor, returnedUnitValue, type RefundItemOption } from '@/api/history';
-import { Undo2, Wallet, RefreshCw, HandCoins, WifiOff } from 'lucide-react';
+import { Undo2, Wallet, RefreshCw, HandCoins, WifiOff, AlertTriangle } from 'lucide-react';
+import { PARTY_REFUND_ACK_LABEL, partyGuestsArrived, partyRefundWarning, type PartyRefundNotice } from '@oto/shared';
+import { BandDiscardDialog, type DiscardableBand } from '@/components/bands/BandDiscardDialog';
+import { PartyTabGuestList } from '@/components/bands/PartyTabGuestList';
 import { bahtText } from '@/lib/bahtText';
 
 export interface RefundLineOption {
@@ -54,6 +57,40 @@ export interface RefundResult {
    */
   mode?: Mode;
   amountSatang?: number;
+  /** SCRUM-1200 — the tick that the party's guests have arrived; set only when the window asked for it. */
+  arrivalsAcknowledged?: boolean;
+}
+
+/**
+ * SCRUM-1200 — THE WARNING OF A SETTLED PARTY WHOSE GUESTS ARRIVED, at the top
+ * of its refund window: how many were banded and are still active, that a
+ * settled party is not normally refunded after arrival, and the guests on the
+ * party's tab, each with "Discard wristband" (the band discard and its own
+ * confirmation: the band stops and its unpaid charge comes off the tab).
+ * Nothing is discarded by itself.
+ */
+export function PartyArrivalsWarning({
+  notice,
+  mayDiscard,
+  onDiscard,
+}: {
+  notice: PartyRefundNotice;
+  mayDiscard: boolean;
+  onDiscard: (band: DiscardableBand) => void;
+}) {
+  const warning = partyRefundWarning(notice);
+  return (
+    <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 space-y-2 text-sm" data-testid="refund-party-arrivals">
+      <p className="flex items-center gap-2 font-semibold text-amber-700 dark:text-amber-300">
+        <AlertTriangle className="w-4 h-4 shrink-0" />
+        {warning.title}
+      </p>
+      {warning.lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+      <PartyTabGuestList guests={notice.onTab} mayDiscard={mayDiscard} onDiscard={onDiscard} />
+    </div>
+  );
 }
 
 interface RefundModalProps {
@@ -110,6 +147,17 @@ interface RefundModalProps {
    * `SOLD_VOUCHER_USED`); Amount stays as it is.
    */
   usedGift?: { notice: string; lineIds: string[] } | null;
+  /**
+   * SCRUM-1200 — a party's settlement: its guests banded, still active and on
+   * its tab (`GET /sales/:id/party-arrivals`). With any guest banded the
+   * window warns, lists the guests on the tab with "Discard wristband", and
+   * Confirm also needs one tick. Unset or null, the window is as before.
+   */
+  partyArrivals?: PartyRefundNotice | null;
+  /** `pos:band:discard`: whether "Discard wristband" is offered. */
+  mayDiscardBands?: boolean;
+  /** A wristband discarded from the warning: the caller reads the guests again. */
+  onBandDiscarded?: () => void;
 }
 
 type Mode = 'full' | 'item' | 'custom';
@@ -136,6 +184,9 @@ export function RefundModal({
   wholeOnly = false,
   initialLineId,
   usedGift = null,
+  partyArrivals = null,
+  mayDiscardBands = false,
+  onBandDiscarded,
 }: RefundModalProps) {
   const usedLines = usedGift?.lineIds ?? [];
   const wholeOff = usedGift !== null;
@@ -149,6 +200,9 @@ export function RefundModal({
   const [customValue, setCustomValue] = useState('');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
+  const arrived = partyGuestsArrived(partyArrivals);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [discarding, setDiscarding] = useState<DiscardableBand | null>(null);
 
   // Reset to a clean slate each time the modal opens.
   useEffect(() => {
@@ -159,6 +213,8 @@ export function RefundModal({
       setCustomValue('');
       setReason('');
       setNote('');
+      setAcknowledged(false);
+      setDiscarding(null);
     }
     // Only an opening resets the dialog: the lines are rebuilt on every render
     // of the sale, and a reset then would wipe what staff have chosen.
@@ -195,7 +251,7 @@ export function RefundModal({
   const creditRestoredTHB = Math.min(amountTHB, restorableCredit);
 
   const retainOnly = allowRetainedClosure && mode === 'full' && resolved.amountSatang === 0 && retainedPartyDeposit > 0;
-  const canConfirm = !!reason && (resolved.amountSatang > 0 || retainOnly) && !busy;
+  const canConfirm = !!reason && (resolved.amountSatang > 0 || retainOnly) && !busy && (!arrived || acknowledged);
 
   const handleConfirm = () => {
     if (!canConfirm) return;
@@ -217,6 +273,7 @@ export function RefundModal({
       quantities: mode === 'item' ? quantities : undefined,
       mode,
       amountSatang: resolved.amountSatang,
+      ...(arrived && acknowledged ? { arrivalsAcknowledged: true } : {}),
     });
     if (closeOnConfirm) onOpenChange(false);
   };
@@ -235,6 +292,10 @@ export function RefundModal({
         </DialogHeader>
 
         <div className="space-y-5 py-2">
+          {arrived && partyArrivals && (
+            <PartyArrivalsWarning notice={partyArrivals} mayDiscard={mayDiscardBands} onDiscard={setDiscarding} />
+          )}
+
           {/* Scope */}
           <div className="space-y-2">
             <p className="text-sm font-medium text-muted-foreground">Refund</p>
@@ -416,6 +477,23 @@ export function RefundModal({
             )}
           </div>
 
+          {/* SCRUM-1200 — one tick that the warning above was read, in this window. */}
+          {arrived && (
+            <label
+              className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm cursor-pointer"
+              data-testid="refund-arrivals-ack"
+            >
+              <input
+                type="checkbox"
+                className="mt-0.5 h-5 w-5 shrink-0"
+                checked={acknowledged}
+                disabled={busy}
+                onChange={(e) => setAcknowledged(e.currentTarget.checked)}
+              />
+              <span>{PARTY_REFUND_ACK_LABEL}</span>
+            </label>
+          )}
+
           {error && (
             <p className="text-sm text-destructive" role="alert">
               {error}
@@ -431,6 +509,8 @@ export function RefundModal({
           >
             {!reason
               ? 'Choose a reason to refund'
+              : arrived && !acknowledged
+                ? 'Tick the warning to refund'
               : busy
                 ? 'Refunding…'
                 : offline
@@ -438,6 +518,11 @@ export function RefundModal({
                   : retainOnly ? `Close settlement; return THB 0; keep deposit` : `Refund ฿${bahtText(amountTHB)}`}
           </Button>
         </div>
+        <BandDiscardDialog
+          band={discarding}
+          onOpenChange={(next) => !next && setDiscarding(null)}
+          onDiscarded={() => onBandDiscarded?.()}
+        />
       </DialogContent>
     </Dialog>
   );
