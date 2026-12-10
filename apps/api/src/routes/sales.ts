@@ -1267,14 +1267,6 @@ export async function saleRoutes(app: App): Promise<void> {
   );
 
   /**
-   * S2-11 — REFUND A FINALISED SALE (`mockApi.ts:recordRefund`, with the plan's
-   * manager approval). Reception may open the dialog — the route takes
-   * `pos:refund:create` — and is refused `REFUND_APPROVAL_REQUIRED` at the
-   * press unless the account also holds `pos:refund:approve` at the sale's
-   * branch. Online only: a station forced offline is refused before the key is
-   * claimed, and the till queues a "refund requested" note instead.
-   */
-  /**
    * SCRUM-1200 — WHAT A PARTY SETTLEMENT'S REFUND WINDOW SHOWS before anything
    * can be confirmed: the party's guest wristbands issued and still active,
    * and the guests on the party's tab with the band each wears and whether
@@ -1301,6 +1293,14 @@ export async function saleRoutes(app: App): Promise<void> {
     },
   );
 
+  /**
+   * S2-11 — REFUND A FINALISED SALE (`mockApi.ts:recordRefund`, with the plan's
+   * manager approval). Reception may open the dialog — the route takes
+   * `pos:refund:create` — and is refused `REFUND_APPROVAL_REQUIRED` at the
+   * press unless the account also holds `pos:refund:approve` at the sale's
+   * branch. Online only: a station forced offline is refused before the key is
+   * claimed, and the till queues a "refund requested" note instead.
+   */
   app.post(
     '/:id/refunds',
     {
