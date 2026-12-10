@@ -120,6 +120,7 @@ import {
 import { paymentMethodLabel, paymentMethodIcon, paymentMethodKind } from '@/lib/payments';
 import { bahtText, satangText } from '@/lib/bahtText';
 import { PartyArrivals } from './PartyArrivals';
+import { PartyTabAfterRefund } from './PartyTabAfterRefund';
 
 interface PartyDetailProps {
   party: PartyBooking;
@@ -1347,6 +1348,13 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
 
       {/* Body */}
       <ScrollArea className="flex-1 -mx-1 px-1">
+        {/* SCRUM-1200 — a refunded settlement that left guests on the tab: why Settle party is refused, and the discard. */}
+        <PartyTabAfterRefund
+          settlement={settlement}
+          mayRead={can('pos:refund:create')}
+          mayDiscard={can('pos:band:discard')}
+          onChanged={onChanged}
+        />
         <PartyArrivals party={party} surface={surface} mayDiscardBands={can('pos:band:discard')} mayReprint={can('pos:print:reprint')} onBillMoved={onChanged} />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pb-2">
           <div className="space-y-4">

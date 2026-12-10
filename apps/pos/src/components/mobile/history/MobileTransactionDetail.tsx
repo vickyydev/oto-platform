@@ -16,6 +16,7 @@ import {
   Check,
 } from 'lucide-react';
 import { amountLabelOf, baht, lineShownSatang, linesShownSatang, withChildName } from '@/api/history';
+import { PARTY_GUESTS_ARRIVED_REFUSAL, partyGuestsArrived } from '@oto/shared';
 import { getDiscountReasons } from '@/store/catalogStore';
 import { tierLabel } from '@/lib/membership';
 import { pricedOnDocument } from '@/lib/tierProof';
@@ -421,7 +422,7 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
               ) : (
                 <Button
                   className={`w-full h-14 gap-2 ${offline ? 'bg-amber-600' : 'bg-rose-500'}`}
-                  disabled={!refundable || !state.mayRefund}
+                  disabled={!refundable || !state.mayRefund || partyGuestsArrived(state.partyArrivals)}
                   onClick={state.openRefund}
                 >
                   <Undo2 className="w-4 h-4" />
@@ -436,6 +437,12 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
               {refundable && !state.mayRefund && (
                 <p className="text-xs text-muted-foreground">
                   Refunding a sale needs the till's refund permission.
+                </p>
+              )}
+              {/* SCRUM-1200 — a settled party whose guests arrived is refunded at a counter till, where its window warns. */}
+              {refundable && state.mayRefund && partyGuestsArrived(state.partyArrivals) && (
+                <p className="text-xs text-amber-700 dark:text-amber-300" data-testid="mobile-refund-party-arrived">
+                  {PARTY_GUESTS_ARRIVED_REFUSAL.message}
                 </p>
               )}
             </div>

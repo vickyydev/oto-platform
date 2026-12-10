@@ -12261,6 +12261,121 @@
         }
       }
     },
+    "/sales/{id}/party-arrivals": {
+      "get": {
+        "description": "For a party's settlement sale: the party's guest wristbands issued (`bandsIssued`) and still active (`bandsActive`), and the guests on the party's tab (`onTab`: guest, band, price, whether still unpaid), so the refund window warns that the guests have arrived and offers to discard their wristbands. `party` is null for any other sale. Writes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "party": {
+                      "type": "object",
+                      "properties": {
+                        "eventId": {
+                          "type": "string"
+                        },
+                        "settlementId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "bandsIssued": {
+                          "type": "integer"
+                        },
+                        "bandsActive": {
+                          "type": "integer"
+                        },
+                        "onTab": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "linkId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "guestName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "bandId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              },
+                              "bandKind": {
+                                "type": "string",
+                                "enum": [
+                                  "kid",
+                                  "adult"
+                                ],
+                                "nullable": true
+                              },
+                              "bandShortCode": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "bandStatus": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "priceSatang": {
+                                "type": "integer"
+                              },
+                              "unpaid": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "linkId",
+                              "guestName",
+                              "bandId",
+                              "bandKind",
+                              "bandShortCode",
+                              "bandStatus",
+                              "priceSatang",
+                              "unpaid"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "eventId",
+                        "settlementId",
+                        "bandsIssued",
+                        "bandsActive",
+                        "onTab"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "party"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sales/{id}/refunds": {
       "post": {
         "description": "Refund a finalised sale: the whole of what is left, chosen lines, or a custom amount, clamped to what is left, with a reason. Needs `pos:refund:approve` at the sale’s branch (403 `REFUND_APPROVAL_REQUIRED` without it). Numbered from the station’s refund series. The money goes back wallet → same tender → cash: a whole card tender is voided on its terminal (the answer arrives from the box; a refusal falls back to cash), a gateway QR is refunded through the gateway after the refund commits, cash is handed back. The sale walks paid → partially_refunded → refunded. A part-paid sale (money taken, the rest never came) is refunded whole: everything taken goes back and the sale is closed as void, releasing its vouchers. Replaying the same `actionId` answers the refund it recorded. `printing.notes` names each void or updated slip the kitchen or the bar was not sent — \"Void slip for the bar not printed — no bar printer at …\" — in the shape of a sale’s printing notes, empty when all were queued or none was due; a replay says the same (SCRUM-900).",
@@ -12315,6 +12430,9 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "arrivalsAcknowledged": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
