@@ -290,9 +290,9 @@ describe("the harness draws each page's own frame", () => {
     ['pages/MerchStation.tsx', ['pages', 'MerchStation.tsx'], "'flex-1 p-6 border-r'", false],
     ['pages/MerchStation.tsx', ['pages', 'MerchStation.tsx'], "'w-[380px] p-6 overflow-y-auto'", false],
     ['pages/History.tsx', ['pages', 'History.tsx'], 'mx-auto h-full max-w-5xl flex flex-col min-h-0'],
-    ['pages/History.tsx', ['pages', 'History.tsx'], 'shrink-0 mb-4 flex items-center gap-3'],
-    ['pages/History.tsx', ['pages', 'History.tsx'], 'w-full h-12 pl-12 pr-12 placeholder-shown:pr-4 rounded-xl bg-muted/50 border border-border text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40'],
-    ['pages/History.tsx', ['pages', 'History.tsx'], 'h-12 pl-9 pr-3 rounded-xl bg-muted/50 border border-border text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40'],
+    ['pages/History.tsx', ['pages', 'History.tsx'], 'shrink-0 mb-2.5 flex items-center gap-2.5'],
+    ['pages/History.tsx', ['pages', 'History.tsx'], 'w-full h-11 pl-11 pr-12 placeholder-shown:pr-4 rounded-xl bg-card border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40'],
+    ['pages/History.tsx', ['pages', 'History.tsx'], 'h-11 pl-10 pr-3 rounded-xl bg-card border border-input text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40'],
     ['MobileTodayPage', ['components', 'mobile', 'today', 'MobileTodayPage.tsx'], 'flex-1 min-h-0'],
     ['MobileEndOfDayTab', ['components', 'mobile', 'today', 'MobileEndOfDayTab.tsx'], 'space-y-3 pb-4'],
   ];

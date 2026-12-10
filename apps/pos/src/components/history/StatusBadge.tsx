@@ -13,20 +13,20 @@ import { cn } from '@/lib/utils';
 type BadgeStatus = TxnStatus | 'unpaid' | 'part_paid' | 'voided';
 
 const CONFIG: Record<BadgeStatus, { label: string; className: string }> = {
-  paid: { label: 'Paid', className: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
+  paid: { label: 'Paid', className: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border-emerald-500/30' },
   partially_refunded: {
     label: 'Partial refund',
-    className: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+    className: 'bg-amber-500/15 text-amber-800 dark:text-amber-400 border-amber-500/30',
   },
-  refunded: { label: 'Refunded', className: 'bg-rose-500/15 text-rose-400 border-rose-500/30' },
+  refunded: { label: 'Refunded', className: 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30' },
   unpaid: {
     label: 'Unpaid',
-    className: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+    className: 'bg-amber-500/15 text-amber-800 dark:text-amber-400 border-amber-500/30',
   },
   // SCRUM-890 — still open, with money taken on it: what is left is the balance.
   part_paid: {
     label: 'Partly paid',
-    className: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+    className: 'bg-amber-500/15 text-amber-800 dark:text-amber-400 border-amber-500/30',
   },
   voided: { label: 'Voided', className: 'bg-muted text-muted-foreground border-border' },
 };
@@ -36,7 +36,8 @@ export function StatusBadge({ status, className }: { status: BadgeStatus; classN
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
+        // SCRUM-1236 — the design's 22px pill; the light theme's tones read on its cream.
+        'inline-flex items-center h-[22px] rounded-full border px-2.5 text-[11px] font-bold whitespace-nowrap',
         tone,
         className,
       )}

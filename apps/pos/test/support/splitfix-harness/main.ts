@@ -616,9 +616,9 @@ function HistoryFrame() {
   return h('div', { className: 'h-[100dvh] w-full flex flex-col bg-background text-foreground overflow-hidden' },
     // The station header and the stock strip (staging's 97px, picture 14f).
     h('div', { className: 'shrink-0', style: { height: 97 } }),
-    h('div', { className: 'flex-1 min-h-0 p-6' },
+    h('div', { className: 'flex-1 min-h-0 px-5 pt-3.5 pb-5' },
       h('div', { id: 'region', className: 'mx-auto h-full max-w-5xl flex flex-col min-h-0' },
-        h('div', { className: 'shrink-0 mb-4 flex items-center gap-3' },
+        h('div', { className: 'shrink-0 mb-2.5 flex items-center gap-2.5' },
           h('div', { className: 'relative flex-1' },
             h('input', {
               type: 'text', placeholder: HISTORY_SEARCH_PLACEHOLDER, readOnly: true, value: '',
@@ -626,14 +626,14 @@ function HistoryFrame() {
             })),
           h('div', { className: 'relative shrink-0' },
             // SCRUM-1219 — History's trading day is the till's own date field now, at its fixed width.
-            h('input', { type: 'text', readOnly: true, value: '12 Nov 2026', className: 'h-12 pl-9 pr-3 rounded-xl bg-muted/50 border border-border text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 w-44' })),
-          h(Button, { size: 'lg', variant: 'outline', className: 'h-12 gap-2 shrink-0' }, 'Find by phone'),
-          h(Button, { size: 'lg', className: 'h-12 gap-2 shrink-0' }, 'Scan bracelet')))));
+            h('input', { type: 'text', readOnly: true, value: '12 Nov 2026', className: 'h-11 pl-10 pr-3 rounded-xl bg-card border border-input text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 w-44' })),
+          h(Button, { variant: 'outline', className: 'h-11 px-3.5 gap-2 shrink-0 rounded-xl bg-card border-input text-sm font-semibold' }, 'Find by phone'),
+          h(Button, { className: 'h-11 px-4 gap-2 shrink-0 rounded-xl text-sm font-bold' }, 'Scan bracelet')))));
 }
 
 /** History's search field (pinned against `pages/History.tsx` by the test). */
 const HISTORY_SEARCH_CLASS =
-  'w-full h-12 pl-12 pr-12 placeholder-shown:pr-4 rounded-xl bg-muted/50 border border-border text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40';
+  'w-full h-11 pl-11 pr-12 placeholder-shown:pr-4 rounded-xl bg-card border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40';
 
 // --- The phone's End of Day ---------------------------------------------------------
 
