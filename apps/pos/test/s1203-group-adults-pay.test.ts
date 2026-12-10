@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { priceCartLine, type TicketCampaign } from '@oto/shared';
 import { buildCartPayload, localQuote, type CartIdentity, type SaleCartPayload } from '@/api/sales';
-import { buildGroupLine, groupAdultsPayBlocked, GROUP_ADULTS_NO_PRICE, GROUP_ADULTS_PAY_OFFLINE } from '@/lib/campaigns';
+import { buildGroupLine, groupAdultsNoPrice, groupAdultsPayBlocked, GROUP_ADULTS_PAY_OFFLINE } from '@/lib/campaigns';
 import { engineCartLine, packagePricingShape, pricingContext } from '@/lib/cartWire';
 import { computeLineBreakdown, computeLineTotal, groupAdultUnitTHB, lineFreeNotes } from '@/lib/pricing';
 import type { TicketType } from '@/types';
@@ -79,8 +79,11 @@ describe('"Adults pay": each accompanying adult at the ticket\'s adult price for
 describe('when "Adults pay" is greyed', () => {
   it('a ticket with no adult price set in the Console (none, or ฿0 today)', () => {
     expect(groupAdultUnitTHB(noAdultPrice, 'tourist', 'weekday')).toBe(0);
-    expect(groupAdultsPayBlocked(0, false)).toBe(GROUP_ADULTS_NO_PRICE);
-    expect(GROUP_ADULTS_NO_PRICE).toBe('No adult price is set on this ticket in the Console.');
+    // It says what to do: where in the Console the adult price is set.
+    expect(groupAdultsPayBlocked(0, false, noAdultPrice.name)).toBe(groupAdultsNoPrice(noAdultPrice.name));
+    expect(groupAdultsNoPrice(noAdultPrice.name)).toBe(
+      'Adults pay is locked: this ticket has no adult price. Set it in the Console: Tickets → ZZ TEST International Admission → Adult price. Until then adults are free on this sale.',
+    );
     const zero: TicketType = { ...school, adultRules: { tourist: { kind: 'set_price', price: { weekday: 0, weekend: 0 } } } };
     expect(groupAdultUnitTHB(zero, 'tourist', 'weekday')).toBe(0);
     // "Same as kid price" is not an adult price set on the ticket.
@@ -91,8 +94,8 @@ describe('when "Adults pay" is greyed', () => {
   });
 
   it('offline: Adults free still sells', () => {
-    expect(groupAdultsPayBlocked(350, true)).toBe(GROUP_ADULTS_PAY_OFFLINE);
-    expect(groupAdultsPayBlocked(350, false)).toBeNull();
+    expect(groupAdultsPayBlocked(350, true, school.name)).toBe(GROUP_ADULTS_PAY_OFFLINE);
+    expect(groupAdultsPayBlocked(350, false, school.name)).toBeNull();
   });
 });
 

@@ -105,13 +105,19 @@ describe('the accompanying adults on a group sale', () => {
     expect(byTestId('group-total')?.textContent).toBe('฿3000');
   });
 
-  it('a ticket with no adult price set in the Console: "Adults pay" is greyed, in words', () => {
+  it('a ticket with no adult price set in the Console: "Adults pay" is locked, with a warning that says what to do', () => {
     const onGroupSale = open('ZZ TEST International');
     press(buttonNamed('5'));
     addAdult();
     const pay = byTestId('group-adults-pay') as HTMLButtonElement;
     expect(pay.disabled).toBe(true);
-    expect(byTestId('group-adults-pay-blocked')?.textContent).toBe('No adult price is set on this ticket in the Console.');
+    expect(byTestId('group-adults-pay-blocked')?.textContent).toBe(
+      'Adults pay is locked: this ticket has no adult price. Set it in the Console: Tickets → ZZ TEST International Admission → Adult price. Until then adults are free on this sale.');
+    // An alert-styled warning with an icon, read out by a screen reader, not a faint grey line.
+    const warning = byTestId('group-adults-pay-warning');
+    expect(warning?.getAttribute('role')).toBe('status');
+    expect(warning?.className).toContain('bg-amber-500/10');
+    expect(warning?.querySelector('svg')).not.toBeNull();
     press(pay);
     expect(byTestId('group-adults-free')?.getAttribute('aria-checked')).toBe('true');
     expect(byTestId('group-total')?.textContent).toBe('฿1500');
@@ -125,6 +131,7 @@ describe('the accompanying adults on a group sale', () => {
     addAdult();
     expect((byTestId('group-adults-pay') as HTMLButtonElement).disabled).toBe(true);
     expect(byTestId('group-adults-pay-blocked')?.textContent).toBe('Adults pay needs the internet: this counter is offline. Adults free still sells.');
+    expect(byTestId('group-adults-pay-warning')?.getAttribute('role')).toBe('status');
     press(byTestId('group-sale-confirm'));
     expect(onGroupSale).toHaveBeenCalledWith(groups[0], school, 4, false, 1, false);
   });

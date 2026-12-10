@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CalendarDays, Gift, Megaphone, Users, Baby, User, HandHeart, Ticket } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CalendarDays, Gift, Megaphone, Users, Baby, User, HandHeart, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -192,7 +192,7 @@ export function GroupSale({ group, onBack, onConfirm, offline = false }: {
   const unit = ticket ? tierPriceTHB(ticket, tier) : null;
   // SCRUM-1203 — "Adults pay": the ticket's adult price for today; greyed with no price, or offline.
   const adultUnit = ticket ? groupAdultUnitTHB(ticket, tier) : 0;
-  const payBlocked = ticket ? groupAdultsPayBlocked(adultUnit, offline) : null;
+  const payBlocked = ticket ? groupAdultsPayBlocked(adultUnit, offline, ticket.name) : null;
   const adultsPay = adultsPayChosen && ticket !== null && payBlocked === null;
   const adultsTotal = adultsPay ? adults * adultUnit : 0;
   const ready = ticket !== null && kids > 0 && unit !== null && canAddCampaignTicket(ticket, ticked);
@@ -250,7 +250,14 @@ export function GroupSale({ group, onBack, onConfirm, offline = false }: {
                   })}
                 </div>
               </div>
-              {payBlocked && <p className="text-sm text-muted-foreground mt-2 text-center" data-testid="group-adults-pay-blocked">{payBlocked}</p>}
+              {/* SCRUM-1203 — a locked "Adults pay" says what to do, as a warning, not a faint note. */}
+              {payBlocked && (
+                <div role="status" data-testid="group-adults-pay-warning"
+                  className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-base text-amber-900 dark:text-amber-200">
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                  <p data-testid="group-adults-pay-blocked">{payBlocked}</p>
+                </div>
+              )}
             </div>
             {ticket && voucherTickNeeded(ticket) && <CollectedTick label="Voucher collected" checked={ticked} onChange={setTicked} />}
             {ticket && (
