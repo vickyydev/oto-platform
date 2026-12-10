@@ -206,10 +206,11 @@ describe.skipIf(!browser)('SCRUM-505 — the header at nine widths', () => {
           // Settings (with its count when something needs attention), the account and Lock on the row.
           const attention = variant.query.includes('printer=bad') ? 'Settings, 1 needs attention' : 'Settings';
           expect(named(r, attention)).toBeDefined();
-          // The account chip (named by its tooltip, the whole name) holds the Lock button.
+          // The account chip (named by its tooltip, the whole name); SCRUM-1236 — Lock is at the row's right end.
           expect(named(r, new URLSearchParams(variant.query).get('operator') ?? 'Khun Anan')).toBeDefined();
           expect(named(r, 'Show customer display')).toBeDefined();
           expect(named(r, 'Focus')).toBeDefined();
+          expect(named(r, 'Lock screen')).toBeDefined();
           // The park chip, the Cash action and the other chips are in Settings, not on the row.
           expect(r.chip).toBeNull();
           expect(named(r, 'Paid-out or safe drop')).toBeUndefined();
@@ -223,8 +224,8 @@ describe.skipIf(!browser)('SCRUM-505 — the header at nine widths', () => {
           expect(nav.labelsWhole).toBe(true);
           if (nav.scrollWidth > nav.width + 0.5) expect(nav.overflowX).toBe('auto');
           if (width >= 1024) expect(nav.wholeTabsVisible).toBe(nav.tabs);
-          // The Customer screen button's words from 1100px, its icon alone below.
-          expect(r.customerScreenWords).toBe(width >= 1100);
+          // SCRUM-1236 — the Customer screen button is the monitor icon alone at every width (the owner's design).
+          expect(r.customerScreenWords).toBe(false);
         });
       }
     });

@@ -49,7 +49,8 @@ const SURFACES = [
   ['dropoff', 'Check-in'],
   ['history', 'History'],
   ['today', 'Today'],
-  ['messages', 'Messages'],
+  // SCRUM-1236 — the messages tab reads "Inbox".
+  ['messages', 'Inbox'],
 ] as const;
 
 /** Staging's own header on the day: a long account name and station name beside the chip. */

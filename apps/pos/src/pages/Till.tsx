@@ -5115,8 +5115,8 @@ export default function Till() {
               phone={customerPhone}
               nickname={customerNickname}
               member={member}
-              onShowCustomerScreen={!showCustomerDisplay && (!linkedDisplay.connected.length || !linkedDisplay.supported || !!linkedDisplay.error)
-                ? () => setShowCustomerDisplay(true) : undefined}
+              // SCRUM-1236 — no "Show customer screen" button of its own: the
+              // top row's Customer screen button opens the customer half.
               onRedeemBooking={() => {
                 setScannedBooking(null);
                 setShowRedeemModal(true);

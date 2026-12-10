@@ -9,7 +9,7 @@ import { resolveAutoTier, tierLabel } from '@/lib/membership';
 import { formatStoredPhone } from '@/lib/phoneUtils';
 import { EventPassCard } from '@/components/till/EventPassCard';
 import { BirthdaySaleDoor } from '@/components/parties/booking/BirthdaySaleDoor';
-import { Smartphone, User, Loader2, IdCard, QrCode, Ticket, BadgeCheck, Baby, Monitor, Megaphone } from 'lucide-react';
+import { Smartphone, User, Loader2, IdCard, QrCode, Ticket, BadgeCheck, Baby, Megaphone } from 'lucide-react';
 
 interface StepIdentifyProps {
   progress?: IdentifyProgress | null;
@@ -17,13 +17,13 @@ interface StepIdentifyProps {
   nickname: string;
   /** Member resolved from the entered phone (null while unknown / no phone). */
   member?: Member | null;
-  /**
-   * SCRUM-762 — the phone number is required, so there is no Skip. When no
-   * screen in front of the customer can take it (no display connected and the
-   * till's own customer half hidden), this opens that half so the number can
-   * be typed there.
+  /*
+   * SCRUM-762 — the phone number is required, so there is no Skip.
+   * SCRUM-1236 — the step no longer draws its own "Show customer screen"
+   * button (the owner's design): when no screen in front of the customer can
+   * take the number, the top row's Customer screen button opens the till's
+   * customer half, the same press it always was.
    */
-  onShowCustomerScreen?: () => void;
   onRedeemBooking?: () => void;
   /** Active camp/event passes for today, sold at a flat entry price (no tier). */
   eventPasses?: OtoEvent[];
@@ -42,16 +42,30 @@ interface StepIdentifyProps {
   campaignCount?: number;
 }
 
-/** SCRUM-959 — the Phone and Nickname cards: the prototype's, tighter in the split view only. */
-const IDENTIFY_CARD = 'p-5 flex items-center gap-4 text-left md:@max-xl/identify:p-3 md:@max-xl/identify:gap-3';
+/**
+ * SCRUM-959 — the Phone and Nickname cards: the prototype's, tighter in the split view only.
+ * SCRUM-1236 — drawn as the owner's design draws them: a soft tile, the icon in a round well.
+ */
+const IDENTIFY_CARD =
+  'rounded-2xl bg-background shadow-none px-4 py-3.5 flex items-center gap-3.5 text-left md:@max-xl/identify:p-3 md:@max-xl/identify:gap-3';
 const IDENTIFY_ICON =
-  'w-12 h-12 rounded-xl bg-muted flex items-center justify-center text-muted-foreground shrink-0 md:@max-xl/identify:w-10 md:@max-xl/identify:h-10';
+  'w-11 h-11 rounded-full border bg-card flex items-center justify-center text-foreground shrink-0 md:@max-xl/identify:w-10 md:@max-xl/identify:h-10';
+
+/**
+ * SCRUM-1236 — the row of doors pinned to the foot of the step: three equal
+ * outline buttons in the till's colour, side by side. The Birthday Sale door
+ * is its own component (`BirthdaySaleDoor`); the row gives it the same look
+ * from here. In the split view (the column under 36rem) they wrap, as before.
+ */
+const DOORS =
+  'grid grid-flow-col auto-cols-fr gap-3 [&>button]:h-14 [&>button]:w-full [&>button]:min-w-0 [&>button]:px-3 [&>button]:justify-center [&>button]:rounded-[14px] [&>button]:border-[1.5px] [&>button]:border-primary [&>button]:bg-card [&>button]:text-[15px] [&>button]:font-semibold [&>button]:text-primary ' +
+  'md:@max-xl/identify:flex md:@max-xl/identify:flex-wrap md:@max-xl/identify:[&>button]:w-auto md:@max-xl/identify:[&>button]:px-6';
+const DOOR = 'flex items-center gap-2 hover:bg-primary/5 hover:text-primary';
 
 export function StepIdentify({
   phone,
   nickname,
   member,
-  onShowCustomerScreen,
   onRedeemBooking,
   eventPasses = [],
   onSellEventPass,
@@ -64,157 +78,161 @@ export function StepIdentify({
   const autoTier = member ? resolveAutoTier(member) : null;
 
   return (
-    <div className="@container/identify flex flex-col h-full animate-in fade-in slide-in-from-bottom-4 duration-300">
-      {/* On an iPad held sideways (a window under 760px tall: 744, 690 and 660
-          inside Safari) the heading, the waiting block and the row of doors
-          below are drawn tighter, so the waiting block keeps room to be read
-          (at 660 it had about 100px and showed only the spinner). Taller
-          windows, 1440 x 900 among them, are as before. */}
-      <div className="mb-6 shrink-0 [@media(max-height:760px)]:mb-3" data-testid="identify-head">
-        <h2 className="text-3xl font-bold tracking-tight">Membership Check</h2>
-        <p className="text-muted-foreground mt-2 text-lg [@media(max-height:760px)]:mt-1 [@media(max-height:760px)]:text-base">
-          The customer is entering their phone on their display to apply any verified rate.
-        </p>
-      </div>
+    <div className="@container/identify flex flex-col gap-5 h-full animate-in fade-in slide-in-from-bottom-4 duration-300">
+      {/* SCRUM-1236 — the owner's design draws no heading, description or
+          child-safety sentence here: the waiting block stands at the top. The
+          step keeps its name for a screen reader (and for the checks that wait
+          for the till to be ready), drawn for nobody to see.
+          On an iPad held sideways (a window under 760px tall: 744, 690 and 660
+          inside Safari) the waiting block is drawn tighter, so it and the
+          event passes fit above the row of doors without a scroll. */}
+      <h2 className="sr-only" data-testid="identify-head">Membership Check</h2>
 
       <ScrollArea className="flex-1 min-h-0 -mx-2 px-2" data-testid="identify-scroll">
-        {progress && <IdentifyCoach progress={progress} />}
-        {kioskDesk}
-        {member ? (
-          /* Recognised member — identity + tier + saved children shown in place. */
-          <div className="flex flex-col items-center text-center py-6">
-            <div className="flex items-center gap-4 rounded-xl border bg-card p-4 w-full max-w-xl text-left">
-              <div className="w-14 h-14 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold text-xl shrink-0">
-                {member.nickname.charAt(0).toUpperCase()}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-bold text-lg truncate">{member.nickname}</span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-2.5 py-0.5 text-xs font-bold">
-                    <BadgeCheck className="w-3.5 h-3.5" />
-                    Member
-                  </span>
+        <div className="flex flex-col gap-5">
+          {progress && <IdentifyCoach progress={progress} />}
+          {kioskDesk}
+          {member ? (
+            /* Recognised member — identity + tier + saved children shown in place. */
+            <div className="flex flex-col items-center text-center py-6">
+              <div className="flex items-center gap-4 rounded-xl border bg-card p-4 w-full max-w-xl text-left">
+                <div className="w-14 h-14 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold text-xl shrink-0">
+                  {member.nickname.charAt(0).toUpperCase()}
                 </div>
-                <div className="text-sm text-muted-foreground truncate">{member.phone}</div>
-                {autoTier && (
-                  <div className="text-sm text-muted-foreground mt-0.5">
-                    {tierLabel(autoTier)} rate
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {savedChildren.length > 0 && (
-              <div className="mt-3 w-full max-w-xl text-left">
-                <div className="flex items-center gap-2 mb-2 text-muted-foreground">
-                  <Baby className="w-4 h-4" />
-                  <span className="text-xs font-bold uppercase tracking-wide">
-                    Saved children
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {savedChildren.map((c) => (
-                    <span
-                      key={c.id}
-                      className="rounded-full bg-muted px-3 py-1 text-sm font-medium"
-                    >
-                      {c.childName}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-lg truncate">{member.nickname}</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-2.5 py-0.5 text-xs font-bold">
+                      <BadgeCheck className="w-3.5 h-3.5" />
+                      Member
                     </span>
-                  ))}
+                  </div>
+                  <div className="text-sm text-muted-foreground truncate">{member.phone}</div>
+                  {autoTier && (
+                    <div className="text-sm text-muted-foreground mt-0.5">
+                      {tierLabel(autoTier)} rate
+                    </div>
+                  )}
                 </div>
+              </div>
+
+              {savedChildren.length > 0 && (
+                <div className="mt-3 w-full max-w-xl text-left">
+                  <div className="flex items-center gap-2 mb-2 text-muted-foreground">
+                    <Baby className="w-4 h-4" />
+                    <span className="text-xs font-bold uppercase tracking-wide">
+                      Saved children
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {savedChildren.map((c) => (
+                      <span
+                        key={c.id}
+                        className="rounded-full bg-muted px-3 py-1 text-sm font-medium"
+                      >
+                        {c.childName}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <p className="text-muted-foreground mt-4 text-sm">
+                Recognised member — pick an event below to sell them a pass (the form pre-fills).
+              </p>
+            </div>
+          ) : (
+            /* SCRUM-1236 — the waiting block, in its own card at the top of the step. */
+            <section
+              aria-label="Membership lookup"
+              className="rounded-[20px] border bg-card px-7 pt-8 pb-7 flex flex-col items-center gap-7 [@media(max-height:760px)]:pt-5 [@media(max-height:760px)]:pb-5 [@media(max-height:760px)]:gap-4 md:@max-xl/identify:px-4"
+            >
+              <div className="flex flex-col items-center gap-3 text-center [@media(max-height:760px)]:gap-2">
+                <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-3 [@media(max-height:760px)]:w-16 [@media(max-height:760px)]:h-16 [@media(max-height:760px)]:mb-1">
+                  <Loader2 className="w-11 h-11 animate-spin [@media(max-height:760px)]:w-8 [@media(max-height:760px)]:h-8" />
+                </div>
+                <p className="text-2xl font-bold leading-tight">Waiting for the customer…</p>
+                <p className="text-muted-foreground text-base flex items-center gap-2">
+                  <IdCard className="w-5 h-5" />
+                  Enter phone to look up membership
+                </p>
+              </div>
+
+              {/* SCRUM-959 — in the split view (this step's column under 36rem,
+                  `@container/identify`) each card is 147px wide at 1440, and
+                  "Nickname" ran 5px past its card (staging's 20b; the
+                  prototype's own cards are the same): there the cards are 12px
+                  deep and the icon tile 40px. Full width is as it was. */}
+              <div className="grid grid-cols-2 gap-4 w-full">
+                <Card className={IDENTIFY_CARD}>
+                  <div className={IDENTIFY_ICON}>
+                    <Smartphone className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-semibold text-muted-foreground">Phone</div>
+                    <div className="text-lg font-bold truncate">
+                      {formatStoredPhone(phone) || <span className="text-muted-foreground/50">—</span>}
+                    </div>
+                  </div>
+                </Card>
+                <Card className={IDENTIFY_CARD}>
+                  <div className={IDENTIFY_ICON}>
+                    <User className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-semibold text-muted-foreground">Nickname</div>
+                    <div className="text-lg font-bold truncate">
+                      {nickname || <span className="text-muted-foreground/50">—</span>}
+                    </div>
+                  </div>
+                </Card>
+              </div>
+            </section>
+          )}
+
+          {/* Event passes — flat-priced camp/event entry, no membership needed.
+              The heading row and the action row below wrap rather than clip when
+              the column is narrow — the test harness's customer display open
+              beside the till at 1600 px (SCRUM-436); with room, as there always
+              is with the display closed, they lay out exactly as before.
+              SCRUM-1236 — compact, as the owner's design draws it. */}
+          <div>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mb-2.5">
+              <Ticket className="w-4 h-4 text-primary" />
+              <h3 className="text-[13px] font-bold uppercase tracking-wider text-foreground">
+                Event Passes
+              </h3>
+              <span className="text-[13px] text-muted-foreground">
+                {member
+                  ? `Pick an event to sell to ${member.nickname}`
+                  : 'Flat day entry — no membership needed'}
+              </span>
+            </div>
+            {eventPasses.length === 0 || !onSellEventPass ? (
+              <Card className="px-4 py-5 rounded-2xl text-center bg-transparent shadow-none border-[1.5px] border-dashed">
+                <p className="text-[15px] font-semibold text-foreground">No active events</p>
+                <p className="text-[13px] mt-1 text-muted-foreground">
+                  Today's camp sessions and upcoming events appear here.
+                </p>
+              </Card>
+            ) : (
+              <div className="space-y-2">
+                {eventPasses.map((ev) => (
+                  <EventPassCard key={ev.id} event={ev} onSell={onSellEventPass} />
+                ))}
               </div>
             )}
-
-            <p className="text-muted-foreground mt-4 text-sm">
-              Recognised member — pick an event below to sell them a pass (the form pre-fills).
-            </p>
           </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center text-center py-8 [@media(max-height:760px)]:py-2">
-            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-5 [@media(max-height:760px)]:w-10 [@media(max-height:760px)]:h-10 [@media(max-height:760px)]:mb-2">
-              <Loader2 className="w-8 h-8 animate-spin" />
-            </div>
-            <p className="text-xl font-medium">Waiting for the customer…</p>
-            <p className="text-muted-foreground mt-1 flex items-center gap-2">
-              <IdCard className="w-4 h-4" />
-              Enter phone to look up membership
-            </p>
-            <p className="text-muted-foreground mt-1 text-sm" data-testid="identify-phone-required">
-              A phone number is required for every visit — it is how the team reaches the family about their child’s safety.
-            </p>
-
-            {/* SCRUM-959 — in the split view (this step's column under 36rem,
-                `@container/identify`) each card is 147px wide at 1440, and
-                "Nickname" ran 5px past its card (staging's 20b; the
-                prototype's own cards are the same): there the cards are 12px
-                deep and the icon tile 40px. Full width is as it was. */}
-            <div className="grid grid-cols-2 gap-4 mt-6 w-full max-w-xl">
-              <Card className={IDENTIFY_CARD}>
-                <div className={IDENTIFY_ICON}>
-                  <Smartphone className="w-6 h-6" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm text-muted-foreground">Phone</div>
-                  <div className="text-xl font-bold truncate">
-                    {formatStoredPhone(phone) || <span className="text-muted-foreground/50">—</span>}
-                  </div>
-                </div>
-              </Card>
-              <Card className={IDENTIFY_CARD}>
-                <div className={IDENTIFY_ICON}>
-                  <User className="w-6 h-6" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm text-muted-foreground">Nickname</div>
-                  <div className="text-xl font-bold truncate">
-                    {nickname || <span className="text-muted-foreground/50">—</span>}
-                  </div>
-                </div>
-              </Card>
-            </div>
-          </div>
-        )}
-
-        {/* Event passes — flat-priced camp/event entry, no membership needed.
-            The heading row and the action row below wrap rather than clip when
-            the column is narrow — the test harness's customer display open
-            beside the till at 1600 px (SCRUM-436); with room, as there always
-            is with the display closed, they lay out exactly as before. */}
-        <div className="mt-2">
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            <Ticket className="w-4 h-4 text-primary" />
-            <h3 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
-              Event Passes
-            </h3>
-            <span className="text-xs text-muted-foreground/70">
-              {member
-                ? `Pick an event to sell to ${member.nickname}`
-                : 'Flat day entry — no membership needed'}
-            </span>
-          </div>
-          {eventPasses.length === 0 || !onSellEventPass ? (
-            <Card className="p-6 text-center text-muted-foreground bg-card/30 border-dashed">
-              <p className="text-sm font-medium">No active events</p>
-              <p className="text-xs mt-1 text-muted-foreground/70">
-                Today's camp sessions and upcoming events appear here.
-              </p>
-            </Card>
-          ) : (
-            <div className="space-y-2">
-              {eventPasses.map((ev) => (
-                <EventPassCard key={ev.id} event={ev} onSell={onSellEventPass} />
-              ))}
-            </div>
-          )}
         </div>
       </ScrollArea>
 
-      <div className="mt-auto pt-5 shrink-0 flex flex-wrap items-center gap-3 [@media(max-height:760px)]:pt-3 [@media(max-height:760px)]:[&_button]:h-12" data-testid="identify-doors">
+      {/* SCRUM-1236 — the doors, pinned to the foot of the step (`mt-auto`). */}
+      <div className={`mt-auto shrink-0 ${DOORS}`} data-testid="identify-doors">
         {onRedeemBooking && (
           <Button
             variant="outline"
             size="lg"
-            className="h-16 px-6 flex items-center gap-2 border-primary/40 text-primary hover:bg-primary/5 hover:text-primary"
+            className={DOOR}
             onClick={onRedeemBooking}
           >
             <QrCode className="w-5 h-5" />
@@ -228,7 +246,7 @@ export function StepIdentify({
           <Button
             variant="outline"
             size="lg"
-            className="h-16 px-6 flex items-center gap-2 border-primary/40 text-primary hover:bg-primary/5 hover:text-primary"
+            className={DOOR}
             onClick={onCampaigns}
             title={campaignCount > 0
               ? `${campaignCount} campaign${campaignCount === 1 ? '' : 's'} on sale today. No phone number needed.`
@@ -238,16 +256,10 @@ export function StepIdentify({
             <Megaphone className="w-5 h-5" />
             Campaigns
             {campaignCount > 0 && (
-              <span className="ml-1 rounded-full bg-primary/10 px-2 py-0.5 text-sm font-semibold" data-testid="campaigns-count">
+              <span className="min-w-[22px] rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-bold" data-testid="campaigns-count">
                 {campaignCount}
               </span>
             )}
-          </Button>
-        )}
-        {onShowCustomerScreen && (
-          <Button variant="outline" size="lg" className="h-16 px-8 flex items-center gap-2" onClick={onShowCustomerScreen}>
-            <Monitor className="w-5 h-5" />
-            Show customer screen to enter the phone
           </Button>
         )}
       </div>

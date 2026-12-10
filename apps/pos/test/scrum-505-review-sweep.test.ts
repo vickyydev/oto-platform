@@ -226,8 +226,8 @@ describe.skipIf(!browser)('SCRUM-505 review — the header at the widths that ch
           expect(r.chip).toBeNull();
           expect(r.controls.some((c) => c.name === 'Paid-out or safe drop')).toBe(false);
           expect(labels.cash || labels.inPark || labels.pricing).toBe(false);
-          // The Customer screen button's words from 1100px, on the pages that have it.
-          expect(labels.customerScreen).toBe(!variant.query.includes('display=no') && width >= 1100);
+          // SCRUM-1236 — the Customer screen button is the monitor icon alone at every width (the owner's design).
+          expect(labels.customerScreen).toBe(false);
         });
       }
     });

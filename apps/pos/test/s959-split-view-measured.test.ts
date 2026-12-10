@@ -44,6 +44,11 @@ import type { SplitFixReading } from './support/splitfix-harness/measure';
  * 1280 wide and wider than tall (an iPad mini held sideways) Payment
  * Successful stands in two columns so its Printing rows show
  * (`s1208-ipad-mini-measured.test.ts`); every other entry read the same.
+ *
+ * SCRUM-1236 re-recorded the four `identify@` entries alone, a deliberate
+ * change: the owner's design of the membership lookup (no heading, the
+ * waiting block in its card at the top, the doors in one row at the foot);
+ * every other entry read the same.
  */
 const RECORD = process.env.SPLITFIX_RECORD === '1';
 const SHOTS = process.env.SPLITFIX_SHOTS;
