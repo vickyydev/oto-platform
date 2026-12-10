@@ -198,7 +198,7 @@ import { collectDisplayConsentPhoto } from '@/api/consentPhoto';
 import { hasBridgeOrigin } from '@/api/bridge';
 import { closedOnBox, EXTRA_CREDIT_NEEDS_INTERNET, laneSale } from '@/api/boxSales';
 import { EAT_AND_PLAY_DISCOUNT_OFFLINE, tillDiscountReachesEatAndPlay } from '@/lib/eatAndPlayDiscount';
-import { HeldSaleDeskDialog, HeldSaleDeskPanel, HoldSaleButtons } from '@/components/till/HeldSales';
+import { HeldSaleDeskDialog, HeldSalesWindow, HoldSaleButtons, SaleHeldNotice, SaleHeldWindow } from '@/components/till/HeldSales';
 import { PairedDisplaysDialog } from '@/components/till/PairedDisplays';
 import { bahtLabel, holdButtonReasons, partPaidShown, useHeldSaleDesk, type ResumedHold } from '@/lib/heldSales';
 import type { CartQuoteState } from '@/lib/cartQuote';
@@ -4266,6 +4266,8 @@ export default function Till() {
     onHeld: resetSale,
     openResumed: resumeSale,
   });
+  // SCRUM-1225 — the sale on the payment step is the one refused as held.
+  const saleHeldHere = holdSaleId !== null && heldDesk.saleHeld?.refusal.saleId === holdSaleId;
 
   const handleSelectPaymentMethod = (method: string) => {
     if (paymentStage.locked) return;
@@ -5193,7 +5195,10 @@ export default function Till() {
               busy={saleWriter.state.kind === 'writing' || saleWriter.state.kind === 'finalising'}
               busyLabel={saleWriter.state.kind === 'finalising' ? 'Recording the payment…' : undefined}
               notice={
-                saleWriter.state.kind === 'failed' ? <SaleWriteFailure
+                // SCRUM-1225 — a money press refused because this sale is in Held
+                // sales: Resume here and Open Held sales, not only the sentence.
+                saleHeldHere ? <SaleHeldNotice desk={heldDesk} />
+                : saleWriter.state.kind === 'failed' ? <SaleWriteFailure
                   state={gateSaleFailure(saleWriter.state, gateOnline.startedOnline)}
                   onRetry={handleRetrySaleWrite}
                   onDismiss={handlePaymentBack}
@@ -5504,9 +5509,12 @@ export default function Till() {
                 />
               ) : null
             }
+            // SCRUM-1225 — "Held sales · N" at the top of the panel (a tile on
+            // the folded rail), opening the branch's list in its window.
+            heldSales={{ held: heldDesk.held, onOpen: heldDesk.openList }}
             // In the lines' scroll: the Golden Ticket's card (SCRUM-798 — the
-            // child's age, the family's choice, the socks) and the branch's
-            // Held sales. The card waiting to be rung up marks the folded rail.
+            // child's age, the family's choice, the socks). The card waiting
+            // to be rung up marks the folded rail.
             belowLinesAttention={Boolean(voucher.held && isGiftTicket(voucher.held) && !lines.some((l) => l.voucherGift && l.ticketType.campaign))}
             belowLines={
               <div className="space-y-2">
@@ -5521,8 +5529,6 @@ export default function Till() {
                     onRingUp={handleRingUpGiftTicket}
                   />
                 )}
-                {/* SCRUM-774 — the branch's Held sales: resume, void a held one, refund a part-paid one. */}
-                <HeldSaleDeskPanel desk={heldDesk} timeZone={branch.timezone} />
               </div>
             }
           />
@@ -5538,6 +5544,12 @@ export default function Till() {
         onClose={() => setFamilyNoticeClosed(familyNoticeKey)} />
       <PairedDisplaysDialog open={displaysOpen} onOpenChange={setDisplaysOpen} displays={linkedDisplay.paired}
         timeZone={branch.timezone} />
+      {/* SCRUM-774 / SCRUM-1225 — the branch's Held sales (resume, void a held
+          one, refund a part-paid one), and the window a money press refused
+          on a held sale opens. Outside the screen's inert part: a part
+          payment taken shuts the screen, never these. */}
+      <HeldSalesWindow desk={heldDesk} timeZone={branch.timezone} />
+      <SaleHeldWindow desk={heldDesk} timeZone={branch.timezone} />
 
       <div className="contents" inert={step === 5 && (completionRetry !== null || !paymentStage.canBack)}>
         {/* SCRUM-1213 — the old test-harness strip: its Show/Hide is the row's

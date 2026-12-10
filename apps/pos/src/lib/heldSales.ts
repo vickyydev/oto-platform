@@ -6,6 +6,7 @@ import { newActionId, refundSale } from '@/api/history';
 import { salesApi } from '@/api/sales';
 import { toast } from '@/hooks/use-toast';
 import { isBoxLaneTrigger, onPlatformAnswered } from './lane';
+import { onSaleHeld, type SaleHeldRefusal } from './saleHeldRefusal';
 
 /**
  * SCRUM-774 — THE BRANCH'S HELD SALES, as every till at the branch shows them.
@@ -193,6 +194,48 @@ export interface HeldSaleActions {
   refundReason: string | null;
 }
 
+/**
+ * SCRUM-1225 — WHY "RESUME HERE" CANNOT BE PRESSED, for a sale the platform
+ * refused money on because it is in Held sales. Null when it can: the sale is
+ * taken back to this till and opened on the payment step for the balance.
+ * The platform checks again on the press, and its refusal is shown in words.
+ */
+export const ANOTHER_SALE_ON_SCREEN =
+  'Another sale is open on this screen — finish or cancel it first, then resume this one from Held sales.';
+export const NOT_IN_HELD_SALES =
+  'This sale is not in this branch’s Held sales list now — it may have been resumed at another till, voided, or held at another branch. Open Held sales to see what is held here.';
+
+export function takeBackReason(input: {
+  /** `pos:sale:update` — taking the payment. */
+  canTakePayment: boolean;
+  /** The till is working through its counter box (`useLane() === 'box'`). */
+  boxLane: boolean;
+  stationId: string | null;
+  /** A different sale is on this screen (the refused one is not it). */
+  otherSaleOnScreen: boolean;
+  /** Read in the branch's list since the refusal: true found, false not there, null not read yet. */
+  listedHere: boolean | null;
+}): string | null {
+  if (!input.canTakePayment) return 'Your role cannot take payment — ask a manager.';
+  if (input.boxLane) return BOX_LANE_NO_RESUME;
+  if (!input.stationId) return 'Pick this till’s station first — the receipt and bands print here.';
+  if (input.otherSaleOnScreen) return ANOTHER_SALE_ON_SCREEN;
+  if (input.listedHere === false) return NOT_IN_HELD_SALES;
+  return null;
+}
+
+/** SCRUM-1225 — the window a refused money press opens: the refusal, the sale as the list has it, and why Resume here is shut. */
+export interface SaleHeldView {
+  refusal: SaleHeldRefusal;
+  /** The sale in the branch's Held sales list, once read there. */
+  listed: HeldSale | null;
+  /** Null when Resume here can be pressed; otherwise why not. */
+  reason: string | null;
+  busy: boolean;
+  /** The platform's answer to the last Resume here press, in its words. */
+  error: string | null;
+}
+
 export interface HeldSaleDesk {
   held: HeldSalesState;
   /** Which button opened the hold dialog; null while it is shut. */
@@ -212,6 +255,19 @@ export interface HeldSaleDesk {
   resume: (sale: HeldSale) => Promise<void>;
   voidHeld: (sale: HeldSale, reason: string) => Promise<void>;
   refundHeld: (sale: HeldSale, reason: string) => Promise<void>;
+  /** SCRUM-1225 — the Held sales window (the "Held sales · N" button). */
+  listOpen: boolean;
+  openList: () => void;
+  closeList: () => void;
+  /** SCRUM-1225 — the last money press refused because its sale is held; null when there is none. */
+  saleHeld: SaleHeldView | null;
+  /** Its window is open. */
+  saleHeldOpen: boolean;
+  /** Show the window again (the payment step's notice). */
+  showSaleHeld: () => void;
+  closeSaleHeld: () => void;
+  /** Resume here: take the refused sale back to this till and open it on the payment step. */
+  takeBack: () => Promise<void>;
 }
 
 type PressRef = { current: { saleId: string; actionId: string } | null };
@@ -243,6 +299,13 @@ export function resumeRefusalOf(err: unknown): string {
  * hold and moves the sale here before the screen has read it, so a read that
  * fails afterwards is retried as the same press rather than refused as
  * "already taken back" by the very till that took it.
+ *
+ * SCRUM-1225 — the list is reached from a "Held sales · N" button that is
+ * always in sight and opens it in a window (`listOpen`), not from the foot of
+ * a scroll. A money press the platform refuses because the sale is held
+ * (`SALE_HELD`, reported by `lib/saleHeldRefusal.ts`) opens a window of its
+ * own (`saleHeld`): Resume here takes the sale back and lands on the payment
+ * step for the balance; Open Held sales opens the list.
  */
 export function useHeldSaleDesk(opts: {
   branchId: string | null;
@@ -256,7 +319,11 @@ export function useHeldSaleDesk(opts: {
   saleOnScreen: boolean;
   /** The sale on the payment step, for Hold sale and Save as partly paid. */
   holdSaleId: string | null;
-  /** The hold was made: clear the screen for the next visitor. */
+  /**
+   * The hold was made: clear the screen for the next visitor. Also called,
+   * without voiding anything, when the sale on screen is the held one being
+   * taken back (SCRUM-1225), so it is opened again from the platform.
+   */
   onHeld: () => void;
   /** Open a resumed sale on this screen; true once it is there. */
   openResumed: (saleId: string, fromHold: ResumedHold) => Promise<boolean>;
@@ -301,6 +368,15 @@ export function useHeldSaleDesk(opts: {
     }
   };
 
+  /**
+   * SCRUM-1225 — THE HELD SALE IS THE ONE ON THIS SCREEN: a money press on it
+   * was refused (`SALE_HELD`), or the answer to Hold sale was lost after the
+   * hold landed. Resume does not wait for it to be finished or cancelled —
+   * it is the sale itself — it takes it back and the screen lets it go as
+   * after a hold, then opens it from the platform (`takeOneBack`).
+   */
+  const isOnScreen = (saleId: string): boolean => opts.holdSaleId !== null && opts.holdSaleId === saleId;
+
   const actionsFor = (sale: HeldSale): HeldSaleActions => ({
     resumeReason: !opts.can('pos:sale:update')
       ? 'Your role cannot take payment — ask a manager.'
@@ -308,7 +384,7 @@ export function useHeldSaleDesk(opts: {
         ? BOX_LANE_NO_RESUME
         : !opts.stationId
           ? 'Pick this till’s station first — the receipt and bands print here.'
-          : opts.saleOnScreen
+          : opts.saleOnScreen && !isOnScreen(sale.saleId)
             ? 'Finish or cancel the sale on screen first.'
             : null,
     voidReason:
@@ -319,6 +395,68 @@ export function useHeldSaleDesk(opts: {
         : null,
   });
 
+  // SCRUM-1225 — the Held sales window, and the window a refused money press opens.
+  const [listOpen, setListOpen] = useState(false);
+  const [saleHeld, setSaleHeld] = useState<{ refusal: SaleHeldRefusal; listAt: HeldSale[] } | null>(null);
+  const [saleHeldOpen, setSaleHeldOpen] = useState(false);
+  const [takeBackError, setTakeBackError] = useState<string | null>(null);
+  const listNow = useRef(held.sales);
+  listNow.current = held.sales;
+  const refreshList = useRef(held.refresh);
+  refreshList.current = held.refresh;
+  useEffect(
+    () =>
+      onSaleHeld((refusal) => {
+        // The list as it stood: a read after this one says whether the sale is still in it.
+        setSaleHeld({ refusal, listAt: listNow.current });
+        setTakeBackError(null);
+        setListOpen(false);
+        setSaleHeldOpen(true);
+        refreshList.current();
+      }),
+    [],
+  );
+
+  /**
+   * Take one sale back to this till and open it on the payment step, which
+   * asks only for the balance. The sale on this screen is let go first, once
+   * the platform has it here (`onHeld`, as after Hold sale). Answers the words
+   * to show when it did not get there; null once the sale is open.
+   */
+  const takeOneBack = async (saleId: string): Promise<string | null> => {
+    setBusyId(saleId);
+    const actionId = pressFor(resumeActionRef, saleId, idemKey);
+    try {
+      const answer = await heldSalesApi.resume(saleId, actionId);
+      if (isOnScreen(saleId)) opts.onHeld();
+      const opened = await opts.openResumed(saleId, {
+        label: answer.label,
+        note: answer.note,
+        paidSatang: answer.paidSatang,
+      });
+      if (opened) {
+        resumeActionRef.current = null;
+        return null;
+      }
+      // The platform has it at this till; the screen could not open it.
+      // The kept id makes the next press the same one, which opens it.
+      return `${answer.label} was taken back to this till but could not be opened on the screen — press Resume again to open it.`;
+    } catch (err) {
+      if (!(err instanceof NetworkError)) resumeActionRef.current = null;
+      return resumeRefusalOf(err);
+    } finally {
+      setBusyId(null);
+      held.refresh();
+    }
+  };
+
+  /** Open on this screen: the windows close, and a refusal about this sale is answered. */
+  const landed = (saleId: string) => {
+    setListOpen(false);
+    setSaleHeldOpen(false);
+    if (saleHeld?.refusal.saleId === saleId) setSaleHeld(null);
+  };
+
   const resume = async (sale: HeldSale): Promise<void> => {
     const reason = actionsFor(sale).resumeReason;
     if (reason) {
@@ -326,31 +464,47 @@ export function useHeldSaleDesk(opts: {
       return;
     }
     setRefusal(null);
-    setBusyId(sale.saleId);
-    const actionId = pressFor(resumeActionRef, sale.saleId, idemKey);
-    try {
-      const answer = await heldSalesApi.resume(sale.saleId, actionId);
-      const opened = await opts.openResumed(sale.saleId, {
-        label: answer.label,
-        note: answer.note,
-        paidSatang: answer.paidSatang,
-      });
-      if (opened) {
-        resumeActionRef.current = null;
-      } else {
-        // The platform has it at this till; the screen could not open it.
-        // The kept id makes the next press the same one, which opens it.
-        setRefusal(
-          `${answer.label} was taken back to this till but could not be opened on the screen — press Resume again to open it.`,
-        );
-      }
-    } catch (err) {
-      if (!(err instanceof NetworkError)) resumeActionRef.current = null;
-      setRefusal(resumeRefusalOf(err));
-    } finally {
-      setBusyId(null);
-      held.refresh();
+    const words = await takeOneBack(sale.saleId);
+    setRefusal(words);
+    if (words === null) landed(sale.saleId);
+  };
+
+  const saleHeldView: SaleHeldView | null = saleHeld
+    ? (() => {
+        const { refusal, listAt } = saleHeld;
+        const listed =
+          held.sales.find(
+            (s) => (refusal.holdId !== null && s.holdId === refusal.holdId) || s.saleId === refusal.saleId,
+          ) ?? null;
+        // A list read since the refusal (a new answer) that does not have it says it is gone.
+        const readSince = held.sales !== listAt && held.error === null;
+        return {
+          refusal,
+          listed,
+          reason: takeBackReason({
+            canTakePayment: opts.can('pos:sale:update'),
+            boxLane: opts.boxLane,
+            stationId: opts.stationId,
+            otherSaleOnScreen: opts.saleOnScreen && !isOnScreen(refusal.saleId),
+            listedHere: listed ? true : readSince ? false : null,
+          }),
+          busy: busyId === refusal.saleId,
+          error: takeBackError,
+        };
+      })()
+    : null;
+
+  const takeBack = async (): Promise<void> => {
+    const view = saleHeldView;
+    if (!view || busyId) return;
+    if (view.reason) {
+      setTakeBackError(view.reason);
+      return;
     }
+    setTakeBackError(null);
+    const words = await takeOneBack(view.refusal.saleId);
+    if (words === null) landed(view.refusal.saleId);
+    else setTakeBackError(words);
   };
 
   const voidHeld = async (sale: HeldSale, reason: string): Promise<void> => {
@@ -408,5 +562,23 @@ export function useHeldSaleDesk(opts: {
     resume,
     voidHeld,
     refundHeld,
+    listOpen,
+    openList: () => {
+      // One window at a time: the list takes the refused sale's place.
+      setSaleHeldOpen(false);
+      setListOpen(true);
+      held.refresh();
+    },
+    closeList: () => setListOpen(false),
+    saleHeld: saleHeldView,
+    saleHeldOpen: saleHeldOpen && saleHeldView !== null,
+    showSaleHeld: () => {
+      if (!saleHeld) return;
+      setTakeBackError(null);
+      setListOpen(false);
+      setSaleHeldOpen(true);
+    },
+    closeSaleHeld: () => setSaleHeldOpen(false),
+    takeBack,
   };
 }

@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { bahtLabel, type HeldSaleActions, type HeldSaleDesk, type HeldSalesState } from '@/lib/heldSales';
+import { bahtLabel, type HeldSaleActions, type HeldSaleDesk, type HeldSalesState, type SaleHeldView } from '@/lib/heldSales';
 
 /**
  * SCRUM-774 — UI ADDITIONS, in the till's own design language:
@@ -22,9 +22,24 @@ import { bahtLabel, type HeldSaleActions, type HeldSaleDesk, type HeldSalesState
  *     paid", outline buttons above Back and Confirm, each with the reason it
  *     is shut written under it when it is;
  *   - `HoldSaleDialog`: whose sale it is (name or band) and an optional note;
- *   - `HeldSalesPanel`: the branch's Held sales list in the order panel, the
- *     card style of the left-behind sale above it, with Resume, Void (a held
- *     sale) and Cancel and refund (a part-paid one).
+ *   - `HeldSalesPanel`: the branch's Held sales list, the card style of the
+ *     left-behind sale, with Resume, Void (a held sale) and Cancel and refund
+ *     (a part-paid one).
+ *
+ * SCRUM-1225 — the list was drawn at the foot of the order panel's scroll,
+ * under the lines, and on the counter's iPad it sat below the fold: staff told
+ * to "resume it from Held sales" could not find it. Now:
+ *
+ *   - `HeldSalesButton` (its own file): "Held sales · N" at the top of the Current Order
+ *     panel (and its tile on the folded rail; on the phone, atop its first
+ *     step), always in sight, styled as the "Discount or voucher" button;
+ *   - `HeldSalesWindow`: the same list, with the same rows and presses, in a
+ *     window the button opens;
+ *   - `SaleHeldWindow` and `SaleHeldNotice`: a money press the platform
+ *     refused because the sale is in Held sales opens a window, and leaves a
+ *     notice on the payment step, each with Resume here (take it back and
+ *     take the payment or the balance) and Open Held sales. A Resume here
+ *     that cannot be pressed says why under it.
  *
  * Every refusal is the platform's sentence, shown where the press was made.
  */
@@ -168,6 +183,7 @@ export function HeldSalesPanel({
   onVoid,
   onRefund,
   onDismissRefusal,
+  inWindow = false,
 }: {
   held: HeldSalesState;
   timeZone?: string;
@@ -178,27 +194,47 @@ export function HeldSalesPanel({
   onVoid: (sale: HeldSale, reason: string) => void;
   onRefund: (sale: HeldSale, reason: string) => void;
   onDismissRefusal: () => void;
+  /**
+   * SCRUM-1225 — drawn in the Held sales window (`HeldSalesWindow`): the
+   * window is its frame and title, it says so when nothing is held, and its
+   * presses are a finger's size.
+   */
+  inWindow?: boolean;
 }) {
   const [asking, setAsking] = useState<{ sale: HeldSale; act: 'void' | 'refund' } | null>(null);
   const [reason, setReason] = useState('');
-  if (!held.loaded && !held.error) return null;
-  if (held.sales.length === 0 && !held.error && !refusal) return null;
+  if (!inWindow && !held.loaded && !held.error) return null;
+  if (!inWindow && held.sales.length === 0 && !held.error && !refusal) return null;
+  const press = inWindow ? 'h-10 px-4' : 'h-8';
   return (
-    <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm" data-testid="held-sales">
+    <div
+      className={inWindow ? 'text-sm' : 'rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm'}
+      data-testid="held-sales"
+    >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 font-semibold">
-          <Hourglass className="h-4 w-4" />
-          Held sales
-        </div>
+        {inWindow ? <span /> : (
+          <div className="flex items-center gap-2 font-semibold">
+            <Hourglass className="h-4 w-4" />
+            Held sales
+          </div>
+        )}
         <div className="flex items-center gap-1 text-xs text-muted-foreground">
           <span data-testid="held-sales-counts">
             {held.counts.held} held · {held.counts.partPaid} partly paid
           </span>
-          <Button variant="ghost" size="icon" className="h-6 w-6" aria-label="Read Held sales again" onClick={held.refresh}>
+          <Button variant="ghost" size="icon" className={inWindow ? 'h-9 w-9' : 'h-6 w-6'} aria-label="Read Held sales again" onClick={held.refresh}>
             <RotateCcw className="h-3.5 w-3.5" />
           </Button>
         </div>
       </div>
+      {inWindow && !held.loaded && !held.error && (
+        <p className="mt-2 text-sm text-muted-foreground" role="status">Reading Held sales…</p>
+      )}
+      {inWindow && held.loaded && !held.error && held.sales.length === 0 && (
+        <p className="mt-2 rounded-md border border-dashed border-foreground/25 p-3 text-sm text-muted-foreground" data-testid="held-sales-empty">
+          No sales are held at this branch right now.
+        </p>
+      )}
       {held.error && <p role="alert" className="mt-2 text-xs text-rose-700 dark:text-rose-300">Held sales could not be read — {held.error}</p>}
       {refusal && (
         <div role="alert" className="mt-2 rounded-md border border-rose-500/40 bg-rose-500/10 p-2 text-rose-700 dark:text-rose-300" data-testid="held-sales-refusal">
@@ -241,16 +277,16 @@ export function HeldSalesPanel({
                 </span>
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
-                <Button size="sm" className="h-8" disabled={busy || actions.resumeReason !== null} onClick={() => onResume(sale)}>
+                <Button size="sm" className={press} disabled={busy || actions.resumeReason !== null} onClick={() => onResume(sale)}>
                   {partPaid ? 'Resume — take the balance' : 'Resume'}
                 </Button>
                 {partPaid ? (
-                  <Button size="sm" variant="outline" className="h-8" disabled={busy || actions.refundReason !== null}
+                  <Button size="sm" variant="outline" className={press} disabled={busy || actions.refundReason !== null}
                     onClick={() => { setReason(''); setAsking({ sale, act: 'refund' }); }}>
                     Cancel and refund
                   </Button>
                 ) : (
-                  <Button size="sm" variant="outline" className="h-8" disabled={busy || actions.voidReason !== null}
+                  <Button size="sm" variant="outline" className={press} disabled={busy || actions.voidReason !== null}
                     onClick={() => { setReason(''); setAsking({ sale, act: 'void' }); }}>
                     Void
                   </Button>
@@ -303,20 +339,160 @@ export function HeldSalesPanel({
   );
 }
 
-/** The list, bound to a till's `useHeldSaleDesk` — what the counter's and the phone's tills draw. */
-export function HeldSaleDeskPanel({ desk, timeZone }: { desk: HeldSaleDesk; timeZone?: string }) {
+/**
+ * SCRUM-1225 — THE BRANCH'S HELD SALES IN A WINDOW, bound to a till's
+ * `useHeldSaleDesk`: the rows and presses the order panel's list had, read
+ * again as it opens. A Resume that lands closes it; a refusal stays in it.
+ */
+export function HeldSalesWindow({ desk, timeZone }: { desk: HeldSaleDesk; timeZone?: string }) {
   return (
-    <HeldSalesPanel
-      held={desk.held}
-      {...(timeZone ? { timeZone } : {})}
-      busyId={desk.busyId}
-      refusal={desk.refusal}
-      actionsFor={desk.actionsFor}
-      onResume={(sale) => void desk.resume(sale)}
-      onVoid={(sale, reason) => void desk.voidHeld(sale, reason)}
-      onRefund={(sale, reason) => void desk.refundHeld(sale, reason)}
-      onDismissRefusal={desk.dismissRefusal}
-    />
+    <Dialog open={desk.listOpen} onOpenChange={(next) => { if (!next) desk.closeList(); }}>
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-lg flex-col" data-testid="held-sales-window">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Hourglass className="h-5 w-5" />
+            Held sales
+          </DialogTitle>
+          <DialogDescription>
+            Every till at this branch sees this list. Resume a sale to take its payment, or its balance, on this till.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="-mx-6 min-h-0 flex-1 overflow-y-auto px-6 py-1">
+          <HeldSalesPanel
+            inWindow
+            held={desk.held}
+            {...(timeZone ? { timeZone } : {})}
+            busyId={desk.busyId}
+            refusal={desk.refusal}
+            actionsFor={desk.actionsFor}
+            onResume={(sale) => void desk.resume(sale)}
+            onVoid={(sale, reason) => void desk.voidHeld(sale, reason)}
+            onRefund={(sale, reason) => void desk.refundHeld(sale, reason)}
+            onDismissRefusal={desk.dismissRefusal}
+          />
+        </div>
+        <Button type="button" variant="outline" className="h-11 w-full shrink-0" onClick={desk.closeList}>
+          Close
+        </Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** What the refused sale is held under and whether money is on it, from the list when it has it. */
+function heldSaleWords(view: SaleHeldView): { label: string | null; partPaid: boolean } {
+  return {
+    label: view.listed?.label ?? view.refusal.label,
+    partPaid: (view.listed?.kind ?? view.refusal.kind) === 'part_paid',
+  };
+}
+
+/** The main press, in its words: the balance on a part-paid sale, the payment on a held one. */
+const resumeHereWords = (partPaid: boolean, busy: boolean): string =>
+  busy ? 'Resuming…' : partPaid ? 'Resume here — take the balance' : 'Resume here and take payment';
+
+/**
+ * SCRUM-1225 — THE WINDOW A REFUSED MONEY PRESS OPENS (`SALE_HELD`): the sale
+ * is in Held sales under its name or band; Resume here takes it back to this
+ * till and opens the payment step for what is owed; Open Held sales opens the
+ * list. When Resume here cannot be pressed from this screen, the reason and
+ * what to do are written under it.
+ */
+export function SaleHeldWindow({ desk, timeZone }: { desk: HeldSaleDesk; timeZone?: string }) {
+  const view = desk.saleHeld;
+  if (!view) return null;
+  const { label, partPaid } = heldSaleWords(view);
+  const listed = view.listed;
+  return (
+    <Dialog open={desk.saleHeldOpen} onOpenChange={(next) => { if (!next && !view.busy) desk.closeSaleHeld(); }}>
+      <DialogContent className="max-w-md" data-testid="sale-held-window">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Hourglass className="h-5 w-5" />
+            This sale is in Held sales
+          </DialogTitle>
+          <DialogDescription>
+            {label ? <>It is waiting under <span className="font-semibold text-foreground">{label}</span>. </> : null}
+            Payment is taken on a held sale only after it is resumed on a till.
+          </DialogDescription>
+        </DialogHeader>
+        {listed && (
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm" data-testid="sale-held-row">
+            <div className="font-semibold">
+              {listed.kind === 'part_paid'
+                ? `${bahtLabel(listed.paidSatang)} paid · balance ${bahtLabel(listed.balanceSatang)}`
+                : `${bahtLabel(listed.balanceSatang)} to pay`}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              Held by {listed.heldBy.name ?? 'staff'} at {listed.heldStation.name ?? 'a till'} · {timeOf(listed.heldAt, timeZone)}
+            </div>
+            {listed.note && <div className="text-xs italic text-muted-foreground">“{listed.note}”</div>}
+          </div>
+        )}
+        {view.error && (
+          <p role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300" data-testid="sale-held-error">
+            {view.error}
+          </p>
+        )}
+        <div className="space-y-2">
+          <Button
+            size="lg"
+            className="h-14 w-full gap-2 whitespace-normal text-base font-bold"
+            disabled={view.busy || view.reason !== null}
+            onClick={() => void desk.takeBack()}
+          >
+            <RotateCcw className="h-5 w-5" />
+            {resumeHereWords(partPaid, view.busy)}
+          </Button>
+          {view.reason && <p className="text-sm text-muted-foreground" data-testid="sale-held-reason">{view.reason}</p>}
+          <Button variant="outline" size="lg" className="h-12 w-full gap-2" disabled={view.busy} onClick={desk.openList}>
+            <Hourglass className="h-5 w-5" />
+            Open Held sales
+          </Button>
+          <Button variant="ghost" className="h-11 w-full" disabled={view.busy} onClick={desk.closeSaleHeld}>
+            Close
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * SCRUM-1225 — ON THE PAYMENT STEP, while its sale is the one refused as held:
+ * the same two presses as the window, in place of "The payment has not been
+ * recorded", so closing the window never leaves staff with only a sentence.
+ */
+export function SaleHeldNotice({ desk }: { desk: HeldSaleDesk }) {
+  const view = desk.saleHeld;
+  if (!view) return null;
+  const { label, partPaid } = heldSaleWords(view);
+  return (
+    <div className="mt-6 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4" data-testid="sale-held-notice">
+      <div className="flex items-start gap-3">
+        <Hourglass className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+        <div className="min-w-0 flex-1">
+          <div className="text-base font-bold text-amber-800 dark:text-amber-200">
+            This sale is in Held sales{label ? ` under ${label}` : ''}.
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Resume it here to take the {partPaid ? 'balance' : 'payment'}, or open Held sales to see the list.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <Button size="lg" className="gap-2 whitespace-normal font-bold" disabled={view.busy || view.reason !== null} onClick={() => void desk.takeBack()}>
+              <RotateCcw className="h-4 w-4" />
+              {resumeHereWords(partPaid, view.busy)}
+            </Button>
+            <Button variant="outline" size="lg" className="gap-2" disabled={view.busy} onClick={desk.openList}>
+              <Hourglass className="h-4 w-4" />
+              Open Held sales
+            </Button>
+          </div>
+          {view.reason && <p className="mt-2 text-sm text-muted-foreground">{view.reason}</p>}
+          {view.error && <p role="alert" className="mt-2 text-sm text-rose-700 dark:text-rose-300">{view.error}</p>}
+        </div>
+      </div>
+    </div>
   );
 }
 

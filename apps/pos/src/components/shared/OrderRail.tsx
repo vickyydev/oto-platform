@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { AlertTriangle, ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -21,6 +22,7 @@ export function OrderRail({
   held,
   attention,
   onOpen,
+  extra,
 }: {
   /** The number of items on the order. */
   count: number;
@@ -37,6 +39,8 @@ export function OrderRail({
   /** A refusal or notice is waiting in the panel. */
   attention?: boolean;
   onOpen: () => void;
+  /** SCRUM-1225 — a panel's own tile under the total (the ticket till's Held sales). */
+  extra?: ReactNode;
 }) {
   return (
     <div className="flex h-full min-h-0 flex-col items-stretch gap-2" data-testid="order-rail">
@@ -56,6 +60,7 @@ export function OrderRail({
         <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{count === 1 ? 'item' : 'items'}</div>
         <div className="mt-1 break-words font-bold tabular-nums text-primary" data-testid="order-rail-total">{total}</div>
       </div>
+      {extra}
       {attention && (
         <button
           type="button"
