@@ -109,9 +109,10 @@ describe('the booking inside the till', () => {
     expect(byTestId('birthday-order-panel')).not.toBeNull();
     // A day's cell: the count and a short line; a cancelled party is never shown.
     const cell = byTestId('calendar-day-2099-12-12')!;
-    expect(cell.textContent).toContain('3 parties');
-    expect(cell.textContent).toContain('11:00 · ZZ TEST Gold · 12k 10a · Pending deposit');
-    expect(cell.textContent).not.toContain('15:00');
+    // SCRUM-1236 — a day draws a dot per party; its count and lines are its name, read out.
+    expect(cell.getAttribute('aria-label')).toContain('3 parties');
+    expect(cell.getAttribute('aria-label')).toContain('11:00 · ZZ TEST Gold · 12k 10a · Pending deposit');
+    expect(cell.getAttribute('aria-label')).not.toContain('15:00');
     // A past day cannot be chosen.
     expect((byTestId('calendar-day-2099-12-08') as HTMLButtonElement).disabled).toBe(true);
     await press(cell);

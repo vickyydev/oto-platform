@@ -145,9 +145,18 @@ export function PartyCalendar({
                 type="button"
                 disabled={!pickable}
                 aria-pressed={isSelected}
+                // What the dots stand for, read out: the count and each party's line, as the full cell wrote them.
+                aria-label={[
+                  dayHeadingOf(date),
+                  isToday ? 'today' : null,
+                  rows.length > 0 ? `${rows.length} ${rows.length === 1 ? noun[0] : noun[1]}: ${rows.slice(0, MAX_LINES).map(calendarLineOf).join('; ')}` : null,
+                  rows.length > MAX_LINES ? `+${rows.length - MAX_LINES} more` : null,
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
                 onClick={() => onSelect(date)}
                 data-testid={`calendar-day-${date}`}
-                className={`h-[42px] min-w-0 rounded-[10px] px-1.5 flex items-center justify-center gap-1.5 text-sm font-semibold tabular-nums whitespace-nowrap transition-colors ${tint} ${
+                className={`h-[42px] [@media(max-height:759px)]:h-9 min-w-0 rounded-[10px] px-1.5 flex items-center justify-center gap-1.5 text-sm font-semibold tabular-nums whitespace-nowrap transition-colors ${tint} ${
                   isToday ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''
                 } ${pickable && !inWindow ? 'opacity-45' : ''}`}
               >
@@ -159,13 +168,6 @@ export function PartyCalendar({
                     ))}
                   </span>
                 )}
-                {/* What the dots stand for, read out: the count and each party's line, as the full cell wrote them. */}
-                <span className="sr-only">
-                  {isToday ? ', today' : ''}
-                  {rows.length > 0 ? `, ${rows.length} ${rows.length === 1 ? noun[0] : noun[1]}: ` : ''}
-                  {rows.slice(0, MAX_LINES).map((row) => `${calendarLineOf(row)}. `).join('')}
-                  {rows.length > MAX_LINES ? `+${rows.length - MAX_LINES} more` : ''}
-                </span>
               </button>
             );
           })}

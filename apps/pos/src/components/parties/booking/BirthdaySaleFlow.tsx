@@ -350,7 +350,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
 
   return (
     <div className="flex h-full w-full bg-background text-foreground overflow-hidden" data-testid="birthday-sale-flow">
-      <main className="flex-1 min-w-0 flex flex-col gap-3 px-5 pt-4 pb-5">
+      <main className="flex-1 min-w-0 flex flex-col gap-2.5 px-5 pt-3.5 pb-4">
         {/* The flow's heading and step bar, in the till's frame. */}
         <div className="shrink-0 h-7 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -406,7 +406,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
             {step === 'when' && (
               // SCRUM-1236 — the calendar across the pane, the start time under it and the step's alerts
               // pinned to its foot; the chosen day's parties stand in the booking pane on the right.
-              <div className="min-h-full flex flex-col gap-3" data-testid="birthday-when">
+              <div className="min-h-full flex flex-col gap-2.5" data-testid="birthday-when">
                 <PartyCalendar
                   compact
                   windowStart={sale.windowStart}
@@ -420,7 +420,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                   error={calendar.error}
                   isPickable={(date) => date >= today}
                 />
-                <section aria-label="Pick a start time" className="shrink-0 rounded-2xl border bg-card px-3.5 pt-3 pb-3.5 flex flex-col gap-2">
+                <section aria-label="Pick a start time" className="shrink-0 rounded-2xl border bg-card px-3.5 pt-2.5 pb-3 flex flex-col gap-2">
                   <div className="h-6 flex items-center justify-between gap-2">
                     <Label htmlFor="booking-time" className="text-[15px] font-bold">Start time</Label>
                     <span className="flex items-center gap-2 min-w-0">
@@ -960,7 +960,7 @@ function SummaryCell({ label, value }: { label: string; value: string | null }) 
 
 function ApprovalRefusedNote({ note }: { note: string | null }) {
   return (
-    <div className="h-full rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-sm flex gap-2.5" data-testid="booking-approval-refused">
+    <div className="h-full rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-[13px] leading-snug flex gap-2.5" data-testid="booking-approval-refused">
       <ShieldAlert className="w-[18px] h-[18px] text-red-600 shrink-0 mt-px" />
       <div className="min-w-0 space-y-0.5">
         <p className="font-bold text-red-700 dark:text-red-400">A manager refused a fourth party at this time</p>
@@ -973,7 +973,7 @@ function ApprovalRefusedNote({ note }: { note: string | null }) {
 
 function SlotWarning() {
   return (
-    <div className="h-full rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-sm flex items-start gap-2.5" data-testid="booking-slot-warning">
+    <div className="h-full rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-[13px] leading-snug flex items-start gap-2.5" data-testid="booking-slot-warning">
       <AlertTriangle className="w-[18px] h-[18px] text-amber-600 mt-px shrink-0" />
       <span>{SLOT_WARNING}</span>
     </div>
@@ -983,7 +983,7 @@ function SlotWarning() {
 /** SCRUM-1236 — a step's check that stops Next, as a card in the alerts rail. */
 function ProblemCard({ text }: { text: string }) {
   return (
-    <div className="h-full rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm flex items-start gap-2.5">
+    <div className="h-full rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-[13px] leading-snug flex items-start gap-2.5">
       <AlertTriangle className="w-[18px] h-[18px] text-destructive mt-px shrink-0" />
       <span>{text}</span>
     </div>
