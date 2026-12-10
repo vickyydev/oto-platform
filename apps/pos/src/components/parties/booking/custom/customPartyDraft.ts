@@ -6,11 +6,13 @@ import {
   customPartyCreditPreviewOf,
   customPartyKidUnitOf,
   customPartyLinesProblemOf,
+  customPartyProgrammeExtrasOf,
   customPartyTotalsOf,
   repriceCustomPartyLines,
   type CustomPartyBuild,
   type CustomPartyCategory,
   type CustomPartyLine,
+  type CustomPartyProgrammeLimit,
   type CustomPartyPriceBasis,
   type CustomPartySourceKind,
   type PackagePricingShape,
@@ -199,6 +201,38 @@ export function withPrice(d: CustomPartyDraft, lineId: string, basis: CustomPart
 
 export function withoutLine(d: CustomPartyDraft, lineId: string): CustomPartyDraft {
   return { ...d, lines: d.lines.filter((l) => l.id !== lineId || l.category === 'admission') };
+}
+
+/** A programme's limit and extra-child price, by its template id, from the programme list the till read. */
+export type ProgrammeLimitOf = (templateId: string) => CustomPartyProgrammeLimit | null;
+
+/** The programme list the till read, as `ProgrammeLimitOf` reads it. */
+export function programmeLimitsOf(programmes: readonly { templateId: string; maxKids: number | null; extraChildSatang: number | null }[]): ProgrammeLimitOf {
+  const byId = new Map(programmes.map((p) => [p.templateId.toLowerCase(), { maxKids: p.maxKids, extraChildSatang: p.extraChildSatang }]));
+  return (templateId) => byId.get(templateId.toLowerCase()) ?? null;
+}
+
+/**
+ * Each programme's extra children kept in step with the kids (SCRUM-1200): "<programme>: extra
+ * child" × the kids above its limit, at its extra-child price, under the programme. A price staff
+ * set stays; the line goes when the kids are back within the limit or the programme goes.
+ */
+export function withProgrammeExtras(d: CustomPartyDraft, limitOf: ProgrammeLimitOf, mint: () => string = newId): CustomPartyDraft {
+  const lines = customPartyProgrammeExtrasOf(d.lines, limitOf, mint);
+  const same = lines.length === d.lines.length && lines.every((l, i) => JSON.stringify(l) === JSON.stringify(d.lines[i]));
+  return same ? d : { ...d, lines };
+}
+
+/** The words under a programme or its extra children: the limit, and how the count is worked out. */
+export function programmeWordsOf(line: CustomPartyLine, limitOf: ProgrammeLimitOf | null): string | null {
+  if (line.source.kind === 'programme_extra_child') {
+    return 'Worked out from the kids booked until the day of the party; then from the kids who arrive.';
+  }
+  if (line.source.kind !== 'entertainment_template' || !line.source.ref || !limitOf) return null;
+  const limit = limitOf(line.source.ref);
+  if (!limit || limit.maxKids === null) return null;
+  if (limit.extraChildSatang === null) return `The show is for up to ${limit.maxKids} children.`;
+  return `For up to ${limit.maxKids} children; each kid above that is an extra child at ฿${(limit.extraChildSatang / 100).toLocaleString('en-US')}.`;
 }
 
 /** The lines with their totals, the free adults, Total and the food credit preview. */

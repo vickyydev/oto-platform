@@ -20,6 +20,7 @@ export function CustomPartyLineRow({
   onPrice,
   onRemove,
   readOnly = false,
+  words = null,
 }: {
   line: CustomPartyLine;
   total: number;
@@ -28,7 +29,11 @@ export function CustomPartyLineRow({
   onPrice: (basis: CustomPartyLine['priceBasis'], agreedBaht?: number) => void;
   onRemove: () => void;
   readOnly?: boolean;
+  /** Plain words under the line (a programme's limit, how its extra children are counted). */
+  words?: string | null;
 }) {
+  // A programme's extra children follow the kids and the programme: never counted or removed by hand.
+  const extraChild = line.source.kind === 'programme_extra_child';
   const [agreedText, setAgreedText] = useState(line.priceBasis === 'agreed' ? String(line.unitSatang / 100) : '');
   useEffect(() => {
     if (line.priceBasis === 'agreed') setAgreedText((t) => (Number(t) * 100 === line.unitSatang ? t : String(line.unitSatang / 100)));
@@ -66,7 +71,7 @@ export function CustomPartyLineRow({
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <span className="tabular-nums font-bold text-sm" data-testid="custom-line-total">฿{satangText(total)}</span>
-          {!admission && !readOnly && (
+          {!admission && !readOnly && !extraChild && (
             <Button type="button" size="icon" variant="ghost" className="h-8 w-8" onClick={onRemove} aria-label={`Remove ${line.name}`} data-testid="custom-line-remove">
               <Trash2 className="w-4 h-4" />
             </Button>
@@ -111,12 +116,17 @@ export function CustomPartyLineRow({
             }}
             data-testid="custom-line-agreed-price"
           />
-          <span className="text-[11px] text-muted-foreground">per {line.audience === 'kids' ? 'kid' : line.audience === 'adults' ? 'adult' : 'item'}</span>
+          <span className="text-[11px] text-muted-foreground">per {line.audience === 'kids' || extraChild ? 'kid' : line.audience === 'adults' ? 'adult' : 'item'}</span>
         </div>
       )}
       {line.priceBasis === 'agreed' && !readOnly && typedProblem && (
         <p className="text-xs text-destructive" role="alert" data-testid="custom-line-price-problem">
           {typedProblem} The line keeps ฿{satangText(line.unitSatang)}.
+        </p>
+      )}
+      {words && (
+        <p className="text-[11px] text-muted-foreground" data-testid="custom-line-words">
+          {words}
         </p>
       )}
     </div>

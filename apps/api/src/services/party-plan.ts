@@ -6,6 +6,7 @@ import {
   PartyPlanSchema,
   PartyProgrammeRowSchema,
   clockMinutes,
+  customPartyExtraChildNameOf,
   isPartyAdultsMode,
   isPartyMenuCode,
   type PartyKitchenPlan,
@@ -231,6 +232,42 @@ function kitchenPartsOf(row: SeamEventPackage): Pick<PartyKitchenPlan, 'setMenu'
 }
 
 /**
+ * SCRUM-1200 — a Custom Party's programmes and their extra children. Each programme takes, by
+ * name, the "<programme>: extra child" line the till stored under it: an add-on (its price, agreed
+ * or the price list's) or an included line (free as agreed, ฿0). That line leaves the add-ons and
+ * the included lines, so it is charged once, as the programme's extra children: the kids above the
+ * programme's limit. A programme without such a line charges its extra children at the price
+ * list's extra-child price; one with no limit or no extra-child price charges none.
+ */
+function customExtraChildrenOf(addOnRows: Json[], showRows: Json[], pkg: Json, kidsExpected: number | null) {
+  const addOnsTaken = new Set<number>();
+  const includedTaken = new Set<number>();
+  const included = list(pkg.included_lines)
+    .map((l) => text(rec(l)?.label ?? l))
+    .filter((l): l is string => l !== null);
+  const kids = kidsExpected ?? 0;
+  const shows = showRows.map((e) => {
+    const maxKids = maybe(e.max_kids);
+    const label = customPartyExtraChildNameOf(text(e.name) ?? 'Entertainment');
+    let price: number | null = maybe(e.extra_child_price_satang);
+    const a = addOnRows.findIndex((r, i) => !addOnsTaken.has(i) && text(r.name)?.trim() === label);
+    if (a >= 0) {
+      addOnsTaken.add(a);
+      price = nonNegative(addOnRows[a]!.unit_price_satang);
+    } else {
+      const f = included.findIndex((l, i) => !includedTaken.has(i) && l.trim() === label);
+      if (f >= 0) {
+        includedTaken.add(f);
+        price = 0;
+      }
+    }
+    const extraChildren = maxKids === null || price === null ? 0 : Math.max(0, kids - maxKids);
+    return { extraChildren, extraChildPriceSatang: price };
+  });
+  return { addOnsTaken, includedTaken, shows };
+}
+
+/**
  * A row of the app's event packages view (read in `otoapp-events.ts`) in the platform's words, or null when it
  * names no package at all. Read defensively, as every seam read is: the view
  * passes the app's jsonb through, and one bad field must not lose the party.
@@ -243,11 +280,14 @@ export function partyPlanOfRow(row: SeamEventPackage): PartyPlan | null {
   const settlement = rec(row.settlement) ?? {};
   const addOnRows = list(row.addOns).map(rec).filter((r): r is Json => r !== null);
   const showRows = list(row.entertainment).map(rec).filter((r): r is Json => r !== null);
-  // SCRUM-1200 (CUSTOM_PARTY_CONTRACT, open point 7): a Custom Party built at the POS (app migration
-  // 0077) holds each programme as one session at the price on its line: no extra child is counted on
-  // it, so the till's Total, the deposit room and the settlement agree. A view of before says nothing.
+  // SCRUM-1200: a Custom Party built at the POS (app migration 0077 says so) charges a programme's
+  // extra children as the till showed them: the line "<programme>: extra child" the till stored
+  // under the programme (an add-on of that name, or an included line when free as agreed) gives
+  // the price, the kids above the programme's limit give the count. A view of before says nothing.
   const custom = pkg.custom === true;
-  const addOnIds = idsOf(addOnRows, 'add-on');
+  const folded = custom ? customExtraChildrenOf(addOnRows, showRows, pkg, maybe(counts.kids_expected)) : null;
+  const addOnRowsShown = folded ? addOnRows.filter((_, i) => !folded.addOnsTaken.has(i)) : addOnRows;
+  const addOnIds = idsOf(addOnRowsShown, 'add-on');
   const showIds = idsOf(showRows, 'entertainment');
   const plan: PartyPlan = {
     eventId: row.eventId,
@@ -270,10 +310,12 @@ export function partyPlanOfRow(row: SeamEventPackage): PartyPlan | null {
       includedLines: list(pkg.included_lines)
         .map((l) => text(rec(l)?.label ?? l))
         .filter((l): l is string => l !== null)
+        .filter((_, i) => !folded?.includedTaken.has(i))
         .map((label) => ({ label })),
+      ...(custom ? { custom: true as const } : {}),
     },
     counts: { kidsExpected: maybe(counts.kids_expected), adultsExpected: maybe(counts.adults_expected) },
-    addOns: addOnRows.map((a, i) => ({
+    addOns: addOnRowsShown.map((a, i) => ({
       id: addOnIds[i]!,
       templateId: text(a.template_id),
       name: text(a.name) ?? 'Add-on',
@@ -291,8 +333,8 @@ export function partyPlanOfRow(row: SeamEventPackage): PartyPlan | null {
       ageRange: text(e.age_range),
       maxKids: maybe(e.max_kids),
       priceSatang: nonNegative(e.price_satang),
-      extraChildren: custom ? 0 : nonNegative(e.extra_children),
-      extraChildPriceSatang: maybe(e.extra_child_price_satang),
+      extraChildren: folded ? folded.shows[i]!.extraChildren : nonNegative(e.extra_children),
+      extraChildPriceSatang: folded ? folded.shows[i]!.extraChildPriceSatang : maybe(e.extra_child_price_satang),
     })),
     ...kitchenPartsOf(row),
     settlement: { depositSatang: nonNegative(settlement.deposit_satang), posSaleId: text(settlement.pos_sale_id) },

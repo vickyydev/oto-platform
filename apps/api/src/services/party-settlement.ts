@@ -17,6 +17,7 @@ import {
   PARTY_PACKAGE_COMPONENT,
   PARTY_SETTLE_REFUSALS,
   composePartySettlement,
+  customPartyExtraChildNameOf,
   partySettleCountsFromArrivals,
   deriveId,
   getRateModeForDate,
@@ -370,6 +371,18 @@ async function buildSettlement(
   const fromArrivals = partySettleCountsFromArrivals(await partyArrivalCountsOf(db, event.id), plan.package);
   if (fromArrivals) body = { ...body, ...fromArrivals, extraChildren: undefined, extraAdults: undefined };
   const banded = fromArrivals !== null;
+  // SCRUM-1200 — a Custom Party's programme charges the kids who came above its limit: the plan
+  // counted them from the booked kids, the bill counts them from the kids settled (those banded as
+  // they arrived, else those counted at the close). A fixed package's shows are as the plan has them.
+  if (plan.package.custom) {
+    const kids = Math.max(0, body.kids);
+    plan = {
+      ...plan,
+      entertainment: plan.entertainment.map((e) =>
+        e.maxKids !== null && e.extraChildPriceSatang !== null ? { ...e, extraChildren: Math.max(0, kids - e.maxKids) } : e,
+      ),
+    };
+  }
   const composed = composePartySettlement(plan, body, rateMode);
   if (!composed.ok) refuse(composed);
   const c = composed.composition;
@@ -497,7 +510,7 @@ async function buildSettlement(
         ? [
             {
               id: `party_entertainment_extra:${e.id}`,
-              name: `${e.name} — extra child`,
+              name: plan.package.custom ? customPartyExtraChildNameOf(e.name) : `${e.name} — extra child`,
               unitSatang: e.extraChildPriceSatang ?? 0,
               quantity: e.extraChildren,
               role: 'entertainment' as PartyLineRole,

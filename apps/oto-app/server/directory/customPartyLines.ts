@@ -37,8 +37,10 @@ export const CUSTOM_PARTY_TOTAL_MAX_SATANG = 200_000_000;
 export const CUSTOM_PARTY_LINES_ACTIVITY = "beo_custom_party_lines_change" as const;
 
 const PRICE_BASES = ["catalogue", "agreed", "free"] as const;
-const ITEM_CATEGORIES = ["decoration", "reservation", "shop", "other"] as const;
-const ITEM_SOURCE_KINDS = ["package_line_template", "shop_product", "typed"] as const;
+// SCRUM-1200: a programme's extra children ("<programme>: extra child", ref = the programme's till
+// line id) are a priced snapshot item of category "programme"; the platform counts and prices them.
+const ITEM_CATEGORIES = ["decoration", "reservation", "shop", "other", "programme"] as const;
+const ITEM_SOURCE_KINDS = ["package_line_template", "shop_product", "typed", "programme_extra_child"] as const;
 
 const Unit = z.number().int().min(0).max(CUSTOM_PARTY_UNIT_MAX_SATANG);
 const Catalogue = z.number().int().min(0).nullable();
@@ -209,6 +211,14 @@ export function customBuildProblem(build: CustomPartyBuild): ReturnType<typeof r
     ...build.programmes.map((p) => ({ lineId: p.lineId, name: p.name, basis: p.priceBasis, unit: p.unitSatang })),
   ].find((l) => l.basis === "free" && l.unit !== 0);
   if (free) return refuse(422, "custom_line_invalid", `${free.name} is free as agreed, so its price must be 0.`, { lineId: free.lineId });
+  const programmeLines = new Set(build.programmes.map((p) => p.lineId.toLowerCase()));
+  const strayExtra = build.items.find(
+    (i) => (i.sourceKind === "programme_extra_child") !== (i.category === "programme") ||
+      (i.sourceKind === "programme_extra_child" && !programmeLines.has((i.sourceRef ?? "").toLowerCase())),
+  );
+  if (strayExtra) {
+    return refuse(422, "custom_line_invalid", `${strayExtra.label} does not belong to a programme on the party.`, { lineId: strayExtra.lineId });
+  }
   const typedWithRef = build.items.find((i) => (i.sourceKind === "typed") !== (i.sourceRef === null));
   if (typedWithRef) {
     return refuse(422, "custom_line_invalid", `${typedWithRef.label}: a typed line has no catalogue item, and a catalogue line names one.`, {

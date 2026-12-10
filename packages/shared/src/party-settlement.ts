@@ -145,6 +145,11 @@ export const PartyPlanPackageSchema = z.object({
   extraAdultWeekendSatang: Satang.nullable(),
   /** The receipt's 0-baht lines: the table, the program, the cake, the water. */
   includedLines: z.array(z.object({ label: z.string() })),
+  /**
+   * SCRUM-1200: true on a Custom Party built at the POS (absent on every other party). Its
+   * programmes' extra children are counted from the kids who arrived once bands are issued.
+   */
+  custom: z.literal(true).optional(),
 });
 export type PartyPlanPackage = z.infer<typeof PartyPlanPackageSchema>;
 
