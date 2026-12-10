@@ -23,6 +23,7 @@ import { apiMemberToMember } from '@/api/mappers';
 import { isDefaultTier, tierLabel } from '@/lib/membership';
 import { useOperator } from '@/auth/OperatorContext';
 import { Input } from '@/components/ui/input';
+import { DateField } from '@/components/shared/DateField';
 import { toast } from '@/hooks/use-toast';
 import { BadgeCheck, CalendarClock, Loader2, ShieldCheck, ShieldOff, UserCheck } from 'lucide-react';
 import { TIER_APPROVAL_EVIDENCE, isTierApprovalTier, tierApprovalErrorText } from '@/lib/tierApproval';
@@ -509,12 +510,12 @@ export function VerifyTierModal({
                 <CalendarClock className="w-4 h-4" />
                 Document expiry date <span className="text-destructive">*</span>
               </label>
-              <input
+              {/* SCRUM-1219 — the till's own field: a counter iPad set to the Buddhist calendar drew the native one in BE years. */}
+              <DateField
                 id="tier-evidence-expiry"
-                type="date"
                 value={expiresAt}
                 min={todayIso()}
-                onChange={(e) => setExpiresAt(e.target.value)}
+                onChange={setExpiresAt}
                 className="w-full h-12 rounded-lg border border-input bg-background px-3 text-base focus:outline-none focus:ring-2 focus:ring-ring"
               />
               {expiresAt && !expiryValid && (

@@ -1,5 +1,6 @@
 import type { OtoEvent } from '@/types';
 import { resolveRateToday } from '@/lib/pricingMode';
+import { gregorian } from '@/lib/gregorian';
 import { useLanguage } from '@/i18n/LanguageContext';
 import {
   AttendeeFormFields,
@@ -36,11 +37,11 @@ export interface PassSelection {
 }
 
 const fmtDate = (iso: string): string =>
-  new Date(iso + 'T00:00:00').toLocaleDateString(undefined, {
+  new Date(iso + 'T00:00:00').toLocaleDateString(undefined, gregorian({
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-  });
+  }));
 
 // Event-pass section shown on the booking site (picker + basket). Lists active
 // events at their flat entry price and the passes already added. Renders nothing

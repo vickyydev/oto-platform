@@ -598,7 +598,8 @@ function HistoryFrame() {
               className: HISTORY_SEARCH_CLASS,
             })),
           h('div', { className: 'relative shrink-0' },
-            h('input', { type: 'date', readOnly: true, value: '2026-11-12', className: 'h-12 pl-9 pr-3 rounded-xl bg-muted/50 border border-border text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40' })),
+            // SCRUM-1219 — History's trading day is the till's own date field now, at its fixed width.
+            h('input', { type: 'text', readOnly: true, value: '12 Nov 2026', className: 'h-12 pl-9 pr-3 rounded-xl bg-muted/50 border border-border text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 w-44' })),
           h(Button, { size: 'lg', variant: 'outline', className: 'h-12 gap-2 shrink-0' }, 'Find by phone'),
           h(Button, { size: 'lg', className: 'h-12 gap-2 shrink-0' }, 'Scan bracelet')))));
 }

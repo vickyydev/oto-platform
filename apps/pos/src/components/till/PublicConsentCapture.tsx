@@ -734,7 +734,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     return <div data-consent-field="" data-testid="consent-saved-care">
       <label className="flex items-center gap-2 text-lg text-foreground/70"><HeartPulse className="h-5 w-5" /> {t('superviseConsent.allergiesMedical')}</label>
       <p className="mt-1 text-base text-foreground/50">{t('superviseConsent.careFromProfile')}</p>
-      <TouchText multiline value={child.allergiesMedical} maxLength={500} disabled={locked} testId="consent-saved-allergies"
+      <TouchText multiline value={child.allergiesMedical} maxLength={500} disabled={locked} testId="consent-saved-allergies" keyboardLayout="latin-first"
         onChange={(allergiesMedical) => setChild(slot.id, { allergiesMedical, ...(allergiesMedical.trim() ? { allergiesNone: false } : {}) })}
         placeholder={t('superviseConsent.allergiesPlaceholder')}
         className="mt-2 min-h-[88px] border-foreground/10 bg-foreground/5 text-lg text-foreground placeholder:text-foreground/30" />
@@ -743,7 +743,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
         {t('superviseConsent.medicalAlertOn')}</p>}
       {child.medicalNotes !== undefined && <>
         <div data-consent-field=""><label className="mt-4 flex items-center gap-2 text-lg text-foreground/70"><HeartPulse className="h-5 w-5" /> {t('superviseConsent.medicalNotes')}</label>
-        <TouchText multiline value={child.medicalNotes} maxLength={500} disabled={locked} testId="consent-saved-medical"
+        <TouchText multiline value={child.medicalNotes} maxLength={500} disabled={locked} testId="consent-saved-medical" keyboardLayout="latin-first"
           onChange={(medicalNotes) => setChild(slot.id, { medicalNotes })}
           placeholder={t('superviseConsent.medicalNotesPlaceholder')}
           className="mt-2 min-h-[88px] border-foreground/10 bg-foreground/5 text-lg text-foreground placeholder:text-foreground/30" />
@@ -869,7 +869,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
             <div data-consent-field="" className="flex-1">
               <label htmlFor={`consent-child-${at}`} className="flex items-center gap-2 text-lg text-foreground/70">
                 <Baby className="h-5 w-5" /> {t('superviseConsent.childName')}</label>
-              <TouchText id={`consent-child-${at}`} value={child.name} maxLength={100} disabled={locked} testId="consent-child-name"
+              <TouchText id={`consent-child-${at}`} value={child.name} maxLength={100} disabled={locked} testId="consent-child-name" keyboardLayout="latin-only"
                 onChange={(name) => setChild(slot.id, { name })} placeholder={t('superviseConsent.fullName')} className={FIELD} />
             </div>
             <div data-consent-field="" className="sm:w-40">
@@ -903,13 +903,13 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
                 <label className="flex items-center gap-2 text-lg text-foreground/70"><HeartPulse className="h-5 w-5" /> {t('superviseConsent.allergiesMedical')}</label>
                 {/* SCRUM-893 — the allergies box opens the on-screen keyboard too. */}
                 <TouchText multiline value={child.allergiesMedical} maxLength={500} disabled={locked} onChange={(allergiesMedical) => setChild(slot.id, { allergiesMedical })}
-                  placeholder={t('superviseConsent.allergiesPlaceholder')} testId="consent-allergies"
+                  placeholder={t('superviseConsent.allergiesPlaceholder')} testId="consent-allergies" keyboardLayout="latin-first"
                   className="mt-2 min-h-[88px] border-foreground/10 bg-foreground/5 text-lg text-foreground placeholder:text-foreground/30" />
               </div>
               <div data-consent-field="">
                 <label className="flex items-center gap-2 text-lg text-foreground/70"><UtensilsCrossed className="h-5 w-5" /> {t('superviseConsent.dietaryNotes')}</label>
                 <TouchText value={child.foodRestrictions} maxLength={200} disabled={locked} onChange={(foodRestrictions) => setChild(slot.id, { foodRestrictions })} testId="consent-dietary"
-                  placeholder={t('superviseConsent.dietaryPlaceholder')} className="mt-2 h-12 border-foreground/10 bg-foreground/5 px-4 text-lg text-foreground placeholder:text-foreground/30" />
+                  keyboardLayout="latin-first" placeholder={t('superviseConsent.dietaryPlaceholder')} className="mt-2 h-12 border-foreground/10 bg-foreground/5 px-4 text-lg text-foreground placeholder:text-foreground/30" />
               </div>
             </>}
             {foodField(slot)}
@@ -941,7 +941,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
             {nameFixed ? <div data-testid="consent-kept-guardian">
               <div className="mt-2 flex h-14 items-center rounded-md border border-foreground/10 bg-foreground/5 px-4 text-2xl font-semibold">{prompt.guardianName}</div>
               <p className="mt-2 text-base text-foreground/50">{t('superviseConsent.savedOnProfile')}</p>
-            </div> : <TouchText id="public-consent-guardian" value={draft.guardianName} maxLength={100} disabled={locked} testId="consent-guardian"
+            </div> : <TouchText id="public-consent-guardian" value={draft.guardianName} maxLength={100} disabled={locked} testId="consent-guardian" keyboardLayout="latin-only"
               onChange={(guardianName) => edit((current) => ({ ...current, guardianName }))}
               placeholder={t('superviseConsent.yourFullName')} className={FIELD} />}</div>
           <div data-consent-field="">

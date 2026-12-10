@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { gregorian } from '@/lib/gregorian';
 import {
   ShoppingCart, ChevronDown, ChevronUp, Check, Clock, Truck,
   Edit2, Trash2, AlertTriangle, Plus, ArrowRight,
@@ -26,7 +27,7 @@ function addDays(n: number): string {
 }
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString(undefined, gregorian({ day: 'numeric', month: 'short', year: 'numeric' }));
 }
 
 function isOverdue(order: PurchaseOrder): boolean {

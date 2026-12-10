@@ -218,7 +218,7 @@ function CountryPicker({
           <DialogContent aria-describedby={undefined} className="flex max-h-[92dvh] w-[95vw] max-w-xl flex-col overflow-y-auto">
             <DialogTitle>{selectCountryLabel}</DialogTitle>
             <TouchText value={query} onChange={setQuery} placeholder={searchPlaceholder} ariaLabel={searchPlaceholder}
-              initiallyOpen digits screenKeyboard testId="country-search" />
+              initiallyOpen digits screenKeyboard keyboardLayout="language-first" testId="country-search" />
             <div className="min-h-24 flex-1 overflow-y-auto" data-testid="country-search-results">
               <CountryRows query={query} lang={translate ? lang : 'en'} selected={selected}
                 noResultsLabel={noResultsLabel} onSelect={handleSelect} />

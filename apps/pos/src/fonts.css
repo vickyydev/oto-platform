@@ -170,3 +170,32 @@
   src: url('../../../packages/print/fonts/NotoSansThai-Bold.ttf') format('truetype');
   unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC;
 }
+
+/*
+ * COUNTRY FLAGS, SERVED FROM THIS BUILD TOO (SCRUM-1219).
+ *
+ * A flag emoji is two regional-indicator letters that the system's emoji font
+ * draws as one flag. The counter's customer screen is Chromium on a Raspberry
+ * Pi with no emoji font, so the phone field's country flags came out as two
+ * empty boxes; an iPad draws them from its own font. 'Twemoji Country Flags'
+ * (src/assets/fonts/TwemojiCountryFlags.woff2, the font file only of the npm
+ * package country-flag-emoji-polyfill 0.1.10, unmodified; Twemoji artwork,
+ * CC BY 4.0, MIT package — the notice is beside it) is a colour font holding
+ * nothing but flags. It is precached with the page (`.woff2` in
+ * vite.config.ts), so a till with no internet draws them too.
+ *
+ * It is named first in `--app-font-sans` (index.css), and `unicode-range`
+ * keeps it to the regional-indicator letters, so every other character falls
+ * through to Inter and Till Thai as before; a face whose range leaves out the
+ * space is never the one a line's height is measured from. Every device draws
+ * the same flags. One file answers every weight, so bold text gets no
+ * synthetic bold on a flag.
+ */
+@font-face {
+  font-family: 'Twemoji Country Flags';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./assets/fonts/TwemojiCountryFlags.woff2') format('woff2');
+  unicode-range: U+1F1E6-1F1FF;
+}

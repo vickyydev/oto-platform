@@ -28,6 +28,7 @@ import {
 } from '@/components/till/redeemParts';
 import { useLanguage, type TFunction } from '@/i18n/LanguageContext';
 import { calledOffBandsOf, type KioskScreen } from '@/lib/kiosk';
+import { gregorian } from '@/lib/gregorian';
 
 /**
  * S2-20 K2 (SCRUM-217) — THE SELF-SERVICE KIOSK'S SCREENS.
@@ -254,7 +255,7 @@ function whenWhere(t: TFunction, lang: string, answer: KioskRedeemAnswer | null)
   const at = new Date(redeemed.at);
   const when = Number.isNaN(at.getTime())
     ? redeemed.at
-    : at.toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' });
+    : at.toLocaleString(lang, gregorian({ dateStyle: 'medium', timeStyle: 'short' }));
   const place =
     redeemed.branchName && redeemed.stationName
       ? `${redeemed.branchName} (${redeemed.stationName})`

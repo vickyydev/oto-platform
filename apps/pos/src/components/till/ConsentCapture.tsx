@@ -446,6 +446,7 @@ export function ConsentCapture({
                   onChange={(name) => onUpdateChild(slot.id, { name })}
                   placeholder={t('superviseConsent.fullName')}
                   screenKeyboard={screenKeyboard} maxLength={keysBound(100)} testId="consent-child-name"
+                  keyboardLayout="latin-only"
                   className="mt-2 h-14 border-foreground/10 bg-foreground/5 px-4 text-2xl text-foreground placeholder:text-foreground/30"
                 />
               </div>
@@ -529,6 +530,7 @@ export function ConsentCapture({
                         onChange={(allergiesMedical) => changeCare(slot, allergiesMedical)}
                         placeholder={t('superviseConsent.allergiesPlaceholder')}
                         screenKeyboard={screenKeyboard} maxLength={keysBound(500)} testId="consent-allergies"
+                        keyboardLayout="latin-first"
                         className="mt-2 min-h-[88px] border-foreground/10 bg-foreground/5 text-lg text-foreground placeholder:text-foreground/30"
                       />
                       {/* SCRUM-1053 — the display's tick, on this half too. */}
@@ -552,6 +554,7 @@ export function ConsentCapture({
                         onChange={(foodRestrictions) => onUpdateChild(slot.id, { foodRestrictions })}
                         placeholder={t('superviseConsent.dietaryPlaceholder')}
                         screenKeyboard={screenKeyboard} maxLength={keysBound(200)} testId="consent-dietary"
+                        keyboardLayout="latin-first"
                         className="mt-2 h-12 border-foreground/10 bg-foreground/5 px-4 text-lg text-foreground placeholder:text-foreground/30"
                       />
                     </div>
@@ -635,6 +638,7 @@ export function ConsentCapture({
                 onChange={onParentNameChange}
                 placeholder={t('superviseConsent.yourFullName')}
                 screenKeyboard={screenKeyboard} maxLength={keysBound(100)} testId="consent-guardian"
+                keyboardLayout="latin-only"
                 className="mt-2 h-14 border-foreground/10 bg-foreground/5 px-4 text-2xl text-foreground placeholder:text-foreground/30"
               />
               )}

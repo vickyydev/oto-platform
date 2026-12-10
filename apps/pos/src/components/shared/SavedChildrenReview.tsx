@@ -189,7 +189,7 @@ export function SavedChildrenReview<Child extends SavedChildrenReviewChoice>({
                     ariaLabel={t('childReview.nameAria', { n: idx + 1 })}
                     value={slot.name} disabled={busy} maxLength={100}
                     onChange={name => onUpdateSlot(slot.id, { name })}
-                    placeholder={t('superviseConsent.fullName')}
+                    placeholder={t('superviseConsent.fullName')} keyboardLayout="latin-only"
                     className="mt-2 h-14 border-foreground/10 bg-foreground/5 px-4 text-2xl text-foreground placeholder:text-foreground/30"
                   /> : <Input
                     aria-label={t('childReview.nameAria', { n: idx + 1 })}

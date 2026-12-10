@@ -1,4 +1,5 @@
 import { Card } from '@/components/ui/card';
+import { GREGORIAN } from '@/lib/gregorian';
 import { ConfirmCloseDay } from '@/components/eod/ConfirmCloseDay';
 import { Textarea } from '@/components/ui/textarea';
 import { ReconTable } from '@/components/eod/ReconTable';
@@ -127,7 +128,7 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
             <span className="font-semibold">Day closed.</span>{' '}
             <span className="text-muted-foreground">
               Locked by {record.closedBy}
-              {closedAt && ` · ${closedAt.toLocaleString()}`}. Read-only.
+              {closedAt && ` · ${closedAt.toLocaleString(undefined, GREGORIAN)}`}. Read-only.
             </span>
           </div>
         </Card>

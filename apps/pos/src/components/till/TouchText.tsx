@@ -4,7 +4,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { kioskFlags } from '@/lib/kioskFlags';
 import { cn } from '@/lib/utils';
-import { ScreenKeyboard } from './ScreenKeyboard';
+import { ScreenKeyboard, type KeyboardLayoutMode } from './ScreenKeyboard';
 
 /**
  * A TEXT BOX THAT OPENS THE ON-SCREEN KEYBOARD ON A SCREEN WITH NONE (SCRUM-711).
@@ -52,7 +52,7 @@ export function keepKeysInView(holder: HTMLElement | null): void {
 }
 
 export function TouchText({ value, onChange, placeholder, className, id, disabled, maxLength, multiline = false,
-  screenKeyboard = kioskFlags.screenKeyboard, testId, ariaLabel, initiallyOpen = false, digits = false }: {
+  screenKeyboard = kioskFlags.screenKeyboard, testId, ariaLabel, initiallyOpen = false, digits = false, keyboardLayout }: {
   value: string;
   onChange: (next: string) => void;
   placeholder?: string;
@@ -68,6 +68,12 @@ export function TouchText({ value, onChange, placeholder, className, id, disable
   ariaLabel?: string;
   initiallyOpen?: boolean;
   digits?: boolean;
+  /**
+   * SCRUM-1219 — which letters the on-screen keys open in: `latin-only` for a
+   * person's name, `language-first` for a search, `latin-first` for other free
+   * text (ScreenKeyboard's KeyboardLayoutMode). Left out, English only as before.
+   */
+  keyboardLayout?: KeyboardLayoutMode;
 }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(initiallyOpen);
@@ -113,7 +119,7 @@ export function TouchText({ value, onChange, placeholder, className, id, disable
           onChange={(event) => onChange(event.target.value)} onClick={press}
           className={typed} inputMode="none" autoComplete="off" spellCheck={false} data-testid={testId} />}
       {open && !disabled && (
-        <ScreenKeyboard digits={digits} value={value} onChange={(next) => onChange(maxLength ? next.slice(0, maxLength) : next)}
+        <ScreenKeyboard digits={digits} layout={keyboardLayout} value={value} onChange={(next) => onChange(maxLength ? next.slice(0, maxLength) : next)}
           onDone={() => setOpen(false)} doneLabel={t('display.keyboard.hide')} maxLength={maxLength}
           spaceLabel={t('display.keyboard.space')} backspaceLabel={t('display.keyboard.backspace')} />
       )}

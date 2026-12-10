@@ -2,6 +2,7 @@ import type { Discount, CartLine } from '@/types';
 import { discountTargetBase } from '@/lib/discountTarget';
 import { getMenuItems, getMerchItems } from '@/store/catalogStore';
 import { resolveRateToday } from '@/lib/pricingMode';
+import { gregorian } from '@/lib/gregorian';
 
 /**
  * Result of validating a promo code at checkout.
@@ -165,5 +166,5 @@ export function freeItemDiscountAmount(
 /** Format an ISO date (YYYY-MM-DD) as a human-readable string. */
 function fmtDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
-  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  return d.toLocaleDateString(undefined, gregorian({ year: 'numeric', month: 'short', day: 'numeric' }));
 }
