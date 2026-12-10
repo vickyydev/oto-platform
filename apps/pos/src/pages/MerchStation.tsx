@@ -24,6 +24,7 @@ import { useAddedSaleLink } from '@/lib/orderAddition';
 import { usePaymentStage, type PaymentSettlement } from '@/lib/usePaymentStage';
 import { CANCELLED_AT_THE_TILL } from '@/lib/tillVoucher';
 import { TillRefusalNotice } from '@/components/till/RedeemVoucher';
+import { ORDER_RAIL_FRAME, useOrderPanelFold } from '@/lib/orderPanelFold';
 import { useMerchDisplay } from '@/lib/merchDisplaySession';
 import { hasBridgeOrigin } from '@/api/bridge';
 import { apiBranchIdForSlug } from '@/api/catalogBridge';
@@ -860,6 +861,9 @@ export default function MerchStation() {
   }, !locked && (!stationOffline() || hasBridgeOrigin()));
   const inlineDisplay = !mobile && showCustomerDisplay && (!separateDisplay.connected.length || !separateDisplay.supported || !!separateDisplay.error);
 
+  // SCRUM-1213 — the order column folded to its rail, remembered on this device.
+  const orderFold = useOrderPanelFold();
+
   // Preserve the sale hooks across a lock without staff controls or portals.
   if (locked) return null;
 
@@ -911,8 +915,10 @@ export default function MerchStation() {
               </div>
             </div>
             {/* Scrolls as a column on a short screen, as the ticket till's panel does. */}
-            <div className={`shrink-0 bg-sidebar ${mobile ? 'w-full p-4' : 'w-[380px] p-6 overflow-y-auto'}`}>
+            <div className={`shrink-0 bg-sidebar ${mobile ? 'w-full p-4' : orderFold.folded ? ORDER_RAIL_FRAME : 'w-[380px] p-6 overflow-y-auto'}`}>
               <MerchCart
+                // SCRUM-1213 — the iPad mini column (not on the phone): lines scroll, the foot stays, it folds.
+                {...(mobile ? {} : { column: orderFold })}
                 wristband={wristband}
                 customerName={orderCustomer?.name ?? null}
                 lines={displayLines}
@@ -926,7 +932,8 @@ export default function MerchStation() {
                       <QuoteRefusalNote error={quoteRefusal} blocking />
                       <QuoteFaultNote error={quoteFault} />
                       <PriceSourceNote quote={sale.quote} pending={sale.pending} />
-                      {cancelRefusal && (
+                      {/* SCRUM-1213 — in the column it stands above the foot (`notices`), where the rail can flag it. */}
+                      {mobile && cancelRefusal && (
                         <TillRefusalNotice
                           message={cancelRefusal}
                           onDismiss={() => setCancelRefusal(null)}
@@ -934,6 +941,15 @@ export default function MerchStation() {
                         />
                       )}
                     </div>
+                  ) : null
+                }
+                notices={
+                  !mobile && cancelRefusal && lines.length > 0 ? (
+                    <TillRefusalNotice
+                      message={cancelRefusal}
+                      onDismiss={() => setCancelRefusal(null)}
+                      testId="cancel-refusal"
+                    />
                   ) : null
                 }
                 chargeBlockedReason={quoteRefusal?.message ?? null}
@@ -1052,28 +1068,21 @@ export default function MerchStation() {
   return (
     <div className={`${mobile ? 'h-full' : 'h-[100dvh]'} w-full flex flex-col bg-background overflow-hidden`}>
       {!mobile && <>
-      {/* Test-harness banner */}
-      <div className="shrink-0 flex items-center justify-between gap-4 px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 text-amber-800 dark:text-amber-300 text-sm">
-        <div className="flex items-center gap-2 min-w-0">
-          <Monitor className="w-4 h-4 shrink-0" />
-          <span className="truncate">
-            {separateDisplay.connected.length
-              ? `Display connected: ${separateDisplay.connected.map(device => device.name).join(', ')} — ${separateDisplay.supported ? 'guest purchase and payment are shared.' : 'follow the staff screen for this flow.'}`
-              : separateDisplay.error ? separateDisplay.error === DISPLAY_HANDOVER_WAIT ? DISPLAY_HANDOVER_WAIT : 'Separate display unavailable — use the inline customer display.'
-                : 'Test harness — staff station (left) + customer display (right) share one live sale. In production the customer display runs on a separate device.'}
-          </span>
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 shrink-0 text-amber-800 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200 hover:bg-amber-500/20"
-          onClick={() => setShowCustomerDisplay((v) => !v)}
-        >
-          {showCustomerDisplay ? 'Hide' : 'Show'} customer display
-        </Button>
-      </div>
-
-      <div className="shrink-0" inert={stage === 'payment' && !paymentStage.canBack}><StationHeader active="merch" /></div>
+      {/* SCRUM-1213 — the old test-harness strip: its Show/Hide is the row's
+          Customer screen button and its words are in Settings → Display; a
+          display that has failed still says so here, as the Tickets till does. */}
+      <div className="shrink-0" inert={stage === 'payment' && !paymentStage.canBack}><StationHeader
+        active="merch"
+        customerScreen={{
+          shown: showCustomerDisplay,
+          onToggle: () => setShowCustomerDisplay((v) => !v),
+          status: separateDisplay.connected.length
+            ? `Display connected: ${separateDisplay.connected.map(device => device.name).join(', ')} — ${separateDisplay.supported ? 'guest purchase and payment are shared.' : 'follow the staff screen for this flow.'}`
+            : separateDisplay.error ? separateDisplay.error === DISPLAY_HANDOVER_WAIT ? DISPLAY_HANDOVER_WAIT : 'Separate display unavailable — use the inline customer display.'
+              : 'Test harness — staff station (left) + customer display (right) share one live sale. In production the customer display runs on a separate device.',
+        }}
+      /></div>
+      {!separateDisplay.connected.length && separateDisplay.error && <p role="status" className="shrink-0 flex items-center gap-2 bg-amber-100 px-4 py-2 text-sm text-amber-950"><Monitor className="w-4 h-4 shrink-0" />{separateDisplay.error === DISPLAY_HANDOVER_WAIT ? DISPLAY_HANDOVER_WAIT : 'Separate display unavailable — use the inline customer display.'}</p>}
       </>}
 
       <div className="flex-1 flex min-h-0">

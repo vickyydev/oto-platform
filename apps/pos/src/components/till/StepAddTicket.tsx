@@ -10,6 +10,7 @@ import { AddOnsGrid } from './AddOnsGrid';
 import { setAddOnQty, setAddOnVariants } from '@/lib/pricing';
 import { ArrowLeft, Baby, User, HandHeart, Ticket, type LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { PricingModePill } from '@/components/shared/PricingModeIndicator';
 
 function ParticipantStepper({
   icon: Icon,
@@ -138,6 +139,12 @@ export function StepAddTicket({
         <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
           <Ticket className="w-4 h-4" />
           <span>Add ticket — select a play ticket for kids and adults</span>
+          {/* SCRUM-1213 — today's pricing where the ticket is chosen (the top row no
+              longer carries it). On this line, not beside the title, so the title's
+              row does not wrap at 1024px; its negative margin keeps the line's height. */}
+          <div className="ml-auto -my-1 shrink-0">
+            <PricingModePill />
+          </div>
         </div>
         {/* The step's host clips at its own height, so a ticket list taller
             than the screen scrolls here rather than being cut off. */}
@@ -195,7 +202,10 @@ export function StepAddTicket({
   return (
     <div className="@container/step flex flex-col h-full animate-in slide-in-from-bottom-4 duration-300">
       <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">Configure: {activeLine.ticketType.name}</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-3xl font-bold tracking-tight">Configure: {activeLine.ticketType.name}</h2>
+          <PricingModePill />
+        </div>
         <Button variant="ghost" className="gap-2" onClick={onBackToGrid}>
           <ArrowLeft className="w-4 h-4" />
           Back to tickets

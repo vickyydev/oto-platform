@@ -47,6 +47,7 @@ import { paymentMethodLabel } from '@/lib/payments';
 import { getAddOns, subscribeCatalog } from '@/store/catalogStore';
 
 import { useOperator } from '@/auth/OperatorContext';
+import { seesCheckIn } from '@/lib/checkInAccess';
 import { useBranch } from '@/branch/BranchContext';
 import { apiBranchIdForSlug } from '@/api/catalogBridge';
 import { ApiError, isMissingRoute } from '@/api/client';
@@ -3053,7 +3054,11 @@ export default function MobileTill() {
               <span className="font-medium text-foreground">
                 {pendingDropOffRegistration?.childNames.join(', ')}
               </span>
-              . Payment is complete. Open the Drop-Off board to confirm the visit photo, assign a nanny where needed and check in without paying again.
+              . Payment is complete.{' '}
+              {/* SCRUM-1213 — the board is a manager's: reception is told who checks the child in. */}
+              {seesCheckIn(operator)
+                ? 'Open the Drop-Off board to confirm the visit photo, assign a nanny where needed and check in without paying again.'
+                : 'A manager confirms the visit photo, assigns a nanny where needed and checks in on the Check-in board, without paying again.'}
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-3 pt-2">
@@ -3064,7 +3069,8 @@ export default function MobileTill() {
             >
               Skip for now
             </Button>
-            <Button
+            {/* SCRUM-1213 — the board is a manager's: the press to open it is theirs too. */}
+            {seesCheckIn(operator) && <Button
               className="flex-1"
               onClick={() => {
                 if (pendingDropOffRegistration) {
@@ -3074,7 +3080,7 @@ export default function MobileTill() {
               }}
             >
               Check in now
-            </Button>
+            </Button>}
           </div>
         </DialogContent>
       </Dialog>

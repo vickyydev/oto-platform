@@ -10,7 +10,14 @@ import { formatDiscountDetail, formatDiscountTarget } from '@/lib/manualDiscount
 import { bahtText } from '@/lib/bahtText';
 import { StaffBenefitBreakdown, type StaffBenefitBreakdownData } from '@/components/fnb/StaffBenefitBreakdown';
 import { PromoCodeEntry, type PromoCodeRow } from '@/components/fnb/PromoCodeEntry';
-import { Wallet, UserRound, ShoppingCart, Trash2, X, Pencil, BadgePercent, StickyNote, Gift, ChevronUp, History, QrCode as QrCodeIcon } from 'lucide-react';
+import type { OrderColumn } from '@/lib/orderPanelFold';
+import {
+  DiscountOrVoucherButton,
+  DiscountOrVoucherWindow,
+  type AppliedDiscount,
+} from '@/components/shared/DiscountOrVoucherWindow';
+import { OrderRail } from '@/components/shared/OrderRail';
+import { Wallet, UserRound, ShoppingCart, Trash2, X, Pencil, BadgePercent, StickyNote, Gift, ChevronUp, ChevronRight, History, QrCode as QrCodeIcon } from 'lucide-react';
 
 /** The synthetic order-scope ManualDiscount id the staff-benefit preview is folded into (see pages/OrderStation.tsx). */
 const STAFF_BENEFIT_DISCOUNT_ID = 'staff-benefit';
@@ -91,6 +98,20 @@ interface FnbCartProps {
    */
   voucherLine?: ReactNode;
   voucher?: ReactNode;
+  /**
+   * SCRUM-1213 — THE COUNTER'S COLUMN (the iPad mini layout), as the ticket
+   * till's (`components/till/OrderSummary.tsx`): the lines are the only part
+   * that scrolls, the promo code, voucher, manual discount and staff benefit
+   * open behind one "Discount or voucher" button, the tax rows and Charge stay
+   * at the foot, and the column folds to a rail. Absent on the party tab.
+   */
+  column?: OrderColumn;
+  /** Column only — a voucher's refusal: in the window while it is open, else above the foot. */
+  voucherNotice?: ReactNode;
+  /** Column only — a refusal at the moment of use (Cancel refused), above the foot. */
+  notices?: ReactNode;
+  /** Column only — the held voucher as the "Discount or voucher" button names it. */
+  appliedVoucher?: AppliedDiscount | null;
 }
 
 function ManualDiscountRow({
@@ -159,10 +180,16 @@ export function FnbCart({
   staffBenefitBlocked,
   voucherLine,
   voucher,
+  column,
+  voucherNotice,
+  notices,
+  appliedVoucher,
 }: FnbCartProps) {
   const isEmpty = lines.length === 0 && !voucherLine;
   const chargeBlocked = Boolean(chargeBlockedReason);
   const [showLedger, setShowLedger] = useState(false);
+  // SCRUM-1213 — the "Discount or voucher" window, in the counter's column.
+  const [discountOpen, setDiscountOpen] = useState(false);
   const ledger = wristband?.ledger;
 
   const lineDiscountsFor = (id: string) =>
@@ -173,129 +200,458 @@ export function FnbCart({
     (md) => md.scope === 'order' && md.id !== STAFF_BENEFIT_DISCOUNT_ID
   );
 
-  return (
-    <div className="flex flex-col h-full">
-      {/* Tab header */}
-      <div className="rounded-xl border bg-card p-4 mb-4 shrink-0">
-        {wristband ? (
-          <div>
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-primary/20 text-primary flex items-center justify-center shrink-0">
-                <UserRound className="w-6 h-6" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="font-bold leading-tight truncate">{wristband.customerNickname}</div>
-                <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
-                  <Wallet className="w-3 h-3" />
-                  <span className="whitespace-nowrap tabular-nums">฿{bahtText(wristband.creditBalanceTHB)} credit</span>
-                  <span className="opacity-50">•</span>
-                  <span className="min-w-0 max-w-full break-all font-mono" data-testid="fnb-band-reference">#{bandShortCode(wristband.code) ?? wristband.code}</span>
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                {ledger && ledger.length > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground"
-                    onClick={() => setShowLedger((v) => !v)}
-                    aria-label={showLedger ? 'Hide ledger' : 'Show wallet history'}
-                    title="Wallet history"
-                  >
-                    <History className="w-4 h-4" />
-                  </Button>
-                )}
-                <Button variant="ghost" size="icon" onClick={onSwitchTab} aria-label="Switch tab">
-                  <X className="w-5 h-5" />
-                </Button>
-              </div>
-            </div>
-            {showLedger && ledger && ledger.length > 0 && (
-              <div className="mt-3 pt-3 border-t border-border/50">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground mb-2">
-                  <History className="w-3 h-3" />
-                  Wallet history
-                  <button
-                    type="button"
-                    className="ml-auto flex items-center gap-0.5 text-muted-foreground hover:text-foreground transition-colors"
-                    onClick={() => setShowLedger(false)}
-                  >
-                    <ChevronUp className="w-3 h-3" />
-                    Hide
-                  </button>
-                </div>
-                <div className="space-y-1">
-                  {ledger.slice().reverse().map((entry, i) => (
-                    <div key={i} className="flex items-center justify-between text-xs">
-                      <span className="capitalize text-muted-foreground">
-                        {entry.kind}
-                        <span className="opacity-70"> · {entry.source.replace(/_/g, ' ')}</span>
-                        {entry.by && <span className="opacity-60"> · {entry.by}</span>}
-                        <span className="opacity-40 ml-1">{new Date(entry.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                      </span>
-                      <span className={`tabular-nums font-semibold ${entry.amountTHB < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
-                        {entry.amountTHB > 0 ? '+' : ''}฿{bahtText(entry.amountTHB)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        ) : chargeTarget ? (
+  const tabHeader = (
+    <div className="rounded-xl border bg-card p-4 mb-4 shrink-0">
+      {wristband ? (
+        <div>
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-primary/20 text-primary flex items-center justify-center shrink-0">
               <UserRound className="w-6 h-6" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="font-bold leading-tight truncate">{chargeTarget.parentName}</div>
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                {chargeTarget.phone && <span className="font-mono">{chargeTarget.phone}</span>}
-                {chargeTarget.phone && <span className="opacity-50">•</span>}
-                <span className="truncate">{chargeTarget.partyTitle}</span>
+              <div className="font-bold leading-tight truncate">{wristband.customerNickname}</div>
+              <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
+                <Wallet className="w-3 h-3" />
+                <span className="whitespace-nowrap tabular-nums">฿{bahtText(wristband.creditBalanceTHB)} credit</span>
+                <span className="opacity-50">•</span>
+                <span className="min-w-0 max-w-full break-all font-mono" data-testid="fnb-band-reference">#{bandShortCode(wristband.code) ?? wristband.code}</span>
               </div>
             </div>
-            <Button variant="ghost" size="icon" onClick={onSwitchTab} aria-label="Switch tab">
-              <X className="w-5 h-5" />
-            </Button>
-          </div>
-        ) : (
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-muted text-muted-foreground flex items-center justify-center shrink-0">
-              <UserRound className="w-6 h-6" />
+            <div className="flex shrink-0 items-center gap-1">
+              {ledger && ledger.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-muted-foreground"
+                  onClick={() => setShowLedger((v) => !v)}
+                  aria-label={showLedger ? 'Hide ledger' : 'Show wallet history'}
+                  title="Wallet history"
+                >
+                  <History className="w-4 h-4" />
+                </Button>
+              )}
+              <Button variant="ghost" size="icon" onClick={onSwitchTab} aria-label="Switch tab">
+                <X className="w-5 h-5" />
+              </Button>
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="font-bold leading-tight">Guest order</div>
-              <div className="text-xs text-muted-foreground">No wristband — pay by cash or card</div>
-            </div>
-            <Button variant="ghost" size="icon" onClick={onSwitchTab} aria-label="Scan wristband">
-              <X className="w-5 h-5" />
-            </Button>
           </div>
-        )}
-      </div>
-
-      <div className="flex items-center justify-between mb-3 shrink-0">
-        <div className="flex items-center gap-2 font-bold">
-          <ShoppingCart className="w-5 h-5" />
-          Order
-          {!isEmpty && (
-            <span className="text-muted-foreground font-medium">
-              ({lines.length + (voucherLine ? 1 : 0)})
-            </span>
+          {showLedger && ledger && ledger.length > 0 && (
+            <div className="mt-3 pt-3 border-t border-border/50">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground mb-2">
+                <History className="w-3 h-3" />
+                Wallet history
+                <button
+                  type="button"
+                  className="ml-auto flex items-center gap-0.5 text-muted-foreground hover:text-foreground transition-colors"
+                  onClick={() => setShowLedger(false)}
+                >
+                  <ChevronUp className="w-3 h-3" />
+                  Hide
+                </button>
+              </div>
+              <div className="space-y-1">
+                {ledger.slice().reverse().map((entry, i) => (
+                  <div key={i} className="flex items-center justify-between text-xs">
+                    <span className="capitalize text-muted-foreground">
+                      {entry.kind}
+                      <span className="opacity-70"> · {entry.source.replace(/_/g, ' ')}</span>
+                      {entry.by && <span className="opacity-60"> · {entry.by}</span>}
+                      <span className="opacity-40 ml-1">{new Date(entry.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    </span>
+                    <span className={`tabular-nums font-semibold ${entry.amountTHB < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                      {entry.amountTHB > 0 ? '+' : ''}฿{bahtText(entry.amountTHB)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
         </div>
+      ) : chargeTarget ? (
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-primary/20 text-primary flex items-center justify-center shrink-0">
+            <UserRound className="w-6 h-6" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="font-bold leading-tight truncate">{chargeTarget.parentName}</div>
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              {chargeTarget.phone && <span className="font-mono">{chargeTarget.phone}</span>}
+              {chargeTarget.phone && <span className="opacity-50">•</span>}
+              <span className="truncate">{chargeTarget.partyTitle}</span>
+            </div>
+          </div>
+          <Button variant="ghost" size="icon" onClick={onSwitchTab} aria-label="Switch tab">
+            <X className="w-5 h-5" />
+          </Button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+            <UserRound className="w-6 h-6" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="font-bold leading-tight">Guest order</div>
+            <div className="text-xs text-muted-foreground">No wristband — pay by cash or card</div>
+          </div>
+          <Button variant="ghost" size="icon" onClick={onSwitchTab} aria-label="Scan wristband">
+            <X className="w-5 h-5" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+
+  const clearButton = !isEmpty && (
+    <button
+      type="button"
+      onClick={onClear}
+      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors"
+    >
+      <Trash2 className="w-3.5 h-3.5" />
+      Clear
+    </button>
+  );
+  // SCRUM-1213 — in the column the title row carries the fold, beside Clear.
+  const titleEnd = column ? (
+    <div className="flex items-center gap-3 shrink-0">
+      {clearButton}
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className="h-11 w-11 shrink-0"
+        aria-label="Fold the order panel"
+        aria-expanded
+        data-testid="order-fold"
+        onClick={() => column.onFold(true)}
+      >
+        <ChevronRight className="w-5 h-5" />
+      </Button>
+    </div>
+  ) : clearButton;
+
+  const orderTitle = (
+    <div className="flex items-center justify-between mb-3 shrink-0">
+      <div className="flex items-center gap-2 font-bold">
+        <ShoppingCart className="w-5 h-5" />
+        Order
         {!isEmpty && (
-          <button
-            type="button"
-            onClick={onClear}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            Clear
-          </button>
+          <span className="text-muted-foreground font-medium">
+            ({lines.length + (voucherLine ? 1 : 0)})
+          </span>
         )}
       </div>
+      {titleEnd}
+    </div>
+  );
+
+  const emptyState = (
+    <div className="flex-1 flex flex-col items-center justify-center text-center text-muted-foreground px-4">
+      <ShoppingCart className="w-10 h-10 mb-3 opacity-40" />
+      <p>Tap menu items to add them to the order.</p>
+    </div>
+  );
+
+  const linesList = (
+    <div className="space-y-2">
+      {lines.map((line) => {
+        const mods = describeModifiers(line.menuItem, line.selectedModifiers);
+        const isPrepaid = !!line.isPrepaid;
+        return (
+          <div
+            key={line.id}
+            className={`rounded-xl border p-2.5 ${isPrepaid ? 'bg-violet-500/10 border-violet-500/40' : 'bg-background'}`}
+          >
+            <div className="flex items-center gap-2">
+              {isPrepaid ? (
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold leading-tight flex items-center gap-1.5">
+                    <Gift className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                    {/* SCRUM-503: the panel's own ink, as the lines beside it; the prototype's violet-100 was
+                        drawn for a dark surface and read pale-on-pale here, so it stays behind `dark:`. */}
+                    <span className="truncate text-foreground dark:text-violet-100">{line.menuItem.name}</span>
+                    {/* SCRUM-503: the badge, the note and the ฿0 take the deep violet the mobile order
+                        station already uses on light; the prototype's pale shades stay behind `dark:`. */}
+                    <span className="ml-1 rounded px-1.5 py-0.5 bg-violet-500/30 text-violet-800 dark:text-violet-300 text-[10px] font-bold uppercase tracking-wide shrink-0">
+                      Prepaid
+                    </span>
+                  </div>
+                  <div className="text-xs text-violet-700 dark:text-violet-400/70 italic mt-0.5">Already paid at check-in</div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onEditLine(line)}
+                  className="min-w-0 flex-1 text-left group"
+                  aria-label={`Edit ${line.menuItem.name}`}
+                >
+                  <div className="font-bold leading-tight flex items-center gap-1.5">
+                    <span className="truncate">{line.menuItem.name}</span>
+                    {line.variantLabel && (
+                      <span className="shrink-0 rounded px-1.5 py-0.5 bg-primary/15 text-primary text-[10px] font-bold uppercase tracking-wide">
+                        {line.variantLabel}
+                      </span>
+                    )}
+                    <Pencil className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary shrink-0" />
+                  </div>
+                  {mods.length > 0 ? (
+                    <div className="text-xs text-primary/90 leading-snug truncate">{mods.join(', ')}</div>
+                  ) : !line.note?.trim() ? (
+                    // Walk 2, X14 — once a note is saved it is shown under the line, and this hint goes.
+                    <div className="text-xs text-muted-foreground italic truncate">Tap to add a note</div>
+                  ) : null}
+                </button>
+              )}
+              {isPrepaid ? (
+                <button
+                  type="button"
+                  onClick={() => onChangeQty(line.id, 0)}
+                  className="h-7 w-7 flex items-center justify-center rounded-lg text-violet-400 hover:bg-violet-500/20 transition-colors shrink-0"
+                  aria-label={`Remove ${line.menuItem.name}`}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              ) : (
+                <QuantityStepper
+                  value={line.qty}
+                  onChange={(q) => onChangeQty(line.id, q)}
+                  size="sm"
+                  ariaLabel={line.menuItem.name}
+                />
+              )}
+              <div className={`font-bold tabular-nums shrink-0 w-16 text-right ${isPrepaid ? 'text-violet-700 dark:text-violet-300' : ''}`}>
+                {isPrepaid ? '฿0' : `฿${bahtText(line.lineTotal)}`}
+              </div>
+            </div>
+            {line.note && (
+              <div className="flex items-start gap-1.5 mt-2 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-300">
+                <StickyNote className="w-3.5 h-3.5 shrink-0 mt-px" />
+                <span className="leading-snug">{line.note}</span>
+              </div>
+            )}
+            {lineDiscountsFor(line.id).map((md) => {
+              const amt = manualAmounts[md.id] ?? 0;
+              if (amt <= 0) return null;
+              return (
+                <div key={md.id} className="mt-2">
+                  <ManualDiscountRow
+                    label={formatDiscountDetail(md)}
+                    amount={amt}
+                    reason={md.reason}
+                    appliedBy={md.appliedBy}
+                    onRemove={() => onRemoveManualDiscount(md.id)}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+      {voucherLine}
+    </div>
+  );
+
+  // SCRUM-1213 — in the column the window closes first, so the next window
+  // opens on the station rather than over this one.
+  const addManualDiscount = column
+    ? () => {
+        setDiscountOpen(false);
+        onAddManualDiscount();
+      }
+    : onAddManualDiscount;
+  const scanStaffBenefit = column && onScanStaffBenefit
+    ? () => {
+        setDiscountOpen(false);
+        onScanStaffBenefit();
+      }
+    : onScanStaffBenefit;
+
+  const discountControls = (
+    <>
+      {benefitBreakdown && (
+        <div className="mb-3">
+          <StaffBenefitBreakdown
+            data={benefitBreakdown}
+            onRemove={() => onRemoveManualDiscount(STAFF_BENEFIT_DISCOUNT_ID)}
+          />
+        </div>
+      )}
+
+      {/* Promo codes, where the entry is above the manual discounts — the
+          order the till's panel puts them in. */}
+      {onApplyPromoCode && onRemovePromoCode && (
+        <div className="mb-3">
+          <PromoCodeEntry
+            applied={promoCodes ?? []}
+            {...(promoError ? { error: promoError } : {})}
+            disabled={isEmpty || !!oneDiscountNote}
+            onApply={onApplyPromoCode}
+            onRemove={onRemovePromoCode}
+          />
+        </div>
+      )}
+
+      {voucher && <div className="mb-3">{voucher}</div>}
+      {discountOpen && voucherNotice && <div className="mb-3">{voucherNotice}</div>}
+
+      {orderDiscounts.map((md) => {
+        const amt = manualAmounts[md.id] ?? 0;
+        if (amt <= 0) return null;
+        return (
+          <div key={md.id} className="mb-3">
+            <ManualDiscountRow
+              label={`${formatDiscountTarget(md)} · ${formatDiscountDetail(md)}`}
+              amount={amt}
+              reason={md.reason}
+              appliedBy={md.appliedBy}
+              onRemove={() => onRemoveManualDiscount(md.id)}
+            />
+          </div>
+        );
+      })}
+
+      {/* SCRUM-1205 — one discount per order: which one this order has. */}
+      {oneDiscountNote && (
+        <p className="mb-2 px-1 text-xs text-foreground/60" data-testid="one-discount-note">{oneDiscountNote}</p>
+      )}
+
+      <Button
+        variant="outline"
+        className="w-full gap-2 border-dashed mb-2"
+        disabled={isEmpty || !!oneDiscountNote}
+        onClick={addManualDiscount}
+      >
+        <BadgePercent className="w-4 h-4" />
+        Add manual discount
+      </Button>
+
+      {onScanStaffBenefit && (
+        <Button
+          variant="outline"
+          className="w-full gap-2 border-dashed mb-4"
+          disabled={isEmpty || !!staffBenefitBlocked}
+          onClick={scanStaffBenefit}
+        >
+          <QrCodeIcon className="w-4 h-4" />
+          Scan staff benefit
+        </Button>
+      )}
+    </>
+  );
+
+  const chargeFoot = (
+    <>
+      {!isEmpty &&
+        taxRowsOf(taxBreakdown).map((row) => (
+          <div
+            key={row.key}
+            className="flex justify-between text-sm text-muted-foreground mb-1"
+          >
+            <span>{row.label}</span>
+            <span className="tabular-nums">฿{bahtText(row.amount)}</span>
+          </div>
+        ))}
+
+      {priceNote && <div className="mt-3">{priceNote}</div>}
+
+      <Button
+        size="lg"
+        className="w-full h-16 text-xl font-bold mt-3"
+        disabled={isEmpty || chargeBlocked}
+        title={chargeBlockedReason ?? undefined}
+        onClick={onCheckout}
+      >
+        Charge ฿{bahtText(total)}
+      </Button>
+    </>
+  );
+
+  /*
+   * SCRUM-1213 — THE F&B COLUMN, as the ticket till's: the title with its fold
+   * and Clear; the tab (band, party or guest); the lines, the only part that
+   * scrolls; one "Discount or voucher" button and any refusal waiting; the tax
+   * rows and Charge, which never move. Folded, the column is the rail: the
+   * number of items, the total and this panel's Charge.
+   */
+  if (column) {
+    const benefitAmount = benefitBreakdown?.totalReliefTHB ?? manualAmounts[STAFF_BENEFIT_DISCOUNT_ID] ?? 0;
+    const applied: AppliedDiscount[] = [
+      ...(promoCodes ?? []).map((promo) => ({
+        key: `code:${promo.code}`,
+        label: `Promo code ${promo.code}`,
+        amount: `-฿${bahtText(promo.amount)}`,
+        ...(onRemovePromoCode ? { onRemove: () => onRemovePromoCode(promo.code) } : {}),
+      })),
+      ...(appliedVoucher ? [appliedVoucher] : []),
+      ...(benefitBreakdown || manualDiscounts.some((md) => md.id === STAFF_BENEFIT_DISCOUNT_ID)
+        ? [{
+            key: 'benefit',
+            label: benefitBreakdown ? `Staff benefit (${benefitBreakdown.scannedOperatorName})` : 'Staff benefit',
+            amount: benefitAmount > 0 ? `-฿${bahtText(benefitAmount)}` : null,
+            onRemove: () => onRemoveManualDiscount(STAFF_BENEFIT_DISCOUNT_ID),
+          }]
+        : []),
+      ...manualDiscounts
+        .filter((md) => md.id !== STAFF_BENEFIT_DISCOUNT_ID)
+        .map((md) => {
+          const amt = manualAmounts[md.id] ?? 0;
+          return {
+            key: `manual:${md.id}`,
+            label: `Manual discount (${formatDiscountDetail(md)})`,
+            amount: amt > 0 ? `-฿${bahtText(amt)}` : null,
+            onRemove: () => onRemoveManualDiscount(md.id),
+          };
+        }),
+    ];
+
+    if (column.folded) {
+      return (
+        <OrderRail
+          count={lines.reduce((n, line) => n + line.qty, 0) + (voucherLine ? 1 : 0)}
+          total={`฿${bahtText(total)}`}
+          payLabel={`Charge ฿${bahtText(total)}`}
+          payDisabled={isEmpty || chargeBlocked}
+          payTitle={chargeBlockedReason ?? null}
+          onPay={onCheckout}
+          held={chargeBlockedReason ? { words: 'Charge held', reason: chargeBlockedReason } : null}
+          attention={Boolean(voucherNotice || notices)}
+          onOpen={() => column.onFold(false)}
+        />
+      );
+    }
+
+    return (
+      <div className="flex flex-col h-full">
+        {orderTitle}
+
+        {tabHeader}
+
+        <div className="flex-1 min-h-0 flex flex-col overflow-y-auto -mx-2 px-2 pt-1" data-testid="fnb-cart-scroll">
+          {isEmpty ? emptyState : linesList}
+        </div>
+
+        <div className="shrink-0 mt-3 space-y-3">
+          <DiscountOrVoucherButton applied={applied} onOpen={() => setDiscountOpen(true)} />
+          {!discountOpen && voucherNotice}
+          {notices}
+        </div>
+
+        <div className="shrink-0 mt-3 pt-3 border-t [&>:first-child]:mt-0">
+          {chargeFoot}
+        </div>
+
+        <DiscountOrVoucherWindow open={discountOpen} onOpenChange={setDiscountOpen}>
+          {discountControls}
+        </DiscountOrVoucherWindow>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      {tabHeader}
+
+      {orderTitle}
 
       {/* On an iPad held sideways (768 to 1279 wide) the lines and the codes
           under them scroll together in their own part, and the tax rows and
@@ -303,179 +659,15 @@ export function FnbCart({
           1280, and on a phone, the part is `display: contents`: as before. */}
       <div className="contents md:max-xl:flex md:max-xl:flex-col md:max-xl:flex-1 md:max-xl:min-h-0 md:max-xl:overflow-y-auto md:max-xl:-mx-2 md:max-xl:px-2" data-testid="fnb-cart-scroll">
       {isEmpty ? (
-        <div className="flex-1 flex flex-col items-center justify-center text-center text-muted-foreground px-4">
-          <ShoppingCart className="w-10 h-10 mb-3 opacity-40" />
-          <p>Tap menu items to add them to the order.</p>
-        </div>
+        emptyState
       ) : (
         <ScrollArea className="flex-1 min-h-28 -mx-2 px-2 [&_[data-radix-scroll-area-viewport]>div]:!block md:max-xl:shrink-0 md:max-xl:basis-auto">
-          <div className="space-y-2">
-            {lines.map((line) => {
-              const mods = describeModifiers(line.menuItem, line.selectedModifiers);
-              const isPrepaid = !!line.isPrepaid;
-              return (
-                <div
-                  key={line.id}
-                  className={`rounded-xl border p-2.5 ${isPrepaid ? 'bg-violet-500/10 border-violet-500/40' : 'bg-background'}`}
-                >
-                  <div className="flex items-center gap-2">
-                    {isPrepaid ? (
-                      <div className="min-w-0 flex-1">
-                        <div className="font-bold leading-tight flex items-center gap-1.5">
-                          <Gift className="w-3.5 h-3.5 text-violet-400 shrink-0" />
-                          {/* SCRUM-503: the panel's own ink, as the lines beside it; the prototype's violet-100 was
-                              drawn for a dark surface and read pale-on-pale here, so it stays behind `dark:`. */}
-                          <span className="truncate text-foreground dark:text-violet-100">{line.menuItem.name}</span>
-                          {/* SCRUM-503: the badge, the note and the ฿0 take the deep violet the mobile order
-                              station already uses on light; the prototype's pale shades stay behind `dark:`. */}
-                          <span className="ml-1 rounded px-1.5 py-0.5 bg-violet-500/30 text-violet-800 dark:text-violet-300 text-[10px] font-bold uppercase tracking-wide shrink-0">
-                            Prepaid
-                          </span>
-                        </div>
-                        <div className="text-xs text-violet-700 dark:text-violet-400/70 italic mt-0.5">Already paid at check-in</div>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => onEditLine(line)}
-                        className="min-w-0 flex-1 text-left group"
-                        aria-label={`Edit ${line.menuItem.name}`}
-                      >
-                        <div className="font-bold leading-tight flex items-center gap-1.5">
-                          <span className="truncate">{line.menuItem.name}</span>
-                          {line.variantLabel && (
-                            <span className="shrink-0 rounded px-1.5 py-0.5 bg-primary/15 text-primary text-[10px] font-bold uppercase tracking-wide">
-                              {line.variantLabel}
-                            </span>
-                          )}
-                          <Pencil className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary shrink-0" />
-                        </div>
-                        {mods.length > 0 ? (
-                          <div className="text-xs text-primary/90 leading-snug truncate">{mods.join(', ')}</div>
-                        ) : !line.note?.trim() ? (
-                          // Walk 2, X14 — once a note is saved it is shown under the line, and this hint goes.
-                          <div className="text-xs text-muted-foreground italic truncate">Tap to add a note</div>
-                        ) : null}
-                      </button>
-                    )}
-                    {isPrepaid ? (
-                      <button
-                        type="button"
-                        onClick={() => onChangeQty(line.id, 0)}
-                        className="h-7 w-7 flex items-center justify-center rounded-lg text-violet-400 hover:bg-violet-500/20 transition-colors shrink-0"
-                        aria-label={`Remove ${line.menuItem.name}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    ) : (
-                      <QuantityStepper
-                        value={line.qty}
-                        onChange={(q) => onChangeQty(line.id, q)}
-                        size="sm"
-                        ariaLabel={line.menuItem.name}
-                      />
-                    )}
-                    <div className={`font-bold tabular-nums shrink-0 w-16 text-right ${isPrepaid ? 'text-violet-700 dark:text-violet-300' : ''}`}>
-                      {isPrepaid ? '฿0' : `฿${bahtText(line.lineTotal)}`}
-                    </div>
-                  </div>
-                  {line.note && (
-                    <div className="flex items-start gap-1.5 mt-2 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-300">
-                      <StickyNote className="w-3.5 h-3.5 shrink-0 mt-px" />
-                      <span className="leading-snug">{line.note}</span>
-                    </div>
-                  )}
-                  {lineDiscountsFor(line.id).map((md) => {
-                    const amt = manualAmounts[md.id] ?? 0;
-                    if (amt <= 0) return null;
-                    return (
-                      <div key={md.id} className="mt-2">
-                        <ManualDiscountRow
-                          label={formatDiscountDetail(md)}
-                          amount={amt}
-                          reason={md.reason}
-                          appliedBy={md.appliedBy}
-                          onRemove={() => onRemoveManualDiscount(md.id)}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
-            {voucherLine}
-          </div>
+          {linesList}
         </ScrollArea>
       )}
 
       <div className="shrink-0 pt-4 mt-2 border-t">
-        {benefitBreakdown && (
-          <div className="mb-3">
-            <StaffBenefitBreakdown
-              data={benefitBreakdown}
-              onRemove={() => onRemoveManualDiscount(STAFF_BENEFIT_DISCOUNT_ID)}
-            />
-          </div>
-        )}
-
-        {/* Promo codes, where the entry is above the manual discounts — the
-            order the till's panel puts them in. */}
-        {onApplyPromoCode && onRemovePromoCode && (
-          <div className="mb-3">
-            <PromoCodeEntry
-              applied={promoCodes ?? []}
-              {...(promoError ? { error: promoError } : {})}
-              disabled={isEmpty || !!oneDiscountNote}
-              onApply={onApplyPromoCode}
-              onRemove={onRemovePromoCode}
-            />
-          </div>
-        )}
-
-        {voucher && <div className="mb-3">{voucher}</div>}
-
-        {orderDiscounts.map((md) => {
-          const amt = manualAmounts[md.id] ?? 0;
-          if (amt <= 0) return null;
-          return (
-            <div key={md.id} className="mb-3">
-              <ManualDiscountRow
-                label={`${formatDiscountTarget(md)} · ${formatDiscountDetail(md)}`}
-                amount={amt}
-                reason={md.reason}
-                appliedBy={md.appliedBy}
-                onRemove={() => onRemoveManualDiscount(md.id)}
-              />
-            </div>
-          );
-        })}
-
-        {/* SCRUM-1205 — one discount per order: which one this order has. */}
-        {oneDiscountNote && (
-          <p className="mb-2 px-1 text-xs text-foreground/60" data-testid="one-discount-note">{oneDiscountNote}</p>
-        )}
-
-        <Button
-          variant="outline"
-          className="w-full gap-2 border-dashed mb-2"
-          disabled={isEmpty || !!oneDiscountNote}
-          onClick={onAddManualDiscount}
-        >
-          <BadgePercent className="w-4 h-4" />
-          Add manual discount
-        </Button>
-
-        {onScanStaffBenefit && (
-          <Button
-            variant="outline"
-            className="w-full gap-2 border-dashed mb-4"
-            disabled={isEmpty || !!staffBenefitBlocked}
-            onClick={onScanStaffBenefit}
-          >
-            <QrCodeIcon className="w-4 h-4" />
-            Scan staff benefit
-          </Button>
-        )}
+        {discountControls}
       </div>
       </div>
 
@@ -484,28 +676,7 @@ export function FnbCart({
           button's bottom margin and its own): after "Scan staff benefit"
           (16px) none; after "Add manual discount" (8px) 4px of a 12px one. */}
       <div className={`shrink-0 ${onScanStaffBenefit ? '[&>:first-child]:mt-0' : '[&>.mt-3:first-child]:mt-1'}`}>
-        {!isEmpty &&
-          taxRowsOf(taxBreakdown).map((row) => (
-            <div
-              key={row.key}
-              className="flex justify-between text-sm text-muted-foreground mb-1"
-            >
-              <span>{row.label}</span>
-              <span className="tabular-nums">฿{bahtText(row.amount)}</span>
-            </div>
-          ))}
-
-        {priceNote && <div className="mt-3">{priceNote}</div>}
-
-        <Button
-          size="lg"
-          className="w-full h-16 text-xl font-bold mt-3"
-          disabled={isEmpty || chargeBlocked}
-          title={chargeBlockedReason ?? undefined}
-          onClick={onCheckout}
-        >
-          Charge ฿{bahtText(total)}
-        </Button>
+        {chargeFoot}
       </div>
     </div>
   );

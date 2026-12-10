@@ -56,6 +56,7 @@ import { CheckOutModal } from '@/components/dropoff/CheckOutModal';
 import { EditCheckInModal } from '@/components/dropoff/EditCheckInModal';
 import { CancelBookingDialog, type CancellableBooking } from '@/components/dropoff/CancelBookingDialog';
 import { OverstayBanner } from '@/components/dropoff/OverstayBanner';
+import { CheckInOnly } from '@/components/dropoff/CheckInOnly';
 import { MessagingPanel, type MessagingContext } from '@/components/shared/MessagingPanel';
 import { PickupNoticeDialog } from '@/components/dropoff/PickupNoticeDialog';
 import { posMessagesApi, type PickupNoticeStatus } from '@/api/posMessages';
@@ -138,7 +139,15 @@ function checkInToEdits(c: CheckIn): CheckInEdits {
   };
 }
 
+/**
+ * SCRUM-1213 — the Check-in board is a manager's (`seesCheckIn`): any other
+ * account that opens /drop-off goes back to Tickets. The board itself is unchanged.
+ */
 export default function DropOff() {
+  return <CheckInOnly><DropOffBoardPage /></CheckInOnly>;
+}
+
+function DropOffBoardPage() {
   const { station } = useStation();
   const { locked, can } = useOperator();
   const linkedDisplay = useTenderDisplay(station?.stationId ?? null, !locked);

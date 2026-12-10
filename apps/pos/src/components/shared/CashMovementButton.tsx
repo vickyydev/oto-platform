@@ -31,19 +31,28 @@ import { cn } from '@/lib/utils';
  * Same design language as the till's Refund dialog: a two-way choice of
  * outline buttons, the amount, a reason, the platform's refusal in amber.
  */
-export function CashMovementButton({ className }: { className?: string }) {
+/** Whether this account may record a paid-out or a safe drop here: the button below is drawn only then. */
+export function useMayMoveCash(): boolean {
   const { can, operator } = useOperator();
   const { branch } = useBranch();
+  return can('pos:cash:movement') && !!branch.apiId && !!operator;
+}
+
+export function CashMovementButton({ className, showLabel = false }: { className?: string; showLabel?: boolean }) {
+  const { operator } = useOperator();
+  const { branch } = useBranch();
   const [open, setOpen] = useState(false);
-  if (!can('pos:cash:movement') || !branch.apiId || !operator) return null;
+  const may = useMayMoveCash();
+  if (!may || !branch.apiId || !operator) return null;
   return (
     <>
       <button type="button" className={className} title="Paid-out or safe drop" onClick={() => setOpen(true)}>
         <Banknote className="w-4 h-4" />
         {/* SCRUM-505: below xl the header's labels drop to their icons (see
             `StationHeader`), as its Settings button drops the station name;
-            the tooltip still says what the button does. */}
-        <span className="hidden xl:inline">Cash</span>
+            the tooltip still says what the button does. SCRUM-1213: in the
+            Settings window there is room, and the word is always shown. */}
+        <span className={showLabel ? undefined : 'hidden xl:inline'}>Cash</span>
       </button>
       {open && (
         <CashMovementDialog

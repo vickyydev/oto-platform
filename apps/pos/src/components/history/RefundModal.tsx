@@ -88,7 +88,7 @@ export function PartyArrivalsWarning({
       {warning.lines.map((line) => (
         <p key={line}>{line}</p>
       ))}
-      <PartyTabGuestList guests={notice.onTab} mayDiscard={mayDiscard} onDiscard={onDiscard} />
+      <PartyTabGuestList guests={notice.onTab} mayDiscard={mayDiscard} onDiscard={onDiscard} scrolls={false} />
     </div>
   );
 }
@@ -280,8 +280,11 @@ export function RefundModal({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      {/* SCRUM-1213 — on an iPad mini the window is never taller than the screen:
+          the body is its one scroll, and the foot (the arrivals tick, the
+          platform's refusal and the refund button) stays in view under it. */}
+      <DialogContent className="sm:max-w-lg max-h-[calc(100dvh-2rem)] flex flex-col gap-0 p-0 overflow-hidden">
+        <DialogHeader className="shrink-0 px-6 pt-6 pb-2">
           <DialogTitle className="flex items-center gap-2">
             <Undo2 className="w-5 h-5 text-rose-400" />
             Refund
@@ -291,192 +294,197 @@ export function RefundModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 py-2">
-          {arrived && partyArrivals && (
-            <PartyArrivalsWarning notice={partyArrivals} mayDiscard={mayDiscardBands} onDiscard={setDiscarding} />
-          )}
-
-          {/* Scope */}
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-muted-foreground">Refund</p>
-            <div className="grid grid-cols-3 gap-2">
-              <Button
-                type="button"
-                variant={mode === 'full' ? 'default' : 'outline'}
-                className="h-12"
-                disabled={wholeOff}
-                onClick={() => setMode('full')}
-              >
-                Whole sale
-              </Button>
-              <Button
-                type="button"
-                variant={mode === 'item' ? 'default' : 'outline'}
-                className="h-12"
-                disabled={wholeOnly || pickable.length === 0}
-                onClick={() => setMode('item')}
-              >
-                By item
-              </Button>
-              <Button
-                type="button"
-                variant={mode === 'custom' ? 'default' : 'outline'}
-                className="h-12"
-                disabled={wholeOnly}
-                onClick={() => setMode('custom')}
-              >
-                Amount
-              </Button>
-            </div>
-            {usedGift && (
-              <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm" data-testid="refund-used-gift">
-                {usedGift.notice}
-              </p>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6" data-testid="refund-body">
+          <div className="space-y-5 py-2">
+            {arrived && partyArrivals && (
+              <PartyArrivalsWarning notice={partyArrivals} mayDiscard={mayDiscardBands} onDiscard={setDiscarding} />
             )}
-            {wholeOnly && (
-              <p className="text-sm text-muted-foreground" data-testid="refund-whole-only">
-                This sale was never fully paid — everything taken goes back and the sale is closed.
-              </p>
-            )}
-          </div>
 
-          {/* By-item picker */}
-          {mode === 'item' && (
+            {/* Scope */}
             <div className="space-y-2">
-              <p className="text-sm font-medium text-muted-foreground">Choose items to refund</p>
-              <div className="max-h-44 overflow-y-auto space-y-2 pr-1">
-                {lines.map((l) => {
-                  const checked = selectedLineIds.includes(l.id);
-                  const used = usedLines.includes(l.id);
-                  return (
-                    <div key={l.id}>
-                      <button
-                        type="button"
-                        aria-pressed={checked}
-                        disabled={used}
-                        title={used ? 'Already used: cannot be refunded as unused' : undefined}
-                        onClick={() => toggleLine(l.id)}
-                        className={`w-full flex items-center justify-between rounded-lg border p-3 text-left transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
-                          checked
-                            ? 'border-primary ring-1 ring-primary bg-primary/5'
-                            : 'hover:bg-muted'
-                        }`}
-                      >
-                        <span className="flex items-center gap-3 min-w-0">
-                          <span
-                            className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 text-xs ${
-                              checked ? 'bg-primary border-primary text-primary-foreground' : 'border-muted-foreground/40'
-                            }`}
-                          >
-                            {checked ? '✓' : ''}
-                          </span>
-                          <span className="truncate">{l.label}</span>
-                          {used && <span className="shrink-0 text-xs font-semibold text-amber-600 dark:text-amber-400">Used</span>}
-                        </span>
-                        <span className="font-bold tabular-nums shrink-0">฿{bahtText(checked && l.units ? returnedUnitValue(l.units, quantities[l.id] ?? 1) / 100 : l.amount)}</span>
-                      </button>
-                      {checked && l.units && <ReturnUnitPicker line={l} count={quantities[l.id] ?? 1}
-                        onChange={count => setQuantities(previous => ({ ...previous, [l.id]: count }))} />}
-                    </div>
-                  );
-                })}
+              <p className="text-sm font-medium text-muted-foreground">Refund</p>
+              <div className="grid grid-cols-3 gap-2">
+                <Button
+                  type="button"
+                  variant={mode === 'full' ? 'default' : 'outline'}
+                  className="h-12"
+                  disabled={wholeOff}
+                  onClick={() => setMode('full')}
+                >
+                  Whole sale
+                </Button>
+                <Button
+                  type="button"
+                  variant={mode === 'item' ? 'default' : 'outline'}
+                  className="h-12"
+                  disabled={wholeOnly || pickable.length === 0}
+                  onClick={() => setMode('item')}
+                >
+                  By item
+                </Button>
+                <Button
+                  type="button"
+                  variant={mode === 'custom' ? 'default' : 'outline'}
+                  className="h-12"
+                  disabled={wholeOnly}
+                  onClick={() => setMode('custom')}
+                >
+                  Amount
+                </Button>
               </div>
-              {resolved.clamped && resolved.requestedSatang > 0 && (
-                <p className="text-sm font-semibold text-amber-400">capped at ฿{bahtText(maxRefund)}</p>
+              {usedGift && (
+                <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm" data-testid="refund-used-gift">
+                  {usedGift.notice}
+                </p>
+              )}
+              {wholeOnly && (
+                <p className="text-sm text-muted-foreground" data-testid="refund-whole-only">
+                  This sale was never fully paid — everything taken goes back and the sale is closed.
+                </p>
               )}
             </div>
-          )}
 
-          {/* Custom amount */}
-          {mode === 'custom' && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-muted-foreground">Amount to refund (฿)</p>
-              <p className="text-xs text-muted-foreground">Use By item to record a physical merchandise return.</p>
-              <div className="flex items-baseline justify-between rounded-lg border bg-muted/40 px-4 h-14">
-                <span className="text-3xl font-bold tabular-nums">฿{customValue || '0'}</span>
+            {/* By-item picker */}
+            {mode === 'item' && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-muted-foreground">Choose items to refund</p>
+                {/* In the body's one scroll: no scroll of its own. */}
+                <div className="space-y-2">
+                  {lines.map((l) => {
+                    const checked = selectedLineIds.includes(l.id);
+                    const used = usedLines.includes(l.id);
+                    return (
+                      <div key={l.id}>
+                        <button
+                          type="button"
+                          aria-pressed={checked}
+                          disabled={used}
+                          title={used ? 'Already used: cannot be refunded as unused' : undefined}
+                          onClick={() => toggleLine(l.id)}
+                          className={`w-full flex items-center justify-between rounded-lg border p-3 text-left transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
+                            checked
+                              ? 'border-primary ring-1 ring-primary bg-primary/5'
+                              : 'hover:bg-muted'
+                          }`}
+                        >
+                          <span className="flex items-center gap-3 min-w-0">
+                            <span
+                              className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 text-xs ${
+                                checked ? 'bg-primary border-primary text-primary-foreground' : 'border-muted-foreground/40'
+                              }`}
+                            >
+                              {checked ? '✓' : ''}
+                            </span>
+                            <span className="truncate">{l.label}</span>
+                            {used && <span className="shrink-0 text-xs font-semibold text-amber-600 dark:text-amber-400">Used</span>}
+                          </span>
+                          <span className="font-bold tabular-nums shrink-0">฿{bahtText(checked && l.units ? returnedUnitValue(l.units, quantities[l.id] ?? 1) / 100 : l.amount)}</span>
+                        </button>
+                        {checked && l.units && <ReturnUnitPicker line={l} count={quantities[l.id] ?? 1}
+                          onChange={count => setQuantities(previous => ({ ...previous, [l.id]: count }))} />}
+                      </div>
+                    );
+                  })}
+                </div>
                 {resolved.clamped && resolved.requestedSatang > 0 && (
-                  <span className="text-sm font-semibold text-amber-400">capped at ฿{bahtText(maxRefund)}</span>
+                  <p className="text-sm font-semibold text-amber-400">capped at ฿{bahtText(maxRefund)}</p>
                 )}
               </div>
-              <TouchKeypad value={customValue} onChange={setCustomValue} maxLength={6} />
-            </div>
-          )}
+            )}
 
-          {/* Reason */}
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-muted-foreground">
-              Reason <span className="text-destructive">*</span>
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {reasons.map((r) => (
-                <Button
-                  key={r}
-                  type="button"
-                  size="sm"
-                  variant={reason === r ? 'default' : 'outline'}
-                  onClick={() => setReason(r)}
+            {/* Custom amount */}
+            {mode === 'custom' && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-muted-foreground">Amount to refund (฿)</p>
+                <p className="text-xs text-muted-foreground">Use By item to record a physical merchandise return.</p>
+                <div className="flex items-baseline justify-between rounded-lg border bg-muted/40 px-4 h-14">
+                  <span className="text-3xl font-bold tabular-nums">฿{customValue || '0'}</span>
+                  {resolved.clamped && resolved.requestedSatang > 0 && (
+                    <span className="text-sm font-semibold text-amber-400">capped at ฿{bahtText(maxRefund)}</span>
+                  )}
+                </div>
+                <TouchKeypad value={customValue} onChange={setCustomValue} maxLength={6} />
+              </div>
+            )}
+
+            {/* Reason */}
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-muted-foreground">
+                Reason <span className="text-destructive">*</span>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {reasons.map((r) => (
+                  <Button
+                    key={r}
+                    type="button"
+                    size="sm"
+                    variant={reason === r ? 'default' : 'outline'}
+                    onClick={() => setReason(r)}
+                  >
+                    {r}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            {/* Note */}
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-muted-foreground">Note (optional)</p>
+              <Textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Add context for the report…"
+                rows={2}
+              />
+            </div>
+
+            {/* Summary */}
+            <div className="rounded-lg bg-muted p-4 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Refund amount</span>
+                {retainedPartyDeposit > 0 && <p className="text-sm">Deposit stays with this party: THB {bahtText(retainedPartyDeposit)}</p>}
+                <span className="text-2xl font-black text-rose-400 tabular-nums">−฿{bahtText(amountTHB)}</span>
+              </div>
+              {creditRestoredTHB > 0 && (
+                <div className="flex items-center justify-between text-sm text-primary">
+                  <span className="flex items-center gap-2">
+                    <Wallet className="w-4 h-4" />
+                    Back to wristband
+                  </span>
+                  <span className="tabular-nums font-semibold">+฿{bahtText(creditRestoredTHB)}</span>
+                </div>
+              )}
+              {refundMode && !offline && (
+                <div className="flex items-start gap-2 text-sm text-muted-foreground border-t pt-2">
+                  {refundMode === 'auto' ? (
+                    <RefreshCw className="w-4 h-4 mt-0.5 shrink-0 text-sky-400" />
+                  ) : (
+                    <HandCoins className="w-4 h-4 mt-0.5 shrink-0 text-amber-400" />
+                  )}
+                  <span>
+                    {refundMode === 'auto'
+                      ? 'Returns to the original card / QR automatically.'
+                      : 'Hand the refund back to the customer manually.'}
+                  </span>
+                </div>
+              )}
+              {offline && (
+                <div
+                  className="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-300 border-t pt-2"
+                  data-testid="refund-online-only"
                 >
-                  {r}
-                </Button>
-              ))}
+                  <WifiOff className="w-4 h-4 mt-0.5 shrink-0" />
+                  <span>
+                    Online only — this station is offline, so no refund can be made now. Note the
+                    request on this till and make the refund when the station is back online.
+                  </span>
+                </div>
+              )}
             </div>
           </div>
+        </div>
 
-          {/* Note */}
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-muted-foreground">Note (optional)</p>
-            <Textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Add context for the report…"
-              rows={2}
-            />
-          </div>
-
-          {/* Summary */}
-          <div className="rounded-lg bg-muted p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Refund amount</span>
-              {retainedPartyDeposit > 0 && <p className="text-sm">Deposit stays with this party: THB {bahtText(retainedPartyDeposit)}</p>}
-              <span className="text-2xl font-black text-rose-400 tabular-nums">−฿{bahtText(amountTHB)}</span>
-            </div>
-            {creditRestoredTHB > 0 && (
-              <div className="flex items-center justify-between text-sm text-primary">
-                <span className="flex items-center gap-2">
-                  <Wallet className="w-4 h-4" />
-                  Back to wristband
-                </span>
-                <span className="tabular-nums font-semibold">+฿{bahtText(creditRestoredTHB)}</span>
-              </div>
-            )}
-            {refundMode && !offline && (
-              <div className="flex items-start gap-2 text-sm text-muted-foreground border-t pt-2">
-                {refundMode === 'auto' ? (
-                  <RefreshCw className="w-4 h-4 mt-0.5 shrink-0 text-sky-400" />
-                ) : (
-                  <HandCoins className="w-4 h-4 mt-0.5 shrink-0 text-amber-400" />
-                )}
-                <span>
-                  {refundMode === 'auto'
-                    ? 'Returns to the original card / QR automatically.'
-                    : 'Hand the refund back to the customer manually.'}
-                </span>
-              </div>
-            )}
-            {offline && (
-              <div
-                className="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-300 border-t pt-2"
-                data-testid="refund-online-only"
-              >
-                <WifiOff className="w-4 h-4 mt-0.5 shrink-0" />
-                <span>
-                  Online only — this station is offline, so no refund can be made now. Note the
-                  request on this till and make the refund when the station is back online.
-                </span>
-              </div>
-            )}
-          </div>
-
+        <div className="shrink-0 space-y-3 border-t px-6 pt-4 pb-6" data-testid="refund-footer">
           {/* SCRUM-1200 — one tick that the warning above was read, in this window. */}
           {arrived && (
             <label

@@ -102,7 +102,7 @@ import type { SavedChild } from '@/types';
 import { AddAttendeeModal } from '@/components/parties/AddAttendeeModal';
 import type { OtoEvent, EventAttendee } from '@/types';
 import { StationHeader } from '@/components/shared/StationHeader';
-import { OverstayBanner } from '@/components/dropoff/OverstayBanner';
+import { seesCheckIn } from '@/lib/checkInAccess';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, Monitor, User } from 'lucide-react';
 
@@ -173,8 +173,10 @@ import {
   VoucherFreeItemLine,
   VoucherRefusalCard,
   VoucherUsedNote,
+  appliedVoucherOf,
   voucherIsGift,
 } from '@/components/till/RedeemVoucher';
+import { ORDER_RAIL_FRAME, useOrderPanelFold } from '@/lib/orderPanelFold';
 import { GoldenTicketCard } from '@/components/till/GoldenTicketCard';
 import {
   buildGiftTicketLine,
@@ -4952,6 +4954,9 @@ export default function Till() {
     return () => setSaleOpen('birthday-booking', false);
   }, [birthdayOpen]);
 
+  // SCRUM-1213 — the order column folded to its rail, remembered on this device.
+  const orderFold = useOrderPanelFold();
+
   // Retain the same visitor through a staff lock, but unmount every child
   // surface and portal so no member details or staff controls remain visible.
   if (locked) return null;
@@ -4968,6 +4973,44 @@ export default function Till() {
     <div className="flex h-full w-full bg-background text-foreground overflow-hidden">
       {/* LEFT AREA: MAIN WIZARD */}
       <div className="flex-1 flex flex-col border-r bg-card/30 min-w-0">
+        {/* SCRUM-1213 — the unpaid-sale card, a full-width bar across the top
+            of the selling area: SCRUM-407, an unpaid sale a reload or a tab
+            left behind at this till; one this account rang up here can be
+            resumed as well as voided. Inert with the order column while the
+            payment step holds it. */}
+        {step < 6 && (leftBehind.sales.length > 0 || leftBehind.refusal) && (
+          <div className="shrink-0 space-y-2 px-6 pt-6" inert={step === 5 && (completionRetry !== null || !paymentStage.canBack)} data-testid="unpaid-sale-bar">
+            {leftBehind.sales.map((left) => (
+              <LeftBehindSaleNotice
+                key={left.saleId}
+                bar
+                sale={left}
+                busy={leftBehind.busyId === left.saleId}
+                paying={foundChargePaying === left.saleId}
+                onDismiss={() => leftBehind.dismiss(left.saleId)}
+                {...(can('pos:sale:void') && (!left.dropOffCharge || can('pos:sale:create'))
+                  ? { onVoid: () => void leftBehind.voidSale(left.saleId) }
+                  : {})}
+                {...(left.resumable && !resumed
+                  ? { onResume: () => void resumeSale(left.saleId) }
+                  : {})}
+                {...(left.dropOffCharge?.mayResume && can('pos:sale:create') && !resumed && !additionCharge && !foundChargeForm
+                  ? { onResumeDropOff: () => void resumeFoundDropOffCharge(left.saleId) }
+                  : {})}
+                resumeRefusal={foundChargeRefusal?.saleId === left.saleId ? foundChargeRefusal.message : null}
+                onOpenParty={() => navigate(partyPageHref(left))}
+              />
+            ))}
+            {leftBehind.refusal && (
+              <TillRefusalNotice
+                bar
+                message={leftBehind.refusal}
+                onDismiss={leftBehind.dismissRefusal}
+                testId="left-behind-refusal"
+              />
+            )}
+          </div>
+        )}
         <div className="flex-1 overflow-hidden relative p-6">
           {/* SCRUM-1203 — the Campaigns list, opened from its button on Park Admission. */}
           {step === 1 && door === 'campaigns' && (
@@ -5002,7 +5045,7 @@ export default function Till() {
                 <KioskDeskPanel
                   branchId={apiBranchIdForSlug(branch.id)}
                   onOpenBooking={(bookingId) => openScannedBooking({ bookingId })}
-                  onOpenCheckIn={() => navigate('/drop-off')}
+                  {...(seesCheckIn(operator) ? { onOpenCheckIn: () => navigate('/drop-off') } : {})}
                 />
               }
               // Offered while no number is in, as the start screen's door was.
@@ -5256,8 +5299,10 @@ export default function Till() {
           (OrderSummary), so the column scrolls as a whole only when it has to
           and is unchanged where everything fits. */}
       {step < 6 && (
-        <div className="w-[360px] min-w-0 bg-sidebar flex flex-col p-6 overflow-y-auto" inert={step === 5 && (completionRetry !== null || !paymentStage.canBack)}>
+        <div className={orderFold.folded ? ORDER_RAIL_FRAME : 'w-[360px] min-w-0 bg-sidebar flex flex-col p-6 overflow-y-auto'} inert={step === 5 && (completionRetry !== null || !paymentStage.canBack)}>
           <OrderSummary
+            // SCRUM-1213 — the iPad mini column: lines scroll, the foot stays, it folds.
+            column={orderFold}
             tier={tier}
             // SCRUM-1019 — the rate step was skipped for this member's valid
             // Expat rate: "change" opens it, while staff are on tickets.
@@ -5332,6 +5377,16 @@ export default function Till() {
             voucherLine={
               voucher.held && voucherGift ? <VoucherFreeItemLine held={voucher.held} /> : undefined
             }
+            // SCRUM-1213 — the held voucher as the "Discount or voucher" button names it.
+            appliedVoucher={
+              voucher.held
+                ? appliedVoucherOf(
+                    voucher.held,
+                    voucherQuote,
+                    voucherRungUp || voucher.busy ? undefined : () => void voucher.release(),
+                  )
+                : null
+            }
             voucher={
               <div className="space-y-2">
                 {voucher.held && (
@@ -5347,18 +5402,6 @@ export default function Till() {
                       ? { summary: goldenCampaignSummary(voucher.held.view.effect.package.name) } : {})}
                   />
                 )}
-                {/* SCRUM-798 — the Golden Ticket: the child's age, the family's choice, the socks. */}
-                {voucher.held && isGiftTicket(voucher.held) && !lines.some((l) => l.voucherGift && l.ticketType.campaign) && (
-                  <GoldenTicketCard
-                    key={voucher.held.code}
-                    held={voucher.held}
-                    ticket={giftTicketPackage(voucher.held, getTicketTypes())}
-                    onCart={giftOnCart}
-                    busy={voucher.busy}
-                    disabled={step === 5 || voucherRungUp}
-                    onRingUp={handleRingUpGiftTicket}
-                  />
-                )}
                 <RedeemVoucherEntry
                   onRedeem={redeemVoucher}
                   heldCode={voucher.held?.code ?? null}
@@ -5372,53 +5415,50 @@ export default function Till() {
                     disabled={step === 5}
                   />
                 )}
-                {voucher.refusal && voucher.refusal.code !== 'UNSUPPORTED_VOUCHER_INPUT' && (
-                  <VoucherRefusalCard
-                    refusal={voucher.refusal}
-                    onDismiss={voucher.dismiss}
+              </div>
+            }
+            // SCRUM-1213 — the voucher's refusal: in the "Discount or voucher"
+            // window while it is open, else above the totals.
+            voucherNotice={
+              voucher.refusal && voucher.refusal.code !== 'UNSUPPORTED_VOUCHER_INPUT' ? (
+                <VoucherRefusalCard
+                  refusal={voucher.refusal}
+                  onDismiss={voucher.dismiss}
+                  busy={voucher.busy}
+                  // C1 — the unpaid sale the voucher was left on is voided only
+                  // by this press, and only by an account the platform lets void.
+                  // SCRUM-854 — voided here, its own left-unpaid notice above goes too.
+                  {...(can('pos:sale:void')
+                    ? { onVoidRungUp: () => void voucher.voidRungUp(leftBehind.dismiss) }
+                    : {})}
+                />
+              ) : null
+            }
+            // The till's Cancel refused: said above the totals, by Cancel.
+            notices={
+              cancelRefusal ? (
+                <TillRefusalNotice
+                  message={cancelRefusal}
+                  onDismiss={() => setCancelRefusal(null)}
+                  testId="cancel-refusal"
+                />
+              ) : null
+            }
+            // In the lines' scroll: the Golden Ticket's card (SCRUM-798 — the
+            // child's age, the family's choice, the socks) and the branch's
+            // Held sales. The card waiting to be rung up marks the folded rail.
+            belowLinesAttention={Boolean(voucher.held && isGiftTicket(voucher.held) && !lines.some((l) => l.voucherGift && l.ticketType.campaign))}
+            belowLines={
+              <div className="space-y-2">
+                {voucher.held && isGiftTicket(voucher.held) && !lines.some((l) => l.voucherGift && l.ticketType.campaign) && (
+                  <GoldenTicketCard
+                    key={voucher.held.code}
+                    held={voucher.held}
+                    ticket={giftTicketPackage(voucher.held, getTicketTypes())}
+                    onCart={giftOnCart}
                     busy={voucher.busy}
-                    // C1 — the unpaid sale the voucher was left on is voided only
-                    // by this press, and only by an account the platform lets void.
-                    // SCRUM-854 — voided here, its own left-unpaid notice below goes too.
-                    {...(can('pos:sale:void')
-                      ? { onVoidRungUp: () => void voucher.voidRungUp(leftBehind.dismiss) }
-                      : {})}
-                  />
-                )}
-                {cancelRefusal && (
-                  <TillRefusalNotice
-                    message={cancelRefusal}
-                    onDismiss={() => setCancelRefusal(null)}
-                    testId="cancel-refusal"
-                  />
-                )}
-                {/* SCRUM-407 — an unpaid sale a reload or a tab left behind at this till;
-                    one this account rang up here can be resumed as well as voided. */}
-                {leftBehind.sales.map((left) => (
-                  <LeftBehindSaleNotice
-                    key={left.saleId}
-                    sale={left}
-                    busy={leftBehind.busyId === left.saleId}
-                    paying={foundChargePaying === left.saleId}
-                    onDismiss={() => leftBehind.dismiss(left.saleId)}
-                    {...(can('pos:sale:void') && (!left.dropOffCharge || can('pos:sale:create'))
-                      ? { onVoid: () => void leftBehind.voidSale(left.saleId) }
-                      : {})}
-                    {...(left.resumable && !resumed
-                      ? { onResume: () => void resumeSale(left.saleId) }
-                      : {})}
-                    {...(left.dropOffCharge?.mayResume && can('pos:sale:create') && !resumed && !additionCharge && !foundChargeForm
-                      ? { onResumeDropOff: () => void resumeFoundDropOffCharge(left.saleId) }
-                      : {})}
-                    resumeRefusal={foundChargeRefusal?.saleId === left.saleId ? foundChargeRefusal.message : null}
-                    onOpenParty={() => navigate(partyPageHref(left))}
-                  />
-                ))}
-                {leftBehind.refusal && (
-                  <TillRefusalNotice
-                    message={leftBehind.refusal}
-                    onDismiss={leftBehind.dismissRefusal}
-                    testId="left-behind-refusal"
+                    disabled={step === 5 || voucherRungUp}
+                    onRingUp={handleRingUpGiftTicket}
                   />
                 )}
                 {/* SCRUM-774 — the branch's Held sales: resume, void a held one, refund a part-paid one. */}
@@ -5434,48 +5474,28 @@ export default function Till() {
   return (
     <div className="h-[100dvh] w-full flex flex-col bg-background">
       <UnsupportedVoucherAlert refusal={voucher.refusal} onDismiss={voucher.dismiss} />
-      {/* Test-harness banner */}
-      <div className="shrink-0 flex items-center justify-between gap-4 px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 text-amber-800 dark:text-amber-300 text-sm">
-        <div className="flex items-center gap-2 min-w-0">
-          <Monitor className="w-4 h-4 shrink-0" />
-          <span className="truncate">
-            {linkedDisplay.connected.length
-              ? `Display connected: ${linkedDisplay.connected.map(display => display.name).join(', ')}`
-              : 'Test harness — staff till and customer display share one live sale.'}
-          </span>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {/* SCRUM-1041 — the displays paired to this till, each with its own Remove. */}
-          {!!linkedDisplay.paired?.length && <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 text-amber-800 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200 hover:bg-amber-500/20"
-            onClick={() => setDisplaysOpen(true)}
-            data-testid="paired-displays-open"
-          >
-            Displays ({linkedDisplay.paired.length})
-          </Button>}
-          {!consentMirror && <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 text-amber-800 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200 hover:bg-amber-500/20"
-            onClick={() => setShowCustomerDisplay(v => !v)}
-          >
-            {showCustomerDisplay ? 'Hide' : 'Show'} customer display
-          </Button>}
-        </div>
-      </div>
-
-      {linkedDisplay.error && <p role="status" className="shrink-0 bg-amber-100 px-4 py-2 text-sm text-amber-950">Display connection: {linkedDisplay.error} The team can continue using this screen.</p>}
       <PairedDisplaysDialog open={displaysOpen} onOpenChange={setDisplaysOpen} displays={linkedDisplay.paired}
         timeZone={branch.timezone} />
 
       <div className="contents" inert={step === 5 && (completionRetry !== null || !paymentStage.canBack)}>
-        <StationHeader active="tickets" />
-
-        {/* The alert stays visible while collection prevents leaving this order. */}
-        <OverstayBanner onReview={() => navigate('/drop-off?due=1')} className="mx-4 mt-3" />
+        {/* SCRUM-1213 — the old test-harness strip: its Show/Hide is the row's
+            Customer screen button, its words and the paired displays are in
+            Settings → Display. The overdue bar is the Check-in tab's count. */}
+        <StationHeader
+          active="tickets"
+          customerScreen={{
+            shown: showCustomerDisplay,
+            ...(!consentMirror ? { onToggle: () => setShowCustomerDisplay(v => !v) } : {}),
+            status: linkedDisplay.connected.length
+              ? `Display connected: ${linkedDisplay.connected.map(display => display.name).join(', ')}`
+              : 'Test harness — staff till and customer display share one live sale.',
+            // SCRUM-1041 — the displays paired to this till, each with its own Remove.
+            ...(linkedDisplay.paired?.length ? { paired: { count: linkedDisplay.paired.length, open: () => setDisplaysOpen(true) } } : {}),
+          }}
+        />
       </div>
+
+      {linkedDisplay.error && <p role="status" className="shrink-0 bg-amber-100 px-4 py-2 text-sm text-amber-950">Display connection: {linkedDisplay.error} The team can continue using this screen.</p>}
 
       <div className="flex-1 flex min-h-0">
         <div className={`${inlineDisplay ? 'w-1/2 border-r border-foreground/10' : 'w-full'} h-full min-w-0`}>
@@ -5800,7 +5820,11 @@ export default function Till() {
               <span className="font-medium text-foreground">
                 {pendingDropOffRegistration?.childNames.join(', ')}
               </span>
-              . Payment is complete. Open the Drop-Off board to confirm the visit photo, assign a nanny where needed and check in without paying again.
+              . Payment is complete.{' '}
+              {/* SCRUM-1213 — the board is a manager's: reception is told who checks the child in. */}
+              {seesCheckIn(operator)
+                ? 'Open the Drop-Off board to confirm the visit photo, assign a nanny where needed and check in without paying again.'
+                : 'A manager confirms the visit photo, assigns a nanny where needed and checks in on the Check-in board, without paying again.'}
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-3 pt-2">
@@ -5811,7 +5835,8 @@ export default function Till() {
             >
               Skip for now
             </Button>
-            <Button
+            {/* SCRUM-1213 — the board is a manager's: the press to open it is theirs too. */}
+            {seesCheckIn(operator) && <Button
               className="flex-1"
               onClick={() => {
                 if (pendingDropOffRegistration) {
@@ -5821,7 +5846,7 @@ export default function Till() {
               }}
             >
               Check in now
-            </Button>
+            </Button>}
           </div>
         </DialogContent>
       </Dialog>

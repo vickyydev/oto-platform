@@ -18,10 +18,16 @@ import { walkInByPhone } from './walk-in';
  * The Till end-to-end step in CI runs it that way, and on that harness a skip is a
  * red gate (`required-cases.ts`), so the setting cannot quietly go missing.
  * `POS_E2E_SHOTS` names a folder to keep the screens in.
+ *
+ * SCRUM-1213 — the Check-in board is a manager's (reception has no Check-in
+ * tab), so the board's own tests sign in with the manager account
+ * (`POS_E2E_ADMIN_PHONE`); the till's Add drop-off picker is still reception's.
  */
 
 const PHONE = process.env.POS_E2E_PHONE ?? '';
 const PASSWORD = process.env.POS_E2E_PASSWORD ?? '';
+const MANAGER_PHONE = (process.env.POS_E2E_ADMIN_PHONE ?? '').replace(/^\+66/, '');
+const MANAGER_PASSWORD = process.env.POS_E2E_ADMIN_PASSWORD ?? '';
 const SHOTS = process.env.POS_E2E_SHOTS ?? '';
 const BRANCH_CODE = 'hkt-central';
 
@@ -30,6 +36,7 @@ test.setTimeout(120_000);
 
 function requireFixture(): void {
   test.skip(!PHONE || !PASSWORD, 'Set POS_E2E_PHONE and POS_E2E_PASSWORD (a reception account)');
+  test.skip(!MANAGER_PHONE || !MANAGER_PASSWORD, 'Set POS_E2E_ADMIN_PHONE and POS_E2E_ADMIN_PASSWORD (the Check-in board is a manager\'s)');
   test.skip(process.env.PAYMENTS_SIMULATOR !== 'on', 'Set PAYMENTS_SIMULATOR=on: the family pays through the simulated gateway');
 }
 
@@ -78,10 +85,11 @@ async function paidBooking(request: APIRequestContext, parentName: string, child
   return booking;
 }
 
-async function signIn(page: Page): Promise<void> {
+/** Signs in as reception, or as a manager where the Check-in board is used. */
+async function signIn(page: Page, account: 'reception' | 'manager' = 'reception'): Promise<void> {
   await page.goto('/');
-  await page.locator('input[inputmode="tel"], input[type="tel"]').first().fill(PHONE);
-  await page.locator('input[type="password"]').first().fill(PASSWORD);
+  await page.locator('input[inputmode="tel"], input[type="tel"]').first().fill(account === 'manager' ? MANAGER_PHONE : PHONE);
+  await page.locator('input[type="password"]').first().fill(account === 'manager' ? MANAGER_PASSWORD : PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   const picker = page.getByRole('heading', { name: 'Which station are you on?' });
   await expect
@@ -120,7 +128,7 @@ test('Check in on a paid online drop-off family opens the booking, and never a c
   const parent = 'ZZ TEST Khun Mali';
   const booking = await paidBooking(request, parent, { childName: 'ZZ TEST Ploy', ageYears: 6, allergies: 'Peanuts' });
 
-  await signIn(page);
+  await signIn(page, 'manager');
   await openBoard(page);
   const card = familyCard(page, parent);
   await expect(card).toBeVisible({ timeout: 20_000 });
@@ -154,7 +162,7 @@ test('Check in on a paid online nanny family opens the booking too, and is not r
   const parent = 'ZZ TEST Khun Dao';
   const booking = await paidBooking(request, parent, { childName: 'ZZ TEST Tam', ageYears: 3, nannyStartTime: '23:30' });
 
-  await signIn(page);
+  await signIn(page, 'manager');
   await openBoard(page);
   const card = familyCard(page, parent);
   await expect(card).toBeVisible({ timeout: 20_000 });
@@ -221,8 +229,9 @@ test.describe('on a phone', () => {
     const booking = await paidBooking(request, parent, { childName: 'ZZ TEST Mint', ageYears: 6 });
 
     await page.goto('/');
-    await page.locator('input[inputmode="tel"], input[type="tel"]').first().fill(PHONE);
-    await page.locator('input[type="password"]').first().fill(PASSWORD);
+    // SCRUM-1213 — the phone's Check-in tab is a manager's too.
+    await page.locator('input[inputmode="tel"], input[type="tel"]').first().fill(MANAGER_PHONE);
+    await page.locator('input[type="password"]').first().fill(MANAGER_PASSWORD);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     const picker = page.getByRole('heading', { name: 'Which station are you on?' });
     if (await picker.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true).catch(() => false)) {

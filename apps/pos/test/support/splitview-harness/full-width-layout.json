@@ -14,6 +14,17 @@
     }
    },
    {
+    "key": "span|Weekday pricing|1",
+    "box": {
+     "left": 374.6,
+     "top": 241,
+     "right": 471.7,
+     "bottom": 257,
+     "width": 97.1,
+     "height": 16
+    }
+   },
+   {
     "key": "button|Back to tickets|1",
     "box": {
      "left": 483.1,
@@ -519,6 +530,17 @@
      "bottom": 314,
      "width": 337.7,
      "height": 20
+    }
+   },
+   {
+    "key": "span|Weekday pricing|1",
+    "box": {
+     "left": 531.9,
+     "top": 296,
+     "right": 629,
+     "bottom": 312,
+     "width": 97.1,
+     "height": 16
     }
    },
    {
@@ -1847,6 +1869,17 @@
     }
    },
    {
+    "key": "span|Weekday pricing|1",
+    "box": {
+     "left": 374.6,
+     "top": 241,
+     "right": 471.7,
+     "bottom": 257,
+     "width": 97.1,
+     "height": 16
+    }
+   },
+   {
     "key": "button|Back to tickets|1",
     "box": {
      "left": 739.1,
@@ -2352,6 +2385,17 @@
      "bottom": 314,
      "width": 337.7,
      "height": 20
+    }
+   },
+   {
+    "key": "span|Weekday pricing|1",
+    "box": {
+     "left": 787.9,
+     "top": 296,
+     "right": 885,
+     "bottom": 312,
+     "width": 97.1,
+     "height": 16
     }
    },
    {
@@ -3680,6 +3724,17 @@
     }
    },
    {
+    "key": "span|Weekday pricing|1",
+    "box": {
+     "left": 374.6,
+     "top": 241,
+     "right": 471.7,
+     "bottom": 257,
+     "width": 97.1,
+     "height": 16
+    }
+   },
+   {
     "key": "button|Back to tickets|1",
     "box": {
      "left": 899.1,
@@ -4185,6 +4240,17 @@
      "bottom": 314,
      "width": 337.7,
      "height": 20
+    }
+   },
+   {
+    "key": "span|Weekday pricing|1",
+    "box": {
+     "left": 947.9,
+     "top": 296,
+     "right": 1045,
+     "bottom": 312,
+     "width": 97.1,
+     "height": 16
     }
    },
    {
@@ -5513,6 +5579,17 @@
     }
    },
    {
+    "key": "span|Weekday pricing|1",
+    "box": {
+     "left": 374.6,
+     "top": 241,
+     "right": 471.7,
+     "bottom": 257,
+     "width": 97.1,
+     "height": 16
+    }
+   },
+   {
     "key": "button|Back to tickets|1",
     "box": {
      "left": 1139.1,
@@ -6018,6 +6095,17 @@
      "bottom": 314,
      "width": 337.7,
      "height": 20
+    }
+   },
+   {
+    "key": "span|Weekday pricing|1",
+    "box": {
+     "left": 1187.9,
+     "top": 296,
+     "right": 1285,
+     "bottom": 312,
+     "width": 97.1,
+     "height": 16
     }
    },
    {
@@ -7850,6 +7938,7 @@
    "150": 1,
    "Configure:": 1,
    "1 Hour Play": 1,
+   "Weekday pricing": 1,
    "Back to tickets": 1,
    "Participants": 1,
    "Kids": 1,
@@ -7877,6 +7966,7 @@
    "Add drop-off child": 1,
    "Done Adding": 1,
    "Add ticket — select a play ticket for kids and adults": 1,
+   "Weekday pricing": 1,
    "1 Hour Play": 1,
    "1 Hour": 1,
    "฿": 1,
@@ -8014,6 +8104,7 @@
    "150": 1,
    "Configure:": 1,
    "1 Hour Play": 1,
+   "Weekday pricing": 1,
    "Back to tickets": 1,
    "Participants": 1,
    "Kids": 1,
@@ -8041,6 +8132,7 @@
    "Add drop-off child": 1,
    "Done Adding": 1,
    "Add ticket — select a play ticket for kids and adults": 1,
+   "Weekday pricing": 1,
    "1 Hour Play": 1,
    "1 Hour": 1,
    "฿": 1,
@@ -8178,6 +8270,7 @@
    "150": 1,
    "Configure:": 1,
    "1 Hour Play": 1,
+   "Weekday pricing": 1,
    "Back to tickets": 1,
    "Participants": 1,
    "Kids": 1,
@@ -8205,6 +8298,7 @@
    "Add drop-off child": 1,
    "Done Adding": 1,
    "Add ticket — select a play ticket for kids and adults": 1,
+   "Weekday pricing": 1,
    "1 Hour Play": 1,
    "1 Hour": 1,
    "฿": 1,
@@ -8342,6 +8436,7 @@
    "150": 1,
    "Configure:": 1,
    "1 Hour Play": 1,
+   "Weekday pricing": 1,
    "Back to tickets": 1,
    "Participants": 1,
    "Kids": 1,
@@ -8369,6 +8464,7 @@
    "Add drop-off child": 1,
    "Done Adding": 1,
    "Add ticket — select a play ticket for kids and adults": 1,
+   "Weekday pricing": 1,
    "1 Hour Play": 1,
    "1 Hour": 1,
    "฿": 1,

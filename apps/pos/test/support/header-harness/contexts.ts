@@ -44,7 +44,12 @@ const noop = (): void => undefined;
 const never = (): Promise<never> => new Promise<never>(() => undefined);
 
 const operatorValue: OperatorValue = {
-  operator: { id: '01990000-0000-7000-8000-00000000a001', name: params.get('operator') ?? 'Khun Anan', role: 'manager' },
+  // SCRUM-1213 — a manager by default (the Check-in tab is theirs); `role=staff` for reception.
+  operator: {
+    id: '01990000-0000-7000-8000-00000000a001',
+    name: params.get('operator') ?? 'Khun Anan',
+    role: params.get('role') === 'staff' ? 'staff' : 'manager',
+  },
   locked: false,
   signIn: never,
   unlock: never,

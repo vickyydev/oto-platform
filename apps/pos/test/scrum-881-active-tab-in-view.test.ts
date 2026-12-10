@@ -27,6 +27,12 @@ import type { HeaderReading } from './support/header-harness/measure';
  * between are the header's own breakpoints (lg 1024, xl 1280, 2xl 1536) and
  * the proof's 1680.
  *
+ * SCRUM-1213 — the till's one top row: the printer chip is no longer on the
+ * row (a job waiting is said in the Settings window; a fault adds to the red
+ * count on the Settings button), the tabs sit on the row itself, and from
+ * 1024px a manager's eight tabs are all whole. Below that the band may still
+ * scroll, and this is what keeps the active tab whole there.
+ *
  * `HEADER_SHOTS` names a folder to keep a picture of the header in, per width.
  */
 
@@ -129,8 +135,8 @@ describe.skipIf(!browser)('SCRUM-881 — the active tab is whole in the band', (
           const nav = r.nav!;
           expect(nav.active?.label, `${width}px`).toBe('Check-in');
           expect(nav.active?.whole, `${width}px: the Check-in tab is cut by the band's edge`).toBe(true);
-          // The chip is there and nothing is drawn over anything: the header's own rules still hold.
-          expect(r.controls.some((c) => c.name.startsWith('Printers: 1 job waiting')), `${width}px`).toBe(true);
+          // The Settings button is there (a job waiting is no fault: no count), and nothing is drawn over anything.
+          expect(r.controls.some((c) => c.name === 'Settings'), `${width}px`).toBe(true);
           expect(r.overlaps, `${width}px`).toEqual([]);
           expect(nav.rows).toBe(1);
           expect(nav.labelsWhole).toBe(true);

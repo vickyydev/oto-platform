@@ -59,8 +59,10 @@ import {
   VoucherFreeItemLine,
   VoucherRefusalCard,
   VoucherUsedNote,
+  appliedVoucherOf,
   voucherIsGift,
 } from '@/components/till/RedeemVoucher';
+import { ORDER_RAIL_FRAME, useOrderPanelFold } from '@/lib/orderPanelFold';
 import { type ApiSalePrintJob } from '@/api/history';
 import { apiBranchIdForSlug } from '@/api/catalogBridge';
 import { useBranch } from '@/branch/BranchContext';
@@ -103,7 +105,6 @@ import { FnbCustomerDisplay, FnbCustomerStage } from '@/components/fnb/FnbCustom
 import { FoodConsentModal } from '@/components/fnb/FoodConsentModal';
 import { useOperator } from '@/auth/OperatorContext';
 import { toast } from '@/hooks/use-toast';
-import { Button } from '@/components/ui/button';
 import { Monitor, Ban, Gift } from 'lucide-react';
 import { bahtText, satangText } from '@/lib/bahtText';
 
@@ -1581,6 +1582,9 @@ export default function OrderStation() {
   useFoodCardCheckpoint(foodRecovery, stage, paymentStage.state, saleWriter.committed?.id, separateDisplay.presentation ?? null);
   const inlineDisplay = showCustomerDisplay && (!separateDisplay.connected.length || !separateDisplay.supported || !!separateDisplay.error);
 
+  // SCRUM-1213 — the order column folded to its rail, remembered on this device.
+  const orderFold = useOrderPanelFold();
+
   // Keep the order and payment hooks mounted, without staff controls or portals.
   if (locked) return null;
 
@@ -1716,8 +1720,10 @@ export default function OrderStation() {
               </div>
             </div>
             {/* Scrolls as a column on a short screen, as the ticket till's panel does. */}
-            <div className="w-[380px] shrink-0 bg-sidebar p-6 overflow-y-auto">
+            <div className={orderFold.folded ? ORDER_RAIL_FRAME : 'w-[380px] shrink-0 bg-sidebar p-6 overflow-y-auto'}>
               <FnbCart
+                // SCRUM-1213 — the iPad mini column: lines scroll, the foot stays, it folds.
+                column={orderFold}
                 wristband={wristband}
                 lines={displayLines}
                 total={total}
@@ -1792,26 +1798,43 @@ export default function OrderStation() {
                       heldCode={voucher.held?.code ?? null}
                       busy={voucher.busy}
                     />
-                    {voucher.refusal && voucher.refusal.code !== 'UNSUPPORTED_VOUCHER_INPUT' && (
-                      <VoucherRefusalCard
-                        refusal={voucher.refusal}
-                        onDismiss={voucher.dismiss}
-                        busy={voucher.busy}
-                        // C1 — the unpaid sale the voucher was left on is voided
-                        // only by this press, by an account the platform lets void.
-                        {...(can('pos:sale:void')
-                          ? { onVoidRungUp: () => void voucher.voidRungUp() }
-                          : {})}
-                      />
-                    )}
-                    {cancelRefusal && (
-                      <TillRefusalNotice
-                        message={cancelRefusal}
-                        onDismiss={() => setCancelRefusal(null)}
-                        testId="cancel-refusal"
-                      />
-                    )}
                   </div>
+                }
+                // SCRUM-1213 — the held voucher as the "Discount or voucher" button names it.
+                appliedVoucher={
+                  voucher.held
+                    ? appliedVoucherOf(
+                        voucher.held,
+                        voucherQuote,
+                        voucherRungUp || voucher.busy ? undefined : () => void voucher.release(),
+                      )
+                    : null
+                }
+                // SCRUM-1213 — the voucher's refusal: in the "Discount or voucher"
+                // window while it is open, else above the tax rows and Charge.
+                voucherNotice={
+                  voucher.refusal && voucher.refusal.code !== 'UNSUPPORTED_VOUCHER_INPUT' ? (
+                    <VoucherRefusalCard
+                      refusal={voucher.refusal}
+                      onDismiss={voucher.dismiss}
+                      busy={voucher.busy}
+                      // C1 — the unpaid sale the voucher was left on is voided
+                      // only by this press, by an account the platform lets void.
+                      {...(can('pos:sale:void')
+                        ? { onVoidRungUp: () => void voucher.voidRungUp() }
+                        : {})}
+                    />
+                  ) : null
+                }
+                // The counter's Cancel refused: said above the tax rows and Charge.
+                notices={
+                  cancelRefusal ? (
+                    <TillRefusalNotice
+                      message={cancelRefusal}
+                      onDismiss={() => setCancelRefusal(null)}
+                      testId="cancel-refusal"
+                    />
+                  ) : null
                 }
               />
             </div>
@@ -1873,29 +1896,22 @@ export default function OrderStation() {
   return (
     <div className="h-[100dvh] w-full flex flex-col bg-background overflow-hidden">
       <UnsupportedVoucherAlert refusal={voucher.refusal} onDismiss={voucher.dismiss} />
-      {/* Test-harness banner */}
-      <div className="shrink-0 flex items-center justify-between gap-4 px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 text-amber-800 dark:text-amber-300 text-sm">
-        <div className="flex items-center gap-2 min-w-0">
-          <Monitor className="w-4 h-4 shrink-0" />
-          <span className="truncate">
-            {separateDisplay.connected.length
-              ? separateDisplay.supported ? 'Separate display connected — guest order and payment are shared.'
-                : 'Separate display connected — follow the staff screen for this flow.'
-              : separateDisplay.error ? separateDisplay.error === DISPLAY_HANDOVER_WAIT ? DISPLAY_HANDOVER_WAIT : 'Separate display unavailable — use the inline customer display.'
-                : 'Test harness — staff station (left) + customer display (right) share one live order. In production the customer display runs on a separate device.'}
-          </span>
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 shrink-0 text-amber-800 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200 hover:bg-amber-500/20"
-          onClick={() => setShowCustomerDisplay((v) => !v)}
-        >
-          {showCustomerDisplay ? 'Hide' : 'Show'} customer display
-        </Button>
-      </div>
-
-      <div className="shrink-0" inert={stage === 'payment' && !paymentStage.canBack}><StationHeader active="fnb" /></div>
+      {/* SCRUM-1213 — the old test-harness strip: its Show/Hide is the row's
+          Customer screen button and its words are in Settings → Display; a
+          display that has failed still says so here, as the Tickets till does. */}
+      <div className="shrink-0" inert={stage === 'payment' && !paymentStage.canBack}><StationHeader
+        active="fnb"
+        customerScreen={{
+          shown: showCustomerDisplay,
+          onToggle: () => setShowCustomerDisplay((v) => !v),
+          status: separateDisplay.connected.length
+            ? separateDisplay.supported ? 'Separate display connected — guest order and payment are shared.'
+              : 'Separate display connected — follow the staff screen for this flow.'
+            : separateDisplay.error ? separateDisplay.error === DISPLAY_HANDOVER_WAIT ? DISPLAY_HANDOVER_WAIT : 'Separate display unavailable — use the inline customer display.'
+              : 'Test harness — staff station (left) + customer display (right) share one live order. In production the customer display runs on a separate device.',
+        }}
+      /></div>
+      {!separateDisplay.connected.length && separateDisplay.error && <p role="status" className="shrink-0 flex items-center gap-2 bg-amber-100 px-4 py-2 text-sm text-amber-950"><Monitor className="w-4 h-4 shrink-0" />{separateDisplay.error === DISPLAY_HANDOVER_WAIT ? DISPLAY_HANDOVER_WAIT : 'Separate display unavailable — use the inline customer display.'}</p>}
 
       <div className="flex-1 flex min-h-0">
         <div className={`${inlineDisplay ? 'w-1/2 border-r border-foreground/10' : 'w-full'} h-full min-w-0`}>

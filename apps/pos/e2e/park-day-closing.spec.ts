@@ -29,19 +29,35 @@ test('a switched park keeps its drawer after reload and cancelling Close Day lea
     data: { name: stationName, kind: 'till', boxId: virtual.id, capabilities: ['tickets'], accessScope: 'all_staff', codePrefix: 'ZZDR', paymentRouting: { card: 'manual', qr: 'none' } },
   });
   expect(fixture.ok()).toBe(true);
-  const switcher = page.getByTitle('Switch branch');
+  // SCRUM-1213 — the park is chosen and read in Settings → This till; picking
+  // another park leaves the till for that park's station question.
+  const settings = page.getByTestId('settings-window');
+  const switcher = settings.getByTitle('Switch branch');
+  const openThisTill = async () => {
+    await page.getByRole('button', { name: /^Settings(, \d+ needs? attention)?$/ }).click();
+    await settings.getByRole('tab', { name: 'This till', exact: true }).click();
+  };
+  const closeSettings = async () => {
+    await page.keyboard.press('Escape');
+    await expect(settings).toHaveCount(0);
+  };
+  await openThisTill();
   await switcher.click();
-  await page.getByRole('button', { name: /Robinson Chalong/ }).last().click();
+  await settings.getByRole('button', { name: /Robinson Chalong/ }).last().click();
   await page.getByRole('button', { name: new RegExp(stationName) }).click();
   await page.goto('/end-of-day');
+  await openThisTill();
   await expect(switcher).toContainText('Robinson Chalong');
+  await closeSettings();
   const count = page.getByLabel('Counted cash', { exact: true });
   const notes = page.getByPlaceholder(/Explain any discrepancy/);
   await count.fill('6000');
   await notes.fill('ZZ TEST second drawer');
   await notes.blur();
   await page.reload();
+  await openThisTill();
   await expect(switcher).toContainText('Robinson Chalong');
+  await closeSettings();
   await expect(count).toHaveValue('6000');
   await expect(notes).toHaveValue('ZZ TEST second drawer');
   await page.getByRole('button', { name: 'Close Day', exact: true }).click();

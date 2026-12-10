@@ -1,80 +1,89 @@
-import { ReactNode, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { Ticket, GlassWater, ShoppingBag, Users, ReceiptText, Settings, Baby, LineChart, MessageCircle, PackageX, AlertTriangle, Printer } from 'lucide-react';
+import { AlertTriangle, Lock, Maximize, Minimize, Monitor, Settings } from 'lucide-react';
 import { OperatorBadge } from '@/components/auth/OperatorBadge';
-import { OccupancyChip } from '@/components/shared/OccupancyChip';
-import { ThemeMenu } from '@/components/shared/ThemeMenu';
-import { BranchSwitcher } from '@/components/shared/BranchSwitcher';
-import { PricingModeIndicator } from '@/components/shared/PricingModeIndicator';
-import { PrinterHealthIndicator } from '@/components/shared/PrinterHealthIndicator';
-import { CashMovementButton } from '@/components/shared/CashMovementButton';
-import { StationLinkBanner } from '@/components/shared/StationLinkBanner';
-import { PrinterAlertBanner } from '@/components/printing/PrinterAlertBanner';
+import { useOperator } from '@/auth/OperatorContext';
+import { useStationLinkReading } from '@/components/shared/StationLinkBanner';
+import { usePricingModeAnswer } from '@/components/shared/PricingModeIndicator';
+import { SettingsWindow, type CustomerScreenControl, type SettingsSection } from '@/components/shared/SettingsWindow';
+import { printerFaults, useStationPrinters } from '@/components/printing/PrinterAlertBanner';
 import { PrintingPanel } from '@/components/printing/PrintingPanel';
-import { openPrinting } from '@/lib/openPrinting';
-import { useStation } from '@/station/StationContext';
+import { overstayWords, useOverstayCounts } from '@/components/dropoff/OverstayBanner';
 import { sellableRestockAlerts, useSellableStockVersion } from '@/api/stock';
 import { UnreadBadge } from '@/components/mobile/messaging/UnreadBadge';
 import { useInboxAttention } from '@/hooks/useInboxAttention';
+import { seesCheckIn } from '@/lib/checkInAccess';
+import { focusApplies, useFocusMode } from '@/lib/focusMode';
+import { attentionCount, linkNeedsAttention, needAttentionWords, settingsButtonName } from '@/lib/tillAttention';
 import logoUrl from '@/assets/logo-oto.png';
+
+export type { CustomerScreenControl } from '@/components/shared/SettingsWindow';
 
 type Surface = 'tickets' | 'fnb' | 'merch' | 'parties' | 'dropoff' | 'history' | 'today' | 'messages';
 
 interface StationHeaderProps {
-  /** Which staff surface is currently active — highlights its nav button. */
+  /** Which staff surface is currently active — highlights its tab. */
   active: Surface;
-  /** Optional content shown next to the logo (e.g. the live customer chip). */
-  leftExtra?: ReactNode;
-  /** Optional content shown before the operator badge (e.g. Scan Discount). */
-  rightExtra?: ReactNode;
+  /**
+   * SCRUM-1213 — the customer screen, on the pages that have the display
+   * harness (Tickets, F&B, Shop): the "Customer screen" button at the right of
+   * the row and its entry in Settings → Display.
+   */
+  customerScreen?: CustomerScreenControl;
 }
 
 /**
- * `shrink-0 whitespace-nowrap` is what makes the nav's `overflow-x-auto`
- * mean anything.
+ * SCRUM-1213 — THE TILL'S ONE TOP ROW, for an iPad mini.
  *
- * A flex item shrinks to min-content by default, so without these the tabs
- * squeezed themselves narrower instead of overflowing, the nav never scrolled,
- * and the only label with a break opportunity in it — `Check-in`, on its
- * hyphen — wrapped to two lines and was then clipped by the row's height. It
- * read `Che` over `i` on a perfectly healthy till at 1600px, because the six
- * tabs are wider than the band between the side clusters: measured at 782px
- * of tabs in a 755px band on one till, and the gap widens with a longer
- * station name, an extra chip, or a printer fault. The figures move; the
- * relationship does not, which is why the tabs must overflow rather than
- * squeeze.
+ * One row, 56px high (`h-14`), on every staff page that draws this header:
+ *  - left: the logo, the Settings button (with a red count when something
+ *    needs attention), the account chip (the name cut at 150px) and Lock;
+ *  - middle: the tabs, in their old order and to their old destinations, the
+ *    Check-in tab for managers only (`seesCheckIn`) with the amber overdue
+ *    count, Messages with its unread count;
+ *  - right: the Customer screen button on the selling pages (its words from
+ *    1100px, the icon alone below), then the Focus button.
  *
- * A reviewer found it in a screenshot. Nobody had seen it in the code,
- * including in a comment two lines below claiming the nav "shrinks and scrolls
- * horizontally on a crowded screen" — it did the first and never the second.
+ * The row never wraps. Its clusters keep their content width except the
+ * account chip, which gives way first (its name cuts shorter), so at 1024px a
+ * manager's eight tabs sit whole on the row. Below 1024px (an upright tablet,
+ * never the iPad mini) the tab band may give way too and scrolls to the active
+ * tab (SCRUM-881) rather than wrap or squeeze a label.
+ *
+ * What the old second row and chips carried is in the Settings window
+ * (`SettingsWindow`): the people counter, the branch switcher, the printer
+ * light and the Printing button, the cash action, the theme switches and the
+ * pricing chip; the station link strip, the printer alert, the low-stock strip
+ * and the overdue bar no longer sit under the row. The header still READS all
+ * of them (the link, the printers, the stock, the pricing poll that keeps the
+ * cart's rate live) so the count is right with the window closed. Messages
+ * that appear at the moment of use stay where they are.
+ *
+ * Measured at nine widths, a manager's and a reception account's, in
+ * `test/scrum-505-header-widths.test.ts` and `test/scrum-505-review-sweep.test.ts`.
  */
 const baseBtn =
-  'shrink-0 whitespace-nowrap rounded-md px-3 h-9 flex items-center gap-1.5 text-sm font-semibold transition-colors';
-const activeBtn = `${baseBtn} bg-background shadow`;
-const idleBtn = `${baseBtn} text-muted-foreground hover:text-foreground`;
+  'shrink-0 whitespace-nowrap rounded-lg px-2 h-11 flex items-center gap-1.5 text-sm font-semibold transition-colors';
+const activeBtn = `${baseBtn} bg-muted text-foreground`;
+const idleBtn = `${baseBtn} text-muted-foreground hover:text-foreground hover:bg-muted/60`;
+/** A square control on the row: the Settings, Focus and Lock buttons. */
+const iconBtn =
+  'relative shrink-0 h-11 w-11 rounded-xl border bg-card/60 flex items-center justify-center text-foreground hover:bg-muted transition-colors';
 
-/** The tab band's own `p-1`: the active tab is shown clear of the band's edge by it. */
+/** The tab band's own edge: the active tab is shown clear of it. */
 const BAND_PAD = 4;
 
 /**
  * SCRUM-881 — THE BAND SCROLLS TO THE SURFACE THE TILL IS ON.
  *
- * The band scrolls when the row runs out (the comment in the header below),
- * and a scrolling band always ends part-way through some tab. Left at its
- * start, that tab was sometimes the active one: on the Check-in board with a
- * print job waiting, staging's header at 1680px read "Check", and with a
- * longer name beside the chip the active tab was off the band altogether.
- *
- * So the band is scrolled just far enough to show the active tab whole, and
- * again whenever the band's width or a tab's changes — the printer chip and
- * the pricing chip arrive after their first read and take their width out of
- * it, a window is resized, and the face loads after the first paint.
- * Nothing else about the row changes: the clusters keep their content width
- * and the tabs still overflow rather than squeeze.
- * The active tab is the band's one plain `span`; the others are links.
- * Measured at six widths in `test/scrum-881-active-tab-in-view.test.ts`.
+ * Only below 1024px can the band run out of room (see above); a scrolling band
+ * always ends part-way through some tab, so it is scrolled just far enough to
+ * show the active one whole, and again whenever the band's width or a tab's
+ * changes — a count arriving, a window resized, the face loading after the
+ * first paint. The active tab is the band's one plain `span`; the others are
+ * links.
  */
-function useActiveTabInView(active: Surface) {
+function useActiveTabInView(active: Surface, focus: boolean) {
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const nav = navRef.current;
@@ -89,300 +98,305 @@ function useActiveTabInView(active: Surface) {
     };
     show();
     if (typeof ResizeObserver === 'undefined') return;
-    // The band's own width (a chip arriving, a resize) and each tab's (the
-    // till's face loading after the first paint widens every label).
     const observer = new ResizeObserver(show);
     observer.observe(nav);
     for (const tab of Array.from(nav.children)) observer.observe(tab);
     return () => observer.disconnect();
-  }, [active]);
+    // `focus`: leaving Focus mode draws the band again, and it is measured again.
+  }, [active, focus]);
   return navRef;
+}
+
+/** The amber count on the Check-in tab: the overdue bar's number, the bar's words in its tooltip. */
+function OverdueCount({ overdue, dueSoon }: { overdue: number; dueSoon: number }) {
+  const n = overdue + dueSoon;
+  if (n <= 0) return null;
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="checkin-overdue-count"
+      // The overdue bar's own wash and inks (SCRUM-879): readable on both themes.
+      className="min-w-[20px] h-5 px-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-[11px] font-bold flex items-center justify-center leading-none"
+    >
+      {n > 99 ? '99+' : n}
+    </span>
+  );
+}
+
+/** The Customer screen button: "Show customer display" / "Hide customer display" to a screen reader and a test. */
+function CustomerScreenButton({ control, compact }: { control: CustomerScreenControl; compact: boolean }) {
+  if (!control.onToggle) return null;
+  return (
+    <button
+      type="button"
+      onClick={control.onToggle}
+      aria-label={control.shown ? 'Hide customer display' : 'Show customer display'}
+      title="Customer screen"
+      className={`shrink-0 flex h-11 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${
+        control.shown ? 'bg-muted text-foreground' : 'bg-card/60 hover:bg-muted'
+      }`}
+    >
+      <Monitor className="w-4 h-4 shrink-0" />
+      <span className={compact ? undefined : 'hidden min-[1100px]:inline'}>Customer screen</span>
+    </button>
+  );
 }
 
 // Shared top bar for every staff-facing surface so the brand logo and the POS
 // navigation (menu buttons) are identical on each screen.
-export function StationHeader({ active, leftExtra, rightExtra }: StationHeaderProps) {
-  const { station } = useStation();
-  const navRef = useActiveTabInView(active);
-  // S2-14b round 2 — the strip reads the platform's counts (`api/stock.ts`),
-  // refreshed after every sale the till closes and every stock write, not the
-  // ported seed's in-memory inventory.
+export function StationHeader({ active, customerScreen }: StationHeaderProps) {
+  const { operator, locked, lockNow } = useOperator();
+  const [focus, setFocus] = useFocusMode();
+  const navRef = useActiveTabInView(active, focus);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [section, setSection] = useState<SettingsSection>('till');
+
+  // What the Settings window shows, read here so the count is live with it closed.
+  const link = useStationLinkReading();
+  const printers = useStationPrinters();
+  const faults = printerFaults(printers);
+  // S2-14b round 2 — the stock reads the platform's counts (`api/stock.ts`),
+  // refreshed after every sale the till closes and every stock write.
   useSellableStockVersion();
+  const stockAlerts = sellableRestockAlerts();
+  const outOfStock = stockAlerts.filter((a) => a.status === 'out').length;
+  // SCRUM-229 — the poll that keeps the cart's rate answer live runs on every page.
+  const pricing = usePricingModeAnswer();
+  const count = attentionCount({
+    linkNeedsAttention: linkNeedsAttention(link.state),
+    printersNeedingAttention: faults.length,
+    outOfStock,
+  });
+
+  // SCRUM-1213 — the Check-in tab and its overdue count, for managers only.
+  const showCheckIn = seesCheckIn(operator);
+  const overstay = useOverstayCounts({ enabled: showCheckIn });
+
   // From the F&B surface, Parties carries the surface hint so PartyDetail leads
   // with kitchen/bar emphasis. Everywhere else it's the plain reception view.
   const partiesHref = active === 'fnb' ? '/parties?surface=fnb' : '/parties';
   // SCRUM-1087: the Messages badge counts the real Inbox's conversations
-  // waiting for this person (every minute while the till is unlocked), and
-  // the button opens the Inbox in a new tab, keeping the sale here.
+  // waiting for this person (every minute while the till is unlocked).
   const unread = useInboxAttention();
 
-  // Live low-stock reminder shown on EVERY staff surface (same source of truth as
-  // the Admin Inventory panel + nav badge): so the floor team notices a depleted
-  // line without opening Admin. Out-of-stock first.
-  const alerts = sellableRestockAlerts();
-  const outCount = alerts.filter((a) => a.status === 'out').length;
-  const lowCount = alerts.length - outCount;
+  // A lock closes the window: the selling pages stay mounted under the lock
+  // screen, and a dialog must not be left open over it.
+  useEffect(() => {
+    if (locked) setSettingsOpen(false);
+  }, [locked]);
+
+  const openSettings = (at?: SettingsSection) => {
+    setSection(at ?? (count > 0 ? 'attention' : 'till'));
+    setSettingsOpen(true);
+  };
+
+  const settings = (
+    <>
+      <PrintingPanel />
+      <SettingsWindow
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        section={section}
+        onSectionChange={setSection}
+        count={count}
+        link={link}
+        printers={printers}
+        stockAlerts={stockAlerts}
+        pricing={pricing}
+        customerScreen={customerScreen}
+      />
+    </>
+  );
+
+  // Focus mode: a slim strip in place of the row, on Tickets, F&B and Shop. It is
+  // 48px, not the plan's 44px, so that each control on it is the 44px a press
+  // needs (rule 4) with the strip's edge clear of it.
+  if (focusApplies(focus, active)) {
+    const switchBtn = (on: boolean) =>
+      `shrink-0 whitespace-nowrap rounded-xl px-3 h-11 flex items-center text-sm font-semibold transition-colors ${
+        on ? 'bg-background shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
+      }`;
+    return (
+      <>
+        <div className="shrink-0 h-12 flex items-center gap-2 px-3 border-b bg-card/30" data-testid="focus-strip">
+          <button
+            type="button"
+            onClick={() => setFocus(false)}
+            className="shrink-0 flex items-center gap-2 rounded-xl border bg-card/60 px-3 h-11 text-sm font-semibold hover:bg-muted transition-colors"
+          >
+            <Minimize className="w-4 h-4" />
+            Exit focus
+          </button>
+          <nav className="flex items-center gap-0.5 rounded-xl bg-muted" aria-label="Selling screens">
+            {active === 'tickets' ? (
+              <span className={switchBtn(true)}>Tickets</span>
+            ) : (
+              <Link href="/">
+                <button type="button" className={switchBtn(false)}>Tickets</button>
+              </Link>
+            )}
+            {active === 'fnb' ? (
+              <span className={switchBtn(true)}>F&amp;B</span>
+            ) : (
+              <Link href="/order-station">
+                <button type="button" className={switchBtn(false)}>F&amp;B</button>
+              </Link>
+            )}
+            {active === 'merch' ? (
+              <span className={switchBtn(true)}>Shop</span>
+            ) : (
+              <Link href="/merch-station">
+                <button type="button" className={switchBtn(false)}>Shop</button>
+              </Link>
+            )}
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            {count > 0 && (
+              <button
+                type="button"
+                onClick={() => openSettings('attention')}
+                className="shrink-0 flex items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-3 h-11 text-sm font-semibold text-destructive dark:text-red-300 hover:bg-destructive/15 transition-colors"
+              >
+                <AlertTriangle className="w-4 h-4" />
+                {needAttentionWords(count)}
+              </button>
+            )}
+            {customerScreen && <CustomerScreenButton control={customerScreen} compact />}
+            <button
+              type="button"
+              onClick={lockNow}
+              title="Lock screen"
+              aria-label="Lock screen"
+              className="shrink-0 h-11 w-11 rounded-xl border bg-card/60 flex items-center justify-center hover:bg-muted transition-colors"
+            >
+              <Lock className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+        {settings}
+      </>
+    );
+  }
+
+  const sellingSurface = focusApplies(true, active);
 
   return (
     <>
-    {/* Flex header: the logo/chip (left) and actions/badge (right) clusters take
-        their content width; the nav lives in a band between them and is
-        centred within it. With six surfaces the nav is wider than that band on
-        most screens, so the band scrolls horizontally rather than overlapping
-        the side clusters or clipping a label — which needs `shrink-0` on the
-        tabs themselves to work at all; see `baseBtn` above for what happened
-        without it. On one row the band has basis zero, so it takes what the
-        two clusters leave, and scrolls.
-
-        SCRUM-505 — WHEN THE ROW RUNS OUT. The prototype's header is one row
-        with no rule for a narrow tablet (below 768px the phone shell takes
-        over; its only other breakpoint here is the station name at 2xl), and
-        its clusters were `min-w-0 shrink`. Where the row ran short they shrank
-        under their own content: the actions spilled leftwards over the park
-        chip (`justify-end` overflows towards the start), the logo, an image
-        the browser treats as compressible, was squeezed, and the band got 8px
-        and showed no tab. The prototype's own header did this at 768
-        (measured in Chromium with its own Khun Anan and HKT Central: an 8px
-        band, the logo at 50 of its 74px, the pricing chip 7px over the park
-        chip). The Cash action, the occupancy chip's "no gate" words and the
-        two-line park name have taken more of the row since: with staging's
-        content the Cash button sat 81px over the park chip from 768 to 820
-        and the band was 8px wide up to 1024.
-
-        So the clusters keep their content width (`shrink-0`) and the row
-        wraps instead (`flex-wrap`): nothing is drawn over anything. Three
-        rules, in the header's own vocabulary:
-          - below lg (an upright tablet) the tabs take a row of their own under
-            the bar, full width and centred, in the same pill with the same
-            scroll, as the phone shell gives its tabs a bar of their own;
-          - below xl the bar's labels drop to their icons the way the prototype
-            drops them at its tightest widths: "in park", the pricing words,
-            and Cash as the Settings button drops the station name. Each keeps
-            its words in its tooltip;
-          - the band is never narrower than two whole tabs (Tickets and F&B,
-            181px measured), so where the clusters would squeeze it under that
-            the actions wrap onto a row of their own, `ml-auto` keeping them at
-            the right, instead of the tabs vanishing. Only unusually wide
-            content does that: a printer chip, or a long name beside a stale
-            gate, on the narrowest tablets and just above xl, where the
-            labels come back.
-        Each cluster is the old row's height (`h-16` less its 1px border), so
-        a row of the bar is the 64px it was, and from xl up, with the till's
-        usual content, the header is the prototype's one row as it was.
-        Measured at nine widths from 360 to 1600px in
-        `test/scrum-505-header-widths.test.ts`. */}
-    <div className="shrink-0 flex flex-wrap items-center gap-x-3 px-6 border-b bg-card/30">
-      <div className="flex items-center gap-3 h-[calc(4rem-1px)] shrink-0">
-        <Link href="/" aria-label="Oto home">
-          <img src={logoUrl} alt="Oto" className="h-8 w-auto cursor-pointer" />
-        </Link>
-        <OccupancyChip />
-        <BranchSwitcher />
-        {leftExtra}
-      </div>
-
-      {/* Give the navigation its own row so the station controls never cover a tab. */}
-      <div className="order-last flex w-full min-w-0 justify-center pb-2">
-      <nav ref={navRef} className="max-w-full overflow-x-auto flex items-center gap-1 rounded-lg bg-muted p-1">
-          {active === 'tickets' ? (
-            <span className={activeBtn}>
-              <Ticket className="w-4 h-4" />
-              Tickets
-            </span>
-          ) : (
-            <Link href="/">
-              <button className={idleBtn}>
-                <Ticket className="w-4 h-4" />
-                Tickets
-              </button>
-            </Link>
-          )}
-
-          {active === 'fnb' ? (
-            <span className={activeBtn}>
-              <GlassWater className="w-4 h-4" />
-              F&amp;B
-            </span>
-          ) : (
-            <Link href="/order-station">
-              <button className={idleBtn}>
-                <GlassWater className="w-4 h-4" />
-                F&amp;B
-              </button>
-            </Link>
-          )}
-
-          {active === 'merch' ? (
-            <span className={activeBtn}>
-              <ShoppingBag className="w-4 h-4" />
-              Shop
-            </span>
-          ) : (
-            <Link href="/merch-station">
-              <button className={idleBtn}>
-                <ShoppingBag className="w-4 h-4" />
-                Shop
-              </button>
-            </Link>
-          )}
-
-          {active === 'parties' ? (
-            <span className={activeBtn}>
-              <Users className="w-4 h-4" />
-              Events
-            </span>
-          ) : (
-            <Link href={partiesHref}>
-              <button className={idleBtn}>
-                <Users className="w-4 h-4" />
-                Events
-              </button>
-            </Link>
-          )}
-
-          {active === 'dropoff' ? (
-            <span className={activeBtn}>
-              <Baby className="w-4 h-4" />
-              Check-in
-            </span>
-          ) : (
-            <Link href="/drop-off">
-              <button className={idleBtn}>
-                <Baby className="w-4 h-4" />
-                Check-in
-              </button>
-            </Link>
-          )}
-
-          {active === 'history' ? (
-            <span className={activeBtn}>
-              <ReceiptText className="w-4 h-4" />
-              History
-            </span>
-          ) : (
-            <Link href="/history">
-              <button className={idleBtn}>
-                <ReceiptText className="w-4 h-4" />
-                History
-              </button>
-            </Link>
-          )}
-
-          {active === 'today' ? (
-            <span className={activeBtn}>
-              <LineChart className="w-4 h-4" />
-              Today
-            </span>
-          ) : (
-            <Link href="/today">
-              <button className={idleBtn}>
-                <LineChart className="w-4 h-4" />
-                Today
-              </button>
-            </Link>
-          )}
-
-          {active === 'messages' ? (
-            <span className={activeBtn}>
-              <span className="relative">
-                <MessageCircle className="w-4 h-4" />
-                <UnreadBadge count={unread} />
-              </span>
-              Messages
-            </span>
-          ) : (
-            // SCRUM-733: the till's own messages; the Inbox is one press away inside.
-            <Link href="/messages">
-              <button type="button" className={idleBtn}>
-                <span className="relative">
-                  <MessageCircle className="w-4 h-4" />
-                  <UnreadBadge count={unread} />
-                </span>
-                Messages
-              </button>
-            </Link>
-          )}
-      </nav>
-      </div>
-
-      <div className="flex items-center justify-end gap-3 h-[calc(4rem-1px)] shrink-0 ml-auto">
-        {/* Silent while every printer on this station is well; red the moment
-            one is out of paper or stops answering (S2-06, PROJECT_CONTEXT
-            §7.3) — before anybody notices a receipt that never came out. */}
-        <PrinterHealthIndicator />
-        {/* SCRUM-1208 — the Printing panel: each printer's state and the
-            station's prints of the last hour. Icon only, to spare the tabs. */}
-        {station && (
-          <button type="button" className={idleBtn} title="Printing" aria-label="Printing" onClick={openPrinting}>
-            <Printer className="w-4 h-4" />
+      <div className="shrink-0 h-14 flex items-center gap-2 px-3 border-b bg-card/30" data-testid="top-row">
+        <div className="flex min-w-0 items-center gap-2">
+          <Link href="/" aria-label="Oto home" className="shrink-0">
+            <img src={logoUrl} alt="Oto" className="h-7 w-auto max-w-none cursor-pointer" />
+          </Link>
+          <button
+            type="button"
+            className={iconBtn}
+            title="Settings"
+            aria-label={settingsButtonName(count)}
+            onClick={() => openSettings()}
+          >
+            <Settings className="w-5 h-5" />
+            <UnreadBadge count={count} />
           </button>
-        )}
-        {/* S2-15a — the Cash action: record a paid-out or a safe drop against the
-            branch's one combined count (UI addition). */}
-        <CashMovementButton className={idleBtn} />
-        <PricingModeIndicator />
-        {rightExtra}
-        <div className="shrink-0">
-          <ThemeMenu />
+          <OperatorBadge inRow />
         </div>
-        <Link href="/station-setup">
-          <button className={idleBtn} title="Station setup">
-            <Settings className="w-4 h-4" />
-            {/* Label only on very wide screens — the nav now has six surfaces, so
-                hiding it below 2xl keeps the centred nav from overlapping this. */}
-            <span className="hidden 2xl:inline max-w-[140px] truncate">
-              {station?.stationName ?? 'Set up station'}
-            </span>
-          </button>
-        </Link>
-        <OperatorBadge />
+
+        {/* The band takes the row's spare width and centres the tabs in it. From
+            lg it never gives way (the account chip does); below lg it may, and
+            then scrolls to the active tab. */}
+        <div className="flex min-w-0 grow justify-center lg:shrink-0">
+          <nav ref={navRef} className="min-w-0 max-w-full overflow-x-auto flex items-center gap-0.5">
+            {active === 'tickets' ? (
+              <span className={activeBtn}>Tickets</span>
+            ) : (
+              <Link href="/">
+                <button type="button" className={idleBtn}>Tickets</button>
+              </Link>
+            )}
+
+            {active === 'fnb' ? (
+              <span className={activeBtn}>F&amp;B</span>
+            ) : (
+              <Link href="/order-station">
+                <button type="button" className={idleBtn}>F&amp;B</button>
+              </Link>
+            )}
+
+            {active === 'merch' ? (
+              <span className={activeBtn}>Shop</span>
+            ) : (
+              <Link href="/merch-station">
+                <button type="button" className={idleBtn}>Shop</button>
+              </Link>
+            )}
+
+            {active === 'parties' ? (
+              <span className={activeBtn}>Events</span>
+            ) : (
+              <Link href={partiesHref}>
+                <button type="button" className={idleBtn}>Events</button>
+              </Link>
+            )}
+
+            {/* SCRUM-1213 — managers only; the overdue bar's number rides on the tab,
+                its words in the tooltip, and the tab keeps its name "Check-in". */}
+            {showCheckIn &&
+              (active === 'dropoff' ? (
+                <span className={activeBtn} title={overstayWords(overstay.overdue, overstay.dueSoon) || undefined}>
+                  Check-in
+                  <OverdueCount overdue={overstay.overdue} dueSoon={overstay.dueSoon} />
+                </span>
+              ) : (
+                <Link href="/drop-off">
+                  <button type="button" className={idleBtn} title={overstayWords(overstay.overdue, overstay.dueSoon) || undefined}>
+                    Check-in
+                    <OverdueCount overdue={overstay.overdue} dueSoon={overstay.dueSoon} />
+                  </button>
+                </Link>
+              ))}
+
+            {active === 'history' ? (
+              <span className={activeBtn}>History</span>
+            ) : (
+              <Link href="/history">
+                <button type="button" className={idleBtn}>History</button>
+              </Link>
+            )}
+
+            {active === 'today' ? (
+              <span className={activeBtn}>Today</span>
+            ) : (
+              <Link href="/today">
+                <button type="button" className={idleBtn}>Today</button>
+              </Link>
+            )}
+
+            {active === 'messages' ? (
+              <span className={activeBtn}>
+                Messages
+                <UnreadBadge count={unread} inline />
+              </span>
+            ) : (
+              // SCRUM-733: the till's own messages; the Inbox is one press away inside.
+              <Link href="/messages">
+                <button type="button" className={idleBtn}>
+                  Messages
+                  <UnreadBadge count={unread} inline />
+                </button>
+              </Link>
+            )}
+          </nav>
+        </div>
+
+        <div className="flex shrink-0 items-center justify-end gap-2">
+          {customerScreen && <CustomerScreenButton control={customerScreen} compact={false} />}
+          {sellingSurface && (
+            <button type="button" className={iconBtn} title="Focus" aria-label="Focus" onClick={() => setFocus(true)}>
+              <Maximize className="w-5 h-5" />
+            </button>
+          )}
+        </div>
       </div>
-    </div>
-
-    {/* POS-wide link strip: shown only when this till is working without the
-        internet, or cannot reach the platform at all. Above the low-stock
-        strip because a link fault outranks a low bottle of syrup — and, like
-        it, hidden entirely when there is nothing to say. */}
-    <StationLinkBanner />
-
-    {/* SCRUM-1208 — a printer of this station in a fault: which one, what is
-        wrong and what to check. Hidden while every printer is ready. Above the
-        low-stock strip: a guest's band outranks a low bottle of syrup. */}
-    <PrinterAlertBanner />
-    <PrintingPanel />
-
-    {/* POS-wide low-stock reminder strip. Hidden when nothing needs restocking. */}
-    {alerts.length > 0 && (
-      <div
-        role="status"
-        className={`shrink-0 flex items-center gap-2 px-6 py-1.5 text-sm font-semibold border-b ${
-          // SCRUM-997 — on the dark theme the strip's own red (`--destructive`, a deep
-          // red) read about 1.7:1 on its wash; its writing is red-300 there (9:1, the
-          // names at 80% 6.2:1). The light theme and the shared token are unchanged.
-          outCount > 0
-            ? 'bg-destructive/15 text-destructive dark:text-red-300 border-destructive/30'
-            : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
-        }`}
-      >
-        {outCount > 0 ? (
-          <PackageX className="w-4 h-4 shrink-0" />
-        ) : (
-          <AlertTriangle className="w-4 h-4 shrink-0" />
-        )}
-        <span className="shrink-0">
-          {outCount > 0 && `${outCount} out of stock`}
-          {outCount > 0 && lowCount > 0 && ' · '}
-          {lowCount > 0 && `${lowCount} low`}
-        </span>
-        <span className="min-w-0 truncate font-normal opacity-80">
-          {alerts
-            .slice(0, 4)
-            .map((a) => (a.sizeLabel ? `${a.name} (${a.sizeLabel})` : a.name))
-            .join(', ')}
-          {alerts.length > 4 && ` +${alerts.length - 4} more`}
-        </span>
-      </div>
-    )}
+      {settings}
     </>
   );
 }

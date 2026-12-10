@@ -56,6 +56,10 @@ export interface HeaderReading {
       scrollLeft: number;
     } | null;
   } | null;
+  /**
+   * The park chip. Null on the till's one top row (SCRUM-1213), where the
+   * branch is in the Settings window; the phone bar still draws it.
+   */
   chip: {
     text: string;
     width: number;
@@ -63,7 +67,7 @@ export interface HeaderReading {
     lines: number;
     /** The name's text is wider or taller than its box shows. */
     clipped: boolean;
-  };
+  } | null;
 }
 
 const EPS = 0.5;
@@ -200,8 +204,8 @@ export function readHeader(): HeaderReading {
   const natural = img.naturalHeight > 0 ? (img.naturalWidth * imgRect.height) / img.naturalHeight : 0;
 
   const name = row.querySelector('span[title]');
-  if (!(name instanceof HTMLElement)) throw new Error('no park name in the chip');
-  const chip = name.closest('button') ?? name.parentElement ?? name;
+  if (layout === 'phone' && !(name instanceof HTMLElement)) throw new Error('no park name in the chip');
+  const chip = name instanceof HTMLElement ? (name.closest('button') ?? name.parentElement ?? name) : null;
 
   const rowRect = row.getBoundingClientRect();
   return {
@@ -213,11 +217,14 @@ export function readHeader(): HeaderReading {
     outside,
     logo: { width: imgRect.width, natural },
     nav: navReading,
-    chip: {
-      text: name.textContent ?? '',
-      width: chip.getBoundingClientRect().width,
-      lines: lineCount(name),
-      clipped: name.scrollWidth > name.clientWidth + EPS || name.scrollHeight > name.clientHeight + EPS,
-    },
+    chip:
+      name instanceof HTMLElement && chip
+        ? {
+            text: name.textContent ?? '',
+            width: chip.getBoundingClientRect().width,
+            lines: lineCount(name),
+            clipped: name.scrollWidth > name.clientWidth + EPS || name.scrollHeight > name.clientHeight + EPS,
+          }
+        : null,
   };
 }

@@ -2,6 +2,7 @@ import { createElement, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StationHeader } from '@/components/shared/StationHeader';
+import { setFocusMode } from '@/lib/focusMode';
 import { MobileShell } from '@/components/mobile/MobileShell';
 import { useIsMobile } from '@/hooks/use-mobile';
 import type { ApiStationPrinter } from '@/api/platform';
@@ -27,6 +28,11 @@ import '@/index.css';
  * the till is on (`dropoff` is the Check-in tab), `operator=`, `park=` and
  * `station=` for the names drawn, `cash=no` for an account without the Cash
  * action, `parks=one` for a single-park account.
+ *
+ * SCRUM-1213 — the one top row: the header is drawn as the Tickets till draws
+ * it, with its Customer screen button (`display=no` for a page without the
+ * display harness), for a manager unless `role=staff`; `focus=on` draws the
+ * Focus mode strip instead.
  * Open it by hand with `startHeaderHarness()` (`server.ts`) to look at one.
  */
 const params = new URLSearchParams(window.location.search);
@@ -94,6 +100,13 @@ const active = (params.get('active') ?? 'tickets') as Parameters<typeof StationH
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
+/** The Tickets till's Customer screen control: the half hidden, the harness's own words. */
+const customerScreen =
+  params.get('display') === 'no'
+    ? undefined
+    : { shown: false, onToggle: () => undefined, status: 'Test harness — staff till and customer display share one live sale.' };
+if (params.get('focus') === 'on') setFocusMode(true);
+
 function Page() {
   const isMobile = useIsMobile();
   useEffect(() => {
@@ -104,7 +117,7 @@ function Page() {
     : createElement(
         'div',
         { id: 'till', className: 'h-[100dvh] w-full flex flex-col bg-background' },
-        createElement(StationHeader, { active }),
+        createElement(StationHeader, { active, customerScreen }),
       );
 }
 

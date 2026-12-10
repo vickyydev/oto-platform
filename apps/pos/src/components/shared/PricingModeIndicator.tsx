@@ -19,8 +19,13 @@ import type { RateModeResult } from '@/lib/pricingMode';
  * same answer rather than two computations that happened to agree. This poll
  * is what keeps that answer live — a minute apart, so a day or holiday
  * rollover reaches the prices as quickly as it reaches the chip.
+ *
+ * SCRUM-1213 — the till's top row no longer draws the chip, but it still runs
+ * the poll (`usePricingModeAnswer`) on every staff page, so the prices stay
+ * live. The words are shown in the Settings window ("Pricing today") and as a
+ * small pill where a ticket is being chosen (`PricingModePill`).
  */
-export function PricingModeIndicator() {
+export function usePricingModeAnswer(): RateModeResult {
   const { branch } = useBranch();
   const [remote, setRemote] = useState<RateModeResult | null>(null);
 
@@ -51,11 +56,21 @@ export function PricingModeIndicator() {
     };
   }, [branch?.apiId]);
 
-  const { mode, reason, overrideName } = remote ?? todayRateMode();
+  return remote ?? todayRateMode();
+}
+
+/**
+ * The chip itself. `words` 'always' shows the reason at every width (the
+ * Settings window, the ticket screens); 'xl' keeps the header's old rule of
+ * the icon alone below xl.
+ */
+export function PricingModeChip({ answer, words = 'xl' }: { answer: RateModeResult; words?: 'xl' | 'always' }) {
+  const { mode, reason, overrideName } = answer;
   const isWeekend = mode === 'weekend';
   return (
     <span
       title={reason}
+      data-testid="pricing-mode"
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
         isWeekend
           ? 'bg-amber-500/15 text-amber-500'
@@ -68,7 +83,26 @@ export function PricingModeIndicator() {
           colour and the icon still tell weekend and holiday from weekday, and
           the tooltip carries the words. This chip is drawn only in the station
           header (768px and up), so the prototype's `sm:` never hid anything. */}
-      <span className="sr-only xl:not-sr-only">{reason}</span>
+      <span className={words === 'always' ? undefined : 'sr-only xl:not-sr-only'}>{reason}</span>
     </span>
   );
+}
+
+export function PricingModeIndicator() {
+  return <PricingModeChip answer={usePricingModeAnswer()} />;
+}
+
+/**
+ * SCRUM-1213 — "Weekday pricing" / "Weekend pricing" stays visible where a
+ * price is being chosen. It reads the answer the top row's poll last handed
+ * the cart (`todayRateMode`), so it never disagrees with the price charged,
+ * and looks again each minute.
+ */
+export function PricingModePill() {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => tick((n) => n + 1), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return <PricingModeChip answer={todayRateMode()} words="always" />;
 }

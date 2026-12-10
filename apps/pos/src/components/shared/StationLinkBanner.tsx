@@ -18,33 +18,42 @@ import { useStation } from '@/station/StationContext';
  * working alone answers a lookup from the copy it last took, and somebody who
  * registered at another till this morning will not be there.
  *
- * WHERE IT SITS. Under the header, above the low-stock strip, in the same
- * clothes that strip already wears: full width, one line, role="status", the
- * same two tints (destructive and amber-500) the prototype uses for "something
- * is wrong" and "something needs watching". No new colour, no new shape, and
- * nothing moved — a link fault simply outranks a low bottle of syrup, so it
- * goes above it.
+ * WHERE IT SITS. SCRUM-1213: in the Settings window's "Needs attention"
+ * section, first, as a card in the same two tints (destructive and amber-500)
+ * the prototype uses for "something is wrong" and "something needs watching";
+ * the Settings button carries the red count while it shows. The till's top row
+ * reads the link (`useStationLinkReading`, below) so the count is live with the
+ * window closed. The words and the "What still works" button are as they were
+ * on the strip under the header.
  *
  * WHEN IT APPEARS. Only when the platform actually says one of these things.
  * A deployment whose API has no `/me/station/link` yet shows nothing at all,
  * rather than a banner making promises about a box agent that is not running
  * there.
  */
-export function StationLinkBanner() {
-  const { station, fleetAvailable } = useStation();
-  const reading = useStationLink(fleetAvailable && station !== null);
-  const state = linkState({ link: reading.link, reachable: reading.reachable });
-  const prices = useBoxPrices(state === 'box_alone' ? (station?.stationId ?? null) : null);
+export function StationLinkBanner({ reading }: { reading?: StationLinkReading } = {}) {
+  const own = useStationLinkReading(reading === undefined);
+  const { state, link, silentForSeconds, prices } = reading ?? own;
 
   if (state === 'fine' || state === 'unknown') return null;
-  return (
-    <Banner
-      state={state}
-      link={reading.link}
-      silentForSeconds={reading.silentForSeconds}
-      prices={prices}
-    />
-  );
+  return <Banner state={state} link={link} silentForSeconds={silentForSeconds} prices={prices} />;
+}
+
+/** What the link card shows, read once by the till's top row for its count and the card. */
+export interface StationLinkReading {
+  state: LinkState;
+  link: StationLink | null;
+  silentForSeconds: number | null;
+  prices: BridgeStatus['catalogue'] | null;
+}
+
+/** The station link as the card says it; `enabled` false reads nothing (the caller passed its own). */
+export function useStationLinkReading(enabled = true): StationLinkReading {
+  const { station, fleetAvailable } = useStation();
+  const reading = useStationLink(enabled && fleetAvailable && station !== null);
+  const state = linkState({ link: reading.link, reachable: reading.reachable });
+  const prices = useBoxPrices(enabled && state === 'box_alone' ? (station?.stationId ?? null) : null);
+  return { state, link: reading.link, silentForSeconds: reading.silentForSeconds, prices };
 }
 
 /**
@@ -227,22 +236,22 @@ function Banner({
   const words = wordingFor(state, link, silentForSeconds, prices);
 
   return (
-    <div className={`shrink-0 border-b ${TONES[words.tone]}`}>
-      <div role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 px-6 py-1.5 text-sm font-semibold">
+    <div className={`rounded-xl border ${TONES[words.tone]}`} data-testid="station-link-attention">
+      <div role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5 text-sm font-semibold">
         <span className="shrink-0">{words.icon}</span>
         <span className="shrink-0">{words.headline}</span>
         {words.detail && <span className="min-w-0 truncate font-normal opacity-80">{words.detail}</span>}
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="ml-auto shrink-0 underline underline-offset-4 font-semibold"
+          className="ml-auto shrink-0 min-h-11 underline underline-offset-4 font-semibold"
         >
           {open ? 'Hide' : 'What still works'}
         </button>
       </div>
 
       {open && (
-        <div className="px-6 pb-2.5 grid gap-x-8 gap-y-2 sm:grid-cols-2 text-sm font-normal">
+        <div className="px-4 pb-3 grid gap-x-8 gap-y-2 sm:grid-cols-2 text-sm font-normal">
           <Column title="Still works" lines={words.works} empty="Nothing on this screen." />
           <Column title="Does not work" lines={words.broken} />
           {words.next && <p className="sm:col-span-2 opacity-80">{words.next}</p>}
