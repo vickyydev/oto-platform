@@ -85,7 +85,8 @@ import {
 import { QuoteRefusalNote } from '@/components/fnb/QuoteRefusalNote';
 import { QuoteFaultNote } from '@/components/fnb/QuoteFaultNote';
 import { dropDiscountsForRemovedLines } from '@/lib/manualDiscount';
-import { ScanWristband, useHeldBandOnBox } from '@/components/fnb/ScanWristband';
+import { NO_TAB_FOUND_HINT, ScanWristband, noTabFoundTitle, plainBandTab, useHeldBandOnBox } from '@/components/fnb/ScanWristband';
+import { ToastAction } from '@/components/ui/toast';
 import { FoodSafetyBanner } from '@/components/fnb/FoodSafetyBanner';
 import { BenefitScanModal, type ScannedBenefit } from '@/components/fnb/BenefitScanModal';
 import { newId, oneDiscountHeldWords, orderDiscountsOf } from '@oto/shared';
@@ -137,6 +138,9 @@ export default function OrderStation() {
   const menuFromPlatform = menuIsServerBacked();
 
   const [stage, setStage] = useState<Stage>('scan');
+  // SCRUM-1226 — read by a band look-up's late answer and the refusal's guest button.
+  const stageRef = useRef<Stage>(stage);
+  stageRef.current = stage;
   const [wristband, setWristband] = useState<Wristband | null>(null);
   const menuItems = useMemo(() => wristband?.stayId
     ? branchMenu.filter(item => effectiveTaxCategory(item, menuCategories) !== 'bar')
@@ -1080,13 +1084,32 @@ export default function OrderStation() {
    * band carries no wallet and no stay): it opens its own tab, with no credit.
    */
   const loadUnknownCode = async (code: string) => {
+    // An answer that lands after staff moved on (a guest order started) belongs to nobody.
+    const stillScanning = () => !staffLocked.current && stageRef.current === 'scan';
     const hit = await partyBandOf(partyBranchId, code);
-    if (staffLocked.current) return;
-    if (!hit) {
-      toast({ title: `No tab found for "${code}"`, description: 'Try another code or continue as guest.', variant: 'destructive' });
+    if (!stillScanning()) return;
+    if (hit) {
+      loadBand({ id: hit.band.id, code, customerNickname: hit.band.label, creditBalanceTHB: 0, gateAccess: false });
       return;
     }
-    loadBand({ id: hit.band.id, code, customerNickname: hit.band.label, creditBalanceTHB: 0, gateAccess: false });
+    // SCRUM-1226 — a plain ticket wristband: its own tab, no credit, paid the normal ways.
+    const plain = await plainBandTab(partyBranchId, code);
+    if (!stillScanning()) return;
+    if (plain) {
+      loadBand(plain);
+      return;
+    }
+    // No wristband of this park: refused, never a dead end.
+    toast({
+      title: noTabFoundTitle(code),
+      description: NO_TAB_FOUND_HINT,
+      variant: 'destructive',
+      action: (
+        <ToastAction altText="Continue as guest" onClick={() => { if (stageRef.current === 'scan') loadBand(null); }}>
+          Continue as guest
+        </ToastAction>
+      ),
+    });
   };
 
   /**

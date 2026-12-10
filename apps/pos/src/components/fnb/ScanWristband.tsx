@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ApiResponse } from '@oto/api-types';
+import { BOX_WALLET_REFUSALS, bandShortCode, isBandCodeShape, normaliseBandCode, parseBandShortCode } from '@oto/shared';
 import { Wristband } from '@/types';
 import { getWristbandByCode, getMockWristbands } from '@/mockApi';
-import { ApiError } from '@/api/client';
+import { api, ApiError } from '@/api/client';
 import { BOX_CREDIT_REFUSAL_CODES, lookupBandFoodOnBox, lookupWalletOnBox, scanBand, walletKeyOf, wristbandOfBoxScan, wristbandOfBoxWallet } from '@/api/wallet';
 import { apiBranchIdForSlug } from '@/api/catalogBridge';
 import { getActiveBranch } from '@/store/catalogStore';
@@ -109,7 +111,9 @@ export function ScanWristband({
     }
     inFlight.current = true;
     setLooking(true);
-    const found = await loadTabOrPartyBand(value, onUnknownCode ? undefined : findPartyBand);
+    // A station that answers an unknown code itself (`onUnknownCode`) asks the
+    // party and the band records there; any other asks them here (SCRUM-1226).
+    const found = await loadTabOrPartyBand(value, onUnknownCode ? undefined : findPartyBand, !onUnknownCode);
     inFlight.current = false;
     setLooking(false);
     if (!onScreen.current || (fromScanner && screenHidden())) return;
@@ -133,7 +137,9 @@ export function ScanWristband({
         onUnknownCode(value.trim());
         return;
       }
-      setError(`No tab found for "${value}". Try a code below or continue as guest.`);
+      // SCRUM-1226 — no wristband of this park carries the code: a refusal,
+      // never a dead end (the guest button sits under these words).
+      setError(`${noTabFoundTitle(value)}. ${NO_TAB_FOUND_HINT}`);
       keepForReplacing();
       return;
     }
@@ -211,6 +217,13 @@ export function ScanWristband({
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
+        )}
+        {/* SCRUM-1226 — a code that opened nothing is never a dead end: the order goes on as a guest's. */}
+        {error && !looking && onGuest && (
+          <Button type="button" variant="outline" className="mb-4 gap-2" onClick={onGuest} data-testid="unknown-code-guest">
+            <UserRound className="w-4 h-4" />
+            Continue as guest
+          </Button>
         )}
 
         {showDemoBands && <div className="mt-6">
@@ -351,17 +364,95 @@ export async function loadScannedTab(value: string): Promise<{ wristband: Wristb
 
 /**
  * SCRUM-1200 — the tab a code opens, or, when no tab knows it (no wallet, no
- * stay, no error), the party wristband `findPartyBand` answers for it. With no
- * `findPartyBand`, exactly `loadScannedTab`.
+ * stay, no error), the party wristband `findPartyBand` answers for it.
+ *
+ * SCRUM-1226 — and when no party answers either, the park's own band records:
+ * a plain ticket wristband opens its own tab with no credit (`plainBandTab`).
+ * `askBandRecords` false: exactly the party step as before (the F&B station
+ * asks the records itself, after its own party look-up).
  */
 export async function loadTabOrPartyBand(
   value: string,
   findPartyBand?: (code: string) => Promise<Wristband | null>,
+  askBandRecords = true,
 ): Promise<{ wristband: Wristband | null; error: string | null }> {
   const looked = await loadScannedTab(value);
-  if (looked.error || looked.wristband || !findPartyBand) return looked;
-  const party = await findPartyBand(value.trim());
-  return party ? { wristband: party, error: null } : looked;
+  if (looked.error || looked.wristband) return looked;
+  const party = findPartyBand ? await findPartyBand(value.trim()) : null;
+  if (party) return { wristband: party, error: null };
+  if (!askBandRecords) return looked;
+  const plain = await plainBandTab(apiBranchIdForSlug(getActiveBranch().id), value);
+  return plain ? { wristband: plain, error: null } : looked;
+}
+
+// --- SCRUM-1226: a wristband with no tab still takes an order ---------------------------
+
+/** The refusal's title for a code no wristband of this park carries. */
+export const noTabFoundTitle = (code: string) => `No tab found for "${code.trim()}"`;
+/** What staff do next: the order is never stuck on an unknown code. */
+export const NO_TAB_FOUND_HINT = 'Check the code, or take the order as a guest.';
+
+type BandHolderRead = ApiResponse<'/sales/band-holder', 'get'>;
+
+/**
+ * SCRUM-1226 — A PLAIN WRISTBAND OPENS ITS OWN TAB.
+ *
+ * A ticket wristband carries no wallet and no stay, so the counter scan knew
+ * nothing of it and the station said "No tab found": nobody wearing one could
+ * order food. The park's band records are asked now — the read the Tickets
+ * till's band lookup uses (`GET /sales/band-holder`, `pos:checkin:read`,
+ * which every counter role holds) — and a band they name opens its own tab:
+ * the holder's name where one is recorded, else the band's kind, with the
+ * printed short code (the party band's wording), and ฿0 credit. The order is
+ * paid the normal ways; no credit is offered that the band does not hold.
+ *
+ * Null for a code no band of this branch carries, an unclear short code, or a
+ * read that could not be made: the station then refuses, with its guest button.
+ */
+export async function plainBandTab(branchApiId: string | null, code: string): Promise<Wristband | null> {
+  const key = code.trim();
+  if (!branchApiId || !key) return null;
+  try {
+    const holder = await api.get<BandHolderRead>(`/sales/band-holder?${new URLSearchParams({ band: key, branchId: branchApiId })}`);
+    return holder.found ? plainBandTabOf(holder, key) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The tab for a band the park's records name: its own id, the scanned key, no credit. */
+export function plainBandTabOf(holder: Extract<BandHolderRead, { found: true }>, key: string): Wristband {
+  const wearer = holder.name?.trim() || (holder.kind === 'kid' ? 'Child' : 'Adult');
+  return {
+    id: holder.bandId,
+    code: key.trim(),
+    customerNickname: holder.shortCode ? `${wearer} · ${holder.shortCode}` : wearer,
+    creditBalanceTHB: 0,
+    gateAccess: false,
+  };
+}
+
+/** The one line a band the box could not check opens with, on the payment's credit card. */
+export const BAND_NOT_CHECKED_ON_BOX =
+  'This counter’s box could not check this wristband, so it carries no credit here. Take the order in cash or card.';
+
+/** The short code printed under a band, for a key of a band's shape (its QR or its short code). Null otherwise. */
+function printedBandCode(key: string): string | null {
+  if (isBandCodeShape(key)) return bandShortCode(key) ?? normaliseBandCode(key);
+  const short = parseBandShortCode(key);
+  return short ? `${short.prefix}-${short.tail}` : null;
+}
+
+/**
+ * SCRUM-1226 — on the box lane, a key of a wristband's shape that the box
+ * cannot name (no stay, no wallet copy, or no answer) still opens: its own
+ * tab, ฿0 credit, and `note` saying why on the credit card. Null for a key that
+ * is no band's shape, which keeps its refusal.
+ */
+function uncheckedBandTab(key: string, note: string): Wristband | null {
+  const printed = printedBandCode(key);
+  if (!printed) return null;
+  return { id: key, code: key, customerNickname: `Wristband · ${printed}`, creditBalanceTHB: 0, gateAccess: false, creditNote: note };
 }
 
 /**
@@ -375,6 +466,11 @@ export async function loadTabOrPartyBand(
  * the allergy alert, the food consent and the prepaid items reach the order as
  * they do online, and a stay the box knows opens the tab whatever it says
  * about credit.
+ *
+ * SCRUM-1226 — a key of a wristband's shape the box cannot name (no stay, no
+ * copy of a wallet, or no answer at all) is never refused: it opens its own
+ * tab with ฿0 and one line on the credit card saying it could not be checked.
+ * Only a key of no band's shape keeps the refusal.
  */
 async function loadFromBox(
   stationId: string,
@@ -401,10 +497,15 @@ async function loadFromBox(
         return { wristband: { id: walletId, code: key, customerNickname: 'Guest', creditBalanceTHB: 0, gateAccess: false,
           creditNote: err.message }, error: null };
       }
+      // SCRUM-1226 — a wristband the box holds no wallet for still takes an order, ฿0.
+      const band = uncheckedBandTab(key, err.code === BOX_WALLET_REFUSALS.unknown.code ? BAND_NOT_CHECKED_ON_BOX : err.message);
+      if (band) return { wristband: band, error: null };
       return { wristband: null, error: err.message };
     }
     if (stayTab) return { wristband: said ? { ...stayTab, creditNote: said } : stayTab, error: null };
     if (base) return { wristband: base, error: null };
+    const band = uncheckedBandTab(key, BAND_NOT_CHECKED_ON_BOX);
+    if (band) return { wristband: band, error: null };
     return { wristband: null, error: said
       ? `This counter’s box could not look this band up: ${said}`
       : 'Could not reach this counter’s box to look this band up — check the connection and scan again.' };
