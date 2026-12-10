@@ -13,12 +13,18 @@ import { walkInByPhone } from './walk-in';
  * either is refused before any money is taken, and the board checks the child
  * in with no payment.
  *
+ * SCRUM-1213 — the Check-in board is a manager's (reception has no Check-in
+ * tab), so the board's own test signs in with the manager account
+ * (`POS_E2E_ADMIN_PHONE`); everything at the till is still reception's.
+ *
  * Runs on the isolated harness: `pnpm --filter @oto/pos e2e e2e/dropoff-paid-at-till.spec.ts`.
  * `POS_E2E_SHOTS` names a folder to keep the screens in.
  */
 
 const PHONE = process.env.POS_E2E_PHONE ?? '';
 const PASSWORD = process.env.POS_E2E_PASSWORD ?? '';
+const MANAGER_PHONE = (process.env.POS_E2E_ADMIN_PHONE ?? '').replace(/^\+66/, '');
+const MANAGER_PASSWORD = process.env.POS_E2E_ADMIN_PASSWORD ?? '';
 const SHOTS = process.env.POS_E2E_SHOTS ?? '';
 const BRANCH_CODE = 'hkt-central';
 
@@ -36,10 +42,11 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: resolve(SHOTS, `${name}.png`) });
 }
 
-async function signIn(page: Page): Promise<void> {
+/** Signs in as reception, or as a manager where the Check-in board is used. */
+async function signIn(page: Page, account: 'reception' | 'manager' = 'reception'): Promise<void> {
   await page.goto('/');
-  await page.locator('input[inputmode="tel"], input[type="tel"]').first().fill(PHONE);
-  await page.locator('input[type="password"]').first().fill(PASSWORD);
+  await page.locator('input[inputmode="tel"], input[type="tel"]').first().fill(account === 'manager' ? MANAGER_PHONE : PHONE);
+  await page.locator('input[type="password"]').first().fill(account === 'manager' ? MANAGER_PASSWORD : PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   const picker = page.getByRole('heading', { name: 'Which station are you on?' });
   await expect
@@ -209,7 +216,8 @@ test('a second sale for the same child is refused before any money is taken', as
 
 test('the board checks the child in with no payment', async ({ page }) => {
   requireFixture();
-  await signIn(page);
+  test.skip(!MANAGER_PHONE || !MANAGER_PASSWORD, 'Set POS_E2E_ADMIN_PHONE and POS_E2E_ADMIN_PASSWORD (the Check-in board is a manager\'s)');
+  await signIn(page, 'manager');
   await page.getByRole('button', { name: 'Check-in', exact: true }).click();
   await page.getByPlaceholder('Search child, parent or phone…').fill(noChoice.parent);
   const card = page

@@ -27,9 +27,16 @@ import type { HeaderReading } from './support/header-harness/measure';
  *
  * Same page and server as the first test (`support/header-harness`), same
  * browser search; skipped, with a warning, where no browser can be started.
+ *
+ * SCRUM-1213 — the till's one top row: the same sweep holds the new row to
+ * the same rules (nothing over anything, no text over text, nothing off the
+ * window, the row never scrolls sideways), and to its own: one row 56px high,
+ * every tab whole from 1024px, the Customer screen button's words from 1100px.
+ * The park chip, the Cash action and the "in park" and pricing words are in
+ * the Settings window now, never on the row.
  */
 
-const WIDTHS = [768, 820, 896, 960, 1023, 1024, 1112, 1194, 1279, 1280, 1366, 1440, 1535, 1536, 1600] as const;
+const WIDTHS = [768, 820, 896, 960, 1023, 1024, 1099, 1100, 1112, 1133, 1194, 1279, 1280, 1366, 1440, 1535, 1536, 1600] as const;
 
 interface Variant {
   label: string;
@@ -49,6 +56,8 @@ const VARIANTS: Variant[] = [
     label: 'a long full name with every chip at its longest',
     query: 'operator=Siriporn%20Wattanakulchai&printer=bad&pricing=holiday&gate=stale',
   },
+  { label: 'a reception account with a long name', query: 'role=staff&operator=ZZ%20TEST%20Reception%20Longname%20Account&gate=live' },
+  { label: 'a page without the display harness', query: 'display=no&operator=ZZ%20TEST%20Khun%20Long&active=history' },
 ];
 
 /**
@@ -56,7 +65,9 @@ const VARIANTS: Variant[] = [
  * every text run's line boxes in the header row, clipped to any ancestor that
  * clips them, and the pairs of runs from different elements that share more
  * than a pixel each way. A scrolled-away tab is clipped by the band and drops
- * out; a label drawn over a chip does not.
+ * out; a label drawn over a chip does not. SCRUM-1213 — the element holding
+ * the text counts too: the account name cut with an ellipsis (its own
+ * `truncate`) paints only inside its own box, and is read so.
  */
 const TEXT_OVERLAPS = `(() => {
   const row = document.querySelector('#till > div');
@@ -66,7 +77,7 @@ const TEXT_OVERLAPS = `(() => {
     const cs = getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') continue;
     let x1 = -Infinity, x2 = Infinity, y1 = -Infinity, y2 = Infinity;
-    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+    for (let a = el; a && a !== document.body; a = a.parentElement) {
       const as = getComputedStyle(a);
       const ar = a.getBoundingClientRect();
       if (as.overflowX !== 'visible') { x1 = Math.max(x1, ar.left); x2 = Math.min(x2, ar.right); }
@@ -93,7 +104,7 @@ const TEXT_OVERLAPS = `(() => {
   return out;
 })()`;
 
-/** Which of the prototype's labels are on screen in the header row. */
+/** Which labels are on screen in the header row. */
 const LABELS_SHOWN = `(() => {
   const row = document.querySelector('#till > div');
   const shown = (pred) => Array.from(row.querySelectorAll('span, button')).some((el) => {
@@ -107,13 +118,14 @@ const LABELS_SHOWN = `(() => {
     cash: shown((t) => t === 'Cash'),
     inPark: shown((t) => t === 'in park'),
     pricing: shown((t) => /pricing/i.test(t)),
+    customerScreen: shown((t) => t === 'Customer screen'),
   };
 })()`;
 
 interface Reading {
   header: HeaderReading;
   textOverlaps: string[];
-  labels: { cash: boolean; inPark: boolean; pricing: boolean };
+  labels: { cash: boolean; inPark: boolean; pricing: boolean; customerScreen: boolean };
 }
 
 async function launch(): Promise<{ browser: Browser | null; why: string }> {
@@ -197,28 +209,25 @@ describe.skipIf(!browser)('SCRUM-505 review — the header at the widths that ch
           expect(r.row.scrollWidth).toBeLessThanOrEqual(r.row.width + 0.5);
           // The logo at its own width.
           expect(r.logo.width).toBeGreaterThanOrEqual(r.logo.natural - 0.5);
-          // The park's name whole: two lines for the long names (SCRUM-443),
-          // one or two for a short one, never cut.
-          expect(r.chip.clipped).toBe(false);
-          if (variant.shortPark) expect(r.chip.lines).toBeLessThanOrEqual(2);
-          else expect(r.chip.lines).toBe(2);
-          // Two whole tabs at least, each label on one line, the rest a scroll away.
+          // SCRUM-1213 — one row, 56px high: the tabs beside the logo, not under it.
+          expect(r.row.height).toBeCloseTo(56, 0);
+          const band = r.controls.find((c) => c.name === 'tab band')!;
+          const logo = r.controls.find((c) => c.name === 'Oto home')!;
+          expect(band.top).toBeLessThan(logo.bottom);
+          // Each label on one line; every tab whole from 1024px, two at least below it.
           const nav = r.nav!;
           expect(nav.wholeTabsVisible).toBeGreaterThanOrEqual(2);
           expect(nav.rows).toBe(1);
           expect(nav.labelsWhole).toBe(true);
           if (nav.scrollWidth > nav.width + 0.5) expect(nav.overflowX).toBe('auto');
-          // The Cash action is drawn exactly when the account may use it.
-          expect(r.controls.some((c) => c.name === 'Paid-out or safe drop')).toBe(!variant.noCash);
-
-          const band = r.controls.find((c) => c.name === 'tab band')!;
-          const logo = r.controls.find((c) => c.name === 'Oto home')!;
-          expect(band.top).toBeGreaterThanOrEqual(logo.bottom);
-
-          if (width >= 1280) {
-            // The prototype's labels, as it drew them from 1280 up.
-            expect(labels).toEqual({ cash: !variant.noCash, inPark: true, pricing: true });
-          }
+          if (width >= 1024) expect(nav.wholeTabsVisible).toBe(nav.tabs);
+          // The park chip, Cash, "in park" and the pricing words are in Settings,
+          // never on the row, whatever the account may do there.
+          expect(r.chip).toBeNull();
+          expect(r.controls.some((c) => c.name === 'Paid-out or safe drop')).toBe(false);
+          expect(labels.cash || labels.inPark || labels.pricing).toBe(false);
+          // The Customer screen button's words from 1100px, on the pages that have it.
+          expect(labels.customerScreen).toBe(!variant.query.includes('display=no') && width >= 1100);
         });
       }
     });

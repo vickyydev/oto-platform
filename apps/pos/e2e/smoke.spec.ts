@@ -67,6 +67,25 @@ async function signOut(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Oto POS is locked' })).toBeVisible();
 }
 
+/**
+ * SCRUM-1213 — the till's Settings window, opened at one section. The words
+ * that used to sit on the till's top row (pricing today, the display's
+ * connection, the theme) are read there.
+ */
+async function openSettings(page: Page, section: 'This till' | 'Display'): Promise<Locator> {
+  await page.getByRole('button', { name: /^Settings(, \d+ needs? attention)?$/ }).click();
+  const settings = page.getByTestId('settings-window');
+  await expect(settings).toBeVisible();
+  await settings.getByRole('tab', { name: section, exact: true }).click();
+  return settings;
+}
+
+/** Closes the Settings window with Escape, as staff do. */
+async function closeSettings(page: Page): Promise<void> {
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('settings-window')).toHaveCount(0);
+}
+
 async function clearStaffPage(page: Page): Promise<void> {
   try {
     if (!signedOutPages.has(page)) {
@@ -283,7 +302,10 @@ test('lock → sign in → membership lookup → child confirm → sign out', as
   requireLocalFixture(baseURL);
   await page.goto('/');
   await signIn(page);
-  await expect(page.getByText(/Weekday pricing|Weekend pricing/).first()).toBeVisible();
+  // SCRUM-1213 — today's pricing is said in Settings → This till.
+  const settings = await openSettings(page, 'This till');
+  await expect(settings.getByText(/Weekday pricing|Weekend pricing/).first()).toBeVisible();
+  await closeSettings(page);
   const fixture = await pairedDisplay(browser, page, baseURL);
   try {
     const originalResponse = await page.request.get('/api/members/lookup', { params: { phone: MEMBER_PHONE } });
@@ -1611,8 +1633,12 @@ test('separate display guest shop uses captured sizes, lock retention, disconnec
     // itself: when the separate display drops, the till stops calling it
     // connected and the fallback is staff pressing Show customer display,
     // which draws the same captured line (name with its size) inline.
+    // SCRUM-1213 — the display's connection is said in Settings → Display.
     await fixture.display.context().setOffline(true);
-    await expect(page.getByText(/Display connected:/)).toHaveCount(0, { timeout: 25_000 });
+    const offline = await openSettings(page, 'Display');
+    await expect(offline.getByTestId('settings-customer-screen')).toBeVisible();
+    await expect(offline.getByText(/Display connected:/)).toHaveCount(0, { timeout: 25_000 });
+    await closeSettings(page);
     await expect(page.getByTestId('merch-display-line')).toHaveCount(0);
     await page.getByRole('button', { name: 'Show customer display', exact: true }).click();
     await expect(page.getByTestId('merch-display-line')).toHaveCount(1);
@@ -1621,7 +1647,9 @@ test('separate display guest shop uses captured sizes, lock retention, disconnec
     const reconnected = shopSession('order', 2);
     await fixture.display.context().setOffline(false);
     await reconnected;
-    await expect(page.getByText(/Display connected:/)).toBeVisible({ timeout: 20_000 });
+    const online = await openSettings(page, 'Display');
+    await expect(online.getByText(/Display connected:/)).toBeVisible({ timeout: 20_000 });
+    await closeSettings(page);
     await expect(page.getByTestId('merch-display-line')).toHaveCount(0, { timeout: 20_000 });
 
     const payment = shopSession('payment', 2);
@@ -1691,10 +1719,13 @@ test('SCRUM-929 separate display takes the till Display theme live and keeps it 
     // dark. Dark is the told look from here on: unlike light it cannot be the
     // display's own default, so each check below proves the told look held.
     await expect(screen()).toHaveClass(look('light'));
+    // SCRUM-1213 — the theme menu is in Settings → Display: Escape closes the menu, then the window.
+    await openSettings(page, 'Display');
     await page.getByRole('button', { name: 'Theme settings', exact: true }).click();
     await page.getByRole('button', { name: 'Switch display theme to dark', exact: true }).click();
     await expect(screen()).toHaveClass(look('dark'), { timeout: 10_000 });
     await page.keyboard.press('Escape');
+    await closeSettings(page);
     await expect(fixture.display.getByRole('button', { name: 'Continue', exact: true })).toBeVisible({ timeout: 20_000 });
     await captureLocalCheck(fixture.display, 'scrum929-phone-dark.png');
     const lookup = page.waitForResponse(response => response.url().includes('/api/members/lookup?') && response.status() === 200);
@@ -1724,12 +1755,14 @@ test('SCRUM-929 separate display takes the till Display theme live and keeps it 
     await expect(fixture.display.getByTestId('display-fnb')).toBeVisible({ timeout: 20_000 });
 
     // And back and forth from the F&B screen, with nothing else on the order changed.
+    await openSettings(page, 'Display');
     await page.getByRole('button', { name: 'Theme settings', exact: true }).click();
     await page.getByRole('button', { name: 'Switch display theme to light', exact: true }).click();
     await expect(screen()).toHaveClass(look('light'), { timeout: 10_000 });
     await page.getByRole('button', { name: 'Switch display theme to dark', exact: true }).click();
     await expect(screen()).toHaveClass(look('dark'), { timeout: 10_000 });
     await page.keyboard.press('Escape');
+    await closeSettings(page);
     // Unpaired, the setup screen keeps the look it remembers.
     await fixture.revoke();
     await expect(fixture.display.getByRole('heading', { name: 'Set up this display' })).toBeVisible({ timeout: 20_000 });

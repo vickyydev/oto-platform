@@ -103,7 +103,6 @@ import { FnbCustomerDisplay, FnbCustomerStage } from '@/components/fnb/FnbCustom
 import { FoodConsentModal } from '@/components/fnb/FoodConsentModal';
 import { useOperator } from '@/auth/OperatorContext';
 import { toast } from '@/hooks/use-toast';
-import { Button } from '@/components/ui/button';
 import { Monitor, Ban, Gift } from 'lucide-react';
 import { bahtText, satangText } from '@/lib/bahtText';
 
@@ -1873,29 +1872,22 @@ export default function OrderStation() {
   return (
     <div className="h-[100dvh] w-full flex flex-col bg-background overflow-hidden">
       <UnsupportedVoucherAlert refusal={voucher.refusal} onDismiss={voucher.dismiss} />
-      {/* Test-harness banner */}
-      <div className="shrink-0 flex items-center justify-between gap-4 px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 text-amber-800 dark:text-amber-300 text-sm">
-        <div className="flex items-center gap-2 min-w-0">
-          <Monitor className="w-4 h-4 shrink-0" />
-          <span className="truncate">
-            {separateDisplay.connected.length
-              ? separateDisplay.supported ? 'Separate display connected — guest order and payment are shared.'
-                : 'Separate display connected — follow the staff screen for this flow.'
-              : separateDisplay.error ? separateDisplay.error === DISPLAY_HANDOVER_WAIT ? DISPLAY_HANDOVER_WAIT : 'Separate display unavailable — use the inline customer display.'
-                : 'Test harness — staff station (left) + customer display (right) share one live order. In production the customer display runs on a separate device.'}
-          </span>
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 shrink-0 text-amber-800 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200 hover:bg-amber-500/20"
-          onClick={() => setShowCustomerDisplay((v) => !v)}
-        >
-          {showCustomerDisplay ? 'Hide' : 'Show'} customer display
-        </Button>
-      </div>
-
-      <div className="shrink-0" inert={stage === 'payment' && !paymentStage.canBack}><StationHeader active="fnb" /></div>
+      {/* SCRUM-1213 — the old test-harness strip: its Show/Hide is the row's
+          Customer screen button and its words are in Settings → Display; a
+          display that has failed still says so here, as the Tickets till does. */}
+      <div className="shrink-0" inert={stage === 'payment' && !paymentStage.canBack}><StationHeader
+        active="fnb"
+        customerScreen={{
+          shown: showCustomerDisplay,
+          onToggle: () => setShowCustomerDisplay((v) => !v),
+          status: separateDisplay.connected.length
+            ? separateDisplay.supported ? 'Separate display connected — guest order and payment are shared.'
+              : 'Separate display connected — follow the staff screen for this flow.'
+            : separateDisplay.error ? separateDisplay.error === DISPLAY_HANDOVER_WAIT ? DISPLAY_HANDOVER_WAIT : 'Separate display unavailable — use the inline customer display.'
+              : 'Test harness — staff station (left) + customer display (right) share one live order. In production the customer display runs on a separate device.',
+        }}
+      /></div>
+      {!separateDisplay.connected.length && separateDisplay.error && <p role="status" className="shrink-0 flex items-center gap-2 bg-amber-100 px-4 py-2 text-sm text-amber-950"><Monitor className="w-4 h-4 shrink-0" />{separateDisplay.error === DISPLAY_HANDOVER_WAIT ? DISPLAY_HANDOVER_WAIT : 'Separate display unavailable — use the inline customer display.'}</p>}
 
       <div className="flex-1 flex min-h-0">
         <div className={`${inlineDisplay ? 'w-1/2 border-r border-foreground/10' : 'w-full'} h-full min-w-0`}>

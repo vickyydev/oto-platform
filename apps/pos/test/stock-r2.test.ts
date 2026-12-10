@@ -270,6 +270,8 @@ describe('the stock screens are on the platform: the mock calls are gone from th
     'components/admin/inventory/StockAdjustModal.tsx',
     'components/admin/inventory/StockLocationsPanel.tsx',
     'components/shared/StationHeader.tsx',
+    // SCRUM-1213 — the out-of-stock card moved into the Settings window.
+    'components/shared/SettingsWindow.tsx',
   ];
 
   it.each(CLAIMED)('%s reads and writes no in-memory stock', (file) => {

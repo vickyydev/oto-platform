@@ -156,9 +156,12 @@ describe('SCRUM-733 — the screen', () => {
 
   it('the header and the phone tabs open the page and still carry the badge', () => {
     const header = src('components/shared/StationHeader.tsx');
-    const messagesTab = header.slice(header.indexOf("{active === 'messages' ?"), header.indexOf('</nav>'));
+    // SCRUM-1213 — the Focus strip's own nav comes first in the file: read to the row's nav end.
+    const from = header.indexOf("{active === 'messages' ?");
+    const messagesTab = header.slice(from, header.indexOf('</nav>', from));
     expect(messagesTab).toContain('<Link href="/messages">');
-    expect(messagesTab.match(/<UnreadBadge count=\{unread\} \/>/g)).toHaveLength(2);
+    // SCRUM-1213 — the one top row's tabs are words only; the count sits after the word.
+    expect(messagesTab.match(/<UnreadBadge count=\{unread\} inline \/>/g)).toHaveLength(2);
     const shell = src('components/mobile/MobileShell.tsx');
     expect(shell).toContain("{href === '/messages' && <UnreadBadge count={unreadMessages} />}");
     expect(shell).toContain('return <Link key={href} href={href}>{tab}</Link>;');

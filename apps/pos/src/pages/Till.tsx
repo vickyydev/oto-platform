@@ -102,7 +102,7 @@ import type { SavedChild } from '@/types';
 import { AddAttendeeModal } from '@/components/parties/AddAttendeeModal';
 import type { OtoEvent, EventAttendee } from '@/types';
 import { StationHeader } from '@/components/shared/StationHeader';
-import { OverstayBanner } from '@/components/dropoff/OverstayBanner';
+import { seesCheckIn } from '@/lib/checkInAccess';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, Monitor, User } from 'lucide-react';
 
@@ -5002,7 +5002,7 @@ export default function Till() {
                 <KioskDeskPanel
                   branchId={apiBranchIdForSlug(branch.id)}
                   onOpenBooking={(bookingId) => openScannedBooking({ bookingId })}
-                  onOpenCheckIn={() => navigate('/drop-off')}
+                  {...(seesCheckIn(operator) ? { onOpenCheckIn: () => navigate('/drop-off') } : {})}
                 />
               }
               // Offered while no number is in, as the start screen's door was.
@@ -5434,48 +5434,28 @@ export default function Till() {
   return (
     <div className="h-[100dvh] w-full flex flex-col bg-background">
       <UnsupportedVoucherAlert refusal={voucher.refusal} onDismiss={voucher.dismiss} />
-      {/* Test-harness banner */}
-      <div className="shrink-0 flex items-center justify-between gap-4 px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 text-amber-800 dark:text-amber-300 text-sm">
-        <div className="flex items-center gap-2 min-w-0">
-          <Monitor className="w-4 h-4 shrink-0" />
-          <span className="truncate">
-            {linkedDisplay.connected.length
-              ? `Display connected: ${linkedDisplay.connected.map(display => display.name).join(', ')}`
-              : 'Test harness — staff till and customer display share one live sale.'}
-          </span>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {/* SCRUM-1041 — the displays paired to this till, each with its own Remove. */}
-          {!!linkedDisplay.paired?.length && <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 text-amber-800 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200 hover:bg-amber-500/20"
-            onClick={() => setDisplaysOpen(true)}
-            data-testid="paired-displays-open"
-          >
-            Displays ({linkedDisplay.paired.length})
-          </Button>}
-          {!consentMirror && <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 text-amber-800 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200 hover:bg-amber-500/20"
-            onClick={() => setShowCustomerDisplay(v => !v)}
-          >
-            {showCustomerDisplay ? 'Hide' : 'Show'} customer display
-          </Button>}
-        </div>
-      </div>
-
-      {linkedDisplay.error && <p role="status" className="shrink-0 bg-amber-100 px-4 py-2 text-sm text-amber-950">Display connection: {linkedDisplay.error} The team can continue using this screen.</p>}
       <PairedDisplaysDialog open={displaysOpen} onOpenChange={setDisplaysOpen} displays={linkedDisplay.paired}
         timeZone={branch.timezone} />
 
       <div className="contents" inert={step === 5 && (completionRetry !== null || !paymentStage.canBack)}>
-        <StationHeader active="tickets" />
-
-        {/* The alert stays visible while collection prevents leaving this order. */}
-        <OverstayBanner onReview={() => navigate('/drop-off?due=1')} className="mx-4 mt-3" />
+        {/* SCRUM-1213 — the old test-harness strip: its Show/Hide is the row's
+            Customer screen button, its words and the paired displays are in
+            Settings → Display. The overdue bar is the Check-in tab's count. */}
+        <StationHeader
+          active="tickets"
+          customerScreen={{
+            shown: showCustomerDisplay,
+            ...(!consentMirror ? { onToggle: () => setShowCustomerDisplay(v => !v) } : {}),
+            status: linkedDisplay.connected.length
+              ? `Display connected: ${linkedDisplay.connected.map(display => display.name).join(', ')}`
+              : 'Test harness — staff till and customer display share one live sale.',
+            // SCRUM-1041 — the displays paired to this till, each with its own Remove.
+            ...(linkedDisplay.paired?.length ? { paired: { count: linkedDisplay.paired.length, open: () => setDisplaysOpen(true) } } : {}),
+          }}
+        />
       </div>
+
+      {linkedDisplay.error && <p role="status" className="shrink-0 bg-amber-100 px-4 py-2 text-sm text-amber-950">Display connection: {linkedDisplay.error} The team can continue using this screen.</p>}
 
       <div className="flex-1 flex min-h-0">
         <div className={`${inlineDisplay ? 'w-1/2 border-r border-foreground/10' : 'w-full'} h-full min-w-0`}>
@@ -5811,7 +5791,8 @@ export default function Till() {
             >
               Skip for now
             </Button>
-            <Button
+            {/* SCRUM-1213 — the board is a manager's: the press to open it is theirs too. */}
+            {seesCheckIn(operator) && <Button
               className="flex-1"
               onClick={() => {
                 if (pendingDropOffRegistration) {
@@ -5821,7 +5802,7 @@ export default function Till() {
               }}
             >
               Check in now
-            </Button>
+            </Button>}
           </div>
         </DialogContent>
       </Dialog>

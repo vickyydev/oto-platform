@@ -10,6 +10,7 @@ import { AddOnsGrid } from './AddOnsGrid';
 import { setAddOnQty, setAddOnVariants } from '@/lib/pricing';
 import { ArrowLeft, Baby, User, HandHeart, Ticket, type LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { PricingModePill } from '@/components/shared/PricingModeIndicator';
 
 function ParticipantStepper({
   icon: Icon,
@@ -119,7 +120,11 @@ export function StepAddTicket({
     return (
       <div className="@container/step flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300">
         <div className="flex justify-between items-center mb-6 md:@max-xl/step:flex-wrap md:@max-xl/step:gap-3">
-          <h2 className="text-3xl font-bold tracking-tight">Add to Sale</h2>
+          {/* SCRUM-1213 — today's pricing where the ticket is chosen (the top row no longer carries it). */}
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-3xl font-bold tracking-tight">Add to Sale</h2>
+            <PricingModePill />
+          </div>
           <div className="flex items-center gap-3 md:@max-xl/step:flex-wrap">
             {!hideDropOff && (
               <Button variant="outline" size="lg" className="gap-2" onClick={onAddDropOff}>
@@ -195,7 +200,10 @@ export function StepAddTicket({
   return (
     <div className="@container/step flex flex-col h-full animate-in slide-in-from-bottom-4 duration-300">
       <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">Configure: {activeLine.ticketType.name}</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-3xl font-bold tracking-tight">Configure: {activeLine.ticketType.name}</h2>
+          <PricingModePill />
+        </div>
         <Button variant="ghost" className="gap-2" onClick={onBackToGrid}>
           <ArrowLeft className="w-4 h-4" />
           Back to tickets

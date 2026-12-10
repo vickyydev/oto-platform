@@ -1,4 +1,5 @@
 import { clearTicketGateDraft } from '@/lib/ticketGateDraft';
+import { clearFocusMode } from '@/lib/focusMode';
 import {
   createContext,
   useCallback,
@@ -281,6 +282,11 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
   }, [operator?.id]);
   const [held, setHeld] = useState<ReadonlySet<string>>(() => new Set());
   const [locked, setLocked] = useState(false);
+  // SCRUM-1213 — Focus mode is kept for the session and ends on a lock or a
+  // sign-out (every way either happens: the button, the timer, another tab, the box).
+  useEffect(() => {
+    if (locked || !operator) clearFocusMode();
+  }, [locked, operator]);
   const [offlineUnlock, setOfflineUnlock] = useState<
     { method: string; cacheAgeSeconds: number | null } | null
   >(null);

@@ -10,18 +10,22 @@ import { openPrinting } from '@/lib/openPrinting';
  *
  * The header's printer light is a chip a person can miss while serving. A
  * band printer that had lost the band's black mark swallowed a sale's bands
- * and a reprint with nothing on the till's screen saying so. This strip sits
- * under the header on every screen of the till, as the link and low-stock
- * strips do: which printer, what is wrong in plain words, and what to check at
- * the machine. It reads the same report the header's light reads (the box's
- * heartbeat, through the platform) and goes away by itself on the read after
- * the printer reports ready again.
+ * and a reprint with nothing on the till's screen saying so. This alert says
+ * which printer, what is wrong in plain words, and what to check at the
+ * machine. It reads the box's heartbeat, through the platform, and goes away
+ * by itself on the read after the printer reports ready again.
+ *
+ * SCRUM-1213 — it is a card in the Settings window's "Needs attention"
+ * section, and each printer in a fault adds one to the red count on the
+ * Settings button. The till's top row reads the printers once
+ * (`useStationPrinters`) for the count and hands the same answer to this card.
  */
 const POLL_MS = 20_000;
 
-export function PrinterAlertBanner() {
+/** This station's printers as the box last reported them; null until read. `enabled` false reads nothing. */
+export function useStationPrinters(enabled = true): ApiStationPrinter[] | null {
   const { station } = useStation();
-  const stationId = station?.stationId ?? null;
+  const stationId = enabled ? (station?.stationId ?? null) : null;
   const [printers, setPrinters] = useState<ApiStationPrinter[] | null>(null);
 
   useEffect(() => {
@@ -35,7 +39,7 @@ export function PrinterAlertBanner() {
         const { printers: rows } = await printApi.stationPrinters(stationId);
         if (live) setPrinters(rows);
       } catch {
-        // Silent, as the header's light is: the link strip already says the
+        // Silent, as the header's light was: the link card already says the
         // platform cannot be reached.
       }
     };
@@ -47,16 +51,39 @@ export function PrinterAlertBanner() {
     };
   }, [stationId]);
 
-  const faults = (printers ?? [])
+  return printers;
+}
+
+export interface PrinterFaultRow {
+  printer: ApiStationPrinter;
+  fault: PrinterFault;
+}
+
+/** Each printer that needs attention, with what is wrong and what to check. */
+export function printerFaults(printers: ApiStationPrinter[] | null): PrinterFaultRow[] {
+  return (printers ?? [])
     .map((p) => ({ printer: p, fault: printerFaultOf(p) }))
-    .filter((f): f is { printer: ApiStationPrinter; fault: PrinterFault } => f.fault !== null);
+    .filter((f): f is PrinterFaultRow => f.fault !== null);
+}
+
+export function PrinterAlertBanner({
+  printers,
+  onOpenPrinting = openPrinting,
+}: {
+  /** The top row's read; left out, the card reads the printers itself. */
+  printers?: ApiStationPrinter[] | null;
+  /** Opens the Printing panel; the Settings window closes itself first. */
+  onOpenPrinting?: () => void;
+} = {}) {
+  const own = useStationPrinters(printers === undefined);
+  const faults = printerFaults(printers === undefined ? own : printers);
   if (faults.length === 0) return null;
 
   return (
     <div
       role="alert"
       data-testid="printer-alert"
-      className="shrink-0 flex items-start gap-3 px-6 py-2 text-sm border-b bg-destructive/15 text-destructive dark:text-red-300 border-destructive/30"
+      className="flex items-start gap-3 rounded-xl border px-4 py-3 text-sm bg-destructive/15 text-destructive dark:text-red-300 border-destructive/30"
     >
       <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
       <div className="min-w-0 flex-1 space-y-0.5">
@@ -72,8 +99,8 @@ export function PrinterAlertBanner() {
       </div>
       <button
         type="button"
-        onClick={openPrinting}
-        className="shrink-0 rounded-md border border-current/30 px-3 h-8 text-sm font-semibold hover:bg-destructive/10"
+        onClick={onOpenPrinting}
+        className="shrink-0 rounded-md border border-current/30 px-3 h-11 text-sm font-semibold hover:bg-destructive/10"
       >
         Open printing
       </button>

@@ -1052,28 +1052,21 @@ export default function MerchStation() {
   return (
     <div className={`${mobile ? 'h-full' : 'h-[100dvh]'} w-full flex flex-col bg-background overflow-hidden`}>
       {!mobile && <>
-      {/* Test-harness banner */}
-      <div className="shrink-0 flex items-center justify-between gap-4 px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 text-amber-800 dark:text-amber-300 text-sm">
-        <div className="flex items-center gap-2 min-w-0">
-          <Monitor className="w-4 h-4 shrink-0" />
-          <span className="truncate">
-            {separateDisplay.connected.length
-              ? `Display connected: ${separateDisplay.connected.map(device => device.name).join(', ')} — ${separateDisplay.supported ? 'guest purchase and payment are shared.' : 'follow the staff screen for this flow.'}`
-              : separateDisplay.error ? separateDisplay.error === DISPLAY_HANDOVER_WAIT ? DISPLAY_HANDOVER_WAIT : 'Separate display unavailable — use the inline customer display.'
-                : 'Test harness — staff station (left) + customer display (right) share one live sale. In production the customer display runs on a separate device.'}
-          </span>
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 shrink-0 text-amber-800 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200 hover:bg-amber-500/20"
-          onClick={() => setShowCustomerDisplay((v) => !v)}
-        >
-          {showCustomerDisplay ? 'Hide' : 'Show'} customer display
-        </Button>
-      </div>
-
-      <div className="shrink-0" inert={stage === 'payment' && !paymentStage.canBack}><StationHeader active="merch" /></div>
+      {/* SCRUM-1213 — the old test-harness strip: its Show/Hide is the row's
+          Customer screen button and its words are in Settings → Display; a
+          display that has failed still says so here, as the Tickets till does. */}
+      <div className="shrink-0" inert={stage === 'payment' && !paymentStage.canBack}><StationHeader
+        active="merch"
+        customerScreen={{
+          shown: showCustomerDisplay,
+          onToggle: () => setShowCustomerDisplay((v) => !v),
+          status: separateDisplay.connected.length
+            ? `Display connected: ${separateDisplay.connected.map(device => device.name).join(', ')} — ${separateDisplay.supported ? 'guest purchase and payment are shared.' : 'follow the staff screen for this flow.'}`
+            : separateDisplay.error ? separateDisplay.error === DISPLAY_HANDOVER_WAIT ? DISPLAY_HANDOVER_WAIT : 'Separate display unavailable — use the inline customer display.'
+              : 'Test harness — staff station (left) + customer display (right) share one live sale. In production the customer display runs on a separate device.',
+        }}
+      /></div>
+      {!separateDisplay.connected.length && separateDisplay.error && <p role="status" className="shrink-0 flex items-center gap-2 bg-amber-100 px-4 py-2 text-sm text-amber-950"><Monitor className="w-4 h-4 shrink-0" />{separateDisplay.error === DISPLAY_HANDOVER_WAIT ? DISPLAY_HANDOVER_WAIT : 'Separate display unavailable — use the inline customer display.'}</p>}
       </>}
 
       <div className="flex-1 flex min-h-0">

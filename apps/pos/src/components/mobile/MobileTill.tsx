@@ -47,6 +47,7 @@ import { paymentMethodLabel } from '@/lib/payments';
 import { getAddOns, subscribeCatalog } from '@/store/catalogStore';
 
 import { useOperator } from '@/auth/OperatorContext';
+import { seesCheckIn } from '@/lib/checkInAccess';
 import { useBranch } from '@/branch/BranchContext';
 import { apiBranchIdForSlug } from '@/api/catalogBridge';
 import { ApiError, isMissingRoute } from '@/api/client';
@@ -3064,7 +3065,8 @@ export default function MobileTill() {
             >
               Skip for now
             </Button>
-            <Button
+            {/* SCRUM-1213 — the board is a manager's: the press to open it is theirs too. */}
+            {seesCheckIn(operator) && <Button
               className="flex-1"
               onClick={() => {
                 if (pendingDropOffRegistration) {
@@ -3074,7 +3076,7 @@ export default function MobileTill() {
               }}
             >
               Check in now
-            </Button>
+            </Button>}
           </div>
         </DialogContent>
       </Dialog>

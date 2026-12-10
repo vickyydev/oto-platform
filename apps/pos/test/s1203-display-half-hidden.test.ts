@@ -109,16 +109,25 @@ describe('every staff surface', () => {
   });
 
   it('turns the switch on only from a staff press', () => {
+    // SCRUM-1213 — on Tickets, F&B and Shop the Show/Hide is the top row's
+    // Customer screen button (and its twin in Settings → Display): the page
+    // hands the header its toggle, and the header calls it only from a press.
+    const selling = ['pages/Till.tsx', 'pages/OrderStation.tsx', 'pages/MerchStation.tsx'];
     for (const file of surfaces) {
       const page = src(file);
       const calls = page.split('\n').filter((line) => line.includes('setShowCustomerDisplay('));
       expect(calls.length).toBeGreaterThan(0);
       for (const line of calls) {
-        // A Show/Hide button's onClick, or the waiting step's own Show button.
-        expect(line).toMatch(/onClick=\{\(\) => setShowCustomerDisplay\(\(?v\)? => !v\)\}|\? \(\) => setShowCustomerDisplay\(true\) : undefined\}|onClick=\{\(\) => setShowCustomerDisplay\(true\)\}><Monitor className="w-4 h-4" \/>Show customer display<\/Button>/);
+        // A Show/Hide button's onClick, the header's toggle, or the waiting step's own Show button.
+        expect(line).toMatch(/onClick=\{\(\) => setShowCustomerDisplay\(\(?v\)? => !v\)\}|onToggle: \(\) => setShowCustomerDisplay\(\(?v\)? => !v\)|\? \(\) => setShowCustomerDisplay\(true\) : undefined\}|onClick=\{\(\) => setShowCustomerDisplay\(true\)\}><Monitor className="w-4 h-4" \/>Show customer display<\/Button>/);
       }
-      expect(page).toContain("{showCustomerDisplay ? 'Hide' : 'Show'} customer display");
+      if (selling.includes(file)) expect(page).toMatch(/onToggle: \(\) => setShowCustomerDisplay\(\(?v\)? => !v\)/);
+      else expect(page).toContain("{showCustomerDisplay ? 'Hide' : 'Show'} customer display");
     }
+    const header = src('components/shared/StationHeader.tsx');
+    expect(header).toContain("aria-label={control.shown ? 'Hide customer display' : 'Show customer display'}");
+    expect(header).toContain('onClick={control.onToggle}');
+    expect(src('components/shared/SettingsWindow.tsx')).toContain("{customerScreen.shown ? 'Hide' : 'Show'} customer display");
   });
 });
 

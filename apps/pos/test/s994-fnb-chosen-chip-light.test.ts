@@ -172,11 +172,18 @@ describe('SCRUM-994 — the chosen chip reads on the light theme', () => {
  *   - dark: the "out of stock" strip under the header wrote in the theme's own
  *     deep red (`--destructive`) on its red wash; now red-300 there, the
  *     shared token untouched.
+ *
+ * SCRUM-1213 — the till's one top row: the F&B and Shop top line is gone from
+ * the main screen (its Show/Hide is the row's Customer screen button, its
+ * words are in Settings → Display, in the window's own muted ink), and the
+ * out-of-stock strip is a card in Settings → Needs attention, with the same
+ * inks. The pins below follow them there.
  */
 
 const order = src('pages/OrderStation.tsx');
 const merch = src('pages/MerchStation.tsx');
 const header = src('components/shared/StationHeader.tsx');
+const settings = src('components/shared/SettingsWindow.tsx');
 
 function lineWith(source: string, marker: string): string {
   const lines = source.split('\n').filter((l) => l.includes(marker));
@@ -192,18 +199,21 @@ function palette(name: string, shade: number): Rgb {
 
 describe('SCRUM-997 — each place carries a readable ink and keeps its other theme', () => {
   for (const [name, source] of [['F&B (OrderStation)', order], ['Shop (MerchStation)', merch]] as const) {
-    it(`${name}: the top line and its Hide/Show button`, () => {
-      const banner = lineWith(source, 'bg-amber-500/10 border-b border-amber-500/30');
-      expect(banner).toContain('text-amber-800 dark:text-amber-300');
-      const button = lineWith(source, 'hover:bg-amber-500/20');
-      expect(button).toContain('text-amber-800 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200');
-      // The pale inks only behind dark:.
-      expect(banner + button).not.toMatch(/(?<!dark:(hover:)?)text-amber-(200|300)/);
-      // Colour only: the line's size and spacing are as they were.
-      expect(banner).toContain('shrink-0 flex items-center justify-between gap-4 px-4 py-2');
-      expect(button).toContain('h-7 shrink-0');
+    it(`${name}: the top line has left the main screen; its words and its Hide/Show are the header's`, () => {
+      // SCRUM-1213 — no amber top line on the page any more, and no pale ink anywhere on it.
+      expect(source).not.toContain('bg-amber-500/10 border-b border-amber-500/30');
+      expect(source).not.toMatch(/(?<!dark:(hover:)?)text-amber-(200|300)/);
+      // The page hands its words and its switch to the header instead.
+      expect(source).toMatch(/customerScreen=\{\{\s*shown: showCustomerDisplay,\s*onToggle: \(\) => setShowCustomerDisplay\(\(v\) => !v\),\s*status:/);
     });
   }
+
+  it('the header draws those words in Settings → Display in the window\'s muted ink, and the button in the till\'s own', () => {
+    const row = settings.slice(settings.indexOf('title="Customer screen"'), settings.indexOf('{customerScreen.status}'));
+    expect(row).toContain("{customerScreen.shown ? 'Hide' : 'Show'} customer display");
+    expect(settings).toContain('{children && <div className="text-sm text-muted-foreground">{children}</div>}');
+    expect(settings + header).not.toMatch(/(?<!dark:(hover:)?)text-amber-(200|300)/);
+  });
 
   it('F&B: a sub-category not chosen, under the mouse', () => {
     const m = grid.match(/const SUB_CHIP_IDLE =\s*'([^']+)';/);
@@ -216,13 +226,16 @@ describe('SCRUM-997 — each place carries a readable ink and keeps its other th
   });
 
   it('dark: the out-of-stock strip, without touching the shared red', () => {
-    const strip = lineWith(header, 'bg-destructive/15');
+    // SCRUM-1213 — the strip is the out-of-stock card in Settings → Needs attention.
+    // (The Focus strip's attention count only darkens to that wash on hover.)
+    expect(header).not.toMatch(/(?<!hover:)bg-destructive\/15/);
+    const strip = lineWith(settings, 'bg-destructive/15');
     expect(strip).toContain("'bg-destructive/15 text-destructive dark:text-red-300 border-destructive/30'");
     // The theme's --destructive is shared by every button and badge: unchanged on both themes.
     expect(css.slice(css.indexOf(':root,'), css.indexOf('.dark {'))).toContain('--destructive: 0 72% 47%;');
     expect(css.slice(css.indexOf('.dark {'))).toContain('--destructive: 0 62.8% 30.6%;');
     // The names beside the count stay at 80%, as they were.
-    expect(header).toContain('min-w-0 truncate font-normal opacity-80');
+    expect(settings).toContain('min-w-0 truncate font-normal opacity-80');
   });
 });
 

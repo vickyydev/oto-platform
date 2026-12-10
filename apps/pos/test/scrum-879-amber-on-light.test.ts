@@ -20,12 +20,18 @@ import { describe, expect, it } from 'vitest';
  * Pinned twice: the classes on each element, and the contrast of those
  * classes, worked out from Tailwind's own amber values and the till's theme
  * tokens in `src/index.css`, against AA (4.5:1) on both themes.
+ *
+ * SCRUM-1213 — the till's one top row: the test-harness banner has left the
+ * Tickets screen (its Show/Hide is the row's Customer screen button) and the
+ * overdue bar's number rides on the Check-in tab as an amber count. The count
+ * wears the bar's own wash and inks, so the contrast below holds for it too.
  */
 
 const src = (file: string) => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
 const gate = src('components/till/SupervisionGate.tsx');
 const till = src('pages/Till.tsx');
 const overstay = src('components/dropoff/OverstayBanner.tsx');
+const header = src('components/shared/StationHeader.tsx');
 const css = src('index.css');
 const tailwind = readFileSync(createRequire(import.meta.url).resolve('tailwindcss/theme.css'), 'utf8');
 
@@ -44,12 +50,17 @@ describe('SCRUM-879 — each strip carries a light ink and keeps its dark one', 
     expect(block).not.toMatch(/(?<!dark:)text-amber-(200|300)/);
   });
 
-  it('the test-harness banner and its Hide/Show customer display button', () => {
-    const banner = lineWith(till, 'bg-amber-500/10 border-b border-amber-500/30');
-    expect(banner).toContain('text-amber-800 dark:text-amber-300');
-    const button = lineWith(till, 'hover:bg-amber-500/20');
-    expect(button).toContain('text-amber-800 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200');
-    expect(banner + button).not.toMatch(/(?<!dark:(hover:)?)text-amber-(200|300)/);
+  it('the test-harness banner has left the Tickets screen, with its Hide/Show button', () => {
+    expect(till).not.toContain('bg-amber-500/10 border-b border-amber-500/30');
+    expect(till).not.toContain('hover:bg-amber-500/20');
+    expect(till).not.toContain("{showCustomerDisplay ? 'Hide' : 'Show'} customer display");
+  });
+
+  it('the overdue count on the Check-in tab wears the bar\'s wash and inks', () => {
+    const count = lineWith(header, 'data-testid="checkin-overdue-count"');
+    const tint = header.slice(header.indexOf(count), header.indexOf(count) + 400);
+    expect(tint).toContain('border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300');
+    expect(tint).not.toMatch(/(?<!dark:)text-amber-300/);
   });
 
   it('the overdue bar and its Review link', () => {

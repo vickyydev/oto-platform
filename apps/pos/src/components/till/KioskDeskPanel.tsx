@@ -37,7 +37,8 @@ export function KioskDeskPanel({
 }: {
   branchId: string | null;
   onOpenBooking: (bookingId: string) => void;
-  onOpenCheckIn: () => void;
+  /** SCRUM-1213 — left out for an account without the Check-in board (`seesCheckIn`): no button to it is drawn. */
+  onOpenCheckIn?: () => void;
 }) {
   const [entries, setEntries] = useState<KioskDeskEntry[]>([]);
 
@@ -100,7 +101,7 @@ export function KioskDeskPanel({
               <p className="text-sm text-amber-700 dark:text-amber-300 mt-1">{deskReasonOf(entry)}</p>
             </div>
             {entry.state === 'to_check_in' ? (
-              <Button
+              onOpenCheckIn && <Button
                 variant="outline"
                 className="h-11 gap-2 border-primary/40 text-primary hover:bg-primary/5 hover:text-primary"
                 onClick={onOpenCheckIn}

@@ -36,7 +36,14 @@ const BRANCH_NAME_CLASS =
  * the phone bar; see `BRANCH_NAME_CLASS`)
  * and a dropdown to switch between registered branches.
  */
-export function BranchSwitcher() {
+export function BranchSwitcher({ menuAlign = 'start' }: {
+  /**
+   * SCRUM-1213 — which edge the park list opens from. In the Settings window
+   * the switcher sits at the right of its row, so the list opens leftwards
+   * ('end') and stays inside the window.
+   */
+  menuAlign?: 'start' | 'end';
+} = {}) {
   const { branch, branches, setActiveBranchId } = useBranch();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -73,7 +80,7 @@ export function BranchSwitcher() {
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full mt-1 z-50 min-w-[160px] rounded-lg border bg-card shadow-lg py-1">
+        <div className={`absolute ${menuAlign === 'end' ? 'right-0' : 'left-0'} top-full mt-1 z-50 min-w-[160px] rounded-lg border bg-card shadow-lg py-1`}>
           {branches.map((b) => (
             <button
               key={b.id}

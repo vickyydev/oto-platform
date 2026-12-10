@@ -25,6 +25,8 @@ import MerchStation from '@/pages/MerchStation';
 import logoUrl from '@/assets/logo-oto.png';
 import { UnreadBadge } from './messaging/UnreadBadge';
 import { useInboxAttention } from '@/hooks/useInboxAttention';
+import { seesCheckIn } from '@/lib/checkInAccess';
+import { CheckInOnly } from '@/components/dropoff/CheckInOnly';
 import {
   Ticket,
   GlassWater,
@@ -54,6 +56,11 @@ const TABS = [
  * setup behind one button, in the theme menu's own trigger style. Drawn below
  * `sm:` (640px) only, where the two buttons it replaces are hidden.
  */
+/** SCRUM-1213 — the phone's Check-in board, for the accounts that have the tab. */
+function MobileCheckInBoard() {
+  return <CheckInOnly><MobileDropOffBoard /></CheckInOnly>;
+}
+
 function PhoneBarMenu() {
   const [, navigate] = useLocation();
   return (
@@ -108,7 +115,9 @@ export function MobileShell() {
   // SCRUM-371 — under a staff lock the shell stays mounted so the ticket till
   // keeps its sale (`App.tsx`); the bars are not drawn, so nothing they open
   // (the branch picker, the theme menu) can portal over the lock screen.
-  const { locked } = useOperator();
+  const { locked, operator } = useOperator();
+  // SCRUM-1213 — the Check-in tab is a manager's; reception's bar has the other seven.
+  const tabs = seesCheckIn(operator) ? TABS : TABS.filter((t) => t.href !== '/drop-off');
   // SCRUM-1087: the Messages tab counts the real Inbox's conversations waiting
   // for this person, and opens the Inbox in a new tab. Read above the early
   // return below, so the shell's hooks run in the same order on every page.
@@ -164,7 +173,8 @@ export function MobileShell() {
             component={MobileOrderStation}
           />
           <Route path="/merch-station" component={MerchStation} />
-          <Route path="/drop-off" component={MobileDropOffBoard} />
+          {/* SCRUM-1213 — the board is a manager's; any other account goes back to Tickets. */}
+          <Route path="/drop-off" component={MobileCheckInBoard} />
           <Route
             path="/parties"
             component={MobileParties}
@@ -181,9 +191,9 @@ export function MobileShell() {
       {!locked && <nav
         className="shrink-0 grid border-t bg-card/30"
         inert={paymentContextLocked}
-        style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
       >
-        {TABS.map(({ href, label, icon: Icon, exact }) => {
+        {tabs.map(({ href, label, icon: Icon, exact }) => {
           const active = exact ? location === '/' : location.startsWith(href);
           const tab = (
             <button

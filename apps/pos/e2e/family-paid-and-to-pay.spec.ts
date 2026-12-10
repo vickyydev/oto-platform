@@ -15,10 +15,14 @@ import { resolve } from 'node:path';
  * Runs on the isolated harness with the simulated gateway switched on by name:
  * `PAYMENTS_SIMULATOR=on pnpm --filter @oto/pos e2e e2e/family-paid-and-to-pay.spec.ts`.
  * `POS_E2E_SHOTS` names a folder to keep the screens in.
+ *
+ * SCRUM-1213 — the Check-in board is a manager's (reception has no Check-in
+ * tab, on the tablet or the phone), and every test here reads the board, so
+ * they sign in with the manager account (`POS_E2E_ADMIN_PHONE`).
  */
 
-const PHONE = process.env.POS_E2E_PHONE ?? '';
-const PASSWORD = process.env.POS_E2E_PASSWORD ?? '';
+const PHONE = (process.env.POS_E2E_ADMIN_PHONE ?? '').replace(/^\+66/, '');
+const PASSWORD = process.env.POS_E2E_ADMIN_PASSWORD ?? '';
 const SHOTS = process.env.POS_E2E_SHOTS ?? '';
 const BRANCH_CODE = 'hkt-central';
 
@@ -26,7 +30,7 @@ test.use({ trace: 'off', video: 'off', screenshot: 'off' });
 test.setTimeout(150_000);
 
 function requireFixture(): void {
-  test.skip(!PHONE || !PASSWORD, 'Set POS_E2E_PHONE and POS_E2E_PASSWORD (a reception account)');
+  test.skip(!PHONE || !PASSWORD, 'Set POS_E2E_ADMIN_PHONE and POS_E2E_ADMIN_PASSWORD (the Check-in board is a manager\'s)');
   test.skip(process.env.PAYMENTS_SIMULATOR !== 'on', 'Set PAYMENTS_SIMULATOR=on: the family pays through the simulated gateway');
 }
 
