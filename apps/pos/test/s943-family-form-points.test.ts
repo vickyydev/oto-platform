@@ -227,7 +227,7 @@ describe('(f) the camera notice on a light display', () => {
   describe('on the staff screens that share the camera, in a light staff theme', () => {
     type Rgb = [number, number, number];
     const light = block(':root,\n.light {');
-    const token = (name: string) => light.match(new RegExp(`--${name}: (\\d+) (\\d+)% (\\d+)%;`))!.slice(1).map(Number) as Rgb;
+    const token = (name: string) => light.match(new RegExp(`--${name}: ([\\d.]+) ([\\d.]+)% ([\\d.]+)%;`))!.slice(1).map(Number) as Rgb;
     const hsl = ([h, s, l]: Rgb): Rgb => {
       const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
       const f = (n: number) => { const k = (n + h / 30) % 12; return 255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
