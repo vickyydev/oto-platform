@@ -194,6 +194,7 @@ import { getSale } from '@/api/history';
 import { collectDisplayConsentPhoto } from '@/api/consentPhoto';
 import { hasBridgeOrigin } from '@/api/bridge';
 import { closedOnBox, EXTRA_CREDIT_NEEDS_INTERNET, laneSale } from '@/api/boxSales';
+import { EAT_AND_PLAY_DISCOUNT_OFFLINE, tillDiscountReachesEatAndPlay } from '@/lib/eatAndPlayDiscount';
 import { HeldSaleDeskDialog, HeldSaleDeskPanel, HoldSaleButtons } from '@/components/till/HeldSales';
 import { PairedDisplaysDialog } from '@/components/till/PairedDisplays';
 import { bahtLabel, holdButtonReasons, partPaidShown, useHeldSaleDesk, type ResumedHold } from '@/lib/heldSales';
@@ -4428,12 +4429,19 @@ export default function Till() {
   // SCRUM-1048 — extra food credit is sold online only: on the box lane Pay
   // waits, and says why, until the line is removed or the link is back.
   const extraCreditOffline = lane === 'box' && lines.some((l) => l.extraCredit);
+  // SCRUM-1205 — an Eat & Play pass added after a discount that would come off
+  // it: on the box lane the platform cannot refuse it before the sale is
+  // queued, so Pay waits, and says why, until the discount goes or moves.
+  const eatAndPlayDiscountOffline =
+    lane === 'box' &&
+    tillDiscountReachesEatAndPlay({ eatAndPlayLineIds, manualDiscounts, promoCodes: discounts });
   const canPay =
     (lines.some((l) => l.kids + l.adults > 0) || voucherGift) &&
     allLengthsChosen &&
     allNanniesAssigned &&
     !voucherHoldsPay &&
-    !extraCreditOffline;
+    !extraCreditOffline &&
+    !eatAndPlayDiscountOffline;
 
   // SCRUM-883 — the platform's answer for the finished sale, read once: both
   // halves show the credit it granted, never the till's own list. SCRUM-963 —
@@ -5238,7 +5246,11 @@ export default function Till() {
             onPay={handlePay}
             onCancel={() => void handleCancel()}
             canPay={canPay}
-            {...(extraCreditOffline ? { payBlockedReason: EXTRA_CREDIT_NEEDS_INTERNET } : {})}
+            {...(extraCreditOffline
+              ? { payBlockedReason: EXTRA_CREDIT_NEEDS_INTERNET }
+              : eatAndPlayDiscountOffline
+                ? { payBlockedReason: EAT_AND_PLAY_DISCOUNT_OFFLINE }
+                : {})}
             // SCRUM-889 — a resumed sale's Pay names its balance, as Amount Due
             // does; SCRUM-902 — so does a sale part-paid on this screen.
             {...(payNamesBalance({ resumed: Boolean(resumed), step, paidOnScreenSatang: paidOnScreen }) ? { payLabel: resumedPayLabel(paymentStage.state.outstandingSatang) } : {})}
@@ -5268,6 +5280,12 @@ export default function Till() {
                     <p className="flex items-start gap-2 text-xs text-amber-300" data-testid="extra-credit-offline">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
                       <span>{EXTRA_CREDIT_NEEDS_INTERNET}</span>
+                    </p>
+                  )}
+                  {eatAndPlayDiscountOffline && (
+                    <p className="flex items-start gap-2 text-xs text-amber-300" data-testid="eat-and-play-discount-offline">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>{EAT_AND_PLAY_DISCOUNT_OFFLINE}</span>
                     </p>
                   )}
                 </>
