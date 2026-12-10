@@ -2533,8 +2533,13 @@ export interface ManualTenderInput {
   amountSatang?: number;
   methodCode?: string;
   kind?: string;
-  /** The two things the terminal's own slip shows, and what makes this auditable. */
-  approvalCode: string;
+  /**
+   * What the terminal's own slip shows, kept when sent. SCRUM-1224 — no longer
+   * asked for: staff press Confirm once the card machine shows the payment
+   * approved, and the record of it is who pressed and when (`payload.manual`,
+   * `payload.takenByAccountId`, the `payment.tender.manual` audit row).
+   */
+  approvalCode?: string | null;
   tid?: string | null;
   last4?: string | null;
   reference?: string | null;
@@ -2544,11 +2549,12 @@ export interface ManualTenderInput {
 /**
  * A tender taken on a terminal the platform cannot reach.
  *
- * `provider = 'manual'`, no device, and the approval code and TID the staff
- * member read off the slip. It is the routing a station declares with
+ * `provider = 'manual'`, no device: the staff member confirms the card machine
+ * approved it (SCRUM-1224: one press, nothing typed; an approval code and TID
+ * are kept only when sent). It is the routing a station declares with
  * `card: 'manual'` and it is also what is left when a terminal is unplugged
  * mid-service — so it is a first-class path rather than a fallback, and it is
- * audited with the account that keyed it in.
+ * audited with the account that confirmed it, and when.
  */
 export async function recordManualTender(
   tx: Tx,
@@ -2645,7 +2651,7 @@ export async function recordManualTender(
     } satisfies AttemptPayload,
   });
   const settled = await settleAttempt(tx, opened.id, {
-    approvalCode: input.approvalCode,
+    approvalCode: input.approvalCode ?? null,
     tid: input.tid ?? null,
     last4: input.last4 ?? null,
   });
@@ -2665,9 +2671,10 @@ export async function recordManualTender(
       methodCode,
       amountSatang,
       provider: 'manual',
-      // The code is on the attempt row and in the log, because a manual entry
-      // IS the record of the money: there is no terminal answer behind it.
-      approvalCode: input.approvalCode,
+      // A manual entry IS the record of the money: there is no terminal answer
+      // behind it. Who confirmed it is this row's actor, when is its time; a
+      // code typed off the slip (none since SCRUM-1224) is kept beside them.
+      approvalCode: input.approvalCode ?? null,
       tid: input.tid ?? null,
       takenByAccountId: actor.accountId,
     },

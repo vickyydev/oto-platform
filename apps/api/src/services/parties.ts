@@ -14,6 +14,7 @@ import {
   PARTY_PATCH_ENVELOPE,
   PARTY_PAYMENT_NOT_TAKEN,
   PARTY_TENDER_ROUTED,
+  isHandConfirmedCard,
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
   PAYMENT_ATTEMPT_TERMINAL_STATUSES,
   STATION_QR_DISABLED,
@@ -521,7 +522,9 @@ export interface PartyPaymentResult {
  *
  * THIS ROUTE'S CALL COUNTS AS CONFIRMATION THAT THE MONEY WAS TAKEN (SCRUM-732).
  * That is so of cash in the drawer, of a tender recorded by hand, and of a card
- * with its slip's approval code. A QR, or a card with no slip, is refused here:
+ * the staff member confirmed approved on the card machine (SCRUM-1224,
+ * `staffConfirmed`) or keyed its slip's approval code in. A QR, or a card
+ * neither confirmed nor keyed in, is refused here:
  * it goes by `startPartyTender`, and this route then answers what it took, under
  * the same payment id, once it really has.
  */
@@ -617,7 +620,9 @@ export async function payParty(
 
     const tender = body.tender;
     const method = await tenderMethodOf(tx, actor.operatorId, tender.method, tender.kind);
-    if (method === 'qr' || (method === 'card' && !tender.approvalCode)) {
+    // SCRUM-1224 — a card is recorded here once the staff member confirmed it (or keyed its slip in).
+    const handCard = method === 'card' && isHandConfirmedCard(tender);
+    if (method === 'qr' || (method === 'card' && !handCard)) {
       throw errors.conflict(PARTY_TENDER_ROUTED.code, PARTY_TENDER_ROUTED.message, { method });
     }
     let changeSatang: number | null = null;
@@ -654,8 +659,8 @@ export async function payParty(
         ...(tender.reference ? { reference: tender.reference } : {}),
         takenByAccountId: actor.accountId,
         ...(actionId ? { actionId } : {}),
-        // A slip keyed in is the record of the money, as `recordManualTender` keeps it.
-        ...(tender.approvalCode
+        // A card confirmed by hand is the record of the money, as `recordManualTender` keeps it: who and when.
+        ...(handCard
           ? {
               manual: {
                 accountId: actor.accountId,
@@ -668,8 +673,8 @@ export async function payParty(
     });
     await settleAttempt(tx, opened.id, {
       paidAt: now,
-      ...(tender.approvalCode
-        ? { approvalCode: tender.approvalCode, tid: tender.tid ?? null, last4: tender.last4 ?? null }
+      ...(handCard
+        ? { approvalCode: tender.approvalCode ?? null, tid: tender.tid ?? null, last4: tender.last4 ?? null }
         : {}),
     });
     await tx.insert(partyPayment).values({
@@ -710,11 +715,11 @@ export async function payParty(
         ...(tender.tenderedSatang === undefined ? {} : { tenderedSatang: tender.tenderedSatang, changeSatang }),
         stationId: counter.id,
         boxId: counter.boxId,
-        // The slip, named here and on the attempt: there is no terminal answer behind it.
-        ...(tender.approvalCode
+        // The card confirmed by hand, named here and on the attempt: there is no terminal answer behind it.
+        ...(handCard
           ? {
               provider: 'manual',
-              approvalCode: tender.approvalCode,
+              approvalCode: tender.approvalCode ?? null,
               tid: tender.tid ?? null,
               takenByAccountId: actor.accountId,
             }

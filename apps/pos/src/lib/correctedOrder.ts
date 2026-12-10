@@ -43,6 +43,12 @@ export interface ShopAddition {
   addTo: OrderAdditionTarget;
   /** The order's customer, carried over: the shop sale is theirs, with no wristband asked for. */
   customer?: ShopAdditionCustomer;
+  /**
+   * SCRUM-1222 — the bracelet staff scanned to find the order, read again as
+   * the shop reads a scan: its credit is offered on the added sale as on any
+   * shop sale.
+   */
+  wristband?: Wristband;
 }
 
 /** The member an order belongs to, as the shop's sale carries them. */

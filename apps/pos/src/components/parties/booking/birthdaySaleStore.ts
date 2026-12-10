@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { newId, type DisplayPayment, type PartyBookingPackagesAnswer, type PartyDepositRule } from '@oto/shared';
 import type { PartyPaymentMethod } from '@/types';
+import type { PartySlip } from '@/api/parties';
 import { signedInAccount } from '@/lib/displayAccount';
 import { onStaffSignOut } from '@/lib/displaySession';
 import { newBookingDraft, type BookingDraft } from './bookingDraft';
@@ -38,10 +39,11 @@ export interface BirthdayDepositState {
   amountText: string;
   method: PartyPaymentMethod | '';
   reference: string;
-  approvalCode: string;
-  tid: string;
-  /** What "Take deposit" froze: nothing is recorded before "Deposit received". */
-  frozen: { amount: number; method: PartyPaymentMethod; deposit: number; reference: string; slip?: { approvalCode: string; tid: string } } | null;
+  /**
+   * What "Take deposit" froze: nothing is recorded before "Deposit received".
+   * SCRUM-1224 — a card is confirmed by staff with that press (`slip`), nothing typed.
+   */
+  frozen: { amount: number; method: PartyPaymentMethod; deposit: number; reference: string; slip?: PartySlip } | null;
   /**
    * The ids "Deposit received" is sent under, kept with the booking: the same
    * press again after a lock (nothing answered) is the same request, so a
@@ -99,8 +101,6 @@ export const newDepositState = (): BirthdayDepositState => ({
   amountText: '',
   method: '',
   reference: '',
-  approvalCode: '',
-  tid: '',
   frozen: null,
   ids: null,
   qrIds: null,

@@ -479,6 +479,8 @@ export default function History() {
               onExtensionPaid={() => setReread((value) => value + 1)}
               bandScans={addTimeScan}
               displayHandoff={linkedDisplay.handover}
+              // SCRUM-1222 — the bracelet this sale was found by: Edit order's additions offer its credit.
+              scannedBand={view === 'band' ? (bandResult?.code ?? null) : lookup.search.kind === 'band' ? lookup.search.code : null}
             />
           ) : view === 'scan' ? (
             <div className="flex-1 min-h-0 flex flex-col">

@@ -1226,15 +1226,17 @@ describe('payment request identities', () => {
     expect(onLeftBehind).toHaveBeenCalledWith('sale-1');
   });
 
-  it('records manual approval and TID using the configured token before a zero-tender close', async () => {
+  it('SCRUM-1224 — records a card confirmed by staff, with no approval code or TID, using the configured token before a zero-tender close', async () => {
     const test = mountPayment();
     test.start.mockResolvedValueOnce({ ...qr, route: 'manual', attempt: null, outstandingSatang: 54_000, replayed: false });
     test.result.current.selectMethod('park-card');
     await test.result.current.submit();
-    await test.result.current.manual({ approvalCode: 'TOO-LONG-APPROVAL', tid: 'terminal-1' });
-    expect(test.manual).not.toHaveBeenCalled();
-    await test.result.current.manual({ approvalCode: 'APPROVED', tid: 'terminal-1' });
-    expect(test.manual.mock.calls[0]![0]).toMatchObject({ method: 'park-card', amountSatang: 54_000, approvalCode: 'APPROVED', tid: 'terminal-1' });
+    await test.result.current.manual();
+    expect(test.manual).toHaveBeenCalledTimes(1);
+    const body = test.manual.mock.calls[0]![0];
+    expect(body).toMatchObject({ method: 'park-card', amountSatang: 54_000 });
+    expect(body).not.toHaveProperty('approvalCode');
+    expect(body).not.toHaveProperty('tid');
     expect(test.finaliseSale.mock.calls[0]![0]).toBeUndefined();
     expect(test.onComplete).toHaveBeenCalledTimes(1);
   });

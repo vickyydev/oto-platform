@@ -145,9 +145,10 @@ export default function MerchStation() {
     }
     addedSaleLink.arm(handoff.addTo);
     // The order's customer is carried over: no wristband to scan, no guest sale.
-    if (handoff.customer) {
-      setOrderCustomer(handoff.customer);
-      setWristband(null);
+    // SCRUM-1222 — the bracelet the order was found by comes too, so its credit is offered as on a scanned sale.
+    if (handoff.customer || handoff.wristband) {
+      setOrderCustomer(handoff.customer ?? null);
+      setWristband(handoff.wristband ?? null);
       setUseCredit(true);
       setStage('order');
     }

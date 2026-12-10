@@ -8,6 +8,7 @@ import {
   STATION_QR_DISABLED,
   businessDate,
   deriveId,
+  isHandConfirmedCard,
   isoDateInTz,
   partySettlementLive,
   stationPaymentRoutes,
@@ -70,8 +71,9 @@ import { withTx, type Exec, type OpContext, type Tx } from './tx';
  *     (`party-deposit-balance.ts`, SCRUM-910).
  *
  * SCRUM-1200 — A CARD, as the till's own party payment takes one by hand
- * (`payParty`): the approval code and TID off the terminal's slip are the
- * record of the money, so the call counts as confirmation that it was taken;
+ * (`payParty`): the staff member's confirmation that the card machine approved
+ * it (SCRUM-1224, nothing typed) or the approval code and TID off its slip are
+ * the record of the money, so the call counts as confirmation that it was taken;
  * the attempt is opened and settled with the slip and a `manual` payload, like
  * `recordManualTender`. End of Day counts it once, on the party prepayments
  * line under its card channel, never on the card line (`end-of-day.ts`
@@ -82,8 +84,8 @@ import { withTx, type Exec, type OpContext, type Tx } from './tx';
  * once the gateway has confirmed it, answers what it took under the same id.
  *
  * Refused in words, with nothing taken: not whole baht or under ฿1; more than
- * is still to pay (the figure the POS party page shows); a QR, or a card with
- * no approval code off its slip; a deposit that moved
+ * is still to pay (the figure the POS party page shows); a QR, or a card
+ * neither confirmed by staff nor keyed in; a deposit that moved
  * since the till showed it; a cancelled, archived or settled party. The same
  * deposit id again answers what it took, and takes nothing (an offline retry,
  * a double press).
@@ -248,8 +250,9 @@ export async function takePartyDeposit(
 
     const tender = body.tender;
     const method = await tenderMethodOf(tx, actor.operatorId, tender.method, tender.kind);
-    // SCRUM-1200: a card counts once its slip's approval code is keyed in, as a party payment's does.
-    const slipCard = method === 'card' && !!tender.approvalCode;
+    // SCRUM-1200: a card counts once its slip's approval code is keyed in, as a party payment's does;
+    // SCRUM-1224: or once the staff member confirmed it approved on the card machine, nothing typed.
+    const slipCard = method === 'card' && isHandConfirmedCard(tender);
     if (method !== 'cash' && method !== 'other' && !slipCard) throw refuse(409, PARTY_DEPOSIT_TAKE_REFUSALS.TENDER, { method });
     let changeSatang: number | null = null;
     if (tender.tenderedSatang !== undefined) {
@@ -295,7 +298,7 @@ export async function takePartyDeposit(
         ...(tender.reference ? { reference: tender.reference } : {}),
         takenByAccountId: actor.accountId,
         ...(actionId ? { actionId } : {}),
-        // A slip keyed in is the record of the money, as `recordManualTender` keeps it.
+        // A card confirmed by hand is the record of the money, as `recordManualTender` keeps it: who and when.
         ...(slipCard
           ? { manual: { accountId: actor.accountId, at: now.toISOString(), ...(tender.reference ? { reference: tender.reference } : {}) } }
           : {}),
@@ -303,7 +306,7 @@ export async function takePartyDeposit(
     });
     await settleAttempt(tx, opened.id, {
       paidAt: now,
-      ...(slipCard ? { approvalCode: tender.approvalCode!, tid: tender.tid ?? null, last4: tender.last4 ?? null } : {}),
+      ...(slipCard ? { approvalCode: tender.approvalCode ?? null, tid: tender.tid ?? null, last4: tender.last4 ?? null } : {}),
     });
 
     // The one deposit after it, dated the day it was paid, in the park's calendar
@@ -367,9 +370,9 @@ export async function takePartyDeposit(
         ...(tender.reference ? { reference: tender.reference } : {}),
         stationId: counter.id,
         boxId: counter.boxId,
-        // The slip, named here and on the attempt: there is no terminal answer behind it.
+        // The card confirmed by hand, named here and on the attempt: there is no terminal answer behind it.
         ...(slipCard
-          ? { provider: 'manual', approvalCode: tender.approvalCode, tid: tender.tid ?? null, takenByAccountId: actor.accountId }
+          ? { provider: 'manual', approvalCode: tender.approvalCode ?? null, tid: tender.tid ?? null, takenByAccountId: actor.accountId }
           : {}),
       },
     });

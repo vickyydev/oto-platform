@@ -12,7 +12,15 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { PartyBooking, PartyPaymentMethod } from '@/types';
-import { partyDepositMethodWords, partyDepositTenderOrder, type PartySlip, type PartyWriteIds } from '@/api/parties';
+import {
+  CARD_CONFIRMED_BY_STAFF,
+  PARTY_CARD_CONFIRM_COLLECT,
+  PARTY_CARD_CONFIRM_HINT,
+  partyDepositMethodWords,
+  partyDepositTenderOrder,
+  type PartySlip,
+  type PartyWriteIds,
+} from '@/api/parties';
 import { getEnabledPaymentMethods, paymentMethodIcon, paymentMethodKind, paymentMethodLabel } from '@/lib/payments';
 import { bahtText } from '@/lib/bahtText';
 import { useTenderPresentation } from '@/lib/tenderDisplay';
@@ -40,7 +48,7 @@ interface PartyDepositModalProps {
     method: PartyPaymentMethod,
     shownDeposit: number,
     reference: string,
-    /** SCRUM-1200 — a card's approval code and TID, off the terminal's slip. */
+    /** SCRUM-1200 — a card on the counter's terminal; SCRUM-1224 — confirmed approved by staff, nothing typed. */
     slip?: PartySlip,
     /** SCRUM-1200 — a QR the gateway confirmed: the ids it was opened under, whose deposit the platform recorded. */
     ids?: PartyWriteIds,
@@ -75,8 +83,9 @@ export function partyDepositTabNote(stillToPay: number, tabOwed: number): string
 /**
  * SCRUM-1100 (H1, D32 A) — "TAKE A DEPOSIT" on the POS party page: a deposit
  * paid in cash or by bank transfer before the party is settled, taken at this
- * counter. SCRUM-1200 — or by card on the counter's terminal, recorded with
- * the approval code and TID off its slip, as the till records a card by hand;
+ * counter. SCRUM-1200 — or by card on the counter's terminal, recorded as the
+ * till records a card by hand: SCRUM-1224, staff confirm it once the card
+ * machine shows it approved, nothing typed off its slip;
  * or by QR, first in the list, shown through the payment gateway as a sale's
  * QR is and recorded only once the gateway confirms the money.
  * The money is counted where the cash is: cash opens the drawer, End
@@ -114,8 +123,6 @@ export function PartyDepositModal({
   const [amountText, setAmountText] = useState('');
   const [method, setMethod] = useState<PartyPaymentMethod | ''>('');
   const [reference, setReference] = useState('');
-  const [approvalCode, setApprovalCode] = useState('');
-  const [tid, setTid] = useState('');
   const [frozen, setFrozen] = useState<{ amount: number; method: PartyPaymentMethod; deposit: number; reference: string; slip?: PartySlip } | null>(null);
   const [recorded, setRecorded] = useState(0);
   const [slipNote, setSlipNote] = useState<string | null>(null);
@@ -127,8 +134,6 @@ export function PartyDepositModal({
     setAmountText('');
     setMethod('');
     setReference('');
-    setApprovalCode('');
-    setTid('');
     setFrozen(null);
     setRecorded(0);
     setSlipNote(null);
@@ -145,9 +150,7 @@ export function PartyDepositModal({
           ? `At most ฿${bahtText(stillToPay)}, what is still to pay.`
           : !method
             ? 'Choose how it was paid.'
-            : method && paymentMethodKind(method) === 'card' && (!approvalCode.trim() || !tid.trim())
-              ? 'Type the approval code and the TID from the card slip.'
-              : null;
+            : null;
   const isCash = method !== '' && paymentMethodKind(method) === 'cash';
   const isCard = method !== '' && paymentMethodKind(method) === 'card';
   const isQr = method !== '' && paymentMethodKind(method) === 'qr';
@@ -159,7 +162,7 @@ export function PartyDepositModal({
       method,
       deposit,
       reference: isCash || isCard || isQr ? '' : reference.trim(),
-      ...(isCard ? { slip: { approvalCode: approvalCode.trim(), tid: tid.trim() } } : {}),
+      ...(isCard ? { slip: CARD_CONFIRMED_BY_STAFF } : {}),
     });
     setStage('collect');
   };
@@ -282,16 +285,8 @@ export function PartyDepositModal({
               )}
             </div>
             {isCard && (
-              <div className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
-                <p className="text-xs text-muted-foreground">Take the card on the terminal first, then type what the slip says.</p>
-                <div className="space-y-1.5">
-                  <Label htmlFor="party-deposit-approval">Approval code</Label>
-                  <Input id="party-deposit-approval" value={approvalCode} maxLength={12} onChange={(e) => setApprovalCode(e.target.value)} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="party-deposit-tid">Terminal ID (TID)</Label>
-                  <Input id="party-deposit-tid" value={tid} maxLength={32} onChange={(e) => setTid(e.target.value)} />
-                </div>
+              <div className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3" data-testid="party-deposit-card-note">
+                <p className="text-xs text-muted-foreground">{PARTY_CARD_CONFIRM_HINT}</p>
               </div>
             )}
             {method !== '' && !isCash && !isCard && !isQr && (
@@ -318,7 +313,7 @@ export function PartyDepositModal({
               {paymentMethodKind(frozen.method) === 'cash'
                 ? 'Collect the cash from the family, then press Deposit received.'
                 : frozen.slip
-                  ? `Check the card slip says approved (code ${frozen.slip.approvalCode}), then press Deposit received.`
+                  ? PARTY_CARD_CONFIRM_COLLECT
                   : `Check the ${paymentMethodLabel(frozen.method)} has arrived, then press Deposit received.`}
             </p>
           </div>

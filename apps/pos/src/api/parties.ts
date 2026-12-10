@@ -318,7 +318,7 @@ export async function payPartyOnPlatform(args: {
   outstanding: number;
   stationId: string;
   ids: PartyWriteIds;
-  /** A card taken on a terminal the platform cannot reach: what its slip says. */
+  /** A card taken on a terminal the platform cannot reach, confirmed approved by staff (SCRUM-1224). */
   slip?: PartySlip;
 }): Promise<PartyWriteOutcome> {
   const branchId = apiBranchIdForSlug(args.party.branchId);
@@ -331,7 +331,7 @@ export async function payPartyOnPlatform(args: {
       ...(args.additionalBillId ? { additionalBillId: args.additionalBillId } : {}),
       actionId: args.ids.actionId,
       amountSatang: satang(args.amount),
-      tender: { method: args.method, kind: paymentMethodKind(args.method), ...args.slip },
+      tender: { method: args.method, kind: paymentMethodKind(args.method), ...(args.slip ? { staffConfirmed: true as const } : {}) },
       expectedOutstandingSatang: satang(args.outstanding),
     });
     return { ok: true, party: partyOf(answer, args.party.branchId), answer };
@@ -358,7 +358,7 @@ export async function takePartyDepositOnPlatform(args: {
   shownDeposit: number;
   /** A bank transfer's reference, as staff read it. */
   reference?: string;
-  /** SCRUM-1200 — a card's approval code and TID, off the terminal's slip. */
+  /** SCRUM-1200 — a card taken on the counter's terminal; SCRUM-1224 — confirmed approved by staff, nothing typed. */
   slip?: PartySlip;
   stationId: string;
   ids: PartyWriteIds;
@@ -366,7 +366,6 @@ export async function takePartyDepositOnPlatform(args: {
   const branchId = apiBranchIdForSlug(args.party.branchId);
   if (!branchId) return { ok: false, message: EVENTS_NOT_LINKED, retryable: false };
   const reference = args.reference?.trim();
-  const slip = args.slip ? { approvalCode: args.slip.approvalCode.trim(), tid: args.slip.tid.trim() } : null;
   try {
     const answer = await partiesApi.deposit(args.party.id, {
       branchId,
@@ -378,7 +377,7 @@ export async function takePartyDepositOnPlatform(args: {
         method: args.method,
         kind: paymentMethodKind(args.method),
         ...(reference ? { reference } : {}),
-        ...(slip ? { approvalCode: slip.approvalCode, ...(slip.tid ? { tid: slip.tid } : {}) } : {}),
+        ...(args.slip ? { staffConfirmed: true as const } : {}),
       },
       expectedDepositSatang: satang(args.shownDeposit),
     });
@@ -463,7 +462,7 @@ export async function printPartyDepositSlipAgain(args: {
   }
 }
 
-/** One press of "Deposit received", told apart from another: its amount, tender, reference, card slip and the deposit shown. */
+/** One press of "Deposit received", told apart from another: its amount, tender, reference, card confirmation and the deposit shown. */
 export const partyDepositPress = (
   amount: number,
   method: PartyPaymentMethod,
@@ -476,7 +475,7 @@ export const partyDepositPress = (
     method,
     satang(shownDeposit),
     reference.trim(),
-    ...(slip ? [slip.approvalCode.trim(), slip.tid.trim()] : []),
+    ...(slip ? ['card-confirmed'] : []),
   ]);
 
 /** A deposit nothing answered may have been taken: the same press again confirms it, and never takes it twice. */
@@ -490,8 +489,8 @@ export const PARTY_DEPOSIT_NOT_CONFIRMED = {
 /**
  * The tenders a deposit is taken in at the POS (SCRUM-1200): QR through the
  * payment gateway, the park's main way to pay; cash; the park's "Other" tenders
- * such as a bank transfer; and a card with the approval code and TID off the
- * terminal's slip.
+ * such as a bank transfer; and a card on the counter's card machine, confirmed
+ * by staff once it shows approved (SCRUM-1224: nothing typed off its slip).
  */
 export const isPartyDepositTender = (kind: string): boolean => kind === 'qr' || kind === 'cash' || kind === 'other' || kind === 'card';
 
@@ -553,11 +552,25 @@ export const PARTY_TENDER_HINT = {
   qr: 'The customer scans the QR on their display. The payment is recorded when it is confirmed.',
 } as const;
 
-/** The approval code and TID read off a card terminal's own slip. */
+/**
+ * A card taken on the counter's own card machine, which the platform cannot
+ * reach. SCRUM-1224 — staff confirm it with one press once the machine shows
+ * it approved; nothing is typed off its slip (no approval code, no terminal
+ * ID). The platform records who confirmed it and when.
+ */
 export interface PartySlip {
-  approvalCode: string;
-  tid: string;
+  staffConfirmed: true;
 }
+
+/** The one card confirmation a party press sends (SCRUM-1224). */
+export const CARD_CONFIRMED_BY_STAFF: PartySlip = { staffConfirmed: true };
+
+/** SCRUM-1224 — what a deposit window says under Card: nothing to type, the press is the confirmation. */
+export const PARTY_CARD_CONFIRM_HINT =
+  'Take the card on the card machine. Nothing to type: once it shows approved, press Deposit received on the next step. Your name and the time are recorded with it.';
+
+/** SCRUM-1224 — the collect step of a card deposit: the press is the staff member's confirmation. */
+export const PARTY_CARD_CONFIRM_COLLECT = 'Check the card machine shows the payment approved, then press Deposit received.';
 
 /** What one party press was handed by its payment screen once a routed tender has answered. */
 export interface PartyTenderPress {

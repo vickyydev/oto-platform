@@ -869,6 +869,11 @@ export interface SaleDetailProps {
   bandScans?: BandScanSlot;
   /** SCRUM-797 — History's customer display, for an Add time QR or card tender. */
   displayHandoff?: StationDisplayHandoff;
+  /**
+   * SCRUM-1222 — the bracelet staff scanned to find this sale: Edit order's
+   * additions at the food station and the shop offer its credit.
+   */
+  scannedBand?: string | null;
 }
 
 /** Desktop and phone share the same ledger reads and financial actions. */
@@ -1609,6 +1614,7 @@ export function SaleDetail(props: SaleDetailProps) {
     refundOpen,
     justRefundedId: justRefunded?.id ?? null,
     fmt,
+    scannedBand: props.scannedBand ?? null,
   });
 
   const contents = error ? (
