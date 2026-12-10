@@ -207,7 +207,11 @@ async function stationsWithBoxesOf(db: Exec, b: Pick<BranchRow, 'id' | 'operator
 export interface PartySlipTill {
   /** The till the slips go through first: the one the party was booked at, else the one the branch names. */
   preferred: StationRow | null;
-  /** The till they go through now: the first online of the preferred and then the branch's tills, lowest-named first. */
+  /**
+   * The till they go through now: the first online of the preferred and then the
+   * branch's tills, lowest-named first — the first of those with a printer for
+   * every slip the run has, when one has.
+   */
   online: StationRow | null;
   /** The first of those, online or not: where a slip that cannot wait is queued, printing once its box is back. */
   first: StationRow | null;
@@ -225,10 +229,21 @@ export interface PartySlipTill {
  *     online — the setting is a first choice only, no longer required — else
  *     any till of the branch whose box is online, lowest-named first.
  *
+ * An online till with no printer for a slip the run has is passed over for the
+ * next online one that has every printer the run needs, so a till set up
+ * without the kitchen or bar printer never keeps a slip from them; when none
+ * has them all, the first online takes the run and records what it cannot print.
+ *
  * `online` null: no till of the branch is online. A press of "Print party
  * slips now" never asks this: it goes through the till it is pressed at.
  */
-export async function partySlipTillOf(db: Exec, b: BranchRow, eventId: string): Promise<PartySlipTill> {
+export async function partySlipTillOf(
+  db: Exec,
+  b: BranchRow,
+  eventId: string,
+  /** The slips the run has, kitchen and/or bar: the printers the till should reach. */
+  needs: readonly PartySlipStation[] = [],
+): Promise<PartySlipTill> {
   const all = await stationsWithBoxesOf(db, b);
   const booked = await bookedTillIdOf(db, b.operatorId, eventId);
   const bookedRow = booked ? all.find((s) => s.row.id === booked && s.row.kind === 'till') : undefined;
@@ -236,11 +251,19 @@ export async function partySlipTillOf(db: Exec, b: BranchRow, eventId: string): 
   const namedRow = !bookedRow && b.partySlipsStationId ? all.find((s) => s.row.id === b.partySlipsStationId) : undefined;
   const preferred = bookedRow ?? namedRow;
   const ordered = [...(preferred ? [preferred] : []), ...all.filter((s) => s.row.kind === 'till' && s !== preferred)];
-  return {
-    preferred: preferred?.row ?? null,
-    online: ordered.find((s) => s.online)?.row ?? null,
-    first: ordered[0]?.row ?? null,
-  };
+  const online = ordered.filter((s) => s.online);
+  let chosen = online[0]?.row ?? null;
+  if (needs.length > 0) {
+    for (const s of online) {
+      let reaches = true;
+      for (const st of needs) if (!(await routeOnBox(db, s.row.boxId!, st, s.row.id))) reaches = false;
+      if (reaches) {
+        chosen = s.row;
+        break;
+      }
+    }
+  }
+  return { preferred: preferred?.row ?? null, online: chosen, first: ordered[0]?.row ?? null };
 }
 
 /** A station that a till pressing "Print party slips now" names: a live station of the branch with a box, or null. */
@@ -675,14 +698,6 @@ export async function printPartySlips(tx: Tx, input: PrintPartySlipsInput): Prom
   if (input.trigger === 'schedule' && (party.archived || party.status === 'cancelled')) return { outcome: 'skipped' };
 
   const b = await branchOf(tx, input.operatorId, input.branchId);
-  // SCRUM-1200 — a press goes through the till it is pressed at; the job, and a press
-  // from no till, through the party's till while online, else any till online. With
-  // none online the job's run waits for the next tick; a press from no till is queued
-  // to the first choice, printing once its box is back.
-  const pressedAt = input.trigger === 'reprint' ? await pressedTillOf(tx, b, input.stationId) : null;
-  const till = pressedAt ? null : await partySlipTillOf(tx, b, eventId);
-  if (input.trigger === 'schedule' && !till?.online) return { outcome: 'waiting' };
-  const named = pressedAt ?? till?.online ?? till?.first ?? null;
   const prep = await prepStationsByCode(tx, input.operatorId, codesOf(plan));
   const composeInput = composeInputOf(plan, party, prep);
   const documents = composePartySlips({
@@ -692,6 +707,14 @@ export async function printPartySlips(tx: Tx, input: PrintPartySlipsInput): Prom
     prepStationOf: (code) => prep.get(code) ?? null,
     printedAt: clockAt(input.now, b.timezone),
   });
+  // SCRUM-1200 — a press goes through the till it is pressed at; the job, and a press
+  // from no till, through the party's till while online, else any till online. With
+  // none online the job's run waits for the next tick; a press from no till is queued
+  // to the first choice, printing once its box is back.
+  const pressedAt = input.trigger === 'reprint' ? await pressedTillOf(tx, b, input.stationId) : null;
+  const till = pressedAt ? null : await partySlipTillOf(tx, b, eventId, PARTY_SLIP_STATIONS.filter((st) => documents[st]));
+  if (input.trigger === 'schedule' && !till?.online) return { outcome: 'waiting' };
+  const named = pressedAt ?? till?.online ?? till?.first ?? null;
 
   const run = earlier.reduce((most, r) => Math.max(most, r.run), 0) + 1;
   const slips: SlipRow[] = [];
@@ -1000,7 +1023,7 @@ export async function printPartySlipChanges(
 
   // SCRUM-1200 — through the party's till while online, else any till online; none
   // online, queued to the first choice, printing once its box is back.
-  const till = await partySlipTillOf(tx, b, eventId);
+  const till = await partySlipTillOf(tx, b, eventId, [...new Set(targets.map((t) => t.station))]);
   const named = till.online ?? till.first;
   const run = await nextPartyChangeRun(tx, { eventId, partyDate });
   const { rows } = await writePrepSlips(

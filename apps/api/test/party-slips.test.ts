@@ -1938,6 +1938,26 @@ describe('SCRUM-1200 — a party’s slips go through the till that made the boo
     expect(await slipsOf(id)).toHaveLength(2);
   });
 
+  it('booked at Counter 2, online but without a kitchen printer: the run goes through the till online that has every printer it needs', async () => {
+    await setBoxUp(c2.boxId!, true);
+    const [kitchenRole] = await ctx.db
+      .select()
+      .from(stationDevice)
+      .where(and(eq(stationDevice.stationId, c2.id), eq(stationDevice.role, 'kitchen')));
+    await ctx.db.delete(stationDevice).where(eq(stationDevice.id, kitchenRole!.id));
+    try {
+      const id = await appParty({ id: newId(), title: 'ZZ TEST Counter 2 no kitchen', date: T, slipsTime: '12:07' });
+      await bookedAt(id, c2.id);
+      await runPartySlipsJob(ctx.db, atBangkok(T, '12:07'));
+      expect(await jobStationsOf(id)).toEqual([
+        [1, 'kitchen', 'printed', t1.id],
+        [1, 'bar', 'printed', t1.id],
+      ]);
+    } finally {
+      await ctx.db.insert(stationDevice).values(kitchenRole!);
+    }
+  });
+
   it('two tills online and two ticks at once: one run, through one till', async () => {
     await setBoxUp(c2.boxId!, true);
     const id = await appParty({ id: newId(), title: 'ZZ TEST both up', date: T, slipsTime: '12:03' });
