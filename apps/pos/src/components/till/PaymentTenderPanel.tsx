@@ -206,7 +206,7 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
       {stage.canInquire && <Button variant="outline" onClick={() => { void stage.inquire(); }}>{label('askTerminal')}</Button>}
       {stage.canConfirm && reviewDialog}
     </div>}
-    {showSubmit && <Button ref={submitRef} className="w-full h-16 text-xl font-bold" disabled={!stage.canSubmit} onClick={() => { void stage.submit(); }}>{paymentSubmitLabel(stage)}</Button>}
+    {showSubmit && <Button ref={submitRef} className="w-full h-14 rounded-[14px] text-base font-bold @xl:text-lg" disabled={!stage.canSubmit} onClick={() => { void stage.submit(); }}>{paymentSubmitLabel(stage)}</Button>}
   </div>;
   return <div className="mt-6 space-y-4" data-testid="payment-stage">
     {!stage.online && <p role="alert" className="rounded-xl border border-amber-500/40 p-4">{label('reconnect')}</p>}
