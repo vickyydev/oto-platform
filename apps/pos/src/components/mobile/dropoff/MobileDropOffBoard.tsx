@@ -43,6 +43,8 @@ import { AssignNannyModal } from '@/components/dropoff/AssignNannyModal';
 import { EditCheckInModal } from '@/components/dropoff/EditCheckInModal';
 import { CancelBookingDialog, type CancellableBooking } from '@/components/dropoff/CancelBookingDialog';
 import { MessagingPanel, type MessagingContext } from '@/components/shared/MessagingPanel';
+import { PickupNoticeDialog } from '@/components/dropoff/PickupNoticeDialog';
+import { posMessagesApi, type PickupNoticeStatus } from '@/api/posMessages';
 import { AuthorizedPickupSheet } from '@/components/shared/AuthorizedPickupSheet';
 import { HandToCustomer } from '@/components/mobile/HandToCustomer';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -171,7 +173,7 @@ export function MobileDropOffBoard() {
   // staff may ask one to take a guest's photo: it takes the station for that
   // photo alone and gives it back after, never keeping the counter's till from
   // its own display. A phone whose station has no display is unchanged.
-  const { locked: operatorLocked } = useOperator();
+  const { locked: operatorLocked, can } = useOperator();
   const linkedDisplay = useTenderDisplay(station?.stationId ?? null, !operatorLocked, true);
   const displayPhoto = useDisplayPhoto(station?.stationId ?? null, linkedDisplay, { active: !operatorLocked, device: 'phone' });
   const { branch } = useBranch();
@@ -208,6 +210,29 @@ export function MobileDropOffBoard() {
     const id = window.setInterval(() => void loadBoard(), 30_000);
     return () => window.clearInterval(id);
   }, [loadBoard]);
+
+  // SCRUM-733 — each child's last pickup notice, read with the board, as the
+  // desk board does. A failed read leaves the lines as they were.
+  const maySendPickup = can('pos:member:update');
+  const [pickupNotices, setPickupNotices] = useState<ReadonlyMap<string, PickupNoticeStatus>>(new Map());
+  const [pickupFor, setPickupFor] = useState<CheckIn | null>(null);
+  const loadPickupNotices = useCallback(async () => {
+    if (!platformBranchId) return;
+    try {
+      const { notices } = await posMessagesApi.pickupNotices();
+      setPickupNotices(new Map(notices.map((n) => [n.checkinId, n])));
+    } catch {
+      // The board itself says when the platform cannot be reached.
+    }
+  }, [platformBranchId]);
+  useEffect(() => {
+    void loadPickupNotices();
+  }, [loadPickupNotices, version]);
+  useEffect(() => {
+    const id = window.setInterval(() => void loadPickupNotices(), 30_000);
+    return () => window.clearInterval(id);
+  }, [loadPickupNotices]);
+  const pickupSent = (n: PickupNoticeStatus) => setPickupNotices((prev) => new Map(prev).set(n.checkinId, n));
 
   const all = useMemo<CheckIn[]>(
     () =>
@@ -960,8 +985,12 @@ export function MobileDropOffBoard() {
           onSaveAndResend={(c, phone, channel) => void handleSaveAndResend(c, phone, channel)}
           onManagePickups={handleManagePickups}
           onCancelBooking={setCancelFor}
+          pickupNotices={pickupNotices}
+          onPickupNotice={maySendPickup ? setPickupFor : undefined}
         />
       )}
+
+      <PickupNoticeDialog checkIn={pickupFor} onClose={() => setPickupFor(null)} onSent={pickupSent} />
 
       <CancelBookingDialog
         booking={cancelFor}

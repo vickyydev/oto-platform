@@ -13,6 +13,7 @@ import {
 } from '@/api/posMessages';
 import { FamilyCheckInCard } from '@/components/dropoff/FamilyCheckInCard';
 import { offersPickupNotice } from '@/components/dropoff/PickupNoticeLine';
+import { MobileChildDetail } from '@/components/mobile/dropoff/MobileChildDetail';
 import type { CheckIn } from '@/types';
 
 /**
@@ -148,6 +149,30 @@ describe('SCRUM-733 — the Check-in board', () => {
     expect(readOnly).toContain('Pickup notice sent');
     // A card without notices is the card it was.
     expect(markup(createElement(FamilyCheckInCard, { family: [kid({})], ...handlers }))).not.toContain('Pickup notice');
+  });
+
+  it('the phone board offers the same action in its child section, and the same line', () => {
+    const sent = new Map([['c-733', status({ state: 'not_sent', reason: 'This number cannot receive text messages.' })]]);
+    const phone = markup(
+      createElement(MobileChildDetail, { family: [kid({})], onBack: noop, onMarkArrived: noop, ...handlers, pickupNotices: sent, onPickupNotice: noop }),
+    );
+    expect(phone).toContain('Send pickup notice');
+    expect(phone).toContain('Pickup notice not sent');
+    expect(phone).toContain('This number cannot receive text messages.');
+    const gone = markup(
+      createElement(MobileChildDetail, {
+        family: [kid({ status: 'out', checkedOutAt: '2026-12-10T08:00:00.000Z' })],
+        onBack: noop,
+        onMarkArrived: noop,
+        ...handlers,
+        pickupNotices: sent,
+        onPickupNotice: noop,
+      }),
+    );
+    expect(gone).not.toContain('Send pickup notice');
+    const phoneBoard = src('components/mobile/dropoff/MobileDropOffBoard.tsx');
+    expect(phoneBoard).toContain('onPickupNotice={maySendPickup ? setPickupFor : undefined}');
+    expect(phoneBoard).toContain('<PickupNoticeDialog checkIn={pickupFor}');
   });
 
   it('sends only from the check-and-send window: never on one press, by itself or on a timer', () => {

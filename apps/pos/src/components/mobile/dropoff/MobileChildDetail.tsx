@@ -22,8 +22,11 @@ import {
   ShieldCheck,
   Wallet,
   Ban,
+  BellRing,
 } from 'lucide-react';
 import { WaActionPanel } from '@/components/dropoff/WaActionPanel';
+import { PickupNoticeLine, offersPickupNotice } from '@/components/dropoff/PickupNoticeLine';
+import type { PickupNoticeStatus } from '@/api/posMessages';
 import {
   bookedForLabel,
   boardBookingOf,
@@ -52,6 +55,10 @@ interface MobileChildDetailProps {
   onManagePickups: (checkIn: CheckIn) => void;
   /** SCRUM-886 — "Cancel booking" on a waiting, unpaid family: opens the shared confirm. */
   onCancelBooking?: (booking: CancellableBooking) => void;
+  /** SCRUM-733 — each child's last pickup notice, by stay id. */
+  pickupNotices?: ReadonlyMap<string, PickupNoticeStatus>;
+  /** SCRUM-733 — "Send pickup notice" on a child in Drop-Off or Nanny care now; absent for staff who cannot send. */
+  onPickupNotice?: (checkIn: CheckIn) => void;
 }
 
 const NO_SALE: ReadonlySet<string> = new Set();
@@ -73,13 +80,20 @@ function ChildSection({
   showStatusBlock,
   onEdit,
   onAssignNanny,
+  pickupStatus,
+  onPickupNotice,
 }: {
   child: CheckIn;
   showStatusBlock: boolean;
   onEdit: (c: CheckIn) => void;
   onAssignNanny: (c: CheckIn) => void;
+  /** SCRUM-733 — this child's last pickup notice, when one was sent. */
+  pickupStatus?: PickupNoticeStatus;
+  /** SCRUM-733 — opens the pickup notice's choice; absent for staff who cannot send. */
+  onPickupNotice?: (c: CheckIn) => void;
 }) {
   const isNanny = child.serviceType === 'nanny';
+  const pickup = offersPickupNotice(child);
   const remaining = child.status === 'in_park' ? remainingMinutes(child) : null;
   const due = dueState(remaining);
   const timerBg =
@@ -196,6 +210,29 @@ function ChildSection({
         </>
       )}
 
+      {/* SCRUM-733 — a pickup notice to the guardian, through the check-and-send window. */}
+      {pickup && (onPickupNotice || pickupStatus) && (
+        <div className="space-y-1.5">
+          {onPickupNotice && (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full h-11 gap-2"
+              aria-label={`Send pickup notice about ${child.childName}`}
+              onClick={() => onPickupNotice(child)}
+            >
+              <BellRing className="w-4 h-4" />
+              Send pickup notice
+            </Button>
+          )}
+          {pickupStatus && (
+            <p>
+              <PickupNoticeLine status={pickupStatus} />
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Check-in sale summary */}
       {child.checkInSale && (
         <div className="rounded-xl bg-muted/50 border border-border px-3 py-2 space-y-2">
@@ -250,6 +287,8 @@ export function MobileChildDetail({
   onSaveAndResend,
   onManagePickups,
   onCancelBooking,
+  pickupNotices,
+  onPickupNotice,
 }: MobileChildDetailProps) {
   const rep = family[0];
   const isMulti = family.length > 1;
@@ -409,6 +448,8 @@ export function MobileChildDetail({
               showStatusBlock={!allSameStatus}
               onEdit={onEdit}
               onAssignNanny={onAssignNanny}
+              pickupStatus={pickupNotices?.get(child.id)}
+              onPickupNotice={onPickupNotice}
             />
           ))}
         </div>
