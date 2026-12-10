@@ -536,7 +536,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     : mirror ? <MirrorChildPhoto mark={slot.photo} photo={mirror.photos?.[slot.id]} />
     : takesPhotos ? <DisplayChildPhoto mark={slot.photo} presence={presence} upload={uploadFor(slot.id)}
       onStored={(fileId) => setPhotosToName((queued) => [...queued.filter((item) => item.slotId !== slot.id), { slotId: slot.id, fileId }])}
-      onCameraTrouble={setCameraTrouble} />
+      onCameraTrouble={setCameraTrouble} trouble={cameraTrouble} />
     : null;
   /**
    * SCRUM-1020 — the form as this screen sends it: a saved child's box the

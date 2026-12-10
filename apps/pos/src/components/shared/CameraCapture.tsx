@@ -56,6 +56,12 @@ interface CameraCaptureProps {
   countdownSeconds?: number;
   retakeAllowed?: boolean;
   /**
+   * SCRUM-1220 — the words on the button that opens the camera. Left out,
+   * "Start camera" as before; the family's own photo on the drop-off form says
+   * "Take photo", and with `countdownSeconds` that press is all it takes.
+   */
+  startLabel?: string;
+  /**
    * SCRUM-1088 — on a staff screen, the paired customer display can take this
    * photo (`useDisplayPhoto`): staff get "Take it on the customer display"
    * beside "Use this tablet's camera". The display's picture is handed to
@@ -76,7 +82,7 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
  */
 export function CameraCapture({
   value, onCapture, onClear, className, upload, onUploaded, lang, maxEdge, unavailableNote, onCameraTrouble,
-  autoStart = false, countdownSeconds, retakeAllowed = true, display,
+  autoStart = false, countdownSeconds, retakeAllowed = true, startLabel, display,
 }: CameraCaptureProps) {
   const t = tFor(lang ?? 'en');
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -373,8 +379,8 @@ export function CameraCapture({
 
       <div className="mt-3 flex gap-3">
         {state === 'idle' && !autoStart && !choice && (
-          <Button size="lg" className="h-14 flex-1 rounded-2xl text-lg" onClick={() => void start()}>
-            <Camera className="mr-2 h-5 w-5" /> {t('camera.start')}
+          <Button size="lg" className="h-14 flex-1 rounded-2xl text-lg" onClick={() => void start()} data-testid="camera-start">
+            <Camera className="mr-2 h-5 w-5" /> {startLabel ?? t('camera.start')}
           </Button>
         )}
         {state === 'live' && !countdownSeconds && (

@@ -1397,7 +1397,7 @@ test('separate display drop-off: the family takes the photo, a half-done form wr
     const takePhoto = async () => {
       const photo = consent.getByTestId('consent-photo');
       await expect(photo.getByTestId('consent-photo-fallback')).toHaveCount(0);
-      await photo.getByRole('button', { name: 'Start camera', exact: true }).click();
+      // SCRUM-1220 — one press: the live picture counts down and takes the photo itself.
       await photo.getByRole('button', { name: 'Take photo', exact: true }).click();
       await expect(photo.getByTestId('consent-photo-received')).toHaveText('The team has this photo.', { timeout: 20_000 });
       // Staff see it where the family took it, on the till's copy of their screen.
