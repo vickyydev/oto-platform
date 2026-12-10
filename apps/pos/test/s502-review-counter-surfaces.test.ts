@@ -309,7 +309,7 @@ describe('SCRUM-503 — the Prepaid badge, the already-paid note and the ฿0 ar
     expect(zero).toEqual(expect.arrayContaining(['text-violet-700', 'dark:text-violet-300']));
     expect(zero).not.toContain('text-violet-300');
     // The sibling line's price keeps the panel's own ink.
-    expect(out).toMatch(/<div class="font-bold tabular-nums shrink-0 w-16 text-right ">฿50<\/div>/);
+    expect(out).toMatch(/<div class="font-bold tabular-nums shrink-0 w-16 compact:w-auto compact:min-w-10 text-right ">฿50<\/div>/);
   });
 
   it('the Order Confirmed card: the item list’s badge and ฿0, and the kitchen ticket’s badge, the same way', () => {

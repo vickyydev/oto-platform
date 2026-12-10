@@ -398,7 +398,8 @@ export function FnbCart({
                   aria-label={`Edit ${line.menuItem.name}`}
                 >
                   <div className="font-bold leading-tight flex items-center gap-1.5">
-                    <span className="truncate">{line.menuItem.name}</span>
+                    {/* SCRUM-1236 — on a small screen the narrow column clamps the name to two lines, never "F…". */}
+                    <span className="truncate compact:whitespace-normal compact:line-clamp-2 compact:break-words">{line.menuItem.name}</span>
                     {line.variantLabel && (
                       <span className="shrink-0 rounded px-1.5 py-0.5 bg-primary/15 text-primary text-[10px] font-bold uppercase tracking-wide">
                         {line.variantLabel}
@@ -410,7 +411,7 @@ export function FnbCart({
                     <div className={`text-xs leading-snug truncate ${column ? 'text-primary font-semibold' : 'text-primary/90'}`}>{mods.join(', ')}</div>
                   ) : !line.note?.trim() ? (
                     // Walk 2, X14 — once a note is saved it is shown under the line, and this hint goes.
-                    <div className="text-xs text-muted-foreground italic truncate">Tap to add a note</div>
+                    <div className="text-xs text-muted-foreground italic truncate compact:whitespace-normal compact:line-clamp-2">Tap to add a note</div>
                   ) : null}
                 </button>
               )}
@@ -431,7 +432,7 @@ export function FnbCart({
                   ariaLabel={line.menuItem.name}
                 />
               )}
-              <div className={`font-bold tabular-nums shrink-0 w-16 text-right ${isPrepaid ? 'text-violet-700 dark:text-violet-300' : ''}`}>
+              <div className={`font-bold tabular-nums shrink-0 w-16 compact:w-auto compact:min-w-10 text-right ${isPrepaid ? 'text-violet-700 dark:text-violet-300' : ''}`}>
                 {isPrepaid ? '฿0' : `฿${bahtText(line.lineTotal)}`}
               </div>
             </div>
