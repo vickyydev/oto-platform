@@ -232,12 +232,12 @@ const isExtraChildLine = (l: Pick<CustomPartyLine, 'source'>) => l.source.kind =
  * within the limit or the programme goes. A price staff set (agreed, or free as agreed) stays with
  * the line: only a price-list line takes the programme's figure. A programme marked free does not
  * make its extra children free. `limitOf` reads the programme list by template id (null: unknown,
- * no line). `newLineId` mints the id of a new line.
+ * no line). `newLineId` mints the id of a new line, given its programme's line id.
  */
 export function customPartyProgrammeExtrasOf(
   lines: readonly CustomPartyLine[],
   limitOf: (templateId: string) => CustomPartyProgrammeLimit | null,
-  newLineId: () => string,
+  newLineId: (programmeLineId: string) => string,
 ): CustomPartyLine[] {
   const kids = customPartyAdmissionOf(lines).kids?.quantity ?? 0;
   const extras = new Map(lines.filter(isExtraChildLine).map((l) => [(l.source.ref ?? '').toLowerCase(), l]));
@@ -253,7 +253,7 @@ export function customPartyProgrammeExtrasOf(
     const figure = limit.extraChildSatang;
     const basis = was?.priceBasis ?? 'catalogue';
     out.push({
-      id: was?.id ?? newLineId(),
+      id: was?.id ?? newLineId(line.id),
       category: 'programme',
       source: { kind: 'programme_extra_child', ref: line.id },
       name: customPartyExtraChildNameOf(line.name),

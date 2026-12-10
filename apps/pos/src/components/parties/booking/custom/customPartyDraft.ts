@@ -218,7 +218,7 @@ export function programmeLimitsOf(programmes: readonly { templateId: string; max
  * set stays; the line goes when the kids are back within the limit or the programme goes.
  */
 export function withProgrammeExtras(d: CustomPartyDraft, limitOf: ProgrammeLimitOf, mint: () => string = newId): CustomPartyDraft {
-  const lines = customPartyProgrammeExtrasOf(d.lines, limitOf, mint);
+  const lines = customPartyProgrammeExtrasOf(d.lines, limitOf, () => mint());
   const same = lines.length === d.lines.length && lines.every((l, i) => JSON.stringify(l) === JSON.stringify(d.lines[i]));
   return same ? d : { ...d, lines };
 }

@@ -13,6 +13,7 @@ import {
   customPartyExtraChildrenOf,
   customPartyKidUnitOf,
   customPartyLinesProblemOf,
+  customPartyProgrammeExtrasOf,
   customPartyTotalsOf,
   partySettlementLive,
   type CustomPartyLine,
@@ -624,7 +625,36 @@ export async function readCustomPartyLines(
   if (!deps.directory?.readCustomPartyLines) throw unavailable("the party's lines could not be read");
   const outcome = await deps.directory.readCustomPartyLines(q.eventId);
   if (!outcome.ok) throw customRefusalOf(outcome, "the party's lines could not be read");
-  return answerOf(deps.db, { operatorId: actor.operatorId, branchId, eventId: q.eventId, settled }, outcome.body.custom);
+  const answer = await answerOf(deps.db, { operatorId: actor.operatorId, branchId, eventId: q.eventId, settled }, outcome.body.custom);
+  return settled ? answer : withExtraChildrenShown(deps, q.eventId, answer);
+}
+
+/**
+ * SCRUM-1200 — the party page reads a programme's extra children as the settlement will charge
+ * them: a party booked before they were a line of its own shows them, at the price list's
+ * extra-child price, until Change lines saves them. When the programme list cannot be read the
+ * stored lines are shown as they are.
+ */
+async function withExtraChildrenShown(deps: CustomPartyDeps, eventId: string, answer: CustomPartyLinesAnswer): Promise<CustomPartyLinesAnswer> {
+  if (!answer.lines.some((l) => l.source.kind === 'entertainment_template')) return answer;
+  let options: readonly DirectoryEntertainmentOption[];
+  try {
+    options = await programmesReaderOf(deps.directory)();
+  } catch {
+    return answer;
+  }
+  const byId = new Map(options.map((o) => [o.templateId.toLowerCase(), o]));
+  const synced = customPartyProgrammeExtrasOf(answer.lines, (t) => byId.get(t.toLowerCase()) ?? null, (programmeLineId) => derivedLineId(eventId, `extra-child:${programmeLineId.toLowerCase()}`));
+  const added = synced.filter((l) => !answer.lines.some((was) => was.id === l.id));
+  if (added.length === 0) return answer;
+  // Only the lines the stored build lacks are added, each under its programme; every stored line
+  // reads as it is stored.
+  const lines = [...answer.lines];
+  for (const l of added) {
+    const under = lines.findIndex((p) => p.id.toLowerCase() === (l.source.ref ?? '').toLowerCase());
+    lines.splice(under + 1, 0, { ...l, totalSatang: l.quantity * l.unitSatang });
+  }
+  return { ...answer, lines, totalSatang: lines.reduce((s, l) => s + l.totalSatang, 0) };
 }
 
 /** `GET /parties/booking/programmes` — the programmes a Custom Party can add. */

@@ -591,4 +591,31 @@ describe("SCRUM-1200: a programme's extra children are a line of the party, show
     expect(back.status, JSON.stringify(back.body)).toBe(200);
     expect(changeCalls.at(-1)!.custom.items).toEqual([]);
   });
+
+  it('a party booked before its extra children were a line reads them under the show, at the price list, until saved', async () => {
+    const id = newId();
+    const res0 = await call<PartyBookingAnswer>('POST', '/parties/bookings', bookingBody({ id, startTime: '08:00', custom: { guestRate: 'thai', lines: withExtras([...admission('thai', 10, 2), clown()]) } }));
+    expect(res0.status, JSON.stringify(res0.body)).toBe(201);
+    await ctx.db.execute(sql`
+      insert into otoapp.core_events (
+        id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
+        total_value, prepayment_amount, child_name, parent_name, num_children, num_adults, status, created_at, updated_at)
+      values (
+        ${id}, ${appTenant}, ${appCentral}, 'birthday', 'ZZ TEST Custom Party', ${SATURDAY}, '08:00', '09:00',
+        0, 0, 'ZZ TEST Child', 'ZZ TEST Host', 12, 2, 'upcoming',
+        (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour')`);
+    // As stored by the build of before: 12 kids on the show for up to 10, no extra-child line.
+    const was = stored.get(id)!;
+    stored.set(id, { ...was, kids: { ...was.kids, quantity: 12 } });
+    const read = await call<CustomPartyLinesAnswer>('GET', `/parties/${id}/custom-lines?branchId=${central}`);
+    expect(read.status, JSON.stringify(read.body)).toBe(200);
+    const names = read.body.lines.map((l) => l.name);
+    expect(names.indexOf('ZZ TEST Clown show: extra child')).toBe(names.indexOf('ZZ TEST Clown show') + 1);
+    const extra = read.body.lines.find((l) => l.source.kind === 'programme_extra_child')!;
+    expect(extra).toMatchObject({ quantity: 2, unitSatang: 15_000, priceBasis: 'catalogue', totalSatang: 30_000 });
+    expect(read.body.totalSatang).toBe(read.body.lines.reduce((s, l) => s + l.totalSatang, 0));
+    // The same read again names the same line, so Change lines saves it as one line.
+    const again = await call<CustomPartyLinesAnswer>('GET', `/parties/${id}/custom-lines?branchId=${central}`);
+    expect(again.body.lines.find((l) => l.source.kind === 'programme_extra_child')!.id).toBe(extra.id);
+  });
 });
