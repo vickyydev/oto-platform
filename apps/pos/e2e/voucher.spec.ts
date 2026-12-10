@@ -148,10 +148,29 @@ async function walkIn(page: Page, { ticket }: { ticket: boolean }): Promise<void
   await expect(page.getByRole('heading', { name: /^Configure:/ })).toBeVisible({ timeout: 15_000 });
 }
 
+/**
+ * SCRUM-1213 — the voucher entry stands in the "Discount or voucher" window
+ * the order column's button opens; the window stays open, showing the card or
+ * the refusal, until staff close it.
+ */
 async function typeVoucher(page: Page, code: string): Promise<void> {
-  const field = page.getByLabel('Redeem voucher');
+  const window = page.getByRole('dialog', { name: 'Discount or voucher' });
+  if (!(await window.isVisible().catch(() => false))) {
+    await page.getByRole('button', { name: /^Discount or voucher/ }).click();
+    await expect(window).toBeVisible();
+  }
+  const field = window.getByLabel('Redeem voucher');
   await field.fill(code);
   await field.press('Enter');
+}
+
+/** Close the "Discount or voucher" window, where it is open, to reach Pay beneath it. */
+async function closeDiscountWindow(page: Page): Promise<void> {
+  const window = page.getByRole('dialog', { name: 'Discount or voucher' });
+  if (await window.isVisible().catch(() => false)) {
+    await page.keyboard.press('Escape');
+    await expect(window).toHaveCount(0);
+  }
 }
 
 interface RungUp {
@@ -168,6 +187,7 @@ interface RungUp {
  * and not closed is now read from the platform: the sale is `tendering`.
  */
 async function pay(page: Page): Promise<RungUp> {
+  await closeDiscountWindow(page);
   const payButton = page.getByRole('button', { name: /^Pay ฿/ });
   await expect(payButton).toBeEnabled({ timeout: 20_000 });
   const written = page.waitForResponse(
@@ -300,6 +320,7 @@ test("M12 — a second screen at the same till never voids the first screen's sa
   const taking = await pay(first);
   await chooseCash(first);
 
+  await closeDiscountWindow(second);
   await second.getByRole('button', { name: /^Pay ฿/ }).click();
   await expect(second.getByText('This sale has not been saved.')).toBeVisible({ timeout: 15_000 });
   // The order changes on the second screen. Once the platform has priced the

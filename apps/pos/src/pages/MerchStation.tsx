@@ -24,6 +24,7 @@ import { useAddedSaleLink } from '@/lib/orderAddition';
 import { usePaymentStage, type PaymentSettlement } from '@/lib/usePaymentStage';
 import { CANCELLED_AT_THE_TILL } from '@/lib/tillVoucher';
 import { TillRefusalNotice } from '@/components/till/RedeemVoucher';
+import { ORDER_RAIL_FRAME, useOrderPanelFold } from '@/lib/orderPanelFold';
 import { useMerchDisplay } from '@/lib/merchDisplaySession';
 import { hasBridgeOrigin } from '@/api/bridge';
 import { apiBranchIdForSlug } from '@/api/catalogBridge';
@@ -860,6 +861,9 @@ export default function MerchStation() {
   }, !locked && (!stationOffline() || hasBridgeOrigin()));
   const inlineDisplay = !mobile && showCustomerDisplay && (!separateDisplay.connected.length || !separateDisplay.supported || !!separateDisplay.error);
 
+  // SCRUM-1213 — the order column folded to its rail, remembered on this device.
+  const orderFold = useOrderPanelFold();
+
   // Preserve the sale hooks across a lock without staff controls or portals.
   if (locked) return null;
 
@@ -911,8 +915,10 @@ export default function MerchStation() {
               </div>
             </div>
             {/* Scrolls as a column on a short screen, as the ticket till's panel does. */}
-            <div className={`shrink-0 bg-sidebar ${mobile ? 'w-full p-4' : 'w-[380px] p-6 overflow-y-auto'}`}>
+            <div className={`shrink-0 bg-sidebar ${mobile ? 'w-full p-4' : orderFold.folded ? ORDER_RAIL_FRAME : 'w-[380px] p-6 overflow-y-auto'}`}>
               <MerchCart
+                // SCRUM-1213 — the iPad mini column (not on the phone): lines scroll, the foot stays, it folds.
+                {...(mobile ? {} : { column: orderFold })}
                 wristband={wristband}
                 customerName={orderCustomer?.name ?? null}
                 lines={displayLines}
@@ -926,7 +932,8 @@ export default function MerchStation() {
                       <QuoteRefusalNote error={quoteRefusal} blocking />
                       <QuoteFaultNote error={quoteFault} />
                       <PriceSourceNote quote={sale.quote} pending={sale.pending} />
-                      {cancelRefusal && (
+                      {/* SCRUM-1213 — in the column it stands above the foot (`notices`), where the rail can flag it. */}
+                      {mobile && cancelRefusal && (
                         <TillRefusalNotice
                           message={cancelRefusal}
                           onDismiss={() => setCancelRefusal(null)}
@@ -934,6 +941,15 @@ export default function MerchStation() {
                         />
                       )}
                     </div>
+                  ) : null
+                }
+                notices={
+                  !mobile && cancelRefusal && lines.length > 0 ? (
+                    <TillRefusalNotice
+                      message={cancelRefusal}
+                      onDismiss={() => setCancelRefusal(null)}
+                      testId="cancel-refusal"
+                    />
                   ) : null
                 }
                 chargeBlockedReason={quoteRefusal?.message ?? null}

@@ -801,7 +801,10 @@ test('separate display guest F&B uses the captured order through lock, cash paym
     await expect(publicFnb.getByText('Cheese sauce', { exact: true })).toBeVisible();
     await expect(publicFnb.getByText('Local menu note', { exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Add manual discount', exact: true }).click();
+    // SCRUM-1213 — the manual discount opens from the "Discount or voucher" window, which closes for it.
+    await page.getByRole('button', { name: /^Discount or voucher/ }).click();
+    await page.getByRole('dialog', { name: 'Discount or voucher' }).getByRole('button', { name: 'Add manual discount', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Discount or voucher' })).toHaveCount(0);
     const discount = page.getByRole('dialog');
     await discount.getByRole('button', { name: '1', exact: true }).click();
     await discount.getByRole('button', { name: '0', exact: true }).click();
