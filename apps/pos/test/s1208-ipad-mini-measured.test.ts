@@ -134,6 +134,16 @@ describe.skipIf(!browser)('SCRUM-1200 on an iPad mini: the birthday booking cale
       // Next stands under the scrolling step area, outside the region read.
       const next = (await harness.page.getByRole('button', { name: 'Next', exact: true }).boundingBox())!;
       expect(next.y + next.height, 'Next on screen').toBeLessThanOrEqual(size.height);
+      // SCRUM-1218 — on the counter's iPad mini (1133 wide) the day panel (the day's parties and start
+      // times) stands beside the calendar; at 1024 the calendar's cells need the width and it stays under.
+      const calendar = (await harness.page.getByTestId('party-calendar').boundingBox())!;
+      const day = (await harness.page.getByTestId('birthday-day-panel').boundingBox())!;
+      if (size.width >= 1100) {
+        expect(day.x, 'the day panel right of the calendar').toBeGreaterThanOrEqual(calendar.x + calendar.width);
+        expect(day.y, 'the day panel level with the calendar').toBeLessThan(calendar.y + 40);
+      } else {
+        expect(day.y, 'the day panel under the calendar').toBeGreaterThanOrEqual(calendar.y + calendar.height);
+      }
     }, 120_000);
   }
 });

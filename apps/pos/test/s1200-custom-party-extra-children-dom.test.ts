@@ -118,6 +118,9 @@ const press = async (el: Element | null) => {
 };
 const buttonWith = (text: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.includes(text)) ?? null;
 const lineNamed = (name: string) => [...document.querySelectorAll('[data-testid="custom-line"]')].find((l) => l.textContent?.includes(name)) ?? null;
+// SCRUM-1218 — the party's lines are in the order review on the right; a press opens a line's controls there.
+const panelLines = () => [...document.querySelectorAll('[data-testid="birthday-panel-line"]')];
+const panelLineNamed = (name: string) => panelLines().find((l) => l.textContent?.includes(name)) ?? null;
 const panelTotal = () => byTestId('birthday-panel-total')!.textContent;
 
 describe("a Custom Party programme's extra children", () => {
@@ -145,16 +148,19 @@ describe("a Custom Party programme's extra children", () => {
     draw();
     // A show for up to 20 with no extra-child price: no line, its limit said.
     await press(buttonWith('ZZ TEST Magic'));
-    expect(lineNamed('ZZ TEST Magic: extra child')).toBeNull();
+    expect(panelLineNamed('ZZ TEST Magic: extra child')).toBeNull();
     // A show for up to 2 at ฿150 an extra child: 1 extra child, under the show, in the Total.
     await press(buttonWith('ZZ TEST Clown'));
-    const names = [...document.querySelectorAll('[data-testid="custom-line"]')].map((l) => l.querySelector('.font-semibold')!.textContent);
-    expect(names.slice(-2)).toEqual(['ZZ TEST Clown', 'ZZ TEST Clown: extra child']);
+    const names = panelLines().map((l) => l.textContent);
+    expect(names.slice(-2)).toEqual(['ZZ TEST Clown × 1฿3000', 'ZZ TEST Clown: extra child × 1฿150']);
+    // Opened in the order review: the show says its limit.
+    await press(panelLineNamed('ZZ TEST Clown ×'));
+    expect(lineNamed('ZZ TEST Clown')!.textContent).toContain('For up to 2 children');
+    await press(panelLineNamed('ZZ TEST Clown: extra child'));
     const extra = () => lineNamed('ZZ TEST Clown: extra child')!;
     expect(extra().querySelector('[data-testid="custom-line-total"]')!.textContent).toBe('฿150');
     expect(extra().querySelector('[data-testid="custom-line-remove"]')).toBeNull();
     expect(extra().textContent).toContain('Worked out from the kids booked until the day of the party');
-    expect(lineNamed('ZZ TEST Clown')!.textContent).toContain('For up to 2 children');
     expect(panelTotal()).toBe('฿8100');
 
     // One more kid (฿650): 2 extra children.
@@ -172,5 +178,6 @@ describe("a Custom Party programme's extra children", () => {
     await press(host.querySelector('[aria-label="Remove one kid"]'));
     await press(host.querySelector('[aria-label="Remove one kid"]'));
     expect(lineNamed('ZZ TEST Clown: extra child')).toBeNull();
+    expect(panelLineNamed('ZZ TEST Clown: extra child')).toBeNull();
   });
 });

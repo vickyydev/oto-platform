@@ -4,8 +4,9 @@
 // (CUSTOM_PARTY_CONTRACT §2): the fourth package, "Build the party" with the
 // guest rate, the kids' ticket and counts, a programme at an agreed price, a
 // decoration free as agreed, the running Total in the right-hand panel, the
-// counts read-only on Host and guests, and Save carrying the lines. Every name
-// and figure here is invented test data.
+// counts changed on the panel's Guests row on Host and guests, and Save carrying
+// the lines. SCRUM-1218: the lines are changed in the order review on the right.
+// Every name and figure here is invented test data.
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -126,6 +127,8 @@ const setValue = async (input: HTMLInputElement | null, value: string) => {
 };
 const buttonWith = (text: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.includes(text)) ?? null;
 const lineNamed = (name: string) => [...document.querySelectorAll('[data-testid="custom-line"]')].find((l) => l.textContent?.includes(name)) ?? null;
+// SCRUM-1218 — the party's lines are in the order review on the right; a press opens a line's controls there.
+const panelLineNamed = (name: string) => [...document.querySelectorAll('[data-testid="birthday-panel-line"]')].find((l) => l.textContent?.includes(name)) ?? null;
 const panelTotal = () => byTestId('birthday-panel-total')!.textContent;
 
 describe('the Custom Party in the booking', () => {
@@ -172,13 +175,21 @@ describe('the Custom Party in the booking', () => {
     for (let i = 0; i < 4; i += 1) await press(host.querySelector('[aria-label="Add one adult"]'));
     // 3 kids at ฿650 (weekend, Thai), 4 adults of whom 3 free, 1 at ฿500.
     expect(panelTotal()).toBe('฿2450');
+    expect(panelLineNamed('Adult entry')!.textContent).toContain('3 free with the kids');
+    // SCRUM-1218 — no column of lines beside the catalogue: the order review holds them.
+    expect(byTestId('birthday-build')!.querySelector('[data-testid="custom-lines"]')).toBeNull();
+    expect(lineNamed('Adult entry')).toBeNull();
+    await press(panelLineNamed('Adult entry'));
     expect(lineNamed('Adult entry')!.textContent).toContain('3 free with the kids');
+    // An admission line is never removed while admission is required.
+    expect(lineNamed('Adult entry')!.querySelector('[data-testid="custom-line-remove"]')).toBeNull();
 
     // A programme at an agreed price.
     await press(byTestId('custom-category-programme'));
     await settle();
     draw();
     await press(buttonWith('ZZ TEST Magic'));
+    await press(panelLineNamed('ZZ TEST Magic'));
     await press(lineNamed('ZZ TEST Magic')!.querySelector('[data-testid="custom-line-agreed"]'));
     await setValue(lineNamed('ZZ TEST Magic')!.querySelector<HTMLInputElement>('[data-testid="custom-line-agreed-price"]'), '2500');
     expect(lineNamed('ZZ TEST Magic')!.querySelector('[data-testid="custom-line-total"]')!.textContent).toBe('฿2500');
@@ -188,6 +199,9 @@ describe('the Custom Party in the booking', () => {
     await press(byTestId('custom-category-decoration'));
     await press(buttonWith('ZZ TEST Decoration'));
     expect(panelTotal()).toBe('฿8950');
+    await press(panelLineNamed('ZZ TEST Decoration'));
+    // One line open at a time: the programme closed as the decoration opened.
+    expect(lineNamed('ZZ TEST Magic')).toBeNull();
     await press(lineNamed('ZZ TEST Decoration')!.querySelector('[data-testid="custom-line-free"]'));
     expect(panelTotal()).toBe('฿4950');
     expect(byTestId('custom-credit-note')!.textContent).toContain('Food credit is not applied yet');
@@ -205,11 +219,21 @@ describe('the Custom Party in the booking', () => {
     expect(byTestId('custom-typed-price-problem')).toBeNull();
     expect(panelTotal()).toBe('฿4950');
 
-    // Host and guests: the counts from the admission, read-only, with Change.
+    // Host and guests (SCRUM-1218): no guests box in the form; the order review's Guests row opens the
+    // kids and adults, which change the admission lines; the panel's lines read only on this step.
     await press(byTestId('birthday-next'));
-    expect(byTestId('booking-custom-guests')!.textContent).toContain('3 kids · 4 adults');
+    expect(byTestId('booking-custom-guests')).toBeNull();
+    expect(document.getElementById('booking-kids')).toBeNull();
+    expect(byTestId('birthday-panel-guests')!.textContent).toContain('3 kids · 4 adults');
+    expect(panelLineNamed('ZZ TEST Magic')!.tagName).toBe('DIV');
+    await press(byTestId('birthday-panel-guests-toggle'));
+    await press(byTestId('birthday-panel-guests')!.querySelector('[aria-label="Add one kid"]'));
+    expect(byTestId('birthday-panel-guests')!.textContent).toContain('4 kids · 4 adults');
+    expect(birthdaySale.get()!.custom!.lines.find((l) => l.audience === 'kids')!.quantity).toBe(4);
+    await press(byTestId('birthday-panel-guests')!.querySelector('[aria-label="Remove one kid"]'));
+    expect(byTestId('birthday-panel-guests')!.textContent).toContain('3 kids · 4 adults');
     await setValue(document.getElementById('booking-phone') as HTMLInputElement, '081 234 5678');
-    await press(buttonWith('Each guest pays their own order'));
+    expect(buttonWith('Each guest pays their own order')).toBeNull();
     await press(byTestId('birthday-next'));
     expect(host.textContent).toContain('Balance');
     expect(host.textContent).toContain('ZZ TEST Magic × 1');
@@ -219,6 +243,7 @@ describe('the Custom Party in the booking', () => {
     expect(book).toHaveBeenCalledTimes(1);
     const body = book.mock.calls[0]![0];
     expect(body.packageTemplateId).toBe('custom');
+    expect(body.guestOrdersPaidBy).toBe('host_pays');
     expect(body.kids).toBeUndefined();
     expect(body.custom!.guestRate).toBe('thai');
     expect(body.custom!.lines.map((l) => [l.category, l.quantity, l.unitSatang, l.priceBasis])).toEqual([

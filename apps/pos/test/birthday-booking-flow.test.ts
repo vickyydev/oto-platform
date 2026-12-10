@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PARTY_DEPOSIT_RULE_QUESTION, type PartyBookingPackage } from '@oto/shared';
+import type { PartyBookingPackage } from '@oto/shared';
 import {
+  BOOKING_GUEST_ORDERS_PAID_BY,
   bookingBodyOf,
   bookingDraftProblems,
   bookingEndTimeOf,
@@ -38,10 +39,10 @@ describe('what stops Save', () => {
     expect(bookingDraftProblems(complete(), TODAY)).toEqual([]);
   });
 
-  it('a new booking asks for the time, the package, the phone and the host answer, with no default answer', () => {
+  it('a new booking asks for the time, the package and the phone', () => {
     const fresh = newBookingDraft(ID, TODAY);
     expect(fresh.guestOrdersPaidBy).toBeNull();
-    expect(fields(fresh)).toEqual(['startTime', 'package', 'phone', 'guestOrdersPaidBy']);
+    expect(fields(fresh)).toEqual(['startTime', 'package', 'phone']);
   });
 
   it('requires one phone number, readable as a phone', () => {
@@ -51,10 +52,12 @@ describe('what stops Save', () => {
     expect(fields(complete({ phone: '0812345678' }))).toEqual([]);
   });
 
-  it('asks the host the deposit question in its own words', () => {
-    const problem = bookingDraftProblems(complete({ guestOrdersPaidBy: null }), TODAY)[0]!;
-    expect(problem.field).toBe('guestOrdersPaidBy');
-    expect(problem.message).toContain(PARTY_DEPOSIT_RULE_QUESTION);
+  it('SCRUM-1218: never asks who pays for what guests order; every booking is stored as the host paying', () => {
+    expect(bookingDraftProblems(complete({ guestOrdersPaidBy: null }), TODAY)).toEqual([]);
+    expect(BOOKING_GUEST_ORDERS_PAID_BY).toBe('host_pays');
+    expect(bookingBodyOf(complete({ guestOrdersPaidBy: null }), BRANCH).guestOrdersPaidBy).toBe('host_pays');
+    // An answer an older customer screen still sends changes nothing that is stored.
+    expect(bookingBodyOf(complete({ guestOrdersPaidBy: 'guests_pay' }), BRANCH).guestOrdersPaidBy).toBe('host_pays');
   });
 
   it('refuses a past date and a counts that are not whole numbers', () => {
@@ -74,7 +77,7 @@ describe('the body Save sends', () => {
       startTime: '14:00',
       packageTemplateId: PACKAGE,
       contactPhone: '081 234 5678',
-      guestOrdersPaidBy: 'guests_pay',
+      guestOrdersPaidBy: 'host_pays',
       hostName: 'ZZ TEST Host',
       kids: 12,
     });
@@ -150,9 +153,10 @@ describe('where the flow opens', () => {
     expect(read('../src/pages/Till.tsx')).toContain('<BirthdaySaleFlow sale={birthday} />');
   });
 
-  it('asks the one required question with its two answers and asks a manager for a fourth party', () => {
+  it('asks no question of who pays for guests (SCRUM-1218) and asks a manager for a fourth party', () => {
     const flow = read('../src/components/parties/booking/BirthdaySaleFlow.tsx');
-    expect(flow).toContain('PARTY_DEPOSIT_RULE_QUESTION');
+    expect(flow).not.toContain('PARTY_DEPOSIT_RULE_QUESTION');
+    expect(flow).not.toContain('PARTY_DEPOSIT_RULES');
     expect(flow).toContain('askManagerApproval');
     expect(flow).toContain('Take deposit now');
     // The approval dialog opens over the flow; approved, the booking is saved again with the request's id.

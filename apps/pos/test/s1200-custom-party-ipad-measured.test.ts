@@ -15,7 +15,9 @@ import { startSplitFixHarness, type SplitFixHarness } from './support/splitfix-h
  *
  * Below a desk's width the builder now fills the height it is given: the guest
  * rate in one row, then the categories, the catalogue and the lines side by
- * side, each scrolling on its own. Read in the till's frame
+ * side, each scrolling on its own. SCRUM-1218 — in the booking the lines pane
+ * is gone (the order review on the right changes them) and the catalogue takes
+ * its width at every size, its search and tabs above its own list. Read in the till's frame
  * (`support/splitfix-harness`, `screen=birthday-build` under the 258px of
  * chrome the walk saw, `screen=custom-lines-window`): the first ticket card and
  * the first line's price buttons on screen and uncovered, each pane at least a
@@ -61,7 +63,7 @@ async function box(testId: string) {
 
 describe.skipIf(!browser)('SCRUM-1200 on an iPad mini: Build the party', () => {
   for (const size of IPAD_LANDSCAPE) {
-    it(`the catalogue and the lines each with their own room, above Back / Next, ${size.width}x${size.height}`, async () => {
+    it(`the catalogue takes the width beside the categories, above Back / Next, ${size.width}x${size.height}`, async () => {
       const r = await harness.read('screen=birthday-build&split=0', size);
       if (SHOTS) await harness.page.screenshot({ path: path.join(SHOTS, `birthday-build-${size.width}x${size.height}.png`) });
       expect(r.page.scrollWidth).toBeLessThanOrEqual(r.page.innerWidth);
@@ -70,43 +72,38 @@ describe.skipIf(!browser)('SCRUM-1200 on an iPad mini: Build the party', () => {
         spans.filter((s) => s.scrollWidth > s.clientWidth + 1).map((s) => s.textContent));
       expect(cut, 'category names cut').toEqual([]);
       const buttons = await box('birthday-buttons');
+      const build = await box('birthday-build');
       const items = await box('custom-items');
-      const lines = await box('custom-lines');
+      // SCRUM-1218 — no third pane: the party's lines change in the order review on the right.
+      expect(await harness.page.getByTestId('custom-lines').count(), 'no lines pane in the build step').toBe(0);
       expect(items.y + items.height, 'the catalogue ends above Back / Next').toBeLessThanOrEqual(buttons.y + 1);
-      expect(lines.y + lines.height, 'the lines end above Back / Next').toBeLessThanOrEqual(buttons.y + 1);
-      // The room that is there: under the walk's 258px of chrome, 1133 x 660 leaves about 96px a pane
+      expect(items.x + items.width, 'the catalogue takes the width that is left').toBeGreaterThanOrEqual(build.x + build.width - 4);
+      // The room that is there: under the walk's 258px of chrome, 1133 x 660 leaves a short pane
       // (the walk saw 50px of catalogue and the cards under the buttons).
       expect(items.height, 'the catalogue its own room').toBeGreaterThanOrEqual(90);
-      expect(lines.height, 'the lines their own room').toBeGreaterThanOrEqual(90);
-      // The first ticket card and the first line's price buttons: brought in by their own pane's scroll,
-      // then whole on screen, uncovered and above Back / Next.
-      for (const [id, label] of [['custom-ticket', 'the first ticket card'], ['custom-line-catalogue', 'Price list'], ['custom-line-agreed', 'Agreed price'], ['custom-line-free', 'Free as agreed']] as const) {
-        await harness.page.getByTestId(id).first().scrollIntoViewIfNeeded();
-        const b = await seen(id);
-        expect(b.ok, `${label} on screen and uncovered (top ${b.top}, bottom ${b.bottom})`).toBe(true);
-        expect(b.bottom, `${label} above Back / Next`).toBeLessThanOrEqual(buttons.y + 1);
+      await harness.page.getByTestId('custom-ticket').first().scrollIntoViewIfNeeded();
+      const b = await seen('custom-ticket');
+      expect(b.ok, `the first ticket card on screen and uncovered (top ${b.top}, bottom ${b.bottom})`).toBe(true);
+      expect(b.bottom, 'the first ticket card above Back / Next').toBeLessThanOrEqual(buttons.y + 1);
+      // The Shop's search and its three tabs stand above its list, on screen.
+      await harness.page.getByTestId('custom-category-shop').click();
+      for (const id of ['custom-search', 'custom-shop-tabs']) {
+        const s = await seen(id);
+        expect(s.ok, `${id} on screen and uncovered (top ${s.top}, bottom ${s.bottom})`).toBe(true);
+        expect(s.bottom, `${id} above Back / Next`).toBeLessThanOrEqual(buttons.y + 1);
       }
       expect(await harness.page.evaluate(() => document.scrollingElement?.scrollTop ?? 0), 'the page itself never scrolls').toBe(0);
-      // The last line's controls reachable in the lines' own scroll (a line can be taller than the pane at 660).
-      const last = harness.page.getByTestId('custom-line').last();
-      for (const id of ['custom-line-remove', 'custom-line-free']) {
-        const control = last.getByTestId(id);
-        await control.scrollIntoViewIfNeeded();
-        const lb = (await control.boundingBox())!;
-        expect(lb.y + lb.height, `the last line's ${id} reachable above Back / Next`).toBeLessThanOrEqual(buttons.y + 1);
-        expect(lb.y, `the last line's ${id} under the guest rate`).toBeGreaterThanOrEqual(lines.y - 1);
-      }
     }, 120_000);
   }
 
-  it('at a desk (1440 x 900) the builder stands as before: the catalogue box up to 300px, the lines under it', async () => {
+  it('at a desk (1440 x 900) the catalogue fills beside the categories, two ticket cards a row', async () => {
     await harness.read('screen=birthday-build&split=0', { width: 1440, height: 900 });
     if (SHOTS) await harness.page.screenshot({ path: path.join(SHOTS, 'birthday-build-1440x900.png') });
+    const buttons = await box('birthday-buttons');
     const items = await box('custom-items');
-    const lines = await box('custom-lines');
+    expect(await harness.page.getByTestId('custom-lines').count(), 'no lines pane in the build step').toBe(0);
     expect(items.height).toBeGreaterThanOrEqual(180);
-    expect(items.height).toBeLessThanOrEqual(300);
-    expect(lines.y, 'the lines under the catalogue').toBeGreaterThanOrEqual(items.y + items.height);
+    expect(items.y + items.height, 'the catalogue ends above Back / Next').toBeLessThanOrEqual(buttons.y + 1);
     const cols = await harness.page.getByTestId('custom-ticket').first().evaluate((el) => getComputedStyle(el.parentElement!).gridTemplateColumns.split(' ').length);
     expect(cols, 'two ticket cards a row').toBe(2);
   }, 120_000);

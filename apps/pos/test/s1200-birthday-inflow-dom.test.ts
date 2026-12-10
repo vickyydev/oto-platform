@@ -135,20 +135,21 @@ describe('the booking inside the till', () => {
     await press([...document.querySelectorAll('button')].find((b) => b.textContent?.includes('ZZ TEST Gold')) ?? null);
     expect(byTestId('birthday-order-panel')!.textContent).toContain('฿12000');
     await press(byTestId('birthday-next'));
-    // Host and guests: steppers, the phone, the one question.
+    // Host and guests: steppers and the phone (SCRUM-1218: who pays for guests is not asked).
     await type('booking-host', 'ZZ TEST Host');
     await press(host.querySelector('[aria-label="Add one kid"]'));
     expect(document.getElementById('booking-kids')!.textContent).toBe('1');
+    expect(buttonNamed('Each guest pays their own order')).toBeNull();
     await press(byTestId('birthday-next'));
     expect(host.textContent).toContain("Type the host's phone number");
     await type('booking-phone', '081 234 5678');
-    await press(buttonNamed('Each guest pays their own order'));
     await press(byTestId('birthday-next'));
     expect(host.textContent).toContain('Balance');
     await press(byTestId('birthday-save'));
     await settle();
     draw();
     expect(book).toHaveBeenCalledTimes(1);
+    expect((book.mock.calls[0] as unknown[])[0]).toMatchObject({ guestOrdersPaidBy: 'host_pays' });
     expect(byTestId('booking-number')!.textContent).toBe('B-9002');
     expect(byTestId('booking-label')!.textContent).toBe('Pending deposit');
     expect(byTestId('booking-confirmation')).not.toBeNull();

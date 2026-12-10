@@ -266,7 +266,7 @@ function chromeAnd(chrome: number, staff: ReactNode, customer: ReactNode = null)
  * drawn without the branch, the operator and the platform's calendar read:
  * the 30-day calendar (`PartyCalendar`) in `BirthdaySaleFlow`'s own frame
  * (its main column beside the 360px booking panel, the heading, the scrolling
- * step area and its `xl` two-column grid), three synthetic parties on
+ * step area and its two-column grid from 1100px), three synthetic parties on
  * 15 November. The day panel beside it is the flow's own markup, not drawn.
  */
 function BirthdayWhenFrame() {
@@ -285,7 +285,7 @@ function BirthdayWhenFrame() {
           h('ol', { className: 'mt-3 flex flex-wrap gap-2 text-xs' },
             ...['1. Date and time', '2. Package', '3. Host and guests', '4. Summary'].map((s) => h('li', { key: s, className: 'rounded-full px-3 py-1 font-semibold bg-muted' }, s)))),
         h('div', { id: 'region', className: 'flex-1 min-h-0 overflow-y-auto -mx-2 px-2' },
-          h('div', { className: 'grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]' },
+          h('div', { className: 'grid gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]' },
             h(PartyCalendar, {
               windowStart, onWindowStartChange: noop, today: windowStart, selected: '2026-11-15', onSelect: noop, days,
               events: [party('1', '10:00', '12:00', 'confirmed'), party('2', '13:00', '15:00', 'pending_deposit'), party('3', '16:00', '18:00', 'confirmed')],
@@ -343,10 +343,10 @@ function BirthdayBuildFrame() {
             h('ol', { className: 'mt-3 flex flex-wrap gap-2 text-xs' },
               ...['1. Date and time', '2. Package', '3. Build the party', '4. Host and guests', '5. Summary'].map((s) => h('li', { key: s, className: 'rounded-full px-3 py-1 font-semibold bg-muted' }, s)))),
           h(Button, { variant: 'ghost', className: 'gap-2 shrink-0' }, 'Cancel booking')),
-        h('div', { id: 'region', className: 'flex-1 min-h-0 -mx-2 px-2 overflow-hidden xl:overflow-y-auto' },
-          h('div', { className: 'max-w-3xl h-full min-h-0 flex flex-col xl:block xl:h-auto', 'data-testid': 'birthday-build' },
+        h('div', { id: 'region', className: 'flex-1 min-h-0 -mx-2 px-2 overflow-hidden' },
+          h('div', { className: 'h-full min-h-0 flex flex-col', 'data-testid': 'birthday-build' },
             h(CatalogStoreProvider, null,
-              h(CustomPartyBuilder, { draft: customDraft(), onChange: noop, rateMode: 'weekday', pkg: null, branchId: 'harness-branch' })))),
+              h(CustomPartyBuilder, { draft: customDraft(), onChange: noop, rateMode: 'weekday', pkg: null, branchId: 'harness-branch', showLines: false })))),
         h('div', { className: 'shrink-0 pt-4 flex items-center justify-end gap-2 flex-wrap', 'data-testid': 'birthday-buttons' },
           h(Button, { size: 'lg', variant: 'outline', className: 'h-14 px-6 gap-2' }, 'Back'),
           h(Button, { size: 'lg', className: 'h-14 px-8 gap-2' }, 'Next')))),
