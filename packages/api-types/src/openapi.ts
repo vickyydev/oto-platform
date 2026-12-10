@@ -6211,6 +6211,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sales/{id}/extensions/{extensionId}/pay-later": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Give a pending time extension as Pay later: the time is applied now (clock, bracelets, reprint), the charge stays open to be paid at pick-up; only for a child in Drop-Off or Nanny care; records who and when; the same extension again answers replay */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    extensionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        actionId: string;
+                        /** Format: uuid */
+                        stationId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sales/{id}/supervision-additions": {
         parameters: {
             query?: never;
@@ -27223,7 +27268,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Release a child (R-92, enforced here): the collector is the dropper-off, a listed and unrevoked person, or someone added on the spot with name and photo; the live pickup photo is mandatory; the verifier is the signed-in account. The stay goes out (the nanny is freed), unused prepaid food is refunded against the linked sale by the branch policy or recorded refund_no_sale, and release.create is audited with the station. Client-minted id (OD-12): the same id again answers with the release under x-oto-replay. */
+        /** @description Release a child (R-92, enforced here): the collector is the dropper-off, a listed and unrevoked person, or someone added on the spot with name and photo; the live pickup photo is mandatory; the verifier is the signed-in account; while Pay later is owed it is refused PAY_LATER_OWED unless a pos:cash:approve holder gives payLaterOverride.reason (SCRUM-1223, audited). The stay goes out (the nanny is freed), unused prepaid food is refunded against the linked sale by the branch policy or recorded refund_no_sale, and release.create is audited with the station. Client-minted id (OD-12): the same id again answers with the release under x-oto-replay. */
         post: {
             parameters: {
                 query?: never;
@@ -27260,6 +27305,9 @@ export interface paths {
                         pickupPhotoFileId?: string | null;
                         /** Format: uuid */
                         stationId?: string | null;
+                        payLaterOverride?: {
+                            reason: string;
+                        };
                     };
                 };
             };
@@ -35562,6 +35610,23 @@ export interface paths {
                                     flaggedAt: string | null;
                                 }[];
                             };
+                            payLater?: {
+                                totalSatang: number;
+                                items: {
+                                    /** Format: uuid */
+                                    extensionId: string;
+                                    /** Format: uuid */
+                                    sourceSaleId: string;
+                                    /** Format: uuid */
+                                    chargeSaleId: string;
+                                    label: string;
+                                    amountSatang: number;
+                                    addedAt: string;
+                                    addedByName: string | null;
+                                    businessDate: string;
+                                    receiptNumber: string | null;
+                                }[];
+                            };
                             override?: {
                                 by: {
                                     /** Format: uuid */
@@ -35814,6 +35879,23 @@ export interface paths {
                                     flaggedAt: string | null;
                                 }[];
                             };
+                            payLater?: {
+                                totalSatang: number;
+                                items: {
+                                    /** Format: uuid */
+                                    extensionId: string;
+                                    /** Format: uuid */
+                                    sourceSaleId: string;
+                                    /** Format: uuid */
+                                    chargeSaleId: string;
+                                    label: string;
+                                    amountSatang: number;
+                                    addedAt: string;
+                                    addedByName: string | null;
+                                    businessDate: string;
+                                    receiptNumber: string | null;
+                                }[];
+                            };
                             override?: {
                                 by: {
                                     /** Format: uuid */
@@ -35943,6 +36025,55 @@ export interface paths {
                                     phone: string | null;
                                 } | null;
                             }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branchId}/end-of-day/pay-later/{extensionId}/not-collected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description SCRUM-1223 — mark one Pay later amount of the day "not collected", with the reason, so the day can close. Only a holder of pos:cash:approve at the branch (403 for anybody else). The charge stays open and unpaid on the ledger. Audited sale.extension.not_collected. The same reason again answers replay; 409 when it was paid or voided. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    branchId: string;
+                    extensionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            replay: boolean;
+                            /** Format: uuid */
+                            extensionId: string;
                         };
                     };
                 };
@@ -36114,6 +36245,23 @@ export interface paths {
                                     paidSatang: number;
                                     balanceSatang: number;
                                     flaggedAt: string | null;
+                                }[];
+                            };
+                            payLater?: {
+                                totalSatang: number;
+                                items: {
+                                    /** Format: uuid */
+                                    extensionId: string;
+                                    /** Format: uuid */
+                                    sourceSaleId: string;
+                                    /** Format: uuid */
+                                    chargeSaleId: string;
+                                    label: string;
+                                    amountSatang: number;
+                                    addedAt: string;
+                                    addedByName: string | null;
+                                    businessDate: string;
+                                    receiptNumber: string | null;
                                 }[];
                             };
                             override?: {

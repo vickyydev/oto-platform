@@ -12856,6 +12856,62 @@
         }
       }
     },
+    "/sales/{id}/extensions/{extensionId}/pay-later": {
+      "post": {
+        "description": "Give a pending time extension as Pay later: the time is applied now (clock, bracelets, reprint), the charge stays open to be paid at pick-up; only for a child in Drop-Off or Nanny care; records who and when; the same extension again answers replay",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "actionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "stationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "actionId",
+                  "stationId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "extensionId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/sales/{id}/supervision-additions": {
       "get": {
         "description": "The child wristbands of a paid ticket sale that can take a Drop-Off or Nanny now, and the ones already added",
@@ -66539,7 +66595,7 @@
     },
     "/checkin/pickups/stays/{id}/release": {
       "post": {
-        "description": "Release a child (R-92, enforced here): the collector is the dropper-off, a listed and unrevoked person, or someone added on the spot with name and photo; the live pickup photo is mandatory; the verifier is the signed-in account. The stay goes out (the nanny is freed), unused prepaid food is refunded against the linked sale by the branch policy or recorded refund_no_sale, and release.create is audited with the station. Client-minted id (OD-12): the same id again answers with the release under x-oto-replay.",
+        "description": "Release a child (R-92, enforced here): the collector is the dropper-off, a listed and unrevoked person, or someone added on the spot with name and photo; the live pickup photo is mandatory; the verifier is the signed-in account; while Pay later is owed it is refused PAY_LATER_OWED unless a pos:cash:approve holder gives payLaterOverride.reason (SCRUM-1223, audited). The stay goes out (the nanny is freed), unused prepaid food is refunded against the linked sale by the branch policy or recorded refund_no_sale, and release.create is audited with the station. Client-minted id (OD-12): the same id again answers with the release under x-oto-replay.",
         "requestBody": {
           "required": true,
           "content": {
@@ -66638,6 +66694,20 @@
                     "type": "string",
                     "format": "uuid",
                     "nullable": true
+                  },
+                  "payLaterOverride": {
+                    "type": "object",
+                    "properties": {
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "reason"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -96261,6 +96331,71 @@
                       ],
                       "additionalProperties": false
                     },
+                    "payLater": {
+                      "type": "object",
+                      "properties": {
+                        "totalSatang": {
+                          "type": "integer"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "extensionId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "sourceSaleId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "chargeSaleId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "amountSatang": {
+                                "type": "integer"
+                              },
+                              "addedAt": {
+                                "type": "string"
+                              },
+                              "addedByName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "businessDate": {
+                                "type": "string"
+                              },
+                              "receiptNumber": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "extensionId",
+                              "sourceSaleId",
+                              "chargeSaleId",
+                              "label",
+                              "amountSatang",
+                              "addedAt",
+                              "addedByName",
+                              "businessDate",
+                              "receiptNumber"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "totalSatang",
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    },
                     "override": {
                       "type": "object",
                       "properties": {
@@ -97201,6 +97336,71 @@
                       ],
                       "additionalProperties": false
                     },
+                    "payLater": {
+                      "type": "object",
+                      "properties": {
+                        "totalSatang": {
+                          "type": "integer"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "extensionId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "sourceSaleId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "chargeSaleId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "amountSatang": {
+                                "type": "integer"
+                              },
+                              "addedAt": {
+                                "type": "string"
+                              },
+                              "addedByName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "businessDate": {
+                                "type": "string"
+                              },
+                              "receiptNumber": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "extensionId",
+                              "sourceSaleId",
+                              "chargeSaleId",
+                              "label",
+                              "amountSatang",
+                              "addedAt",
+                              "addedByName",
+                              "businessDate",
+                              "receiptNumber"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "totalSatang",
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    },
                     "override": {
                       "type": "object",
                       "properties": {
@@ -97635,6 +97835,78 @@
                     "resolutionId",
                     "replayed",
                     "stranded"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/end-of-day/pay-later/{extensionId}/not-collected": {
+      "post": {
+        "description": "SCRUM-1223 — mark one Pay later amount of the day \"not collected\", with the reason, so the day can close. Only a holder of pos:cash:approve at the branch (403 for anybody else). The charge stays open and unpaid on the ledger. Audited sale.extension.not_collected. The same reason again answers replay; 409 when it was paid or voided.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "extensionId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "replay": {
+                      "type": "boolean"
+                    },
+                    "extensionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "replay",
+                    "extensionId"
                   ],
                   "additionalProperties": false
                 }
@@ -98225,6 +98497,71 @@
                         "held",
                         "partPaid",
                         "rows"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "payLater": {
+                      "type": "object",
+                      "properties": {
+                        "totalSatang": {
+                          "type": "integer"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "extensionId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "sourceSaleId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "chargeSaleId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "amountSatang": {
+                                "type": "integer"
+                              },
+                              "addedAt": {
+                                "type": "string"
+                              },
+                              "addedByName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "businessDate": {
+                                "type": "string"
+                              },
+                              "receiptNumber": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "extensionId",
+                              "sourceSaleId",
+                              "chargeSaleId",
+                              "label",
+                              "amountSatang",
+                              "addedAt",
+                              "addedByName",
+                              "businessDate",
+                              "receiptNumber"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "totalSatang",
+                        "items"
                       ],
                       "additionalProperties": false
                     },

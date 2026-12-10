@@ -50,6 +50,7 @@ import {
 } from '@oto/shared';
 import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
+import { payLaterOwedMessage, payLaterOwedOfDay } from './pay-later';
 import { holdsGrantAt } from './access-control';
 import { strandedOf } from './occupancy';
 import { OtoAppSeamNotGrantedError, getBranchEvents, otoAppEventsInstalled } from './otoapp-events';
@@ -680,6 +681,8 @@ export async function getEndOfDay(
     stranded: (await strandedOf(db, { operatorId, branchId, date, now })).rows,
     // SCRUM-774 — the day's held and part-paid sales: the counts, and what refuses Close Day.
     openSales: await openSalesOfDay(db, operatorId, branchId, date),
+    // SCRUM-1223 — "Owed, Pay later": the close waits for each, paid or marked not collected.
+    payLater: await payLaterOwedOfDay(db, operatorId, branchId, date),
   };
 }
 
@@ -1034,6 +1037,11 @@ export async function checkCloseApprovals(tx: Tx, actor: CashActor, branchId: st
     throw new AppError(409, 'PART_PAID_SALES', partPaidRefusal, {
       saleIds: openSales.rows.filter((r) => r.kind === 'part_paid').map((r) => r.saleId),
     });
+  }
+  // SCRUM-1223 — Pay later still owed: paid at pick-up, or a manager marks it not collected.
+  const owed = await payLaterOwedOfDay(tx, actor.operatorId, branchId, input.date);
+  if (owed.totalSatang > 0) {
+    throw new AppError(409, 'PAY_LATER_OWED', payLaterOwedMessage(owed, 'close'), { extensionIds: owed.items.map((item) => item.extensionId) });
   }
   const { rows: stranded } = await strandedOf(tx, { operatorId: actor.operatorId, branchId, date: input.date, now });
   const overrideReason = stranded.length > 0 ? (input.override?.reason?.trim() ?? '') : '';

@@ -1239,6 +1239,12 @@ export interface SaleExtension {
   needsReselection?: boolean;
   /** The configured tender codes that took this charge, oldest first. */
   paymentMethods?: string[];
+  /** SCRUM-1223 — given as Pay later: who and when. */
+  payLater?: { at: string; byName: string | null } | null;
+  /** SCRUM-1223 — a manager marked it not collected at End of Day. */
+  notCollected?: { at: string; reason: string } | null;
+  /** SCRUM-1223 — a Pay later still unpaid: taken at pick-up. */
+  owed?: boolean;
 }
 export interface SaleExtensionsRead {
   options: SaleExtensionOption[];
@@ -1250,6 +1256,8 @@ export interface SaleExtensionsRead {
   refusal?: { code: string; message: string } | null;
   eligibleBands: ExtensionBand[];
   extensions: SaleExtension[];
+  /** SCRUM-1223 — whether Pay later is offered here, and why not (only for a child in Drop-Off or Nanny care). */
+  payLater?: { offered: boolean; reason: string | null };
 }
 export interface SaleExtensionBody {
   actionId: string;
@@ -1268,6 +1276,12 @@ export const createSaleExtension = (saleId: string, body: SaleExtensionBody) =>
 export const reselectExtensionBands = (saleId: string, extensionId: string, body: { actionId: string; stationId: string; bandIds: string[] }) =>
   api.post<{ replay: boolean }>(`/sales/${encodeURIComponent(saleId)}/extensions/${encodeURIComponent(extensionId)}/bands`, body,
     { idempotencyKey: `extension-reselect:${extensionId}:${body.actionId}`, headers: { 'x-oto-action-id': body.actionId } });
+
+/** SCRUM-1223 — give a pending Add time as Pay later: the time goes on now, the charge is paid at pick-up. */
+export const payLaterExtension = (saleId: string, extensionId: string, body: { actionId: string; stationId: string }) =>
+  api.post<{ replay: boolean; extensionId: string; jobs: unknown[]; notes: string[] }>(
+    `/sales/${encodeURIComponent(saleId)}/extensions/${encodeURIComponent(extensionId)}/pay-later`, body,
+    { idempotencyKey: `extension-pay-later:${extensionId}:${body.actionId}`, headers: { 'x-oto-action-id': body.actionId } });
 
 // SCRUM-1204 — Drop-Off or Nanny added to a child already inside: a separate
 // charge linked to the admission, as Add time is. The form is the fresh

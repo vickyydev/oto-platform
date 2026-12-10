@@ -10,6 +10,7 @@ import {
   type AddGuardianInput,
   type CreateReleaseInput,
   type EditGuardianInput,
+  type PayLaterOwed,
   type PickupSource,
   type PickupView,
   type PrepaidReconciliation,
@@ -18,6 +19,7 @@ import {
 } from '@oto/shared';
 import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
+import { payLaterOwedForStay, payLaterOwedMessage } from './pay-later';
 import { supervisionConfigOf } from './checkin';
 import { accountNames } from './refund-slices';
 import { refundSale, type RefundSaleResult } from './refunds';
@@ -72,6 +74,8 @@ export interface ReleaseActor {
   stationId: string | null;
   requestId?: string;
   actionId?: string | null;
+  /** SCRUM-1223 — `pos:cash:approve` at the stay's park: a manager may release with Pay later owed. */
+  canApprove?: boolean;
 }
 
 // --- Loaders (inside the caller's operator; 404 for anybody else's) ---------------
@@ -479,6 +483,8 @@ export interface ReleaseContext {
   bandCreditSatang: number | null;
   /** Set once the child has been released. */
   release: ReleaseView | null;
+  /** SCRUM-1223 — Pay later still owed on the child's admission: release waits for it, or a manager's reason. */
+  payLaterOwed: PayLaterOwed;
 }
 
 /** Everything the release modal shows, from the platform. */
@@ -502,6 +508,7 @@ export async function releaseContextOf(db: Exec, stay: CheckinRow): Promise<Rele
     prepaidPolicy: config.pricing.prepaidFoodUnused,
     bandCreditSatang: await bandCreditOf(db, stay),
     release: existing ? await releaseViewOf(db, existing) : null,
+    payLaterOwed: await payLaterOwedForStay(db, stay),
   };
 }
 
@@ -595,6 +602,23 @@ export async function releaseChild(
   }
   const [reg] = await tx.select().from(registration).where(eq(registration.id, stay.registrationId)).limit(1);
   if (!reg) throw errors.notFound('No such registration');
+
+  // --- SCRUM-1223: Pay later still owed ------------------------------------------------
+  // Read before anyone is written, so a refusal never leaves an on-the-spot
+  // person on the list. A manager may release anyway, with a reason.
+  const owed = await payLaterOwedForStay(tx, stay);
+  if (owed.totalSatang > 0) {
+    const reason = input.payLaterOverride?.reason.trim() ?? '';
+    if (!reason) throw errors.conflict('PAY_LATER_OWED', payLaterOwedMessage(owed, 'release'), owed);
+    if (!actor.canApprove) {
+      throw new AppError(403, 'PAY_LATER_OVERRIDE_NOT_ALLOWED',
+        'Only a manager can release a child with Pay later still owed. Take the payment, or ask a manager.');
+    }
+    await audit.record(tx, { actorAccountId: actor.accountId, operatorId: actor.operatorId, branchId: stay.branchId,
+      requestId: actor.requestId ?? null, action: 'release.pay_later_override', entityType: 'checkin', entityId: stay.id,
+      before: { owedSatang: owed.totalSatang, extensionIds: owed.items.map((item) => item.extensionId) },
+      after: { reason, releaseId: input.id, stationId: actor.stationId } });
+  }
 
   // --- R-92: who is collecting ------------------------------------------------------
   const collector = input.collector;

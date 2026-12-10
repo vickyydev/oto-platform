@@ -3,6 +3,7 @@ import {
   DROPPER_OFF_PICKUP_ID,
   newId as newRecordId,
   type BridgeCheckinFamily,
+  type PayLaterOwed,
   type PickupView,
   type PrepaidReconciliation,
   type ReleaseView,
@@ -101,6 +102,8 @@ export interface ReleaseContext {
    */
   bandCreditSatang?: number | null;
   release: ReleaseView | null;
+  /** SCRUM-1223 — Pay later still owed on the child's admission; the platform's answer only (absent on a box). */
+  payLaterOwed?: PayLaterOwed;
   /**
    * The BOX's answer only (gate r4, finding 2): `false` while
    * `CHILD_PHOTOS_ENABLED` is off on that counter's box, which then refuses
@@ -288,7 +291,9 @@ export const releaseApi = {
    * so a link that comes back between the modal opening and the press is met
    * with the truth rather than a release without its photo.
    */
-  release: (checkinId: string, body: { id: string; collector: ReleaseCollector; pickupPhotoFileId: string | null; stationId?: string | null }) =>
+  release: (checkinId: string, body: { id: string; collector: ReleaseCollector; pickupPhotoFileId: string | null; stationId?: string | null;
+    /** SCRUM-1223 — a manager releases with Pay later owed: the reason. */
+    payLaterOverride?: { reason: string } }) =>
     viaLane(
       () =>
         api.post<{ replay: boolean; release: ReleaseView }>(

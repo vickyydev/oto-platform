@@ -62,7 +62,7 @@ export const HAND_TYPED: Record<string, number> = {
   'apps/pos/src/api/events.ts': 7,
   // 2026-12-09: SCRUM-1204 (0d872a53e) and the paid-order edit (78c6dba7c) added four calls
   // typed from @oto/shared's answer types; they move with the file's other sites.
-  'apps/pos/src/api/history.ts': 13,
+  'apps/pos/src/api/history.ts': 14,
   'apps/pos/src/api/kioskDesk.ts': 1,
   'apps/pos/src/api/members.ts': 1,
   'apps/pos/src/api/occupancy.ts': 1,

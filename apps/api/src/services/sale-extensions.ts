@@ -7,6 +7,7 @@ import {
 import { errors } from '../lib/errors';
 import { audit } from './audit';
 import { planBands } from './bands';
+import { PAY_LATER_REFUSALS, supervisedOnAdmission } from './pay-later';
 import { resolvePricingScope, resolveSalesChannel, saleViewOf, type ActorContext } from './sale';
 import type { Exec, Tx } from './tx';
 
@@ -32,7 +33,10 @@ export function extensionView(row: ExtensionRow) {
   return { id: row.id, chargeSaleId: row.chargeSaleId, optionId: row.optionId, label: row.label,
     minutesAdded: row.minutesAdded, braceletCount: row.braceletCount, amountSatang: row.amountSatang,
     selection: row.selection, status: row.status, createdAt: row.createdAt.toISOString(),
-    createdByName: row.createdByName, appliedAt: row.appliedAt?.toISOString() ?? null };
+    createdByName: row.createdByName, appliedAt: row.appliedAt?.toISOString() ?? null,
+    // SCRUM-1223 — given as Pay later: who and when; and a manager's "not collected".
+    payLater: row.payLaterAt ? { at: row.payLaterAt.toISOString(), byName: row.payLaterByName } : null,
+    notCollected: row.notCollectedAt ? { at: row.notCollectedAt.toISOString(), reason: row.notCollectedReason ?? '' } : null };
 }
 
 async function sourceOf(db: Exec, actor: ActorContext, id: string) {
@@ -64,6 +68,11 @@ export async function readSaleExtensions(db: Exec, actor: ActorContext, sourceSa
       inArray(paymentAttempt.status, [...PAYMENT_ATTEMPT_TAKEN_STATUSES])))
     .orderBy(asc(paymentAttempt.createdAt)) : [];
   const activeIds = new Set(bands.map((row) => row.id));
+  // SCRUM-1223 — a Pay later still owed: its charge is open and unpaid.
+  const charges = rows.length ? await db.select({ id: sale.id, status: sale.status }).from(sale)
+    .where(inArray(sale.id, rows.map((row) => row.chargeSaleId))) : [];
+  const openCharge = new Set(charges.filter((row) => row.status === 'tendering').map((row) => row.id));
+  const supervised = eligible && await supervisedOnAdmission(db, actor.operatorId, source.id);
   // SCRUM-797 — every child on the order's 1- and 2-hour tickets is charged, so
   // each of their bracelets carries the time: the till keeps these ticked.
   const charged = new Set(extraHourChildBandIds(extraHourLines(lines), bands));
@@ -71,6 +80,8 @@ export async function readSaleExtensions(db: Exec, actor: ActorContext, sourceSa
     children: rule.ok ? rule.children : 0,
     perChildHourSatang: EXTRA_HOUR_PER_CHILD_SATANG,
     refusal: open && !rule.ok ? { code: rule.code, message: rule.message } : null,
+    // SCRUM-1223 — Pay later is offered only for a child in Drop-Off or Nanny care.
+    payLater: { offered: supervised, reason: supervised ? null : PAY_LATER_REFUSALS.NOT_SUPERVISED },
     eligibleBands: open ? bands.map((row) => ({ id: row.id, shortCode: bandShortCode(row.code), kind: row.kind,
       charged: charged.has(row.id) })) : [],
     extensions: rows.map((row) => {
@@ -78,6 +89,7 @@ export async function readSaleExtensions(db: Exec, actor: ActorContext, sourceSa
       const paymentMethods = [...new Set(tenders.filter((entry) => entry.saleId === row.chargeSaleId)
         .map((entry) => entry.methodCode ?? entry.method))];
       return { ...extensionView(row), currentBandIds, paymentMethods,
+        owed: Boolean(row.payLaterAt) && row.status === 'applied' && !row.notCollectedAt && openCharge.has(row.chargeSaleId),
         needsReselection: open && row.status !== 'voided' && row.selection.mode === 'bands'
           && (currentBandIds.length !== row.braceletCount || currentBandIds.some((id) => !activeIds.has(id))) };
     }) };

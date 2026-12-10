@@ -3,6 +3,7 @@ import { wallClockMinutesInTz } from './business-date';
 import { isoDateInTz } from './dates';
 import { formatTHB, type Satang } from './money';
 import { EodOpenSalesSchema } from './sale-hold';
+import { PayLaterOwedSchema } from './pay-later';
 
 /**
  * S2-15a round 1 — THE END OF DAY, the prototype's rules in satang.
@@ -252,6 +253,12 @@ export const EndOfDayRecordSchema = z.object({
    * no money does not stand in the way and is voided at midnight.
    */
   openSales: EodOpenSalesSchema.optional(),
+  /**
+   * SCRUM-1223 — open day only: "Owed, Pay later", the day's Pay later still
+   * unpaid. Close is refused while any is listed, until it is paid or a
+   * manager marks it not collected with a reason.
+   */
+  payLater: PayLaterOwedSchema.optional(),
   /** Closed day only: the manager's override, when the day closed over stranded rows. */
   override: EodOverrideSchema.nullable().optional(),
   /** Closed day only: the End of Day receipt. */

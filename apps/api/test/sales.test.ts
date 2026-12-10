@@ -2141,6 +2141,8 @@ describe('the seam between this and the till', () => {
       'POST /sales/:id/benefit/preview pos:benefit:apply body.branchId',
       'POST /sales/:id/extensions pos:sale:create no-target',
       'POST /sales/:id/extensions/:extensionId/bands pos:sale:create no-target',
+      // SCRUM-1223 — Pay later checks the branch on the sale row, as Add time does.
+      'POST /sales/:id/extensions/:extensionId/pay-later pos:sale:create no-target',
       'POST /sales/:id/finalise pos:sale:update no-target',
       'POST /sales/:id/food-pickup/collect pos:sale:update no-target',
       'POST /sales/:id/hold pos:sale:update no-target',

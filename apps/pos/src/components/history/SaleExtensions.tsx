@@ -5,6 +5,7 @@ import {
   createSaleExtension,
   newActionId,
   parseHistorySearch,
+  payLaterExtension,
   readSaleExtensions,
   reselectExtensionBands,
   type ExtensionBand,
@@ -185,6 +186,30 @@ export function useSaleExtensions({
                         : 'Replacement bracelets needed'}
                   </div>
                 )}
+                {/* SCRUM-1223 — Pay later: owed until paid at pick-up, or marked not collected. */}
+                {entry.payLater && (
+                  <div className={`text-xs font-medium ${entry.owed ? 'text-amber-500' : 'text-muted-foreground'}`}>
+                    {entry.owed
+                      ? `Pay later · owed · added by ${entry.payLater.byName ?? 'recorded staff'} at ${fmt(entry.payLater.at)}`
+                      : entry.notCollected
+                        ? `Pay later · not collected: ${entry.notCollected.reason}`
+                        : 'Pay later · paid'}
+                  </div>
+                )}
+                {entry.owed && !entry.needsReselection && (
+                  <Button
+                    variant="outline"
+                    className="mt-1"
+                    disabled={!allowed}
+                    title={allowed ? undefined : offline ? LEDGER_ONLY_NOTICE : 'Choose a counter to take this payment.'}
+                    onClick={() => {
+                      setResume(entry);
+                      setOpen(true);
+                    }}
+                  >
+                    Take payment
+                  </Button>
+                )}
                 {(entry.status === 'pending' || entry.needsReselection) && (
                   <Button
                     variant="outline"
@@ -263,6 +288,10 @@ export function useSaleExtensions({
             setFlash(`Added ${label} to ${braceletCount} of ${plural(total)}`);
             onPaid?.();
           }}
+          onPayLater={({ label, amountSatang }) => {
+            setFlash(`Added ${label} as Pay later. Collect ${formatTHB(amountSatang)} at pick-up.`);
+            onPaid?.();
+          }}
         />
       )}
     </>
@@ -278,6 +307,7 @@ export function ExtensionPayment({
   operatorName,
   onClose,
   onPaid,
+  onPayLater,
   bandScans,
   displayHandoff,
 }: {
@@ -289,6 +319,8 @@ export function ExtensionPayment({
   onClose: () => void;
   /** The approved History flash once the charge is paid: what was added, to how many. */
   onPaid?: (paid: { label: string; braceletCount: number }) => void;
+  /** SCRUM-1223 — the time went on as Pay later: what was added, and what to collect at pick-up. */
+  onPayLater?: (given: { label: string; amountSatang: number }) => void;
   /** Where the screen's station channel hands a band while this is open. */
   bandScans?: BandScanSlot | undefined;
   /** The station's customer display: a QR or card tender shows there (SCRUM-738 pattern). */
@@ -309,6 +341,11 @@ export function ExtensionPayment({
   const bodyRef = useRef<SaleExtensionBody | null>(null);
   const chargeRef = useRef<ApiSale | null>(null);
   const [charge, setCharge] = useState<ApiSale | null>(null);
+  // SCRUM-1223 — Pay later: the extension the charge belongs to, and the press in flight.
+  const extensionIdRef = useRef<string | null>(null);
+  const payLaterActionRef = useRef<string | null>(null);
+  const [payLaterBusy, setPayLaterBusy] = useState(false);
+  const [payLaterError, setPayLaterError] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [prepareError, setPrepareError] = useState<string | null>(null);
   const current = useRef(true);
@@ -358,6 +395,7 @@ export function ExtensionPayment({
     setFrozen(true);
     const result = await createSaleExtension(saleId, bodyRef.current);
     chargeRef.current = result.sale;
+    extensionIdRef.current = result.extension.id;
     if (current.current) setCharge(result.sale);
     return outcome(result.sale);
   };
@@ -418,6 +456,25 @@ export function ExtensionPayment({
   useEffect(() => {
     if (stage.state.error?.includes('Choose the replacement bracelets')) onClose();
   }, [stage.state.error, onClose]);
+  const givePayLater = async () => {
+    const extensionId = extensionIdRef.current;
+    if (!extensionId || payLaterBusy) return;
+    payLaterActionRef.current ??= newActionId();
+    setPayLaterBusy(true);
+    setPayLaterError(null);
+    try {
+      await payLaterExtension(saleId, extensionId, { actionId: payLaterActionRef.current, stationId });
+      const label = option?.label ?? resume?.label ?? 'the time';
+      onPayLater?.({ label, amountSatang: totalSatang });
+      if (current.current) onClose();
+    } catch (err) {
+      if (!current.current) return;
+      setPayLaterError(err instanceof Error ? err.message : 'Pay later could not be saved. Take the payment now.');
+      if (err instanceof ApiError && err.status < 500 && err.code !== 'IDEMPOTENCY_IN_FLIGHT') payLaterActionRef.current = null;
+    } finally {
+      if (current.current) setPayLaterBusy(false);
+    }
+  };
   // SCRUM-797 — the amount reaches the customer display as any separate
   // tender's does: a QR to scan or a card to present, once the charge exists.
   // SCRUM-859 — with the line the family is paying for beside it: the option
@@ -666,6 +723,35 @@ export function ExtensionPayment({
               })}
             </div>
             <PaymentTenderPanel stage={stage} />
+            {/* SCRUM-1223 — Pay later: only for a child in Drop-Off or Nanny care, and only online. */}
+            {charge && !resume && data.payLater && (
+              data.payLater.offered && stage.online ? (
+                <div className="space-y-1">
+                  <Button
+                    variant="outline"
+                    className="w-full h-12"
+                    disabled={payLaterBusy || stage.busy || stage.locked || operatorLocked || Boolean(offlineUnlock)}
+                    onClick={() => void givePayLater()}
+                  >
+                    {payLaterBusy ? 'Saving Pay later…' : 'Pay later (at pick-up)'}
+                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    The time goes on now. The family pays ฿{satangText(totalSatang)} when they collect the child.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  {data.payLater.offered
+                    ? 'Pay later needs the connection to the server. Take the payment now.'
+                    : (data.payLater.reason ?? 'Pay later is not offered here. Take the payment now.')}
+                </p>
+              )
+            )}
+            {payLaterError && (
+              <p role="alert" className="text-sm text-destructive">
+                {payLaterError}
+              </p>
+            )}
           </>
         )}
         <p className="text-xs text-muted-foreground">

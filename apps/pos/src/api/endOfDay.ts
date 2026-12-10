@@ -23,6 +23,7 @@ import type {
 } from '@oto/shared';
 import { recomputeEndOfDay } from '@oto/shared';
 import type { EdcTerminal, EndOfDay } from '@/types';
+import type { ApiResponse } from '@oto/api-types';
 import { api, idemKey } from './client';
 
 export type ApiEndOfDay = EndOfDayRecord;
@@ -168,4 +169,21 @@ export function closeBodyOf(
     vouchers: { ...rec.vouchers },
     notes: rec.notes,
   };
+}
+
+/**
+ * SCRUM-1223 — a manager marks one Pay later amount of the day "not
+ * collected", with the reason, so the day can close. One key per press.
+ */
+export function markPayLaterNotCollected(
+  branchApiId: string,
+  extensionId: string,
+  reason: string,
+  idempotencyKey: string = idemKey(),
+): Promise<ApiResponse<'/branches/{branchId}/end-of-day/pay-later/{extensionId}/not-collected', 'post'>> {
+  return api.post<ApiResponse<'/branches/{branchId}/end-of-day/pay-later/{extensionId}/not-collected', 'post'>>(
+    `${branchPath(branchApiId)}/end-of-day/pay-later/${encodeURIComponent(extensionId)}/not-collected`,
+    { reason },
+    { idempotencyKey },
+  );
 }
