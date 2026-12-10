@@ -884,6 +884,39 @@ describe('an approval code keyed in off the slip', () => {
     expect((entry!.after as { approvalCode: string }).approvalCode).toBe('A12345');
   });
 
+  // SCRUM-1224 — staff press Confirm once the card machine shows it approved: nothing typed off the slip.
+  it('records a card confirmed by staff with no approval code or TID, naming who confirmed it and when', async () => {
+    const { saleId, owed } = await commitSale();
+    const res = await ctx.app.inject({
+      method: 'POST',
+      url: '/payments/manual',
+      headers: { cookie },
+      payload: { saleId, actionId: newId() },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().attempt).toMatchObject({ status: 'approved', provider: 'manual', approvalCode: null, tid: null });
+    expect(res.json().outstandingSatang).toBe(0);
+    const attemptId = res.json().attempt.id as string;
+
+    const row = await attemptRow(attemptId);
+    expect(row.amountSatang).toBe(owed);
+    expect(row.approvalCode).toBeNull();
+    expect(row.tid).toBeNull();
+    expect(row.paidAt).toBeInstanceOf(Date);
+    const payload = row.payload as { takenByAccountId?: string; manual?: { accountId?: string; at?: string } };
+    expect(payload.manual?.accountId).toBeTruthy();
+    expect(payload.takenByAccountId).toBe(payload.manual?.accountId);
+    expect(Number.isNaN(Date.parse(payload.manual?.at ?? ''))).toBe(false);
+
+    const [entry] = await ctx.db
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.entityId, attemptId), eq(auditLog.action, 'payment.tender.manual')));
+    expect(entry!.actorAccountId).toBe(payload.manual?.accountId);
+    expect(entry!.createdAt).toBeInstanceOf(Date);
+    expect(entry!.after).toMatchObject({ approvalCode: null, tid: null, takenByAccountId: payload.manual?.accountId });
+  });
+
   it('a station routed to manual entry opens nothing and says so', async () => {
     await ctx.db
       .update(station)

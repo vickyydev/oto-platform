@@ -310,3 +310,43 @@ describe('Save as partly paid shows on a partial payment only', () => {
     expect(t.stage().state).toMatchObject({ partial: false, outstandingSatang: 34_000, amountSatang: 34_000 });
   });
 });
+
+/**
+ * SCRUM-1224 — A CARD ON THE COUNTER'S OWN CARD MACHINE. The station keys
+ * cards in by hand (route `manual`): the panel no longer asks for the approval
+ * code or the terminal ID. It says what to do and gives one Confirm, pressed
+ * once the machine shows the payment approved; the platform records who
+ * pressed it and when.
+ */
+describe('SCRUM-1224 — a card keyed in by hand is one Confirm, nothing typed', () => {
+  it('shows no approval code or TID field, and Confirm records the card with neither', async () => {
+    vi.spyOn(paymentsApi, 'start').mockResolvedValue({
+      route: 'manual', attempt: null, outstandingSatang: 54_000, replayed: false,
+      qrPayload: null, qrImageUrl: null, expiresAt: null, expiryTimerMs: null,
+    });
+    const paid: PaymentAttemptView = { ...cashPart(54_000), id: 'attempt-card', method: 'card', tenderedSatang: null, changeSatang: null };
+    const manual = vi.spyOn(paymentsApi, 'manual').mockResolvedValue({ attempt: paid, replayed: false, outstandingSatang: 0 });
+    const t = mount();
+    t.finaliseSale.mockResolvedValueOnce(written(apiSale({ status: 'finalised' }), { finalised: true, outstandingSatang: 0 }));
+    t.stage().selectMethod('park-card');
+    await t.stage().submit();
+    await settle();
+    expect(t.stage().state.phase).toBe('manual');
+
+    const tree = t.view();
+    expect(byId(tree, 'payment-approval')).toBeUndefined();
+    expect(byId(tree, 'payment-tid')).toBeUndefined();
+    expect(words(byTestId(tree, 'payment-manual-card'))).toContain('Once the card machine shows the payment approved, press Confirm.');
+    const confirm = byTestId(tree, 'payment-manual-confirm')!;
+    expect(words(confirm)).toBe('Confirm card payment approved');
+    expect(confirm.props.disabled).toBe(false);
+
+    (confirm.props.onClick as () => void)();
+    await settle();
+    expect(manual).toHaveBeenCalledTimes(1);
+    const body = manual.mock.calls[0]![0];
+    expect(body).toMatchObject({ saleId: 'sale-1', method: 'park-card', kind: 'card', amountSatang: 54_000 });
+    expect(body).not.toHaveProperty('approvalCode');
+    expect(body).not.toHaveProperty('tid');
+  });
+});

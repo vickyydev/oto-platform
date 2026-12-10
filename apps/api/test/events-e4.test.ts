@@ -242,6 +242,10 @@ function paymentBody(o: {
   kind?: string;
   tendered?: number;
   expected?: number;
+  /** SCRUM-1224 — a card confirmed by staff at the counter, nothing typed off its slip. */
+  confirmed?: boolean;
+  /** A card sent with neither its slip nor a confirmation. */
+  bare?: boolean;
 }) {
   return {
     branchId: central,
@@ -253,7 +257,7 @@ function paymentBody(o: {
       method: o.method ?? 'cash',
       kind: o.kind ?? (o.method === 'card' ? 'card' : o.method === 'promptpay' ? 'qr' : 'cash'),
       ...(o.tendered !== undefined ? { tenderedSatang: o.tendered } : {}),
-      ...(o.method === 'card' ? { approvalCode: '000000', tid: 'TID-TEST' } : {}),
+      ...(o.method === 'card' && !o.bare ? (o.confirmed ? { staffConfirmed: true as const } : { approvalCode: '000000', tid: 'TID-TEST' }) : {}),
     },
     ...(o.expected !== undefined ? { expectedOutstandingSatang: o.expected } : {}),
   };
@@ -533,12 +537,24 @@ describe('check 3 — the party tab: base price, deposit, POS charges, payments 
     expect(await attemptsOfParty(ev.party)).toHaveLength(before);
   });
 
+  it('SCRUM-1224 — a card with neither a staff confirmation nor its slip is refused: it goes by the terminal', async () => {
+    const before = (await attemptsOfParty(ev.party)).length;
+    const res = await pay(ev.party, paymentBody({ amount: 10_000, method: 'card', bare: true }));
+    expect(res.status).toBe(409);
+    expect((res.body as unknown as { error: { code: string } }).error.code).toBe('PARTY_TENDER_ROUTED');
+    expect(await attemptsOfParty(ev.party)).toHaveLength(before);
+  });
+
   it('more than is owed is capped at the balance; then ฿0 is owed and the next payment is refused', async () => {
     const owed = (await getParty(ev.party)).body.event.party!.bill!.outstandingSatang;
-    const res = await pay(ev.party, paymentBody({ amount: owed + 1_000_000, method: 'card' }));
+    // SCRUM-1224 — a card the staff member confirmed approved: no approval code, no TID, who and when kept.
+    const res = await pay(ev.party, paymentBody({ amount: owed + 1_000_000, method: 'card', confirmed: true }));
     expect(res.status).toBe(200);
     expect(res.body.payment!.amountSatang).toBe(owed);
     expect(res.body.party.party!.bill!.outstandingSatang).toBe(0);
+    const [confirmedRow] = (await attemptsOfParty(ev.party)).filter((r) => r.payment.id === res.body.payment!.id);
+    expect(confirmedRow!.attempt).toMatchObject({ method: 'card', provider: 'manual', status: 'approved', approvalCode: null, tid: null });
+    expect((confirmedRow!.attempt.payload as { manual?: { accountId?: string } }).manual?.accountId).toBeTruthy();
     const before = (await attemptsOfParty(ev.party)).length;
     const refused = await pay(ev.party, paymentBody({ amount: 10_000 }));
     expect(refused.status).toBe(409);

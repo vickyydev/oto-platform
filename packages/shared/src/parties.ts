@@ -249,13 +249,29 @@ export const PartyPaymentTenderSchema = z.object({
   reference: z.string().max(120).optional(),
   /**
    * A card taken on a terminal the platform cannot reach: the approval code and
-   * TID off its slip. Without them a card goes by `/payments/tender`, because
-   * this route's call counts as confirmation that the money was taken.
+   * TID off its slip, kept when sent. Without them, or `staffConfirmed`, a card
+   * goes by `/payments/tender`, because this route's call counts as
+   * confirmation that the money was taken.
    */
   approvalCode: z.string().trim().min(1).max(12).optional(),
   tid: z.string().trim().max(32).optional(),
   last4: z.string().regex(/^\d{4}$/).optional(),
+  /**
+   * SCRUM-1224 — a card the staff member confirmed with one press once the
+   * counter's card machine showed it approved: nothing is typed off the slip.
+   * Recorded as a slip keyed in is (provider "manual"), with the confirming
+   * account and time on the attempt and in the audit.
+   */
+  staffConfirmed: z.literal(true).optional(),
 });
+
+/**
+ * SCRUM-1224 — a card a party route may record as taken: confirmed by the
+ * staff member at the counter (`staffConfirmed`) or, as before, with an
+ * approval code keyed in off its slip.
+ */
+export const isHandConfirmedCard = (tender: { approvalCode?: string | undefined; staffConfirmed?: true | undefined }): boolean =>
+  Boolean(tender.approvalCode) || tender.staffConfirmed === true;
 
 /** `POST /parties/:id/payments` — `addPartyPayment`. */
 export const PartyPaymentBodySchema = z.object({
@@ -352,11 +368,14 @@ export const PartyDepositBodySchema = z.object({
      * SCRUM-1200 — a card taken on the counter's terminal: the approval code and
      * TID off its slip, as a party payment by card keys them in
      * (`PartyPaymentTenderSchema`). The call counts as confirmation that the
-     * money was taken, so a card without its approval code is refused.
+     * money was taken, so a card with neither its approval code nor
+     * `staffConfirmed` is refused.
      */
     approvalCode: z.string().trim().min(1).max(12).optional(),
     tid: z.string().trim().max(32).optional(),
     last4: z.string().regex(/^\d{4}$/).optional(),
+    /** SCRUM-1224 — confirmed approved on the card machine by the staff member, nothing typed (`PartyPaymentTenderSchema`). */
+    staffConfirmed: z.literal(true).optional(),
   }),
   /**
    * The deposit the till showed when staff typed the amount. Compared, never
@@ -407,7 +426,7 @@ export const PARTY_DEPOSIT_TAKE_REFUSALS = {
   TENDER: {
     code: 'PARTY_DEPOSIT_TENDER',
     message:
-      'A deposit at the POS is taken by QR (the deposit window shows the code), in cash, by bank transfer, or by card with the approval code off the card slip. Nothing was taken.',
+      'A deposit at the POS is taken by QR (the deposit window shows the code), in cash, by bank transfer, or by card confirmed at the counter. Nothing was taken.',
   },
   /** SCRUM-1200 — a QR deposit is shown through the payment gateway only. */
   QR_ROUTE: {

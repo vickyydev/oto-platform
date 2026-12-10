@@ -61,7 +61,8 @@ export interface ManualPaymentBody {
   method: string;
   kind: string;
   amountSatang?: number;
-  approvalCode: string;
+  /** SCRUM-1224 — no longer asked for: Confirm is pressed once the card machine shows it approved. */
+  approvalCode?: string | null;
   tid?: string | null;
   last4?: string | null;
   reference?: string | null;

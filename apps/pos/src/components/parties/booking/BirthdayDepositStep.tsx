@@ -7,6 +7,9 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import type { PartyBooking, PartyPaymentMethod } from '@/types';
 import {
+  CARD_CONFIRMED_BY_STAFF,
+  PARTY_CARD_CONFIRM_COLLECT,
+  PARTY_CARD_CONFIRM_HINT,
   PARTY_DEPOSIT_NOT_CONFIRMED,
   partyDepositPress,
   partyDepositTenderOrder,
@@ -36,9 +39,6 @@ export function depositProblemOf(d: BirthdayDepositState, stillToPay: number): s
   if (!Number.isFinite(typed) || !Number.isInteger(typed) || typed < 1) return 'A deposit is whole baht, at least ฿1.';
   if (typed > stillToPay) return `At most ฿${bahtText(stillToPay)}, what is still to pay.`;
   if (!d.method) return 'Choose how it was paid.';
-  if (paymentMethodKind(d.method) === 'card' && (!d.approvalCode.trim() || !d.tid.trim())) {
-    return 'Type the approval code and the TID from the card slip.';
-  }
   return null;
 }
 
@@ -60,8 +60,9 @@ interface BirthdayDepositStepProps {
  * SCRUM-1200 — THE DEPOSIT, TAKEN INSIDE THE BOOKED STEP, not in a window
  * over it. The deposit window's own rules and call (`PartyDepositModal`,
  * `takePartyDepositOnPlatform`): its methods in its order, QR first
- * (`partyDepositTenderOrder`), whole baht no more than still to pay, a card's
- * approval code and TID, nothing recorded before "Deposit received", and the
+ * (`partyDepositTenderOrder`), whole baht no more than still to pay, a card
+ * confirmed by staff with "Deposit received" once the card machine shows it
+ * approved (SCRUM-1224, nothing typed), nothing recorded before that press, and the
  * same press again (nothing answered) sent under the same ids, so a deposit is
  * never taken twice. A QR is the window's own QR (`usePartyDepositQr`): shown
  * here and on the customer display, and recorded only once the payment gateway
@@ -103,7 +104,7 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
         method: deposit.method,
         deposit: deposit.recordedBaht,
         reference: isCash || isCard || isQr ? '' : deposit.reference.trim(),
-        ...(isCard ? { slip: { approvalCode: deposit.approvalCode.trim(), tid: deposit.tid.trim() } } : {}),
+        ...(isCard ? { slip: CARD_CONFIRMED_BY_STAFF } : {}),
       },
     });
   };
@@ -290,16 +291,8 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
             )}
           </div>
           {isCard && (
-            <div className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
-              <p className="text-xs text-muted-foreground">Take the card on the terminal first, then type what the slip says.</p>
-              <div className="space-y-1.5">
-                <Label htmlFor="birthday-deposit-approval">Approval code</Label>
-                <Input id="birthday-deposit-approval" value={deposit.approvalCode} maxLength={12} onChange={(e) => set({ approvalCode: e.target.value })} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="birthday-deposit-tid">Terminal ID (TID)</Label>
-                <Input id="birthday-deposit-tid" value={deposit.tid} maxLength={32} onChange={(e) => set({ tid: e.target.value })} />
-              </div>
+            <div className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3" data-testid="birthday-deposit-card-note">
+              <p className="text-xs text-muted-foreground">{PARTY_CARD_CONFIRM_HINT}</p>
             </div>
           )}
           {deposit.method !== '' && !isCash && !isCard && !isQr && (
@@ -338,7 +331,7 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
               {paymentMethodKind(deposit.frozen.method) === 'cash'
                 ? 'Collect the cash from the family, then press Deposit received.'
                 : deposit.frozen.slip
-                  ? `Check the card slip says approved (code ${deposit.frozen.slip.approvalCode}), then press Deposit received.`
+                  ? PARTY_CARD_CONFIRM_COLLECT
                   : `Check the ${paymentMethodLabel(deposit.frozen.method)} has arrived, then press Deposit received.`}
             </p>
           </div>

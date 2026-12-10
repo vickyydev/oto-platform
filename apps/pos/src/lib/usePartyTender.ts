@@ -3,6 +3,7 @@ import { PAYMENT_ATTEMPT_TAKEN_STATUSES, PAYMENT_ATTEMPT_TERMINAL_STATUSES, newI
 import { ApiError, NetworkError } from '@/api/client';
 import { paymentsApi, type PaymentConfirmationBody, type PaymentQrMetadata } from '@/api/payments';
 import {
+  CARD_CONFIRMED_BY_STAFF,
   inFlightTenderOf,
   startPartyTenderOnPlatform,
   type PartyPaymentConfirmation,
@@ -375,13 +376,11 @@ export function usePartyTender(options: PartyTenderOptions): PaymentStageControl
     });
   };
 
-  const manual: PaymentStageController['manual'] = (details) => {
+  // SCRUM-1224 — one press once the card machine shows it approved; the platform names who and when.
+  const manual: PaymentStageController['manual'] = () => {
     const ids = pressRef.current;
-    const approvalCode = details.approvalCode.trim();
-    const tid = details.tid?.trim() ?? '';
-    if (!online || stateRef.current.phase !== 'manual' || !ids || !approvalCode || approvalCode.length > 12
-      || !tid || tid.length > 32) return Promise.resolve();
-    return perform(() => record(ids, { approvalCode, tid }));
+    if (!online || stateRef.current.phase !== 'manual' || !ids) return Promise.resolve();
+    return perform(() => record(ids, CARD_CONFIRMED_BY_STAFF));
   };
 
   const cancel = (): Promise<boolean> => {

@@ -178,7 +178,12 @@ export interface PaymentStageController {
   retry: () => Promise<void>;
   inquire: () => Promise<void>;
   confirm: (took: boolean, details?: Omit<PaymentConfirmationBody, 'took'>) => Promise<void>;
-  manual: (details: Pick<ManualPaymentBody, 'approvalCode' | 'tid' | 'last4' | 'reference'>) => Promise<void>;
+  /**
+   * SCRUM-1224 — the card on a standalone card machine, confirmed by staff with
+   * one press once it shows approved: nothing is typed off the slip. The
+   * platform records who confirmed it and when.
+   */
+  manual: () => Promise<void>;
   /**
    * Abandon the pending gateway QR. Resolves true once the stage is back at
    * "choose a payment method" with the sale still rung up and unpaid; false
@@ -704,14 +709,13 @@ export function usePaymentStage(supplied: PaymentStageOptions): PaymentStageCont
       await refresh(ctx, attemptId);
     }, ctx);
   };
-  const manual: PaymentStageController['manual'] = (details) => {
+  const manual: PaymentStageController['manual'] = () => {
     const snapshot = stateRef.current;
-    if (!onlineRef.current || snapshot.phase !== 'manual' || !snapshot.saleId || !snapshot.method || !details.approvalCode.trim()
-      || details.approvalCode.trim().length > 12 || !details.tid?.trim() || details.tid.trim().length > 32) return Promise.resolve();
+    if (!onlineRef.current || snapshot.phase !== 'manual' || !snapshot.saleId || !snapshot.method) return Promise.resolve();
     const method = findPaymentMethod(snapshot.method);
     if (!method?.enabled) return Promise.resolve();
     const ctx = context();
-    const body: ManualPaymentBody = { ...details, approvalCode: details.approvalCode.trim(), tid: details.tid.trim(),
+    const body: ManualPaymentBody = {
       saleId: snapshot.saleId, actionId: newId(), method: method.id, kind: method.kind, amountSatang: snapshot.amountSatang };
     update({ kind: method.kind });
     return perform(async (ctx) => {

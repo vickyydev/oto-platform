@@ -51,7 +51,7 @@ import { recordPaidAtTillRefusal } from '../services/checkin-paid-at-till';
  *   POST /payments/attempts/:id/inquire     ask the terminal again, by hand
  *   POST /payments/attempts/:id/confirm     a person reads the terminal's screen
  *   POST /payments/attempts/:id/cancel      staff abandon a gateway QR nobody will scan
- *   POST /payments/manual                   an approval code keyed in off a slip
+ *   POST /payments/manual                   staff confirm a card the card machine approved
  *   POST /payments/terminal-simulator       what a simulated terminal will do next
  *
  * WHY THE OUTCOME COMES BACK ON ITS OWN ROUTE rather than on the command's
@@ -535,16 +535,17 @@ export async function paymentRoutes(app: App): Promise<void> {
       config: { permission: 'pos:payment:capture', stationTrading: true },
       schema: {
         description:
-          'Record a card tender taken on a terminal the platform cannot reach: the approval code ' +
-          'and TID read off its slip, no device, provider “manual”, audited with the account that ' +
-          'keyed it in. This is what a station routed card=manual uses, and what is left when a ' +
-          'terminal is unplugged mid-service.',
+          'Record a card tender taken on a terminal the platform cannot reach: staff press Confirm ' +
+          'once the card machine shows it approved (SCRUM-1224: nothing has to be typed off the ' +
+          'slip; an approval code and TID are still kept when sent). No device, provider “manual”, ' +
+          'the confirming account and time on the attempt and in the audit log. This is what a ' +
+          'station routed card=manual uses, and what is left when a terminal is unplugged mid-service.',
         body: z.object({
           saleId: z.string().uuid(),
           amountSatang: z.number().int().min(1).optional(),
           method: z.string().max(40).optional(),
           kind: z.string().max(20).optional(),
-          approvalCode: z.string().min(1).max(12),
+          approvalCode: z.string().min(1).max(12).nullish(),
           tid: z.string().max(32).nullish(),
           last4: z.string().regex(/^\d{4}$/).nullish(),
           reference: z.string().max(120).nullish(),
@@ -567,7 +568,7 @@ export async function paymentRoutes(app: App): Promise<void> {
           ...(req.body.amountSatang === undefined ? {} : { amountSatang: req.body.amountSatang }),
           ...(req.body.method ? { methodCode: req.body.method } : {}),
           ...(req.body.kind ? { kind: req.body.kind } : {}),
-          approvalCode: req.body.approvalCode,
+          approvalCode: req.body.approvalCode ?? null,
           tid: req.body.tid ?? null,
           last4: req.body.last4 ?? null,
           reference: req.body.reference ?? null,

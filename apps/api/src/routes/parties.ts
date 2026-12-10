@@ -422,7 +422,8 @@ export async function partyRoutes(app: App): Promise<void> {
           '`receiptNotes` says what its printing noted, or why none was issued (the payment stands either way). ' +
           'A balance that moved since the till showed it (`expectedOutstandingSatang`) is refused 409 ' +
           'PARTY_BALANCE_CHANGED with nothing taken. This call counts as confirmation that the money was taken, so a ' +
-          'QR, or a card with no approval code off its slip, is refused 409 PARTY_TENDER_ROUTED: those go by ' +
+          'QR, or a card neither confirmed by staff (`staffConfirmed`, SCRUM-1224) nor keyed in with its approval code, ' +
+          'is refused 409 PARTY_TENDER_ROUTED: those go by ' +
           '/payments/tender. The same payment id again answers what it took, under x-oto-replay, and takes nothing; ' +
           'one whose tender has not been paid is refused 409 PARTY_PAYMENT_NOT_TAKEN.',
         params: PartyParams,
@@ -454,15 +455,15 @@ export async function partyRoutes(app: App): Promise<void> {
       schema: {
         description:
           "SCRUM-1100 (H1) — take a party's DEPOSIT at the POS before it is settled: cash, or a configured \"Other\" " +
-          "tender such as the park's bank transfer, or (SCRUM-1200) a card with the approval code and TID off its slip, " +
-          'as a party payment by card keys them, at a counter. A real tender with no sale behind it (cash opens the ' +
+          "tender such as the park's bank transfer, or (SCRUM-1200) a card confirmed by staff once the card machine approved it " +
+          '(SCRUM-1224 `staffConfirmed`; an approval code and TID are still kept when sent), at a counter. A real tender with no sale behind it (cash opens the ' +
           'drawer), counted by End of Day on the party prepayments line on the day it is taken, never on the cash line. ' +
           "It is added to the party's one deposit in the OTO App (a `pos_deposit` fact written back through the party " +
           'edit path, which never lowers the deposit the app holds; `edit.syncState` says whether the app has it), so ' +
           'the bill, the settle quote and the BEO read the same figure, the settlement records it as "Deposit (paid in ' +
           'advance)" and never as tab money, and a refund of the settlement keeps it with the party. Refused in words with ' +
           'nothing taken: 400 PARTY_DEPOSIT_AMOUNT (not whole baht, under ฿1), 409 PARTY_DEPOSIT_TOO_MUCH (more than is ' +
-          'still to pay), PARTY_DEPOSIT_NOTHING_OWED, PARTY_DEPOSIT_TENDER (a QR: it goes by /deposits/tender; or a card with no approval code), ' +
+          'still to pay), PARTY_DEPOSIT_NOTHING_OWED, PARTY_DEPOSIT_TENDER (a QR: it goes by /deposits/tender; or a card neither confirmed nor keyed in), ' +
           'PARTY_DEPOSIT_CHANGED (the deposit moved since `expectedDepositSatang`), PARTY_DEPOSIT_SETTLED, ' +
           'PARTY_DEPOSIT_CANCELLED, EVENT_ARCHIVED. The same payment id again answers what it took, under x-oto-replay, ' +
           'and takes nothing; a QR deposit, once the gateway has confirmed it, answers here under its own id. ' +

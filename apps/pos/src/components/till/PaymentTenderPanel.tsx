@@ -49,12 +49,10 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
   const [field, setField] = useState<'amount' | 'cash' | null>(null);
   // Null until staff type into the open field: it shows the stage's figure, and the first key replaces it.
   const [text, setText] = useState<string | null>(null);
-  const [approvalCode, setApprovalCode] = useState('');
-  const [tid, setTid] = useState('');
   const [note, setNote] = useState('');
   const [checked, setChecked] = useState(false);
   useEffect(() => {
-    setField(null); setText(null); setApprovalCode(''); setTid(''); setNote(''); setChecked(false);
+    setField(null); setText(null); setNote(''); setChecked(false);
   }, [state.saleId, state.attempt?.id, state.outstandingSatang, state.method]);
   // On an iPad held sideways the methods, the amount and the cash fields fill
   // the screen and the submit (the Shop's and F&B's "Record cash") stood under
@@ -126,12 +124,13 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
       <p className="mt-2 font-bold">฿{format(state.attempt?.amountSatang ?? state.amountSatang)} · <PaymentExpiry expiresAt={state.qr.expiresAt} /></p>
       <p className="text-sm text-muted-foreground">{label('timeExpired')}</p>
     </div>}
-    {state.phase === 'manual' && <div className="rounded-xl border p-4 space-y-3">
+    {/* SCRUM-1224 — a card on the counter's own card machine: one Confirm once it shows approved, nothing typed
+        off the slip. The platform records who confirmed it and when. Offline, the reconnect line above says why it waits. */}
+    {state.phase === 'manual' && <div className="rounded-xl border p-4 space-y-3" data-testid="payment-manual-card">
       <p className="font-bold">{label('manualTitle')}</p>
-      <Label htmlFor="payment-approval">{label('approval')}</Label><Input id="payment-approval" value={approvalCode} onChange={(event) => setApprovalCode(event.target.value)} maxLength={12} />
-      <Label htmlFor="payment-tid">{label('tid')}</Label><Input id="payment-tid" value={tid} onChange={(event) => setTid(event.target.value)} maxLength={32} />
-      <Button className="w-full h-14" disabled={!approvalCode.trim() || !tid.trim() || stage.busy || !stage.online}
-        onClick={() => { void stage.manual({ approvalCode, tid }); }}>{label('manualRecord')}</Button>
+      <p className="text-sm text-muted-foreground">{label('manualHint')}</p>
+      <Button className="w-full h-14" disabled={stage.busy || !stage.online} data-testid="payment-manual-confirm"
+        onClick={() => { void stage.manual(); }}>{label('manualRecord')}</Button>
     </div>}
     {state.error && !errorShownElsewhere && <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" role="alert">{state.error}</div>}
     {state.cancelRefusal && <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" role="alert" data-testid="payment-cancel-refusal">{state.cancelRefusal}</div>}

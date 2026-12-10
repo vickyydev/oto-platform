@@ -27,7 +27,7 @@ import type { PaymentStageController } from '@/lib/usePaymentStage';
  * "In flight" is the ticket till's own test for its Save as partly paid
  * (`paymentInProgress` beside `holdButtonReasons` in pages/Till.tsx): the
  * stage busy or locked, a charge pending, the manual route open (a card run
- * on a standalone terminal, its approval code and TID still to be typed: the
+ * on a standalone terminal, its Confirm still to be pressed: the
  * stage is not locked then, but the card's money is not on the order yet),
  * or the station's sale writer writing or finalising.
  */
