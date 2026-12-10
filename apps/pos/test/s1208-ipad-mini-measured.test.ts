@@ -131,18 +131,17 @@ describe.skipIf(!browser)('SCRUM-1200 on an iPad mini: the birthday booking cale
       expect(r.faults.filter((f) => f.kind !== 'brokenWord' && !partyLine.test(f.text)).map((f) => `${f.kind}: ${f.text} — ${f.detail}`)).toEqual([]);
       expect(r.page.scrollWidth).toBeLessThanOrEqual(r.page.innerWidth);
       expect(r.rightmost).toBeLessThanOrEqual(r.region.right + 1);
-      // Next stands under the scrolling step area, outside the region read.
-      const next = (await harness.page.getByRole('button', { name: 'Next', exact: true }).boundingBox())!;
+      // SCRUM-1236 — Next stands at the foot of the booking pane, on screen.
+      const next = (await harness.page.getByRole('button', { name: 'Next · Package', exact: true }).boundingBox())!;
       expect(next.y + next.height, 'Next on screen').toBeLessThanOrEqual(size.height);
-      // SCRUM-1218 — on the counter's iPad mini (1133 wide) the day panel (the day's parties and start
-      // times) stands beside the calendar; at 1024 the calendar's cells need the width and it stays under.
+      // The day's parties stand in the booking pane, right of the calendar, at every width.
       const calendar = (await harness.page.getByTestId('party-calendar').boundingBox())!;
       const day = (await harness.page.getByTestId('birthday-day-panel').boundingBox())!;
-      if (size.width >= 1100) {
-        expect(day.x, 'the day panel right of the calendar').toBeGreaterThanOrEqual(calendar.x + calendar.width);
-        expect(day.y, 'the day panel level with the calendar').toBeLessThan(calendar.y + 40);
-      } else {
-        expect(day.y, 'the day panel under the calendar').toBeGreaterThanOrEqual(calendar.y + calendar.height);
+      expect(day.x, 'the day panel right of the calendar').toBeGreaterThanOrEqual(calendar.x + calendar.width);
+      // At the counter's two sizes the step's pane needs no scroll: calendar, start time and the alert all show.
+      if (size.height >= 744) {
+        const fits = await harness.page.locator('#region').evaluate((el) => el.scrollHeight <= el.clientHeight + 1);
+        expect(fits, 'step 1 fits its pane').toBe(true);
       }
     }, 120_000);
   }

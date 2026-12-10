@@ -109,16 +109,18 @@ describe('the booking inside the till', () => {
     expect(byTestId('birthday-order-panel')).not.toBeNull();
     // A day's cell: the count and a short line; a cancelled party is never shown.
     const cell = byTestId('calendar-day-2099-12-12')!;
-    expect(cell.textContent).toContain('3 parties');
-    expect(cell.textContent).toContain('11:00 · ZZ TEST Gold · 12k 10a · Pending deposit');
-    expect(cell.textContent).not.toContain('15:00');
+    // SCRUM-1236 — a day draws a dot per party; its count and lines are its name, read out.
+    expect(cell.getAttribute('aria-label')).toContain('3 parties');
+    expect(cell.getAttribute('aria-label')).toContain('11:00 · ZZ TEST Gold · 12k 10a · Pending deposit');
+    expect(cell.getAttribute('aria-label')).not.toContain('15:00');
     // A past day cannot be chosen.
     expect((byTestId('calendar-day-2099-12-08') as HTMLButtonElement).disabled).toBe(true);
     await press(cell);
     const day = byTestId('birthday-day-panel')!;
     expect(day.querySelectorAll('[data-testid="birthday-day-party"]').length).toBe(3);
     expect(day.textContent).toContain('B-9003');
-    expect(day.textContent).toContain('Weekend price');
+    // SCRUM-1236 — the day's price is said in the booking pane's Date row and the start time's card.
+    expect(byTestId('birthday-panel-date')!.textContent).toContain('Weekend price');
     // 12:00 overlaps all three: a fourth needs a manager.
     expect(byTestId('birthday-time-12:00')!.getAttribute('title')).toContain('A manager must approve a fourth');
     expect(byTestId('birthday-time-16:00')!.getAttribute('title')).toBeNull();

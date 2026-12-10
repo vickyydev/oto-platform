@@ -144,7 +144,8 @@ describe('the Custom Party in the booking', () => {
     expect(byTestId('birthday-steps')!.textContent).not.toContain('Build the party');
     // The Custom Party: the step bar gains "Build the party", Next opens it.
     await press(buttonWith('ZZ TEST Custom Party'));
-    expect(byTestId('birthday-steps')!.textContent).toContain('3. Build the party');
+    // SCRUM-1236 — the step chips carry their number in a circle (a tick once done), the label beside it.
+    expect(byTestId('birthday-steps')!.textContent).toContain('3Build the party');
     await press(byTestId('birthday-next'));
     await settle();
     draw();

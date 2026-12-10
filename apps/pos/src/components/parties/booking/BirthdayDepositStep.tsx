@@ -87,7 +87,7 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
   // On an iPad held sideways the step's area is short and "Take ฿… by …" stood
   // under its foot, beside Done: the step is brought into view when it opens,
   // and the button once it can be pressed (`nearest`: only where it is not).
-  const stepRef = useRef<HTMLDivElement>(null);
+  const stepRef = useRef<HTMLElement>(null);
   const takeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => { stepRef.current?.scrollIntoView?.({ block: 'nearest' }); }, []);
   const takeReady = deposit.stage === 'form' && problem === null;
@@ -229,26 +229,30 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
   }, []);
 
   return (
-    <div ref={stepRef} className="w-full rounded-xl border p-4 space-y-4 text-left" data-testid="birthday-deposit-step">
-      <div className="flex items-center gap-2 font-semibold">
-        <PiggyBank className="w-5 h-5 text-primary" />
-        Take a deposit
+    <section
+      ref={stepRef}
+      aria-label="Take a deposit"
+      className="w-full rounded-2xl border bg-card px-4 pt-3 pb-4 flex flex-col gap-3 text-left"
+      data-testid="birthday-deposit-step"
+    >
+      {/* SCRUM-1236 — the heading, and on the form what is paid and what is left, on one row. */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <h3 className="flex items-center gap-2 text-[15px] font-bold">
+          <PiggyBank className="w-5 h-5 text-primary" />
+          Take a deposit
+        </h3>
+        {deposit.stage === 'form' && (
+          <span className="text-[13px] text-muted-foreground">
+            Deposit paid so far <span className="font-semibold text-foreground tabular-nums">฿{bahtText(deposit.recordedBaht)}</span> · Still to pay{' '}
+            <span className="font-bold text-foreground tabular-nums">฿{bahtText(stillToPay)}</span>
+          </span>
+        )}
       </div>
 
       {deposit.stage === 'form' && (
-        <div className="space-y-4">
-          <div className="rounded-lg border p-3 space-y-1.5 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Deposit paid so far</span>
-              <span className="tabular-nums">฿{bahtText(deposit.recordedBaht)}</span>
-            </div>
-            <div className="flex items-center justify-between font-semibold">
-              <span>Still to pay</span>
-              <span className="tabular-nums">฿{bahtText(stillToPay)}</span>
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="birthday-deposit-amount">Deposit (baht)</Label>
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="birthday-deposit-amount" className="text-sm font-semibold">Deposit (baht)</Label>
             <Input
               id="birthday-deposit-amount"
               type="number"
@@ -259,19 +263,20 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
               placeholder={`Up to ฿${bahtText(stillToPay)}`}
               value={deposit.amountText}
               onChange={(e) => set({ amountText: e.target.value })}
-              className="h-12 text-lg tabular-nums"
+              className="h-12 rounded-xl bg-card text-lg tabular-nums"
             />
             {/* SCRUM-1200 — the ceiling is the party's whole bill as it stands; at booking that is the package. */}
             <p className="text-xs text-muted-foreground" data-testid="birthday-deposit-ceiling-note">
               {BIRTHDAY_DEPOSIT_CEILING_NOTE}
             </p>
           </div>
-          <div className="space-y-1.5">
-            <p className="text-sm font-medium text-muted-foreground">How it was paid</p>
+          <div className="flex flex-col gap-1.5">
+            <p className="text-sm font-semibold text-muted-foreground">How it was paid</p>
             {methods.length === 0 ? (
               <p className="text-sm text-muted-foreground">This park has no QR, cash, card or bank transfer tender set up.</p>
             ) : (
-              <div className="grid grid-cols-2 gap-2">
+              // SCRUM-1236 — the ways to pay in one row (four at most to a row).
+              <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(methods.length, 4)}, minmax(0, 1fr))` }}>
                 {methods.map((m) => {
                   const Icon = paymentMethodIcon(m.kind);
                   return (
@@ -279,7 +284,8 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
                       key={m.id}
                       type="button"
                       variant={deposit.method === m.id ? 'default' : 'outline'}
-                      className="h-12 gap-2"
+                      className="h-12 gap-2 rounded-xl"
+                      aria-pressed={deposit.method === m.id}
                       onClick={() => set({ method: m.id as PartyPaymentMethod })}
                     >
                       <Icon className="w-4 h-4" />
@@ -291,8 +297,8 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
             )}
           </div>
           {isCard && (
-            <div className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3" data-testid="birthday-deposit-card-note">
-              <p className="text-xs text-muted-foreground">{PARTY_CARD_CONFIRM_HINT}</p>
+            <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2.5" data-testid="birthday-deposit-card-note">
+              <p className="text-[13px]">{PARTY_CARD_CONFIRM_HINT}</p>
             </div>
           )}
           {deposit.method !== '' && !isCash && !isCard && !isQr && (
@@ -304,8 +310,8 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
           {/* Always said, also before anything is typed: a held button names what it waits for. */}
           {problem && <p className={typed === null ? 'text-xs text-amber-500' : 'text-xs text-muted-foreground'} data-testid="birthday-deposit-problem">{problem}</p>}
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose}>Not now</Button>
-            <Button ref={takeRef} disabled={problem !== null} onClick={toCollect} data-testid="birthday-deposit-take">
+            <Button variant="outline" className="h-12 px-5 rounded-xl" onClick={onClose}>Not now</Button>
+            <Button ref={takeRef} className="h-12 px-6 rounded-xl font-bold" disabled={problem !== null} onClick={toCollect} data-testid="birthday-deposit-take">
               {typed !== null && deposit.method && !problem
                 ? `Take ฿${bahtText(typed)} by ${paymentMethodLabel(deposit.method)}`
                 : 'Take deposit'}
@@ -336,11 +342,11 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
             </p>
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="outline" className="gap-2" disabled={busy} onClick={() => set({ stage: 'form' })}>
+            <Button variant="outline" className="h-12 px-5 rounded-xl gap-2" disabled={busy} onClick={() => set({ stage: 'form' })}>
               <ArrowLeft className="w-4 h-4" />
               Back
             </Button>
-            <Button className="gap-2" disabled={busy} onClick={() => void received()} data-testid="birthday-deposit-received">
+            <Button className="h-12 px-6 rounded-xl gap-2 font-bold" disabled={busy} onClick={() => void received()} data-testid="birthday-deposit-received">
               <Check className="w-4 h-4" />
               {busy ? 'Recording…' : 'Deposit received'}
             </Button>
@@ -366,6 +372,6 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

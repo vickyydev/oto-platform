@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeft, ArrowRight, Cake, Check, Loader2, PartyPopper, PiggyBank, ShieldAlert, X } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Cake, Check, Loader2, PartyPopper, Pencil, PiggyBank, ShieldAlert, X } from 'lucide-react';
 import {
   PARTY_BOOKING_LABEL_WORDS,
   PARTY_BOOKING_REFUSALS,
   PartySlotOverlapSchema,
   partyBookingLabelOf,
+  type EventCalendarItem,
   type PartySlotOverlap,
 } from '@oto/shared';
 import { Button } from '@/components/ui/button';
@@ -76,9 +77,9 @@ import {
 } from './custom/customPartyDraft';
 
 const STEPS: { key: Exclude<BirthdaySaleStep, 'booked'>; label: string }[] = [
-  { key: 'when', label: 'Date and time' },
+  { key: 'when', label: 'Date & time' },
   { key: 'package', label: 'Package' },
-  { key: 'host', label: 'Host and guests' },
+  { key: 'host', label: 'Host & guests' },
   { key: 'summary', label: 'Summary' },
 ];
 
@@ -86,14 +87,30 @@ const STEPS: { key: Exclude<BirthdaySaleStep, 'booked'>; label: string }[] = [
 const CUSTOM_STEPS: typeof STEPS = [STEPS[0]!, STEPS[1]!, { key: 'build', label: 'Build the party' }, STEPS[2]!, STEPS[3]!];
 
 const LABEL_STYLE = {
-  pending_deposit: 'bg-amber-500/15 text-amber-500',
-  confirmed: 'bg-emerald-500/15 text-emerald-500',
+  pending_deposit: 'bg-amber-500/15 text-amber-600',
+  confirmed: 'bg-emerald-500/15 text-emerald-600',
 } as const;
 
 const SLOT_WARNING = 'Three parties are already booked at this time. A manager must approve a fourth.';
 
 /** The start times offered as buttons: every half hour from 09:00 to 19:30. Any other time is typed. */
 const START_TIMES = Array.from({ length: 22 }, (_, i) => `${String(9 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+
+/** SCRUM-1236 — the same times as Hour and Minute: the buttons' hours, and the quarter hours the typed time steps by. */
+const START_HOURS = [...new Set(START_TIMES.map((t) => t.slice(0, 2)))];
+const START_MINUTES = ['00', '15', '30', '45'] as const;
+const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
+const TIME_CAPTION = 'text-[11px] font-bold uppercase tracking-wide text-muted-foreground';
+const TIME_BUTTON = 'h-10 min-w-0 rounded-[10px] border-[1.5px] flex items-center justify-center gap-0.5 text-sm tabular-nums transition-colors';
+const TIME_ON = 'border-primary bg-primary text-primary-foreground font-bold';
+const TIME_OFF = 'border-border bg-card font-semibold hover:bg-muted';
+const TIME_FULL = 'border-amber-500/60 bg-card text-amber-600 font-semibold hover:bg-muted';
+
+/** SCRUM-1236 — the booking pane's two buttons: Back (or the lesser choice) and the step's main press. */
+const BACK_BUTTON = 'h-14 px-3 rounded-[14px] gap-2 text-[15px] font-semibold whitespace-normal leading-tight';
+const MAIN_BUTTON = 'h-14 px-3 rounded-[14px] gap-2 text-base font-bold whitespace-normal leading-tight';
+/** SCRUM-1236 — the Host and guests fields as the counter iPad draws them. */
+const FIELD = 'h-14 rounded-xl bg-card text-base';
 
 const fmtDate = (iso: string) => dayHeadingOf(iso, true);
 
@@ -310,55 +327,88 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
   // How the deposit window at this till takes a deposit, read from its own methods.
   const depositWords = sale.saved ? partyDepositMethodWords(getEnabledPaymentMethods()) : '';
 
+  // SCRUM-1236 — the start time as Hour and Minute: the hours its buttons offered (09–19) and the
+  // quarter hours its typed time steps by; the typed time stays for any other. The party's length is
+  // the package's, as before (two hours until one is chosen).
+  const timeChosen = TIME_OF_DAY.test(draft.startTime);
+  const timeHour = timeChosen ? draft.startTime.slice(0, 2) : null;
+  const timeMinute = timeChosen ? draft.startTime.slice(3, 5) : null;
+  const fullAt = (t: string) => needsManagerApproval(overlappingPartiesOf(dayParties, t, bookingEndTimeOf(t, pkg?.hours ?? null)).length);
+  // SCRUM-1236 — what step 1 warns about, in the rail at the foot of its pane.
+  const whenAlerts: { key: string; node: ReactNode }[] = [];
+  if (problemOf('date')) whenAlerts.push({ key: 'date', node: <ProblemCard text={problemOf('date')!} /> });
+  if (problemOf('startTime')) whenAlerts.push({ key: 'time', node: <ProblemCard text={problemOf('startTime')!} /> });
+  if (approvalRefusal) whenAlerts.push({ key: 'refused', node: <ApprovalRefusedNote note={approvalRefusal.note} /> });
+  if (slotFull) whenAlerts.push({ key: 'slot', node: <SlotWarning /> });
+  const nextWords = (to: BirthdaySaleStep) => `Next · ${steps.find((s) => s.key === to)?.label ?? ''}`;
+  const stillToPayBaht = Math.max(0, (summary.totalSatang - paidSatang) / 100);
+  const takeDepositShown = !sale.depositOpen && summary.balanceSatang > 0;
+  const leaveQrShown = sale.deposit.stage === 'collect' && !!sale.deposit.qrIds;
+  // Nor while a deposit is typed and its way to pay chosen but not taken: "Take ฿… by …" is the
+  // press meant there, and Done would leave the party without it ("Not now" closes it first).
+  const doneHeld = sale.deposit.stage === 'collect' || (sale.depositOpen && sale.deposit.stage === 'form' && depositProblemOf(sale.deposit, stillToPayBaht) === null);
+
   return (
     <div className="flex h-full w-full bg-background text-foreground overflow-hidden" data-testid="birthday-sale-flow">
-      <div className="flex-1 flex flex-col border-r bg-card/30 min-w-0">
-        <div className="flex-1 min-h-0 flex flex-col p-6">
-          {/* The flow's heading and step bar, in the till's frame. */}
-          <div className="shrink-0 mb-4 flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h2 className="text-3xl font-bold tracking-tight flex items-center gap-3">
-                <Cake className="w-7 h-7 text-primary" />
-                Birthday Sale
-              </h2>
-              {step !== 'booked' ? (
-                <ol className="mt-3 flex flex-wrap gap-2 text-xs" data-testid="birthday-steps">
-                  {steps.map((s, i) => (
-                    <li
-                      key={s.key}
-                      className={`rounded-full px-3 py-1 font-semibold ${
-                        i === stepIndex ? 'bg-primary text-primary-foreground' : i < stepIndex ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
+      <main className="flex-1 min-w-0 flex flex-col gap-2.5 px-5 pt-3.5 pb-4">
+        {/* The flow's heading and step bar, in the till's frame. */}
+        <div className="shrink-0 h-7 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Cake className="w-[22px] h-[22px] text-primary shrink-0" />
+            <h2 className="text-[22px] font-bold leading-tight whitespace-nowrap">Birthday Sale</h2>
+            {step === 'booked' && <span className="text-sm text-muted-foreground truncate">The party is booked.</span>}
+          </div>
+          {step !== 'booked' && (
+            <Button variant="outline" className="h-8 px-2.5 gap-1.5 rounded-[10px] text-[13px] font-semibold shrink-0" onClick={leave} disabled={saving} data-testid="birthday-leave">
+              <X className="w-3.5 h-3.5" />
+              Cancel booking
+            </Button>
+          )}
+        </div>
+        {step !== 'booked' && (
+          <ol
+            aria-label="Booking steps"
+            className={`shrink-0 flex items-center min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${steps.length > 4 ? 'gap-1' : 'gap-1.5'}`}
+            data-testid="birthday-steps"
+          >
+            {steps.map((s, i) => {
+              const state = i === stepIndex ? 'current' : i < stepIndex ? 'done' : 'next';
+              return (
+                <li key={s.key} className="shrink-0 flex items-center gap-1.5" aria-current={state === 'current' ? 'step' : undefined}>
+                  {i > 0 && steps.length <= 4 && <span aria-hidden="true" className="w-4 h-px bg-border" />}
+                  <span
+                    className={`h-9 rounded-full flex items-center gap-2 pl-1.5 whitespace-nowrap ${steps.length > 4 ? 'pr-2.5 text-xs' : 'pr-3.5 text-[13px]'} ${
+                      state === 'current' ? 'bg-primary text-primary-foreground font-bold' : state === 'done' ? 'bg-primary/15 text-primary font-semibold' : 'bg-muted text-muted-foreground font-semibold'
+                    }`}
+                  >
+                    <span
+                      className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                        state === 'current' ? 'bg-white/25' : state === 'done' ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground'
                       }`}
                     >
-                      {i + 1}. {s.label}
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="text-muted-foreground mt-2 text-lg">The party is booked.</p>
-              )}
-            </div>
-            {step !== 'booked' && (
-              <Button variant="ghost" className="gap-2 shrink-0" onClick={leave} disabled={saving} data-testid="birthday-leave">
-                <X className="w-4 h-4" />
-                Cancel booking
-              </Button>
-            )}
-          </div>
+                      {state === 'done' ? <Check className="w-3 h-3" strokeWidth={3} /> : i + 1}
+                    </span>
+                    {s.label}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
 
-          {!branchId && (
-            <p className="shrink-0 mb-2 text-sm text-destructive">This till is not linked to a park on the platform, so a party cannot be booked here.</p>
-          )}
-          {!mayBook && <p className="shrink-0 mb-2 text-sm text-destructive">Booking a party needs the till&apos;s selling access. Ask a manager.</p>}
+        {!branchId && (
+          <p className="shrink-0 text-sm text-destructive">This till is not linked to a park on the platform, so a party cannot be booked here.</p>
+        )}
+        {!mayBook && <p className="shrink-0 text-sm text-destructive">Booking a party needs the till&apos;s selling access. Ask a manager.</p>}
 
-          {/* The build step's panes scroll on their own (the builder fills this area at every width). */}
-          <div className={`flex-1 min-h-0 -mx-2 px-2 ${step === 'build' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+        {/* The build step's panes scroll on their own (the builder fills this area at every width). */}
+        <div className={`flex-1 min-h-0 flex flex-col ${step === 'build' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
             {step === 'when' && (
-              // SCRUM-1218 — from the counter iPad's width (held sideways, 1133) the day's parties and the
-              // start times stand beside the calendar, reached without scrolling past it. Narrower (1024)
-              // the calendar's day cells need the whole width, and the day panel stays under it.
-              <div className="grid gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]">
+              // SCRUM-1236 — the calendar across the pane, the start time under it and the step's alerts
+              // pinned to its foot; the chosen day's parties stand in the booking pane on the right.
+              <div className="min-h-full flex flex-col gap-2.5" data-testid="birthday-when">
                 <PartyCalendar
+                  compact
                   windowStart={sale.windowStart}
                   onWindowStartChange={(date) => update((s) => ({ ...s, windowStart: date }))}
                   today={today}
@@ -370,95 +420,105 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                   error={calendar.error}
                   isPickable={(date) => date >= today}
                 />
-                {/* The start times come first, so a day with several parties never pushes them under the fold. */}
-                <div className="flex flex-col gap-4" data-testid="birthday-day-panel">
-                  <div className="rounded-xl border p-3">
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="font-bold">{fmtDate(draft.date)}</span>
+                <section aria-label="Pick a start time" className="shrink-0 rounded-2xl border bg-card px-3.5 pt-2.5 pb-3 flex flex-col gap-2">
+                  <div className="h-6 flex items-center justify-between gap-2">
+                    <Label htmlFor="booking-time" className="text-[15px] font-bold">Start time</Label>
+                    <span className="flex items-center gap-2 min-w-0">
+                      {timeChosen && (
+                        <span className="text-[15px] font-bold text-primary tabular-nums whitespace-nowrap">
+                          {draft.startTime}
+                          {endTime ? ` – ${endTime}` : ''}
+                        </span>
+                      )}
                       {rateMode && (
-                        <span className={`text-[10px] font-bold uppercase rounded-full px-2 py-0.5 ${rateMode === 'weekend' ? 'bg-violet-500/15 text-violet-400' : 'bg-sky-500/15 text-sky-400'}`}>
+                        <span className={`h-[22px] px-2 rounded-full flex items-center text-[10px] font-bold uppercase tracking-wide whitespace-nowrap ${rateMode === 'weekend' ? 'bg-violet-500/15 text-violet-600' : 'bg-sky-500/15 text-sky-700'}`}>
                           {rateMode === 'weekend' ? 'Weekend price' : 'Weekday price'}
                         </span>
                       )}
-                    </div>
-                    {problemOf('date') && <p className="text-xs text-destructive mb-2">{problemOf('date')}</p>}
-                    {!dayRead.loaded ? (
-                      <p className="text-sm text-muted-foreground">Reading the day…</p>
-                    ) : dayParties.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">No parties booked yet.</p>
-                    ) : (
-                      <ul className="space-y-1.5">
-                        {dayParties.map((p) => (
-                          <li
-                            key={p.id}
-                            className={`rounded-lg px-2 py-1.5 text-sm ${overlapping.some((o) => o.id === p.id) ? 'bg-amber-500/10' : 'bg-muted/40'}`}
-                            data-testid="birthday-day-party"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="tabular-nums font-semibold">
-                                {p.startTime}
-                                {p.endTime ? `–${p.endTime}` : ''}
-                              </span>
-                              {p.label && (
-                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${LABEL_STYLE[p.label]}`}>
-                                  {PARTY_BOOKING_LABEL_WORDS[p.label]}
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-xs text-muted-foreground flex flex-wrap gap-x-2">
-                              <span className="text-foreground/90">{p.packageName ?? p.title}</span>
-                              {guestsLineOf(p) && <span>{guestsLineOf(p)}</span>}
-                              {p.bookingNumber && <span className="tabular-nums">{p.bookingNumber}</span>}
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                    </span>
                   </div>
-                  <div className="order-first rounded-xl border p-3 space-y-2">
-                    <Label htmlFor="booking-time">Start time</Label>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {START_TIMES.map((t) => {
-                        const full = needsManagerApproval(overlappingPartiesOf(dayParties, t, bookingEndTimeOf(t, pkg?.hours ?? null)).length);
+                  <div className="flex flex-col gap-1">
+                    <span className={TIME_CAPTION}>Hour</span>
+                    <div className="grid grid-cols-11 gap-1.5">
+                      {START_HOURS.map((hour) => {
+                        const t = `${hour}:${timeMinute ?? '00'}`;
+                        const full = fullAt(t);
+                        const on = timeHour === hour;
                         return (
-                          <Button
-                            key={t}
+                          <button
+                            key={hour}
                             type="button"
-                            size="sm"
-                            variant={draft.startTime === t ? 'default' : 'outline'}
-                            className={`h-9 tabular-nums ${full && draft.startTime !== t ? 'border-amber-500/60 text-amber-500' : ''}`}
+                            aria-pressed={on}
+                            className={`${TIME_BUTTON} ${on ? TIME_ON : full ? TIME_FULL : TIME_OFF}`}
                             title={full ? SLOT_WARNING : undefined}
                             onClick={() => set('startTime', t)}
                             data-testid={`birthday-time-${t}`}
                           >
-                            {t}
-                            {full && <AlertTriangle className="w-3 h-3 ml-0.5" />}
-                          </Button>
+                            {hour}
+                            {full && <AlertTriangle className="w-3 h-3" />}
+                          </button>
                         );
                       })}
                     </div>
-                    <Input
-                      id="booking-time"
-                      type="time"
-                      step={900}
-                      value={draft.startTime}
-                      onChange={(e) => set('startTime', e.target.value.slice(0, 5))}
-                      className="h-11"
-                    />
-                    {problemOf('startTime') && <p className="text-xs text-destructive">{problemOf('startTime')}</p>}
                   </div>
-                  {approvalRefusal && <ApprovalRefusedNote note={approvalRefusal.note} />}
-                  {slotFull && <SlotWarning />}
-                </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-1">
+                      <span className={TIME_CAPTION}>
+                        Minute
+                        {!timeHour && <span className="normal-case tracking-normal font-medium"> · choose the hour first</span>}
+                      </span>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {START_MINUTES.map((minute) => {
+                          const t = timeHour ? `${timeHour}:${minute}` : null;
+                          const full = t ? fullAt(t) : false;
+                          const on = timeMinute === minute;
+                          return (
+                            <button
+                              key={minute}
+                              type="button"
+                              aria-pressed={on}
+                              disabled={!t}
+                              className={`${TIME_BUTTON} ${on ? TIME_ON : full ? TIME_FULL : TIME_OFF} disabled:opacity-45`}
+                              title={full ? SLOT_WARNING : undefined}
+                              onClick={() => t && set('startTime', t)}
+                              data-testid={`birthday-minute-${minute}`}
+                            >
+                              :{minute}
+                              {full && <AlertTriangle className="w-3 h-3" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className={TIME_CAPTION}>Other time</span>
+                      <Input
+                        id="booking-time"
+                        type="time"
+                        step={900}
+                        value={draft.startTime}
+                        onChange={(e) => set('startTime', e.target.value.slice(0, 5))}
+                        className="h-10 rounded-[10px] bg-card tabular-nums"
+                      />
+                    </div>
+                  </div>
+                </section>
+                <AlertsRail items={whenAlerts} />
               </div>
             )}
 
             {step === 'package' && (
-              <div className="space-y-3 max-w-3xl">
-                <p className="text-sm text-muted-foreground">
-                  {fmtDate(draft.date)}:{' '}
-                  <span className="font-semibold text-foreground">{packages?.rateMode === 'weekend' ? 'Weekend price' : 'Weekday price'}</span>
-                </p>
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-[15px] font-bold">Choose a package</h3>
+                  <span className="text-[13px] text-muted-foreground text-right">
+                    {fmtDate(draft.date)}
+                    {timeChosen ? ` · ${draft.startTime}${endTime ? ` – ${endTime}` : ''}` : ''} ·{' '}
+                    <span className={`font-bold ${packages?.rateMode === 'weekend' ? 'text-violet-600' : 'text-sky-700'}`}>
+                      {packages?.rateMode === 'weekend' ? 'Weekend price' : 'Weekday price'}
+                    </span>
+                  </span>
+                </div>
                 {packagesError ? (
                   <p className="text-sm text-destructive">{packagesError}</p>
                 ) : !packages ? (
@@ -466,36 +526,55 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                 ) : packages.packages.length === 0 ? (
                   <p className="text-sm text-muted-foreground">The OTO App has no birthday packages for this branch.</p>
                 ) : (
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {packages.packages.map((p) => (
-                      <button
-                        key={p.templateId}
-                        type="button"
-                        onClick={() => set('packageTemplateId', p.templateId)}
-                        className={`w-full text-left rounded-xl border p-4 transition-colors ${
-                          draft.packageTemplateId === p.templateId ? 'border-primary bg-primary/10' : 'hover:bg-muted/50'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="font-bold">{p.name}</span>
-                          {/* SCRUM-1200 — a Custom Party has no fixed price or guests: it is priced by the lines built for it. */}
-                          <span className="text-lg font-black tabular-nums">{p.pricingMode === 'custom' ? 'Priced per party' : `฿${satangText(p.priceSatang)}`}</span>
-                        </div>
-                        <div className="text-xs text-muted-foreground mt-1">
-                          {[
-                            p.kidsIncluded !== null && p.pricingMode !== 'custom' ? `${p.kidsIncluded} kids` : null,
-                            p.adultsIncluded !== null && p.pricingMode !== 'custom' ? `${p.adultsIncluded} adults` : null,
-                            p.hours ? `${p.hours} hours` : null,
-                            p.includedSummary,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </div>
-                      </button>
-                    ))}
+                  <div className="grid grid-cols-2 gap-3">
+                    {packages.packages.map((p) => {
+                      const on = draft.packageTemplateId === p.templateId;
+                      // SCRUM-1200 — a Custom Party has no fixed price or guests: it is priced by the lines built for it.
+                      const chips = [
+                        p.kidsIncluded !== null && p.pricingMode !== 'custom' ? `${p.kidsIncluded} kids` : null,
+                        p.adultsIncluded !== null && p.pricingMode !== 'custom' ? `${p.adultsIncluded} adults` : null,
+                        p.hours ? `${p.hours} hours` : null,
+                      ].filter((c): c is string => c !== null);
+                      return (
+                        <button
+                          key={p.templateId}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => set('packageTemplateId', p.templateId)}
+                          className={`relative min-h-[150px] text-left rounded-2xl px-[18px] py-4 flex flex-col justify-between gap-2 transition-colors ${
+                            on ? 'border-2 border-primary bg-primary/5' : 'border bg-card hover:bg-muted/50'
+                          }`}
+                        >
+                          <span className="text-base font-bold leading-snug pr-9 break-words">{p.name}</span>
+                          {(chips.length > 0 || p.includedSummary) && (
+                            <span className="flex flex-wrap gap-1.5">
+                              {chips.map((c) => (
+                                <span key={c} className="h-6 px-[9px] rounded-full bg-muted text-muted-foreground text-xs font-semibold flex items-center whitespace-nowrap">
+                                  {c}
+                                </span>
+                              ))}
+                              {p.includedSummary && <span className="text-xs text-muted-foreground self-center break-words">{p.includedSummary}</span>}
+                            </span>
+                          )}
+                          <span className="flex items-baseline justify-between gap-2">
+                            {p.pricingMode === 'custom' ? (
+                              <span className="text-[15px] font-bold text-muted-foreground">Priced per party</span>
+                            ) : (
+                              <span className="text-[22px] font-extrabold tabular-nums">฿{satangText(p.priceSatang)}</span>
+                            )}
+                            <span className="text-xs text-muted-foreground whitespace-nowrap">{packages.rateMode === 'weekend' ? 'Weekend price' : 'Weekday price'}</span>
+                          </span>
+                          {on && (
+                            <span aria-hidden="true" className="absolute top-3 right-3 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
+                              <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
-                {problemOf('package') && <p className="text-xs text-destructive">{problemOf('package')}</p>}
+                {problemOf('package') && <p className="text-sm text-destructive">{problemOf('package')}</p>}
                 {slotFull && <SlotWarning />}
               </div>
             )}
@@ -517,30 +596,39 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
             )}
 
             {step === 'host' && (
-              <div className="space-y-4 max-w-3xl">
-                <p className="text-sm text-muted-foreground">The family can fill in the host&apos;s details on the customer screen. What they enter shows here.</p>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="booking-host">Host name</Label>
-                    <Input id="booking-host" value={draft.hostName} maxLength={200} onChange={(e) => set('hostName', e.target.value)} className="h-12" />
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-0.5">
+                  <h3 className="text-[15px] font-bold">Host and guests</h3>
+                  <p className="text-[13px] text-muted-foreground">The family can fill in the host&apos;s details on the customer screen. What they enter shows here.</p>
+                </div>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="booking-host" className="text-sm font-semibold">Host name</Label>
+                    <Input id="booking-host" value={draft.hostName} maxLength={200} onChange={(e) => set('hostName', e.target.value)} className={FIELD} />
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="booking-child">Birthday child</Label>
-                    <Input id="booking-child" value={draft.childName} maxLength={200} onChange={(e) => set('childName', e.target.value)} className="h-12" />
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="booking-child" className="text-sm font-semibold">Birthday child</Label>
+                    <Input id="booking-child" value={draft.childName} maxLength={200} onChange={(e) => set('childName', e.target.value)} className={FIELD} />
                   </div>
                   {/* SCRUM-1218 — a Custom Party's guests change on the order review's Guests row, on the right. */}
                   {!isCustom && (
                   <>
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     {/* SCRUM-1200 — counts are counted, with the ticket step's steppers, never typed as words. */}
-                    <Label htmlFor="booking-kids">Kids</Label>
+                    <Label htmlFor="booking-kids" className="text-sm font-semibold">
+                      Kids
+                      {pkg?.kidsIncluded != null && <span className="font-normal text-muted-foreground"> · package includes {pkg.kidsIncluded}</span>}
+                    </Label>
                     <div id="booking-kids">
                       <QuantityStepper value={countShown(draft.kidsText)} onChange={(n) => set('kidsText', n > 0 ? String(n) : '')} max={500} ariaLabel="kid" />
                     </div>
                     {problemOf('kids') && <p className="text-xs text-destructive">{problemOf('kids')}</p>}
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="booking-adults">Adults</Label>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="booking-adults" className="text-sm font-semibold">
+                      Adults
+                      {pkg?.adultsIncluded != null && <span className="font-normal text-muted-foreground"> · package includes {pkg.adultsIncluded}</span>}
+                    </Label>
                     <div id="booking-adults">
                       <QuantityStepper value={countShown(draft.adultsText)} onChange={(n) => set('adultsText', n > 0 ? String(n) : '')} max={500} ariaLabel="adult" />
                     </div>
@@ -548,83 +636,92 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                   </div>
                   </>
                   )}
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="booking-phone">Host phone (required)</Label>
-                  <Input
-                    id="booking-phone"
-                    type="tel"
-                    inputMode="tel"
-                    placeholder="081 234 5678"
-                    value={draft.phone}
-                    onChange={(e) => set('phone', e.target.value)}
-                    className="h-12 text-lg"
-                  />
-                  {problemOf('phone') && <p className="text-xs text-destructive">{problemOf('phone')}</p>}
-                </div>
-                {/* SCRUM-1218 — who pays for what guests order is not asked: every booking is stored as the host paying. */}
-                <div className="space-y-1.5">
-                  <Label htmlFor="booking-note">Note (optional)</Label>
-                  <Textarea
-                    id="booking-note"
-                    rows={2}
-                    maxLength={2000}
-                    placeholder={BOOKING_NOTE_HINT}
-                    value={draft.note}
-                    onChange={(e) => set('note', e.target.value)}
-                  />
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="booking-phone" className="text-sm font-semibold">Host phone (required)</Label>
+                    <Input
+                      id="booking-phone"
+                      type="tel"
+                      inputMode="tel"
+                      placeholder="081 234 5678"
+                      value={draft.phone}
+                      onChange={(e) => set('phone', e.target.value)}
+                      aria-invalid={problemOf('phone') ? true : undefined}
+                      className={`${FIELD} text-lg ${problemOf('phone') ? 'border-[1.5px] border-destructive' : ''}`}
+                    />
+                    {problemOf('phone') && (
+                      <p className="text-xs text-destructive flex items-center gap-1.5">
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                        {problemOf('phone')}
+                      </p>
+                    )}
+                  </div>
+                  {/* SCRUM-1218 — who pays for what guests order is not asked: every booking is stored as the host paying. */}
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="booking-note" className="text-sm font-semibold">Note (optional)</Label>
+                    <Textarea
+                      id="booking-note"
+                      rows={2}
+                      maxLength={2000}
+                      placeholder={BOOKING_NOTE_HINT}
+                      value={draft.note}
+                      onChange={(e) => set('note', e.target.value)}
+                      className="min-h-14 rounded-xl bg-card text-base"
+                    />
+                  </div>
                 </div>
               </div>
             )}
 
             {step === 'summary' && (
-              <div className="space-y-4 max-w-3xl">
-                <div className="rounded-xl border p-4 space-y-1.5 text-sm">
-                  <SummaryRow label="Date" value={`${fmtDate(draft.date)}, ${draft.startTime}${endTime ? ` to ${endTime}` : ''}`} />
-                  {draft.childName.trim() && <SummaryRow label="Birthday child" value={draft.childName.trim()} />}
-                  {draft.hostName.trim() && <SummaryRow label="Host" value={draft.hostName.trim()} />}
-                  <SummaryRow label="Phone" value={draft.phone.trim()} />
-                  {customSummary && guestsFromAdmission ? (
-                    <SummaryRow label="Guests" value={`${customSummary.kids} kids · ${customSummary.adults} adults`} />
-                  ) : (draft.kidsText.trim() || draft.adultsText.trim()) && (
-                    <SummaryRow label="Guests" value={`${draft.kidsText.trim() || '0'} kids · ${draft.adultsText.trim() || '0'} adults`} />
-                  )}
-                </div>
-                <div className="rounded-xl border p-4 space-y-1.5">
+              <div className="flex flex-col gap-3">
+                <SummaryCard title="Date, time and package" editWords="Edit · Steps 1–2" onEdit={() => goTo('when')} editDisabled={saving}>
+                  <SummaryCell label="Date" value={fmtDate(draft.date)} />
+                  <SummaryCell label="Time" value={`${draft.startTime}${endTime ? ` to ${endTime}` : ''}`} />
+                  <SummaryCell label="Price band" value={rateMode ? (rateMode === 'weekend' ? 'Weekend price' : 'Weekday price') : null} />
+                  <SummaryCell label="Package" value={pkg?.name ?? null} />
                   {summary.lines.map((l, i) => (
-                    <div key={`${i}:${l.label}`} className="flex items-center justify-between gap-3">
-                      <span>{l.label}</span>
-                      <span className="tabular-nums">฿{satangText(l.amountSatang)}</span>
-                    </div>
+                    <SummaryCell key={`${i}:${l.label}`} label={isCustom ? l.label : 'Package price'} value={`฿${satangText(l.amountSatang)}`} />
                   ))}
-                  <div className="flex items-center justify-between font-bold border-t pt-2 mt-2">
-                    <span>Total</span>
-                    <span className="tabular-nums">฿{satangText(summary.totalSatang)}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-muted-foreground">
-                    <span>Paid</span>
-                    <span className="tabular-nums">฿{satangText(summary.paidSatang)}</span>
-                  </div>
-                  <div className="flex items-center justify-between font-bold text-amber-500">
-                    <span>Balance</span>
-                    <span className="tabular-nums">฿{satangText(summary.balanceSatang)}</span>
-                  </div>
+                </SummaryCard>
+                <SummaryCard
+                  title="Host and guests"
+                  editWords={`Edit · Step ${steps.findIndex((s) => s.key === 'host') + 1}`}
+                  onEdit={() => goTo('host')}
+                  editDisabled={saving}
+                >
+                  <SummaryCell label="Host" value={draft.hostName.trim() || null} />
+                  <SummaryCell label="Birthday child" value={draft.childName.trim() || null} />
+                  <SummaryCell label="Phone" value={draft.phone.trim() || null} />
+                  <SummaryCell
+                    label="Guests"
+                    value={
+                      customSummary && guestsFromAdmission
+                        ? `${customSummary.kids} kids · ${customSummary.adults} adults`
+                        : draft.kidsText.trim() || draft.adultsText.trim()
+                          ? `${draft.kidsText.trim() || '0'} kids · ${draft.adultsText.trim() || '0'} adults`
+                          : null
+                    }
+                  />
+                  <SummaryCell label="Note" value={draft.note.trim() || null} />
+                </SummaryCard>
+                <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-[13px] flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                  <span>
+                    Saved without a deposit, the booking reads{' '}
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide whitespace-nowrap ${LABEL_STYLE.pending_deposit}`}>{PARTY_BOOKING_LABEL_WORDS.pending_deposit}</span>{' '}
+                    until a deposit is paid.
+                  </span>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Saved without a deposit, the booking reads{' '}
-                  <span className={`rounded-full px-2 py-0.5 font-bold ${LABEL_STYLE.pending_deposit}`}>{PARTY_BOOKING_LABEL_WORDS.pending_deposit}</span>{' '}
-                  until a deposit is paid.
-                </p>
                 {approvalRefusal && <ApprovalRefusedNote note={approvalRefusal.note} />}
                 {slotFull && !approvalAsk && !approvedRequestId && !approvalRefusal && <SlotWarning />}
                 {approvedRequestId && (
-                  <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm" data-testid="booking-approved">
-                    <p className="font-semibold flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500" /> A manager approved this booking</p>
+                  <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-sm" data-testid="booking-approved">
+                    <p className="font-semibold flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> A manager approved this booking</p>
                   </div>
                 )}
                 {approvalAsk && !approvedRequestId && (
-                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm space-y-1" data-testid="booking-needs-approval">
-                    <p className="font-semibold flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-amber-500" /> A manager must approve this booking</p>
+                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-sm space-y-1" data-testid="booking-needs-approval">
+                    <p className="font-semibold flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-amber-600" /> A manager must approve this booking</p>
                     <p className="text-muted-foreground">{approvalAsk.explanation}</p>
                     <p className="text-muted-foreground">{approvalAsk.subjectLabel}</p>
                   </div>
@@ -634,114 +731,55 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
             )}
 
             {step === 'booked' && sale.saved && (
-              <div className="flex flex-col items-center text-center py-4 max-w-xl mx-auto gap-1">
-                <div className="w-14 h-14 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-2">
-                  <PartyPopper className="w-7 h-7" />
-                </div>
-                <p className="font-semibold">Party booked</p>
-                <p className="text-sm text-muted-foreground mt-1">Booking number</p>
-                <p className="text-4xl font-black tabular-nums" data-testid="booking-number">{sale.saved.bookingNumber ?? '—'}</p>
-                <p className="text-sm mt-2">
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${LABEL_STYLE[bookedLabel]}`} data-testid="booking-label">
-                    {PARTY_BOOKING_LABEL_WORDS[bookedLabel]}
-                  </span>
-                  {bookedLabel === 'pending_deposit' && <> until a deposit is paid.{depositWords ? ` This till takes a deposit by ${depositWords}.` : ''}</>}
-                </p>
-                <BookingConfirmationCard eventId={sale.saved.eventId} branchId={branchId} />
-                <div className="w-full mt-4">
-                  {sale.depositOpen ? (
-                    <BirthdayDepositStep
-                      eventId={sale.saved.eventId}
-                      branchSlug={branch.id}
-                      partyTitle={draft.childName.trim() || draft.hostName.trim() || 'Birthday party'}
-                      stillToPay={Math.max(0, (summary.totalSatang - paidSatang) / 100)}
-                      deposit={sale.deposit}
-                      onChange={(next) => update((s) => ({ ...s, deposit: next }))}
-                      onUpdate={(change) => update((s) => ({ ...s, deposit: change(s.deposit) }))}
-                      onClose={() => update((s) => ({ ...s, depositOpen: false, deposit: { ...newDepositState(), recordedBaht: s.deposit.recordedBaht, lastBaht: s.deposit.lastBaht } }))}
-                    />
-                  ) : null}
-                </div>
+              <div className="flex flex-col gap-3">
+                {/* SCRUM-1236 — the booking as one banner: number, label, the confirmation's press. */}
+                <section aria-label="Booking saved" className="rounded-2xl border bg-card px-4 py-3 flex items-center gap-3 flex-wrap">
+                  <div className="w-11 h-11 rounded-full bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+                    <PartyPopper className="w-6 h-6" />
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold">Party booked</span>
+                      <span className={`h-5 px-2 rounded-full flex items-center text-[11px] font-bold uppercase tracking-wide whitespace-nowrap ${LABEL_STYLE[bookedLabel]}`} data-testid="booking-label">
+                        {PARTY_BOOKING_LABEL_WORDS[bookedLabel]}
+                      </span>
+                    </span>
+                    <span className="sr-only">Booking number</span>
+                    <span className="text-2xl font-black tabular-nums whitespace-nowrap" data-testid="booking-number">{sale.saved.bookingNumber ?? '—'}</span>
+                  </div>
+                  <div className="ml-auto">
+                    <BookingConfirmationCard eventId={sale.saved.eventId} branchId={branchId} />
+                  </div>
+                </section>
+                {bookedLabel === 'pending_deposit' && !sale.depositOpen && (
+                  <section className="rounded-2xl border bg-card px-4 py-3.5 flex flex-col gap-1">
+                    <h3 className="text-[15px] font-bold">No deposit yet</h3>
+                    <p className="text-sm text-muted-foreground">
+                      The booking reads{' '}
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide whitespace-nowrap ${LABEL_STYLE.pending_deposit}`}>{PARTY_BOOKING_LABEL_WORDS.pending_deposit}</span>{' '}
+                      until a deposit is paid.{depositWords ? ` This till takes a deposit by ${depositWords}.` : ''}
+                    </p>
+                  </section>
+                )}
+                {sale.depositOpen ? (
+                  <BirthdayDepositStep
+                    eventId={sale.saved.eventId}
+                    branchSlug={branch.id}
+                    partyTitle={draft.childName.trim() || draft.hostName.trim() || 'Birthday party'}
+                    stillToPay={stillToPayBaht}
+                    deposit={sale.deposit}
+                    onChange={(next) => update((s) => ({ ...s, deposit: next }))}
+                    onUpdate={(change) => update((s) => ({ ...s, deposit: change(s.deposit) }))}
+                    onClose={() => update((s) => ({ ...s, depositOpen: false, deposit: { ...newDepositState(), recordedBaht: s.deposit.recordedBaht, lastBaht: s.deposit.lastBaht } }))}
+                  />
+                ) : null}
               </div>
             )}
-          </div>
-
-          {/* The step's own buttons, where the ticket steps keep theirs. */}
-          <div className="shrink-0 pt-4 flex items-center justify-end gap-2 flex-wrap">
-            {step === 'when' && (
-              <Button size="lg" className="h-14 px-8 gap-2" onClick={() => next('package')} data-testid="birthday-next">
-                Next <ArrowRight className="w-4 h-4" />
-              </Button>
-            )}
-            {step === 'package' && (
-              <>
-                <Button size="lg" variant="outline" className="h-14 px-6 gap-2" onClick={() => goTo('when')}><ArrowLeft className="w-4 h-4" /> Back</Button>
-                <Button size="lg" className="h-14 px-8 gap-2" disabled={!packages} onClick={() => next(isCustom ? 'build' : 'host')} data-testid="birthday-next">Next <ArrowRight className="w-4 h-4" /></Button>
-              </>
-            )}
-            {step === 'build' && (
-              <>
-                <Button size="lg" variant="outline" className="h-14 px-6 gap-2" onClick={() => goTo('package')}><ArrowLeft className="w-4 h-4" /> Back</Button>
-                <Button size="lg" className="h-14 px-8 gap-2" onClick={() => next('host')} data-testid="birthday-next">Next <ArrowRight className="w-4 h-4" /></Button>
-              </>
-            )}
-            {step === 'host' && (
-              <>
-                <Button size="lg" variant="outline" className="h-14 px-6 gap-2" onClick={() => goTo(isCustom ? 'build' : 'package')}><ArrowLeft className="w-4 h-4" /> Back</Button>
-                <Button size="lg" className="h-14 px-8 gap-2" onClick={() => next('summary')} data-testid="birthday-next">Next <ArrowRight className="w-4 h-4" /></Button>
-              </>
-            )}
-            {step === 'summary' && (
-              <>
-                <Button size="lg" variant="outline" className="h-14 px-6 gap-2" disabled={saving} onClick={() => goTo('host')}><ArrowLeft className="w-4 h-4" /> Back</Button>
-                {approvedRequestId ? (
-                  <Button size="lg" className="h-14 px-8 gap-2" disabled={saving || !branchId || !mayBook} onClick={() => void saveBooking(approvedRequestId)}>
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                    {saving ? 'Saving…' : 'Save booking'}
-                  </Button>
-                ) : approvalAsk ? (
-                  <Button size="lg" className="h-14 px-8 gap-2" onClick={() => setApprovalOpen(true)} data-testid="booking-approval-open">
-                    <ShieldAlert className="w-4 h-4" /> Manager approval
-                  </Button>
-                ) : slotFull ? (
-                  <Button size="lg" className="h-14 px-8 gap-2" onClick={() => askManagerApproval(null)}>
-                    <ShieldAlert className="w-4 h-4" /> Ask a manager to approve
-                  </Button>
-                ) : (
-                  <Button size="lg" className="h-14 px-8 gap-2" disabled={saving || !branchId || !mayBook} onClick={() => void saveBooking()} data-testid="birthday-save">
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                    {saving ? 'Saving…' : 'Save booking'}
-                  </Button>
-                )}
-              </>
-            )}
-            {step === 'booked' && (
-              <>
-                {!sale.depositOpen && summary.balanceSatang > 0 && (
-                  <Button size="lg" variant="outline" className="h-14 px-6 gap-2" onClick={() => update((s) => ({ ...s, depositOpen: true }))} data-testid="birthday-take-deposit">
-                    <PiggyBank className="w-4 h-4" /> Take deposit now
-                  </Button>
-                )}
-                {sale.deposit.stage === 'collect' && sale.deposit.qrIds && (
-                  // A QR that cannot be finished (the connection went) never holds the till:
-                  // the booking waits with the QR's ids, and Birthday Sale brings it back.
-                  <Button size="lg" variant="outline" className="h-14 px-6" onClick={() => birthdaySale.setAside()} data-testid="birthday-leave-qr">
-                    Leave the QR for now
-                  </Button>
-                )}
-                {/* Nor while a deposit is typed and its way to pay chosen but not
-                    taken: "Take ฿… by …" is the press meant there, and Done
-                    would leave the party without it ("Not now" closes it first). */}
-                <Button size="lg" className="h-14 px-8" onClick={close} data-testid="birthday-done"
-                  disabled={sale.deposit.stage === 'collect' || (sale.depositOpen && sale.deposit.stage === 'form'
-                    && depositProblemOf(sale.deposit, Math.max(0, (summary.totalSatang - paidSatang) / 100)) === null)}>Done</Button>
-              </>
-            )}
-          </div>
         </div>
-      </div>
+      </main>
 
-      <div className="w-[360px] min-w-0 bg-sidebar flex flex-col p-6 overflow-y-auto">
+      {/* SCRUM-1236 — the booking so far, and the step's own buttons at its foot, where Pay stands on Tickets. */}
+      <aside aria-label="Booking summary" className="w-[344px] shrink-0 min-h-0 bg-card border-l flex flex-col gap-2 px-5 pt-4 pb-5">
         <BirthdayOrderPanel
           sale={sale}
           pkg={pkg}
@@ -758,9 +796,96 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                 }
               : null
           }
+          beforeTotals={
+            step === 'when' ? <DayParties date={draft.date} loaded={dayRead.loaded} parties={dayParties} overlapping={overlapping} /> : null
+          }
         />
-      </div>
-
+        {step === 'booked' && doneHeld && (
+          <p className="shrink-0 text-xs text-muted-foreground" data-testid="birthday-done-held">
+            Done waits while a deposit is being taken.
+          </p>
+        )}
+        <div className="shrink-0 grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2.5">
+          {step === 'when' && (
+            <Button className={`${MAIN_BUTTON} col-span-2`} onClick={() => next('package')} data-testid="birthday-next">
+              {nextWords('package')} <ArrowRight className="w-[18px] h-[18px]" />
+            </Button>
+          )}
+          {step === 'package' && (
+            <>
+              <Button variant="outline" className={BACK_BUTTON} onClick={() => goTo('when')}><ArrowLeft className="w-[18px] h-[18px]" /> Back</Button>
+              <Button className={MAIN_BUTTON} disabled={!packages} onClick={() => next(isCustom ? 'build' : 'host')} data-testid="birthday-next">
+                {nextWords(isCustom ? 'build' : 'host')} <ArrowRight className="w-[18px] h-[18px]" />
+              </Button>
+            </>
+          )}
+          {step === 'build' && (
+            <>
+              <Button variant="outline" className={BACK_BUTTON} onClick={() => goTo('package')}><ArrowLeft className="w-[18px] h-[18px]" /> Back</Button>
+              <Button className={MAIN_BUTTON} onClick={() => next('host')} data-testid="birthday-next">
+                {nextWords('host')} <ArrowRight className="w-[18px] h-[18px]" />
+              </Button>
+            </>
+          )}
+          {step === 'host' && (
+            <>
+              <Button variant="outline" className={BACK_BUTTON} onClick={() => goTo(isCustom ? 'build' : 'package')}><ArrowLeft className="w-[18px] h-[18px]" /> Back</Button>
+              <Button className={MAIN_BUTTON} onClick={() => next('summary')} data-testid="birthday-next">
+                {nextWords('summary')} <ArrowRight className="w-[18px] h-[18px]" />
+              </Button>
+            </>
+          )}
+          {step === 'summary' && (
+            <>
+              <Button variant="outline" className={BACK_BUTTON} disabled={saving} onClick={() => goTo('host')}><ArrowLeft className="w-[18px] h-[18px]" /> Back</Button>
+              {approvedRequestId ? (
+                <Button className={MAIN_BUTTON} disabled={saving || !branchId || !mayBook} onClick={() => void saveBooking(approvedRequestId)}>
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                  {saving ? 'Saving…' : 'Save booking'}
+                </Button>
+              ) : approvalAsk ? (
+                <Button className={MAIN_BUTTON} onClick={() => setApprovalOpen(true)} data-testid="booking-approval-open">
+                  <ShieldAlert className="w-4 h-4" /> Manager approval
+                </Button>
+              ) : slotFull ? (
+                <Button className={MAIN_BUTTON} onClick={() => askManagerApproval(null)}>
+                  <ShieldAlert className="w-4 h-4" /> Ask a manager to approve
+                </Button>
+              ) : (
+                <Button className={MAIN_BUTTON} disabled={saving || !branchId || !mayBook} onClick={() => void saveBooking()} data-testid="birthday-save">
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                  {saving ? 'Saving…' : 'Save booking'}
+                </Button>
+              )}
+            </>
+          )}
+          {step === 'booked' && (
+            <>
+              <Button
+                variant={takeDepositShown || leaveQrShown ? 'outline' : 'default'}
+                className={takeDepositShown || leaveQrShown ? BACK_BUTTON : `${MAIN_BUTTON} col-span-2`}
+                onClick={close}
+                data-testid="birthday-done"
+                disabled={doneHeld}
+              >
+                Done
+              </Button>
+              {leaveQrShown && (
+                // A QR that cannot be finished (the connection went) never holds the till:
+                // the booking waits with the QR's ids, and Birthday Sale brings it back.
+                <Button variant="outline" className={BACK_BUTTON} onClick={() => birthdaySale.setAside()} data-testid="birthday-leave-qr">
+                  Leave the QR for now
+                </Button>
+              )}
+              {takeDepositShown && (
+                <Button className={MAIN_BUTTON} onClick={() => update((s) => ({ ...s, depositOpen: true }))} data-testid="birthday-take-deposit">
+                  <PiggyBank className="w-[18px] h-[18px]" /> Take deposit now
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+      </aside>
       {approvalAsk && branchId && (
         <ApprovalRequestDialog
           open={approvalOpen}
@@ -791,30 +916,164 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
   );
 }
 
-function ApprovalRefusedNote({ note }: { note: string | null }) {
+/** SCRUM-1236 — one card of the Summary step: its heading, a press back to its step, its details in three columns. */
+function SummaryCard({
+  title,
+  editWords,
+  onEdit,
+  editDisabled,
+  children,
+}: {
+  title: string;
+  editWords: string;
+  onEdit: () => void;
+  editDisabled: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm space-y-1" data-testid="booking-approval-refused">
-      <p className="font-semibold flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-red-500" /> A manager refused a fourth party at this time</p>
-      {note && <p className="whitespace-pre-wrap break-words">{note}</p>}
-      <p className="text-muted-foreground">Choose another time.</p>
+    <section className="rounded-2xl border bg-card px-4 pt-3 pb-4 flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-[15px] font-bold">{title}</h3>
+        <button
+          type="button"
+          onClick={onEdit}
+          disabled={editDisabled}
+          className="h-[30px] px-2.5 rounded-lg border bg-background text-primary text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap hover:bg-muted disabled:opacity-45"
+        >
+          <Pencil className="w-3.5 h-3.5" />
+          {editWords}
+        </button>
+      </div>
+      <div className="grid grid-cols-3 gap-x-4 gap-y-3">{children}</div>
+    </section>
+  );
+}
+
+function SummaryCell({ label, value }: { label: string; value: string | null }) {
+  return (
+    <div className="flex flex-col gap-0.5 min-w-0">
+      <span className="text-[13px] text-muted-foreground">{label}</span>
+      <span className={`break-words ${value ? 'text-base font-semibold' : 'text-base text-muted-foreground/60'}`}>{value ?? '—'}</span>
     </div>
   );
 }
 
-function SummaryRow({ label, value }: { label: string; value: string }) {
+function ApprovalRefusedNote({ note }: { note: string | null }) {
   return (
-    <div className="flex items-start justify-between gap-4">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="text-right font-medium">{value}</span>
+    <div className="h-full rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-[13px] leading-snug flex gap-2.5" data-testid="booking-approval-refused">
+      <ShieldAlert className="w-[18px] h-[18px] text-red-600 shrink-0 mt-px" />
+      <div className="min-w-0 space-y-0.5">
+        <p className="font-bold text-red-700 dark:text-red-400">A manager refused a fourth party at this time</p>
+        {note && <p className="whitespace-pre-wrap break-words">{note}</p>}
+        <p className="text-muted-foreground">Choose another time.</p>
+      </div>
     </div>
   );
 }
 
 function SlotWarning() {
   return (
-    <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm flex items-start gap-2" data-testid="booking-slot-warning">
-      <AlertTriangle className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" />
+    <div className="h-full rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-[13px] leading-snug flex items-start gap-2.5" data-testid="booking-slot-warning">
+      <AlertTriangle className="w-[18px] h-[18px] text-amber-600 mt-px shrink-0" />
       <span>{SLOT_WARNING}</span>
     </div>
+  );
+}
+
+/** SCRUM-1236 — a step's check that stops Next, as a card in the alerts rail. */
+function ProblemCard({ text }: { text: string }) {
+  return (
+    <div className="h-full rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-[13px] leading-snug flex items-start gap-2.5">
+      <AlertTriangle className="w-[18px] h-[18px] text-destructive mt-px shrink-0" />
+      <span>{text}</span>
+    </div>
+  );
+}
+
+/**
+ * SCRUM-1236 — the step's alerts in one row at the foot of the pane: cards of
+ * a fixed width, the row scrolling sideways when more come, the count beside
+ * the heading. Nothing above it moves.
+ */
+function AlertsRail({ items }: { items: { key: string; node: ReactNode }[] }) {
+  if (items.length === 0) return null;
+  return (
+    <section aria-label="Alerts for this slot" className="mt-auto shrink-0 flex flex-col gap-1.5" data-testid="birthday-alerts">
+      <div className="h-4 flex items-center gap-2">
+        <h3 className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Alerts</h3>
+        <span className="min-w-[18px] h-[18px] px-1.5 rounded-full bg-amber-500/15 text-amber-700 text-[11px] font-bold flex items-center justify-center">{items.length}</span>
+        {items.length > 2 && <span className="ml-auto text-xs text-muted-foreground">Swipe for more →</span>}
+      </div>
+      <ul className="flex gap-2 overflow-x-auto pb-1 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {items.map((item) => (
+          <li key={item.key} className="w-[300px] shrink-0 snap-start list-none">
+            {item.node}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * SCRUM-1236 — the chosen day's parties, in the booking pane just above the
+ * totals: five rows show, the list scrolls past them. A party the chosen time
+ * would overlap is tinted.
+ */
+function DayParties({
+  date,
+  loaded,
+  parties,
+  overlapping,
+}: {
+  date: string;
+  loaded: boolean;
+  parties: readonly EventCalendarItem[];
+  overlapping: readonly { id: string }[];
+}) {
+  const pending = parties.filter((p) => p.label === 'pending_deposit').length;
+  return (
+    <section aria-label={`Parties already booked on ${fmtDate(date)}`} className="shrink-0 flex flex-col gap-1.5 pb-1" data-testid="birthday-day-panel">
+      <div className="h-5 flex items-center justify-between gap-2">
+        <h4 className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground whitespace-nowrap">Booked · {dayHeadingOf(date)}</h4>
+        {loaded && parties.length > 0 && (
+          <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">
+            {parties.length} {parties.length === 1 ? 'party' : 'parties'}
+            {pending > 0 ? ` · ${pending} pending` : ''}
+          </span>
+        )}
+      </div>
+      {!loaded ? (
+        <p className="text-sm text-muted-foreground">Reading the day…</p>
+      ) : parties.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No parties booked yet.</p>
+      ) : (
+        <ul className="max-h-[186px] overflow-y-auto flex flex-col gap-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {parties.map((p) => {
+            const words = [p.packageName ?? p.title, p.bookingNumber, guestsLineOf(p)].filter(Boolean).join(' · ');
+            return (
+              <li
+                key={p.id}
+                className={`shrink-0 h-[34px] px-2.5 rounded-[9px] list-none flex items-center justify-between gap-2 ${overlapping.some((o) => o.id === p.id) ? 'bg-amber-500/15' : 'bg-muted/60'}`}
+                data-testid="birthday-day-party"
+              >
+                <span className="flex items-baseline gap-2 min-w-0">
+                  <span className="text-xs font-bold tabular-nums whitespace-nowrap">
+                    {p.startTime}
+                    {p.endTime ? ` – ${p.endTime}` : ''}
+                  </span>
+                  <span className="text-xs text-muted-foreground truncate" title={words}>{words}</span>
+                </span>
+                {p.label && (
+                  <span className={`shrink-0 h-[18px] px-[7px] rounded-full flex items-center text-[10px] font-bold uppercase tracking-wide whitespace-nowrap ${LABEL_STYLE[p.label]}`}>
+                    {PARTY_BOOKING_LABEL_WORDS[p.label]}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

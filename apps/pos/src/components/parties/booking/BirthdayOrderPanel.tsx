@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Cake, ChevronDown, ChevronRight } from 'lucide-react';
 import { PARTY_BOOKING_LABEL_WORDS, customPartyAdmissionOf, customPartyCreditNoteOf, partyBookingLabelOf, type CustomPartyLine, type PartyBookingPackage } from '@oto/shared';
 import { QuantityStepper } from '@/components/shared/QuantityStepper';
@@ -20,15 +20,15 @@ import {
 } from './custom/customPartyDraft';
 
 const LABEL_STYLE = {
-  pending_deposit: 'bg-amber-500/15 text-amber-500',
-  confirmed: 'bg-emerald-500/15 text-emerald-500',
+  pending_deposit: 'bg-amber-500/15 text-amber-600',
+  confirmed: 'bg-emerald-500/15 text-emerald-600',
 } as const;
 
 function Row({ label, value, testId }: { label: string; value: string | null; testId?: string }) {
   return (
-    <div className="flex items-start justify-between gap-3 text-sm" data-testid={testId}>
+    <div className="min-h-7 py-1 flex items-start justify-between gap-3 text-sm" data-testid={testId}>
       <span className="text-muted-foreground shrink-0">{label}</span>
-      <span className={`text-right font-medium break-words min-w-0 ${value ? '' : 'text-muted-foreground/60'}`}>{value ?? '—'}</span>
+      <span className={`text-right break-words min-w-0 ${value ? 'font-semibold' : 'text-muted-foreground/60'}`}>{value ?? '—'}</span>
     </div>
   );
 }
@@ -62,11 +62,14 @@ export function BirthdayOrderPanel({
   pkg,
   rateMode,
   edit = null,
+  beforeTotals = null,
 }: {
   sale: BirthdaySaleState;
   pkg: PartyBookingPackage | null;
   rateMode: 'weekday' | 'weekend' | null;
   edit?: BirthdayOrderPanelEdit | null;
+  /** SCRUM-1236 — what stands just above the totals (on Date and time, the chosen day's parties). */
+  beforeTotals?: ReactNode;
 }) {
   const [openLine, setOpenLine] = useState<string | null>(null);
   const [guestsOpen, setGuestsOpen] = useState(false);
@@ -91,12 +94,14 @@ export function BirthdayOrderPanel({
   const linesEditable = !!edit?.lines && !!custom;
   const changeCustom = (next: CustomPartyDraft) => edit?.onCustom(next);
   return (
-    <div className="flex flex-col h-full min-h-0" data-testid="birthday-order-panel">
-      <div className="flex items-center gap-2 mb-4">
+    <div className="flex-1 min-h-0 flex flex-col gap-2" data-testid="birthday-order-panel">
+      <div className="shrink-0 h-7 flex items-center gap-2.5">
         <Cake className="w-5 h-5 text-primary" />
         <h3 className="text-xl font-bold">Birthday party</h3>
       </div>
-      <div className="space-y-2">
+      {/* SCRUM-1236 — the rows, then the totals at the foot; past the pane's height it scrolls on its own. */}
+      <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex flex-col">
+      <div className="flex flex-col">
         <Row
           label="Date"
           value={/^\d{4}-\d{2}-\d{2}$/.test(d.date) ? `${dayHeadingOf(d.date, true)}${rateMode ? ` · ${rateMode === 'weekend' ? 'Weekend' : 'Weekday'} price` : ''}` : null}
@@ -129,9 +134,11 @@ export function BirthdayOrderPanel({
         ) : (
           <Row label="Guests" value={guests || null} />
         )}
-        {sale.saved && <Row label="Booking number" value={sale.saved.bookingNumber} />}
+        {sale.saved && <Row label="Booking no." value={sale.saved.bookingNumber} />}
       </div>
-      <div className="mt-auto pt-4 border-t space-y-1.5">
+      <div className="flex-1 min-h-2" />
+      {beforeTotals}
+      <div className="shrink-0 border-t pt-1.5 flex flex-col">
         {linesEditable && customSummary && custom
           ? customSummary.lines.map((total) => {
               const line = custom.lines.find((l) => l.id === total.id) ?? total;
@@ -171,8 +178,8 @@ export function BirthdayOrderPanel({
               );
             })
           : summary.lines.map((l, i) => (
-              <div key={`${i}:${l.label}`} className="flex items-center justify-between gap-2 text-sm" data-testid="birthday-panel-line">
-                <span className="truncate">{l.label}</span>
+              <div key={`${i}:${l.label}`} className="min-h-7 py-1 flex items-start justify-between gap-2 text-sm" data-testid="birthday-panel-line">
+                <span className="min-w-0 break-words">{l.label}</span>
                 <span className="tabular-nums">฿{satangText(l.amountSatang)}</span>
               </div>
             ))}
@@ -181,28 +188,31 @@ export function BirthdayOrderPanel({
             Press a line to change its quantity or price, or to remove it.
           </p>
         )}
-        <div className="flex items-center justify-between font-bold text-lg">
-          <span>Total</span>
-          <span className="tabular-nums" data-testid="birthday-panel-total">฿{satangText(summary.totalSatang)}</span>
+        <div className="h-[34px] flex items-center justify-between">
+          <span className="text-xl font-bold">Total</span>
+          <span className="text-[22px] font-extrabold tabular-nums" data-testid="birthday-panel-total">฿{satangText(summary.totalSatang)}</span>
         </div>
-        <div className="flex items-center justify-between text-muted-foreground">
+        <div className="h-[26px] flex items-center justify-between text-sm text-muted-foreground">
           <span>Paid</span>
-          <span className="tabular-nums">฿{satangText(summary.paidSatang)}</span>
+          <span className="font-semibold tabular-nums">฿{satangText(summary.paidSatang)}</span>
         </div>
-        <div className="flex items-center justify-between font-bold text-amber-500">
+        <div className="min-h-[26px] flex items-center justify-between gap-2 text-sm font-bold text-amber-600">
           <span>Balance</span>
-          <span className="tabular-nums">฿{satangText(summary.balanceSatang)}</span>
+          <span className="flex items-center gap-2">
+            {label && (
+              <span className={`h-5 px-2 rounded-full flex items-center text-[10px] font-bold uppercase tracking-wide whitespace-nowrap ${LABEL_STYLE[label]}`}>
+                {PARTY_BOOKING_LABEL_WORDS[label]}
+              </span>
+            )}
+            <span className="tabular-nums">฿{satangText(summary.balanceSatang)}</span>
+          </span>
         </div>
         {customSummary && (
           <p className="text-[11px] text-muted-foreground" data-testid="custom-credit-note">
             {customPartyCreditNoteOf(customSummary.creditPreview, satangText)}
           </p>
         )}
-        {label && (
-          <div className="pt-1">
-            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${LABEL_STYLE[label]}`}>{PARTY_BOOKING_LABEL_WORDS[label]}</span>
-          </div>
-        )}
+      </div>
       </div>
     </div>
   );

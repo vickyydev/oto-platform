@@ -277,25 +277,52 @@ function BirthdayWhenFrame() {
     id, date: '2026-11-15', type: 'party', appEventType: 'birthday', status: 'upcoming', title: `ZZ TEST party ${id}`, startTime: start, endTime: end,
     packageName: 'Party Package A', kids: 12, adults: 10, label, bookingNumber: `PB-00${id}`,
   } as EventCalendarItem);
+  // SCRUM-1236 — the counter iPad's layout: the calendar across the left pane, the start time's card under
+  // it and one alert pinned to its foot; the day's parties and Next in the 344px booking pane.
+  const hourButtons = Array.from({ length: 11 }, (_, i) => String(9 + i).padStart(2, '0'));
+  const timeButton = 'h-10 min-w-0 rounded-[10px] border-[1.5px] border-border bg-card flex items-center justify-center text-sm font-semibold tabular-nums';
+  const caption = 'text-[11px] font-bold uppercase tracking-wide text-muted-foreground';
   const flow = h('div', { className: 'flex h-full w-full bg-background text-foreground overflow-hidden' },
-    h('div', { className: 'flex-1 flex flex-col border-r bg-card/30 min-w-0' },
-      h('div', { className: 'flex-1 min-h-0 flex flex-col p-6' },
-        h('div', { className: 'shrink-0 mb-4' },
-          h('h2', { className: 'text-3xl font-bold tracking-tight' }, 'Birthday Sale'),
-          h('ol', { className: 'mt-3 flex flex-wrap gap-2 text-xs' },
-            ...['1. Date and time', '2. Package', '3. Host and guests', '4. Summary'].map((s) => h('li', { key: s, className: 'rounded-full px-3 py-1 font-semibold bg-muted' }, s)))),
-        h('div', { id: 'region', className: 'flex-1 min-h-0 overflow-y-auto -mx-2 px-2' },
-          h('div', { className: 'grid gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]' },
-            h(PartyCalendar, {
-              windowStart, onWindowStartChange: noop, today: windowStart, selected: '2026-11-15', onSelect: noop, days,
-              events: [party('1', '10:00', '12:00', 'confirmed'), party('2', '13:00', '15:00', 'pending_deposit'), party('3', '16:00', '18:00', 'confirmed')],
-              loaded: true, error: null, isPickable: (date: string) => date >= windowStart,
-            }),
-            h('div', { className: 'rounded-xl border p-3', 'data-testid': 'birthday-day-panel' }, 'Start time'))),
-        h('div', { className: 'shrink-0 pt-4 flex items-center justify-end gap-2 flex-wrap' },
-          h(Button, { size: 'lg', className: 'h-14 px-8 gap-2' }, 'Next')))),
-    h('div', { className: 'w-[360px] min-w-0 bg-sidebar flex flex-col p-6 overflow-y-auto' }));
-  return chromeAnd(206, flow);
+    h('main', { className: 'flex-1 min-w-0 flex flex-col gap-2.5 px-5 pt-3.5 pb-4' },
+      h('div', { className: 'shrink-0 h-7 flex items-center justify-between gap-3' },
+        h('h2', { className: 'text-[22px] font-bold leading-tight whitespace-nowrap' }, 'Birthday Sale'),
+        h(Button, { variant: 'outline', className: 'h-8 px-2.5 rounded-[10px] text-[13px] font-semibold' }, 'Cancel booking')),
+      h('ol', { className: 'shrink-0 flex items-center gap-1.5' },
+        ...['Date & time', 'Package', 'Host & guests', 'Summary'].map((s, i) => h('li', { key: s, className: 'shrink-0 flex items-center gap-1.5' },
+          i > 0 ? h('span', { className: 'w-4 h-px bg-border' }) : null,
+          h('span', { className: 'h-9 rounded-full flex items-center gap-2 pl-1.5 pr-3.5 text-[13px] font-semibold whitespace-nowrap bg-muted' },
+            h('span', { className: 'w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-card' }, String(i + 1)), s)))),
+      h('div', { id: 'region', className: 'flex-1 min-h-0 flex flex-col overflow-y-auto' },
+        h('div', { className: 'min-h-full flex flex-col gap-2.5' },
+          h(PartyCalendar, {
+            compact: true, windowStart, onWindowStartChange: noop, today: '2026-11-11', selected: '2026-11-15', onSelect: noop, days,
+            events: [party('1', '10:00', '12:00', 'confirmed'), party('2', '13:00', '15:00', 'pending_deposit'), party('3', '16:00', '18:00', 'confirmed')],
+            loaded: true, error: null, isPickable: (date: string) => date >= windowStart,
+          }),
+          h('section', { className: 'shrink-0 rounded-2xl border bg-card px-3.5 pt-2.5 pb-3 flex flex-col gap-2', 'data-testid': 'birthday-time-card' },
+            h('div', { className: 'h-6 flex items-center justify-between gap-2' },
+              h('span', { className: 'text-[15px] font-bold' }, 'Start time'),
+              h('span', { className: 'text-[15px] font-bold text-primary tabular-nums' }, '16:00 – 18:00')),
+            h('div', { className: 'flex flex-col gap-1' }, h('span', { className: caption }, 'Hour'),
+              h('div', { className: 'grid grid-cols-11 gap-1.5' }, ...hourButtons.map((hour) => h('button', { key: hour, type: 'button', className: timeButton }, hour)))),
+            h('div', { className: 'grid grid-cols-2 gap-4' },
+              h('div', { className: 'flex flex-col gap-1' }, h('span', { className: caption }, 'Minute'),
+                h('div', { className: 'grid grid-cols-4 gap-1.5' }, ...['00', '15', '30', '45'].map((m) => h('button', { key: m, type: 'button', className: timeButton }, `:${m}`)))),
+              h('div', { className: 'flex flex-col gap-1' }, h('span', { className: caption }, 'Other time'),
+                h('input', { type: 'time', defaultValue: '16:00', className: 'h-10 rounded-[10px] border px-3 bg-card' })))),
+          h('section', { className: 'mt-auto shrink-0 flex flex-col gap-1.5', 'data-testid': 'birthday-alerts' },
+            h('div', { className: 'h-4 flex items-center gap-2' }, h('span', { className: caption }, 'Alerts')),
+            h('ul', { className: 'flex gap-2 overflow-x-auto pb-1' },
+              h('li', { className: 'w-[300px] shrink-0 list-none rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-[13px] leading-snug' },
+                'Three parties are already booked at this time. A manager must approve a fourth.')))))),
+    h('aside', { className: 'w-[344px] shrink-0 min-h-0 bg-card border-l flex flex-col gap-2 px-5 pt-4 pb-5' },
+      h('div', { className: 'flex-1 min-h-0' }),
+      h('div', { className: 'shrink-0 flex flex-col gap-1', 'data-testid': 'birthday-day-panel' },
+        ...['10:00 – 12:00', '13:00 – 15:00', '16:00 – 18:00'].map((t) => h('div', { key: t, className: 'h-[34px] px-2.5 rounded-[9px] bg-muted/60 flex items-center text-xs font-bold' }, t))),
+      h('div', { className: 'shrink-0 grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2.5' },
+        h(Button, { className: 'h-14 col-span-2 rounded-[14px] text-base font-bold' }, 'Next · Package'))));
+  // SCRUM-1236 — under the till's one-row top bar (64px).
+  return chromeAnd(64, flow);
 }
 
 /**
