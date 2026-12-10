@@ -1,5 +1,6 @@
 import type { BookingSupervisionSnapshot } from '@oto/shared';
 import { foodProvisionFromWire } from './checkin';
+import { GREGORIAN } from '@/lib/gregorian';
 import type { Booking, CartLine, SelectedAddOn } from '@/types';
 import { buildCreditGrants } from '@/lib/sale';
 import { getTicketTypes } from '@/store/catalogStore';
@@ -383,7 +384,7 @@ export function redemptionFromConflict(err: unknown): PlatformRedemption | null 
 /** "on 22 Sep 2026, 14:03 at HKT Central (Till 1), by Ploy" — with only the parts we were told. */
 export function describeRedemption(r: PlatformRedemption): string {
   const when = new Date(r.at);
-  const time = Number.isNaN(when.getTime()) ? r.at : when.toLocaleString();
+  const time = Number.isNaN(when.getTime()) ? r.at : when.toLocaleString(undefined, GREGORIAN);
   const place = r.stationName && r.branchName
     ? `${r.branchName} (${r.stationName})`
     : r.branchName ?? r.stationName;

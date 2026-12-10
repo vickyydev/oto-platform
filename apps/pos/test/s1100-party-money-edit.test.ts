@@ -5,6 +5,7 @@ import { toOtoEvent } from '@/api/events';
 import { partyEditOf } from '@/api/parties';
 import { PartyEditForm, type PartyEditPatch } from '@/components/parties/PartyEditForm';
 import { Field } from '@/components/parties/partyEditParts';
+import { DateField } from '@/components/shared/DateField';
 import type { PartyBooking } from '@/types';
 import { renderHook } from './support/hooks';
 
@@ -133,8 +134,12 @@ function form(mayEditMoney: boolean) {
 }
 
 const MONEY = ['Base price (฿)', 'Deposit paid (฿)', 'Deposit date'] as const;
-const type = (host: ReturnType<typeof form>['host'], label: string, value: string) =>
-  (inputOf(host.result.current, label).props.onChange as (e: { target: { value: string } }) => void)({ target: { value } });
+// SCRUM-1219 — the deposit date is the till's own date field, which hands over the `yyyy-mm-dd` itself.
+const type = (host: ReturnType<typeof form>['host'], label: string, value: string) => {
+  const input = inputOf(host.result.current, label);
+  if (input.type === DateField) (input.props.onChange as (next: string) => void)(value);
+  else (input.props.onChange as (e: { target: { value: string } }) => void)({ target: { value } });
+};
 const save = (host: ReturnType<typeof form>['host']) => (buttonIn(host.result.current, 'Save changes')!.props.onClick as () => void)();
 
 // =============================================================================

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { shopPaymentBookmark } from '@/lib/shopPaymentBookmark';
+import { GREGORIAN } from '@/lib/gregorian';
 import { salesApi, type ApiSale } from '@/api/sales';
 import { Button } from '@/components/ui/button';
 
@@ -40,7 +41,7 @@ export function ShopPaymentRecovery({ branchId, stationId, accountId, manager, o
   return <section aria-label="Unfinished shop payments" className="max-h-40 overflow-auto border-b p-3">
     <p className="font-semibold">Check the original payment before collecting again</p>
     {sales.map(sale => <Button key={sale.id} variant="outline" className="mr-2 mt-2" onClick={() => onOpen(sale)}>
-      Check ฿{(sale.totals.grossSatang / 100).toFixed(2)} · {new Date(sale.occurredAt).toLocaleString()}
+      Check ฿{(sale.totals.grossSatang / 100).toFixed(2)} · {new Date(sale.occurredAt).toLocaleString(undefined, GREGORIAN)}
     </Button>)}
   </section>;
 }

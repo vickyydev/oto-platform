@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { gregorian } from '@/lib/gregorian';
 import { Check, Search, Truck, ChevronDown, ChevronUp, AlertTriangle } from 'lucide-react';
 import {
   InventoryItem, InventoryVariant, StockLocation, PurchaseOrder, PurchaseOrderLine,
@@ -26,7 +27,7 @@ const REPLENISH_REASONS = [
 ];
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString(undefined, gregorian({ day: 'numeric', month: 'short', year: 'numeric' }));
 }
 
 function isOverdue(order: PurchaseOrder): boolean {

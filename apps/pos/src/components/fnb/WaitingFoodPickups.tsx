@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { listSales, type HistoryTxn } from '@/api/history';
 import { useOperator } from '@/auth/OperatorContext';
+import { gregorian } from '@/lib/gregorian';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -58,7 +59,7 @@ export function WaitingFoodPickups({ branchId, timeZone, onOpenSale }: {
               <strong>#{row.ledger.waitingPickupCode}</strong>
               <button type="button" className="ml-3 text-primary underline" onClick={() => { setOpen(false); onOpenSale(row); }}>{row.ledger.receiptNumber}</button>
               <div className="text-sm text-muted-foreground">
-                {row.ledger.stationName} · {new Date(row.ledger.finalisedAt ?? row.ledger.occurredAt).toLocaleString(undefined, { timeZone, dateStyle: 'short', timeStyle: 'short' })}
+                {row.ledger.stationName} · {new Date(row.ledger.finalisedAt ?? row.ledger.occurredAt).toLocaleString(undefined, gregorian({ timeZone, dateStyle: 'short', timeStyle: 'short' }))}
               </div>
             </div>
             {can('pos:sale:update') && <FoodPickupHandoff saleId={row.id} waiting onCollected={() => setRevision(value => value + 1)} />}

@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { QuantityStepper } from '@/components/shared/QuantityStepper';
 import { ChildDobPicker } from '@/components/shared/ChildDobPicker';
+import { DateField } from '@/components/shared/DateField';
 import {
   Select,
   SelectContent,
@@ -352,7 +353,7 @@ export function PartyEditForm({
                 </Select>
               </Field>
               <Field label="Date">
-                <Input type="date" value={draft.date} onChange={(e) => set('date', e.target.value)} />
+                <DateField value={draft.date} onChange={(next) => set('date', next)} />
               </Field>
               <Grid2>
                 <Field label="Start time">
@@ -482,12 +483,12 @@ export function PartyEditForm({
                   />
                 </Field>
                 <Field label="Deposit date">
-                  <Input
-                    type="date"
+                  <DateField
                     value={draft.depositDate ?? ''}
                     readOnly={!mayEditMoney}
                     disabled={!mayEditMoney}
-                    onChange={(e) => mayEditMoney && set('depositDate', e.target.value || undefined)}
+                    clearable
+                    onChange={(next) => mayEditMoney && set('depositDate', next || undefined)}
                   />
                 </Field>
               </Grid2>

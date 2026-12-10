@@ -1,4 +1,5 @@
 import { addDaysToIsoDate, isIsoDate } from '@oto/shared';
+import { gregorian } from '@/lib/gregorian';
 
 /**
  * THE BOOKING SITE'S VISIT DATE (S2-12, SCRUM-209 fix round 2).
@@ -39,13 +40,13 @@ export function clampVisitDate(date: string, today: string): string {
 export function formatVisitDate(date: string, lang: string): string {
   if (!isIsoDate(date)) return date;
   try {
-    return new Intl.DateTimeFormat(lang, {
+    return new Intl.DateTimeFormat(lang, gregorian({
       weekday: 'long',
       day: 'numeric',
       month: 'long',
       year: 'numeric',
       timeZone: 'UTC',
-    }).format(new Date(`${date}T00:00:00Z`));
+    })).format(new Date(`${date}T00:00:00Z`));
   } catch {
     return date;
   }

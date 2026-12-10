@@ -172,7 +172,7 @@ describe('SCRUM-772 — the Thai rate is one confirmation with two buttons', () 
     for (const kind of TIER_PROOF_CHOICES) expect(out).not.toContain(`>${kind}</button>`);
     expect(out).not.toContain('Proof checked');
     expect(out).not.toContain('Document expiry date');
-    expect(out).not.toContain('type="date"');
+    expect(out).not.toContain('id="tier-evidence-expiry"');
     expect(out).not.toContain('Choose proof to verify');
     expect(out).not.toContain('Special case, approve by hand');
     for (const label of Object.values(TIER_APPROVAL_REASON_LABELS)) {
@@ -247,7 +247,9 @@ describe('SCRUM-772 — the Expat rate keeps its document step', () => {
     for (const kind of TIER_PROOF_CHOICES) expect(out).toContain(`>${kind}</button>`);
     expect(out).toContain('Proof checked');
     expect(out).toContain('Document expiry date');
-    expect(out).toContain('type="date"');
+    // SCRUM-1219 — the till's own date field, never the device's picker.
+    expect(out).toContain('id="tier-evidence-expiry"');
+    expect(out).not.toContain('type="date"');
     expect(out).toContain('Choose proof to verify');
     expect(out).not.toContain('Confirm Expat rate');
     expect(out).not.toContain('No document needed.');

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StationHeader } from '@/components/shared/StationHeader';
+import { DateField } from '@/components/shared/DateField';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { PerformanceTab } from '@/components/floor/PerformanceTab';
@@ -65,12 +66,12 @@ export default function Today({ initialTab = 'performance' }: { initialTab?: Tod
               )}
               <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                 Date
-                <input
-                  type="date"
+                {/* SCRUM-1219 — the till's own field, in Gregorian years on an iPad set to the Buddhist calendar. */}
+                <DateField
                   value={date}
                   max={todayKey()}
-                  onChange={(e) => setDate(e.target.value || todayKey())}
-                  className="h-11 rounded-xl bg-muted/50 border border-border px-4 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 [color-scheme:dark]"
+                  onChange={(next) => setDate(next || todayKey())}
+                  className="h-11 w-48 rounded-xl bg-muted/50 border border-border px-4 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
                 />
               </label>
             </div>

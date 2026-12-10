@@ -40,6 +40,7 @@ import { MemberActivity } from '@/components/history/MemberActivity';
 import { ClientActivity } from '@/components/history/ClientActivity';
 import { LEDGER_ONLY_NOTICE } from '@/components/history/ledgerNotice';
 import { PhoneInput } from '@/components/shared/PhoneInput';
+import { DateField } from '@/components/shared/DateField';
 import { useScanField } from '@/lib/useScanField';
 import {
   Search,
@@ -665,12 +666,13 @@ export default function History() {
                 {/* The trading day on screen — SCRUM-238's one added control. */}
                 <div className="relative shrink-0">
                   <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                  <input
-                    type="date"
-                    aria-label="Trading day"
+                  {/* SCRUM-1219 — the till's own field, in Gregorian years on an iPad set to the Buddhist calendar. */}
+                  <DateField
+                    ariaLabel="Trading day"
                     value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="h-12 pl-9 pr-3 rounded-xl bg-muted/50 border border-border text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    onChange={setDate}
+                    icon={false}
+                    className="h-12 pl-9 pr-3 rounded-xl bg-muted/50 border border-border text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 w-44"
                   />
                 </div>
                 <Button
