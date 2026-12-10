@@ -13,6 +13,7 @@ import {
 import { useManagerApproval } from '@/lib/managerApproval';
 import { ManagerApprovalDialog } from '@/components/till/ManagerApprovalDialog';
 import type { QuotedVoucher } from '@/api/sales';
+import type { AppliedDiscount } from '@/components/shared/DiscountOrVoucherWindow';
 import {
   RECENT_SALE_MS,
   formatVoucherStamp,
@@ -176,11 +177,13 @@ interface VoucherCardProps {
   summary?: string;
 }
 
-/** The held voucher: what it is, what it does to this sale, where it came from. */
-export function VoucherCard({ held, quoted, busy, onRemove, note, summary }: VoucherCardProps) {
+/**
+ * The figure the voucher card shows: what the voucher takes off this sale, in
+ * the platform's own amount for this cart, or what it hands over.
+ */
+export function voucherFigure(held: HeldVoucher, quoted: QuotedVoucher | null): string {
   const { view } = held;
   const effect = view.effect.type;
-  const stockWarning = prizeStockWarning(view);
   // A free item and a hand-over prize take nothing off the bill; the others do,
   // and the figure is the platform's own for this cart.
   const takesOff =
@@ -189,7 +192,7 @@ export function VoucherCard({ held, quoted, busy, onRemove, note, summary }: Vou
     effect === 'free_kids_ticket' ||
     // SCRUM-798 — the Golden Ticket takes its child's day off the line it is rung up on.
     effect === 'gift_ticket';
-  const figure = !takesOff
+  return !takesOff
     ? effect === 'free_item'
       ? 'Free'
       : view.effect.type === 'wallet_credit'
@@ -200,6 +203,31 @@ export function VoucherCard({ held, quoted, busy, onRemove, note, summary }: Vou
         ? `-${baht(quoted.amountSatang)}`
         : '—'
       : '…';
+}
+
+/**
+ * SCRUM-1213 — the held voucher as the order column's "Discount or voucher"
+ * button names it: its code and the card's own figure. `onRemove` is the
+ * card's remove press, absent where the card has none (a rung-up sale).
+ */
+export function appliedVoucherOf(
+  held: HeldVoucher,
+  quoted: QuotedVoucher | null,
+  onRemove?: () => void,
+): AppliedDiscount {
+  return {
+    key: `voucher:${held.code}`,
+    label: `Voucher ${held.code}`,
+    amount: voucherFigure(held, quoted),
+    ...(onRemove ? { onRemove } : {}),
+  };
+}
+
+/** The held voucher: what it is, what it does to this sale, where it came from. */
+export function VoucherCard({ held, quoted, busy, onRemove, note, summary }: VoucherCardProps) {
+  const { view } = held;
+  const stockWarning = prizeStockWarning(view);
+  const figure = voucherFigure(held, quoted);
   return (
     <div className="text-emerald-500 bg-emerald-500/10 p-3 rounded-lg" data-testid="voucher-card">
       <div className="flex justify-between items-start gap-2">
@@ -348,9 +376,16 @@ function RungUpSaleOffer({
   payLabel = 'Pay it',
   payRefusal = null,
   paying = false,
+  bar = false,
 }: {
   sale: RungUpSale;
   busy?: boolean;
+  /**
+   * SCRUM-1213 — drawn in the unpaid-sale bar across the top of the selling
+   * area: the facts beside the presses, each press a finger high. The same
+   * words, presses and order as the card.
+   */
+  bar?: boolean;
   /** SCRUM-1204 — Resume is reading the charge: every press waits, and the void does not say it is voiding. */
   paying?: boolean;
   onVoid?: () => void;
@@ -376,8 +411,10 @@ function RungUpSaleOffer({
   ].filter(Boolean);
   const age = sale.occurredAt ? Date.now() - new Date(sale.occurredAt).getTime() : null;
   const recent = age !== null && !Number.isNaN(age) && age < RECENT_SALE_MS;
-  return (
-    <div className="mt-2 space-y-2 border-t border-rose-500/30 pt-2" data-testid="rung-up-sale">
+  // The card stacks its presses full width; the bar sets them side by side.
+  const press = bar ? 'h-auto min-h-11 whitespace-normal px-5 py-2' : 'h-auto w-full whitespace-normal py-1.5';
+  const said = (
+    <>
       <div className="text-xs leading-snug text-rose-700/90 dark:text-rose-300/90">{facts.join(' · ')}</div>
       {recent && (
         <div className="text-xs leading-snug text-amber-800 dark:text-amber-400">
@@ -390,10 +427,14 @@ function RungUpSaleOffer({
           {payRefusal}
         </div>
       )}
+    </>
+  );
+  const presses = (
+    <>
       {onPay && !payRefusal && (
         <Button
           size="sm"
-          className="h-auto w-full whitespace-normal py-1.5"
+          className={press}
           disabled={busy || paying}
           onClick={onPay}
           data-testid="resume-dropoff-charge"
@@ -404,7 +445,7 @@ function RungUpSaleOffer({
       {onResume && (
         <Button
           size="sm"
-          className="h-auto w-full whitespace-normal py-1.5"
+          className={press}
           disabled={busy}
           onClick={onResume}
           data-testid="resume-sale"
@@ -416,7 +457,7 @@ function RungUpSaleOffer({
         <Button
           size="sm"
           variant="outline"
-          className="h-auto w-full whitespace-normal py-1.5 text-left border-rose-500/40 text-rose-700 hover:bg-rose-500/20 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200"
+          className={`${press} ${bar ? '' : 'text-left '}border-rose-500/40 text-rose-700 hover:bg-rose-500/20 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200`}
           disabled={busy || paying}
           onClick={onVoid}
         >
@@ -427,6 +468,20 @@ function RungUpSaleOffer({
           Voiding a sale needs the till&apos;s void permission.
         </div>
       )}
+    </>
+  );
+  if (bar) {
+    return (
+      <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="rung-up-sale">
+        <div className="min-w-[12rem] flex-1 space-y-1">{said}</div>
+        <div className="flex flex-wrap items-center gap-2">{presses}</div>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-2 space-y-2 border-t border-rose-500/30 pt-2" data-testid="rung-up-sale">
+      {said}
+      {presses}
     </div>
   );
 }
@@ -447,6 +502,7 @@ export function LeftBehindSaleNotice({
   resumeRefusal,
   paying,
   onDismiss,
+  bar = false,
 }: {
   sale: RungUpSale & { partySettlement?: { eventId: string }; dropOffCharge?: { mayResume: boolean } };
   busy?: boolean;
@@ -463,8 +519,13 @@ export function LeftBehindSaleNotice({
   /** SCRUM-1204 — Resume is reading the charge. */
   paying?: boolean;
   onDismiss: () => void;
+  /**
+   * SCRUM-1213 — the card as a full-width bar at the top of the selling area
+   * (the iPad mini layout): the same words, presses and permissions.
+   */
+  bar?: boolean;
 }) {
-  if (sale.partySettlement) return <PartySettlementLeftOpen sale={sale} onDismiss={onDismiss} {...(onOpenParty ? { onOpenParty } : {})} />;
+  if (sale.partySettlement) return <PartySettlementLeftOpen sale={sale} onDismiss={onDismiss} bar={bar} {...(onOpenParty ? { onOpenParty } : {})} />;
   // SCRUM-1204 — an Add Drop-Off charge: Resume it in the add's own form and window, or Cancel it.
   if (sale.dropOffCharge) {
     return (
@@ -472,9 +533,11 @@ export function LeftBehindSaleNotice({
         message="An Add Drop-Off payment at this till was left unpaid"
         onDismiss={onDismiss}
         testId="left-behind-dropoff-charge"
+        bar={bar}
       >
         <RungUpSaleOffer
           sale={sale}
+          bar={bar}
           voidLabel="Cancel"
           payLabel="Resume"
           payRefusal={resumeRefusal ?? null}
@@ -491,9 +554,11 @@ export function LeftBehindSaleNotice({
       message={onResume ? 'Your sale rung up at this till was left unpaid' : 'A sale rung up at this till was left unpaid'}
       onDismiss={onDismiss}
       testId="left-behind-sale"
+      bar={bar}
     >
       <RungUpSaleOffer
         sale={sale}
+        bar={bar}
         voidLabel="Void that unpaid sale"
         {...(busy !== undefined ? { busy } : {})}
         {...(onVoid ? { onVoid } : {})}
@@ -516,10 +581,12 @@ function PartySettlementLeftOpen({
   sale,
   onOpenParty,
   onDismiss,
+  bar = false,
 }: {
   sale: RungUpSale;
   onOpenParty?: () => void;
   onDismiss: () => void;
+  bar?: boolean;
 }) {
   const facts = [
     sale.stationName ? `Party settlement at ${sale.stationName}` : 'Party settlement',
@@ -530,13 +597,14 @@ function PartySettlementLeftOpen({
       message="Party settlement open — Resume on the party page"
       onDismiss={onDismiss}
       testId="left-behind-party-settlement"
+      bar={bar}
     >
-      <div className="mt-2 space-y-2 border-t border-rose-500/30 pt-2">
-        <div className="text-xs leading-snug text-rose-700/90 dark:text-rose-300/90">{facts.join(' · ')}</div>
+      <div className={bar ? 'mt-1 flex flex-wrap items-center gap-x-4 gap-y-2' : 'mt-2 space-y-2 border-t border-rose-500/30 pt-2'}>
+        <div className={`text-xs leading-snug text-rose-700/90 dark:text-rose-300/90${bar ? ' min-w-[12rem] flex-1' : ''}`}>{facts.join(' · ')}</div>
         {onOpenParty && (
           <Button
             size="sm"
-            className="h-auto w-full whitespace-normal py-1.5"
+            className={bar ? 'h-auto min-h-11 whitespace-normal px-5 py-2' : 'h-auto w-full whitespace-normal py-1.5'}
             onClick={onOpenParty}
             data-testid="open-party-page"
           >
@@ -595,6 +663,7 @@ export function TillRefusalNotice({
   onDismiss,
   testId,
   children,
+  bar = false,
 }: {
   message: string;
   /** A second line in the code face — the voucher's code, where there is one. */
@@ -603,7 +672,38 @@ export function TillRefusalNotice({
   testId: string;
   /** What the notice offers beyond its sentence — the unpaid sale and its void. */
   children?: ReactNode;
+  /**
+   * SCRUM-1213 — the notice as a full-width bar at the top of the selling
+   * area (the unpaid-sale card): the same rose, words and presses, with the
+   * dismiss a finger high.
+   */
+  bar?: boolean;
 }) {
+  if (bar) {
+    return (
+      <div
+        role="alert"
+        data-testid={testId}
+        className="flex items-start gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-rose-700 dark:text-rose-300"
+      >
+        <ShieldX className="w-5 h-5 mt-0.5 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold text-sm leading-snug">{message}</div>
+          {detail && <div className="text-xs font-mono text-rose-700/70 dark:text-rose-300/70">{detail}</div>}
+          {children}
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-11 w-11 shrink-0 -my-1.5 -mr-2 text-rose-700 hover:bg-rose-500/20 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200"
+          onClick={onDismiss}
+          aria-label="Dismiss"
+        >
+          <X className="w-5 h-5" />
+        </Button>
+      </div>
+    );
+  }
   return (
     <div
       role="alert"
