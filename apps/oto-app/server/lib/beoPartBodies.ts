@@ -4,6 +4,7 @@ import { ADULTS_MODES } from "@shared/kitchenAdults";
 import { kitchenPlanLineSchema } from "./kitchenPlanBody";
 import { MOVE_PLAN_MAX_MINUTES } from "./beoMovePlan";
 import { PARTY_EXTRA_MONEY_MAX, PARTY_EXTRAS_MAX } from "@shared/beoPartyExtras";
+import { GUEST_ORDERS_PAID_BY_VALUES } from "@shared/partyBookingLabel";
 
 /**
  * SCRUM-1093 (BEO redesign story A, BUILD_PLAN.md 2.1): WHAT EACH PART'S SAVE
@@ -135,6 +136,13 @@ export const eventPartBodySchema = z
             bookingName: textOrNone("the booking name", FIELD_MAX).optional(),
             whatsappPhoneRaw: textOrNone("the WhatsApp number", 64).optional(),
             color: textOrNone("the calendar colour", 50).optional(),
+            /**
+             * SCRUM-1218: who pays for what guests order during the party, as a manager sets it on the
+             * record (shared/partyBookingLabel.ts): the POS reads it at each order's scan.
+             */
+            guestOrdersPaidBy: z
+              .enum(GUEST_ORDERS_PAID_BY_VALUES, { errorMap: () => ({ message: "who pays for what guests order is the host or each guest" }) })
+              .optional(),
           },
           { invalid_type_error: "the event's fields are not the event's" },
         )

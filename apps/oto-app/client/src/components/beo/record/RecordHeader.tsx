@@ -1,7 +1,16 @@
-import { Fragment } from "react";
+import { Fragment, useContext, useState, type ReactNode } from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { MoreHorizontal, Printer, X } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import {
+  GUEST_ORDERS_PAID_BY_QUESTION,
+  GUEST_ORDERS_PAID_BY_VALUES,
+  GUEST_ORDERS_PAID_BY_WORDS,
+  guestOrdersPaidByLineOf,
+  type GuestOrdersPaidBy,
+} from "@shared/partyBookingLabel";
 import type { RecordHeaderWords } from "./recordModel";
+import { RecordContext } from "./RecordContext";
 import { Chip } from "./Tone";
 
 /** One item of the More menu; `group` splits them by a rule (MINIMAL_BRIEF.md 2.7). */
@@ -43,7 +52,7 @@ export function RecordHeader({
         ) : null}
         {words ? (
           <p className="br-status" data-testid="beo-record-status">
-            <StatusWords words={words} dirty={dirty} withKind />
+            <StatusWords words={words} dirty={dirty} withKind control={<GuestOrdersPaidByControl rest={words.rest} />} />
           </p>
         ) : null}
       </div>
@@ -68,16 +77,37 @@ export function RecordHeader({
  * "Birthday party [Confirmed] · Booked from the inbox, 22 Nov · Saved 15:42"), then the save
  * state. A phone leaves the kind out (C-Phone).
  */
-export function StatusWords({ words, dirty, withKind }: { words: RecordHeaderWords; dirty: boolean; withKind: boolean }) {
+export function StatusWords({
+  words,
+  dirty,
+  withKind,
+  control,
+}: {
+  words: RecordHeaderWords;
+  dirty: boolean;
+  withKind: boolean;
+  /** SCRUM-1218: the guest-orders line drawn as a manager's control (GuestOrdersPaidByControl), in its place. */
+  control?: ReactNode;
+}) {
   const kind = withKind ? words.kind : null;
   const before = !!kind || !!words.state || words.rest.length > 0;
+  const lead = kind ? " · " : words.state ? " " : "";
+  const controlled = useGuestOrdersLineAt(words.rest, control);
   return (
     <>
       {kind}
       {kind && words.state ? " " : null}
       {words.state ? <Chip tone={words.state.tone} testId="beo-record-state">{words.state.words}</Chip> : null}
       {/* A chip that leads the line (a phone) parts itself from the words after it: no dot. */}
-      {words.rest.length ? `${kind ? " · " : words.state ? " " : ""}${words.rest.join(" · ")}` : null}
+      {words.rest.length === 0 ? null : controlled < 0 ? (
+        `${lead}${words.rest.join(" · ")}`
+      ) : (
+        <>
+          {`${lead}${words.rest.slice(0, controlled).map((said) => `${said} · `).join("")}`}
+          {control}
+          {words.rest.slice(controlled + 1).map((said) => ` · ${said}`).join("")}
+        </>
+      )}
       {dirty ? (
         <>
           {before ? " · " : ""}
@@ -93,6 +123,72 @@ export function StatusWords({ words, dirty, withKind }: { words: RecordHeaderWor
         </>
       ) : null}
     </>
+  );
+}
+
+/**
+ * Where the guest-orders line stands in the status line when a manager may change it there; -1
+ * draws the line as words (no control given, a person who does not change BEOs, the Party Details
+ * page, a phone, or a party with no answer).
+ */
+function useGuestOrdersLineAt(rest: readonly string[], control: ReactNode): number {
+  const record = useContext(RecordContext);
+  if (!control || !record || !record.canEdit || record.mode === "details" || record.layout === "phone") return -1;
+  const line = guestOrdersPaidByLineOf(typeof record.beo.guestOrdersPaidBy === "string" ? record.beo.guestOrdersPaidBy : null);
+  return line ? rest.indexOf(line) : -1;
+}
+
+/**
+ * SCRUM-1218 (owner ruling 10 Dec: the till no longer asks; a booking is stored "The host (on the
+ * party bill)" until a manager changes it here): the status line's "Who pays for what guests order
+ * during the party? …" as a manager's control. A tap asks the question with the POS's own two
+ * answers; a new answer is saved through the Event part (PUT /api/events/:eventId/beo/parts/event:
+ * managers only, the part's version, its logbook row). The POS reads the answer at each guest's order.
+ */
+function GuestOrdersPaidByControl({ rest }: { rest: readonly string[] }) {
+  const record = useContext(RecordContext);
+  const [saving, setSaving] = useState(false);
+  const now = record && typeof record.beo.guestOrdersPaidBy === "string" ? record.beo.guestOrdersPaidBy : null;
+  const line = guestOrdersPaidByLineOf(now);
+  if (!record || !line || !rest.includes(line)) return null;
+  const { eventId, beo, ask, refresh, toast } = record;
+  const change = async () => {
+    if (saving) return;
+    const answer = await ask({
+      title: GUEST_ORDERS_PAID_BY_QUESTION,
+      words: `Now: ${GUEST_ORDERS_PAID_BY_WORDS[now as GuestOrdersPaidBy]}. The POS puts each guest's order on the bill chosen here, from the next order; orders already rung up stay where they are.`,
+      answers: [
+        { id: "cancel", label: "Cancel" },
+        ...GUEST_ORDERS_PAID_BY_VALUES.map((value) => ({ id: value, label: GUEST_ORDERS_PAID_BY_WORDS[value], primary: value !== now })),
+      ],
+    });
+    if (answer === null || answer === "cancel" || answer === now) return;
+    setSaving(true);
+    try {
+      await apiRequest("PUT", `/api/events/${encodeURIComponent(eventId)}/beo/parts/event`, {
+        version: beo.partVersions?.event,
+        event: { guestOrdersPaidBy: answer },
+      });
+      await refresh();
+      toast(`Saved. ${GUEST_ORDERS_PAID_BY_WORDS[answer as GuestOrdersPaidBy]}.`);
+    } catch (err) {
+      toast(err instanceof Error && err.message.trim() ? err.message.trim() : "Who pays for guests' orders was not saved. Try again.");
+      await refresh();
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void change()}
+      disabled={saving}
+      aria-label={`${line} Change who pays for guests' orders`}
+      data-testid="beo-record-guest-orders"
+      style={{ display: "inline", padding: 0, border: 0, background: "transparent", font: "inherit", color: "var(--br-accent-text)", textDecoration: "underline dotted", textUnderlineOffset: 3, cursor: "pointer" }}
+    >
+      {line}
+    </button>
   );
 }
 

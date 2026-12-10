@@ -68,6 +68,7 @@ const FIELD_WORDS: Record<string, string> = {
   bookingName: "booking name",
   whatsappPhoneRaw: "WhatsApp number",
   color: "calendar colour",
+  guestOrdersPaidBy: "who pays for guests' orders",
   partyHost: "hosts",
   package: "package and add-ons",
   allergiesNotes: "allergies",
