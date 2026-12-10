@@ -793,7 +793,8 @@ describe('a wallet-credit voucher loads a wallet — exactly once — through th
 
 describe('foregone revenue is its own line, separate from discounts, and reconciles with the redemptions', () => {
   it('the report’s rows equal the vouchers used and their own discount rows, to the satang; manual discounts and promo codes are not in it', async () => {
-    // A voucher sale that also carries a manual discount: only the voucher's ฿100 is foregone revenue here.
+    // A voucher sale, and (SCRUM-1205: an order takes one discount) a manual
+    // discount on a sale of its own: only the voucher's ฿100 is foregone revenue here.
     const def = await define({ nameEn: 'Report voucher' });
     const v = await issue(def);
     const saleId = newId();
@@ -802,7 +803,6 @@ describe('foregone revenue is its own line, separate from discounts, and reconci
       id: saleId,
       ...family(t1.id),
       promoCodes: [v.code],
-      manualDiscounts: [{ id: newId(), scope: 'order', type: 'fixed', value: b(30), reason: 'Birthday' }],
     });
     expect(rung.statusCode, rung.body).toBe(200);
     expect((await finalise(tillA, saleId, { method: 'cash', kind: 'cash', actionId: newId() })).statusCode).toBe(200);
@@ -810,6 +810,13 @@ describe('foregone revenue is its own line, separate from discounts, and reconci
     const coded = newId();
     const codeSale = await commit(tillB, { id: coded, ...family(t2.id), promos: [{ code: 'STAFF10', label: 'Staff', type: 'percent', value: 10 }] });
     expect(codeSale.statusCode, codeSale.body).toBe(200);
+    const manualSaleId = newId();
+    const manualSale = await commit(tillB, {
+      id: manualSaleId,
+      ...family(t2.id),
+      manualDiscounts: [{ id: newId(), scope: 'order', type: 'fixed', value: b(30), reason: 'Birthday' }],
+    });
+    expect(manualSale.statusCode, manualSale.body).toBe(200);
 
     const day = today();
     const res = await ctx.app.inject({
@@ -843,7 +850,7 @@ describe('foregone revenue is its own line, separate from discounts, and reconci
     const mine = (report.rows as Array<{ definitionId: string; foregoneSatang: number; redemptions: number }>).find((x) => x.definitionId === def)!;
     expect(mine).toMatchObject({ redemptions: 1, foregoneSatang: b(100) });
     // The manual discount and the promo code are discounts, not in this line.
-    const [manualRow] = await ctx.db.select().from(saleDiscount).where(and(eq(saleDiscount.saleId, saleId), eq(saleDiscount.kind, 'manual')));
+    const [manualRow] = await ctx.db.select().from(saleDiscount).where(and(eq(saleDiscount.saleId, manualSaleId), eq(saleDiscount.kind, 'manual')));
     expect(manualRow!.amountSatang).toBe(b(30));
     expect(report.summary.foregoneSatang).toBe(rows.reduce((s, r) => s + Number(r.foregone), 0));
   });

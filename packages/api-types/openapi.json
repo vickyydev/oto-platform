@@ -8001,6 +8001,11 @@
                     "format": "uuid",
                     "nullable": true
                   },
+                  "addToSaleId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "nullable": true
+                  },
                   "tier": {
                     "type": "string",
                     "maxLength": 40
@@ -8732,6 +8737,11 @@
                     "format": "uuid",
                     "nullable": true
                   },
+                  "addToSaleId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "nullable": true
+                  },
                   "tier": {
                     "type": "string",
                     "maxLength": 40
@@ -9448,6 +9458,11 @@
                         ]
                       },
                       "memberId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                      },
+                      "addToSaleId": {
                         "type": "string",
                         "format": "uuid",
                         "nullable": true
@@ -10859,6 +10874,11 @@
                     ]
                   },
                   "memberId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "nullable": true
+                  },
+                  "addToSaleId": {
                     "type": "string",
                     "format": "uuid",
                     "nullable": true

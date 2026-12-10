@@ -467,9 +467,11 @@ describe('the server’s figures, never the till’s', () => {
     expect(['BENEFIT_FNB_ONLY', 'SALE_CHANNEL_MISMATCH']).toContain(c.body.error!.code);
   });
 
-  it('after the order’s own manual discount the cascade caps the benefit, and the row records the cap (H15)', async () => {
+  it('SCRUM-1205 — the order’s own manual discount and the benefit together are refused: an order takes one discount', async () => {
+    // Until SCRUM-1205 the manual discount came off first and the cascade
+    // capped the benefit (H15). The staff benefit is a discount, so the pair
+    // is now refused and nothing is written: Som keeps her coffees.
     const saleId = newId();
-    // ฿60 espresso, ฿50 off by hand first: Som's free coffee (฿60) can take only ฿10.
     const res = await commit(
       cart([line(item.espresso)], { code: codes.som }, {
         manualDiscounts: [{ id: newId(), scope: 'order', type: 'fixed', value: 5_000, reason: 'Service recovery' }],
@@ -477,18 +479,10 @@ describe('the server’s figures, never the till’s', () => {
       reception,
       saleId,
     );
-    expect(res.status, res.raw).toBe(200);
-    expect(res.body.sale.totals.grossSatang).toBe(0);
-    const [row] = await applicationsOf(saleId);
-    expect(row).toMatchObject({ freeItemsSatang: 6_000, totalReliefSatang: 6_000, appliedSatang: 1_000 });
-    const rows = await ctx.db.select().from(saleDiscount).where(eq(saleDiscount.saleId, saleId));
-    expect(rows.map((r) => [r.sequence, r.reason, r.amountSatang])).toEqual([
-      [1, 'Service recovery', 5_000],
-      [2, 'Staff benefit', 1_000],
-    ]);
-    // Taken off again before any money, so Som keeps her coffees for the cases below.
-    const off = await call('DELETE', `/sales/${saleId}/benefit`, reception);
-    expect(off.status, off.raw).toBe(200);
+    expect(res.status, res.raw).toBe(409);
+    expect(res.body.error!.code).toBe('ONE_DISCOUNT_PER_ORDER');
+    expect(await applicationsOf(saleId)).toEqual([]);
+    expect(await ctx.db.select().from(saleDiscount).where(eq(saleDiscount.saleId, saleId))).toEqual([]);
   });
 });
 

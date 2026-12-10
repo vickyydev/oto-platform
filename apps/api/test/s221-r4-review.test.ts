@@ -270,15 +270,11 @@ describe('a day of staff benefits, hand-summed to the satang across every place 
     day.lekMixed = await sold(cart([line(item.espresso, 3), line(item.hotdog, 5)], codes.lek), 7_700);
     // Khun Anan (owner): comp. Two waters and a hot dog, ฿160, to ฿0.
     day.ananComp = await sold(cart([line(item.water, 2), line(item.hotdog)], codes.anan), 0);
-    // Som (staff: 2 coffees, 30 %): 2 espressos and a hot dog, ฿230, with ฿200
-    // off by hand first. The engine's relief is ฿120 + ฿33 = ฿153 on the raw
-    // lines; only ฿30 is left on the bill, so the row takes ฿30 (H15).
-    day.somCapped = await sold(
-      cart([line(item.espresso, 2), line(item.hotdog)], codes.som, {
-        manualDiscounts: [{ id: newId(), scope: 'order', type: 'fixed', value: 20_000, reason: 'Service recovery' }],
-      }),
-      0,
-    );
+    // Som (staff: 2 coffees, 30 %): 2 espressos and a hot dog, ฿230. The
+    // engine's relief is ฿120 + ฿33 = ฿153; the guest pays ฿77. (Until
+    // SCRUM-1205 this order also took ฿200 off by hand first and the row was
+    // capped at ฿30 (H15); an order now takes one discount.)
+    day.somCapped = await sold(cart([line(item.espresso, 2), line(item.hotdog)], codes.som), 7_700);
     // Nok (staff, her override: 4 coffees): 2 espressos rung up, the benefit
     // taken off before payment — the order is never closed with it.
     const removed = await commit(cart([line(item.espresso, 2)], codes.nok));
@@ -359,7 +355,7 @@ describe('a day of staff benefits, hand-summed to the satang across every place 
       discountCount: 1,
       discountSatang: 3_300,
       totalReliefSatang: 15_300,
-      appliedSatang: 3_000,
+      appliedSatang: 15_300,
     },
     nok: {
       benefitRole: 'staff',
@@ -396,15 +392,15 @@ describe('a day of staff benefits, hand-summed to the satang across every place 
       SUM_KEYS.map((k) => [k, Object.values(HAND).reduce((s, p) => s + p[k], 0)]),
     ) as Record<(typeof SUM_KEYS)[number], number>;
 
-  it('the hand totals themselves: ฿1,044 of relief, ฿921 off the bills', () => {
-    expect(handTotals()).toMatchObject({ applications: 5, totalReliefSatang: 104_400, appliedSatang: 92_100, freeItemUnits: 5 });
+  it('the hand totals themselves: ฿1,044 of relief, ฿1,044 off the bills', () => {
+    expect(handTotals()).toMatchObject({ applications: 5, totalReliefSatang: 104_400, appliedSatang: 104_400, freeItemUnits: 5 });
   });
 
   it('the applications as written: removed and voided taken off, the capped one storing the cap, the refunded ones kept', async () => {
     const [mixed] = await appsOf(day.lekMixed);
     expect(mixed).toMatchObject({ removedAt: null, reversedAt: null, totalReliefSatang: 65_300, appliedSatang: 65_300 });
     const [capped] = await appsOf(day.somCapped);
-    expect(capped).toMatchObject({ removedAt: null, totalReliefSatang: 15_300, appliedSatang: 3_000 });
+    expect(capped).toMatchObject({ removedAt: null, totalReliefSatang: 15_300, appliedSatang: 15_300 });
     expect((await appsOf(day.nokRemoved)).map((a) => a.removedReason)).toEqual(['removed']);
     expect((await appsOf(day.nokVoided)).map((a) => a.removedReason)).toEqual(['voided']);
     const [refunded] = await ctx.db.select().from(sale).where(eq(sale.id, day.lekMixed));
@@ -431,12 +427,12 @@ describe('a day of staff benefits, hand-summed to the satang across every place 
     expect(res.body.byRole.map((x) => x.role)).toEqual(['owner', 'manager', 'staff']);
     expect(ofRole('owner').totalReliefSatang).toBe(16_000);
     expect(ofRole('manager')).toMatchObject({ totalReliefSatang: 67_100, appliedSatang: 67_100, applications: 2 });
-    expect(ofRole('staff')).toMatchObject({ totalReliefSatang: 21_300, appliedSatang: 9_000, applications: 2, freeItemUnits: 3 });
+    expect(ofRole('staff')).toMatchObject({ totalReliefSatang: 21_300, appliedSatang: 21_300, applications: 2, freeItemUnits: 3 });
     expect(res.body.byBeneficiary.map((b) => [b.employeeId, b.appliedSatang])).toEqual([
       [people.lek, 67_100],
       [people.anan, 16_000],
+      [people.som, 15_300],
       [people.nok, 6_000],
-      [people.som, 3_000],
     ]);
     expect(res.body.days).toEqual([{ businessDate: today, branchId, provisional: true, ...handTotals() }]);
   });
@@ -450,7 +446,7 @@ describe('a day of staff benefits, hand-summed to the satang across every place 
     );
     expect(bySale.get(day.lekMixed)).toMatchObject({ saleStatus: 'refunded', refundedSatang: 7_700, appliedSatang: 65_300 });
     expect(bySale.get(day.lekPercent)).toMatchObject({ saleStatus: 'finalised', refundedSatang: 1_000, discountSatang: 1_800 });
-    expect(bySale.get(day.somCapped)).toMatchObject({ totalReliefSatang: 15_300, appliedSatang: 3_000, freeItemUnits: 2 });
+    expect(bySale.get(day.somCapped)).toMatchObject({ totalReliefSatang: 15_300, appliedSatang: 15_300, freeItemUnits: 2 });
     expect(bySale.get(day.ananComp)).toMatchObject({ isComp: true, compedSatang: 16_000 });
     for (const k of SUM_KEYS.filter((k) => k.endsWith('Satang'))) {
       expect(res.body.rows.reduce((s, r) => s + (r as unknown as Record<string, number>)[k]!, 0), k).toBe(handTotals()[k]);
@@ -468,7 +464,7 @@ describe('a day of staff benefits, hand-summed to the satang across every place 
       [day.lekMixed, day.ananComp, day.somCapped, day.nokFree, day.lekPercent, day.nokRemoved, day.nokVoided].includes(a.saleId),
     );
     expect(mine).toHaveLength(5);
-    expect(mine.reduce((s, a) => s + a.appliedSatang, 0)).toBe(92_100);
+    expect(mine.reduce((s, a) => s + a.appliedSatang, 0)).toBe(104_400);
     expect(mine.find((a) => a.saleId === day.lekPercent)).toMatchObject({ saleStatus: 'finalised', refundedSatang: 1_000 });
   });
 
@@ -477,17 +473,17 @@ describe('a day of staff benefits, hand-summed to the satang across every place 
     expect(res.status, res.raw).toBe(200);
     const benefitRows = res.body.rows.filter((r) => r.reason === 'Staff benefit');
     expect(benefitRows).toHaveLength(5);
-    expect(benefitRows.reduce((s, r) => s + r.amountSatang, 0)).toBe(92_100);
+    expect(benefitRows.reduce((s, r) => s + r.amountSatang, 0)).toBe(104_400);
     expect(benefitRows.filter((r) => r.type === 'comp').map((r) => r.amountSatang)).toEqual([16_000]);
     expect(benefitRows.filter((r) => r.type === 'fixed').map((r) => r.amountSatang).sort((a, b) => a - b)).toEqual([
-      1_800, 3_000, 6_000, 65_300,
+      1_800, 6_000, 15_300, 65_300,
     ]);
-    // The order's own discount is its own row, never folded into the benefit's.
-    expect(res.body.rows.filter((r) => r.reason === 'Service recovery').map((r) => r.amountSatang)).toEqual([20_000]);
+    // SCRUM-1205 — no order carries a discount of its own beside the benefit.
+    expect(res.body.rows.filter((r) => r.reason === 'Service recovery').map((r) => r.amountSatang)).toEqual([]);
     // The tiles moved by the same money: the comp, and the rest as manual discounts.
     const after = (await call<DiscountReport>('GET', `/analytics/reports/discounts?branches=${branchId}&${range()}`, admin)).body;
     expect(after.compSatang - dcBefore.compSatang).toBe(16_000);
-    expect(after.manualDiscountSatang - dcBefore.manualDiscountSatang).toBe(65_300 + 3_000 + 6_000 + 1_800 + 20_000);
+    expect(after.manualDiscountSatang - dcBefore.manualDiscountSatang).toBe(65_300 + 15_300 + 6_000 + 1_800);
     expect(after.freeItemBenefitSatang - dcBefore.freeItemBenefitSatang).toBe(0);
   });
 
@@ -558,10 +554,10 @@ describe('branch reach on the two reports and the Audit log', () => {
     const central = (await factOf()).find((r) => r.employeeId === people.lek)!;
     expect(central.appliedSatang).toBe(67_100);
     const both = await call<BenefitReport>('GET', `/analytics/reports/benefits?branches=${branchId},${chalongId}&${range()}`, admin);
-    expect(both.body.totals.appliedSatang).toBe(92_100 + 1_800);
+    expect(both.body.totals.appliedSatang).toBe(104_400 + 1_800);
     expect(both.body.days.map((d) => [d.branchId, d.appliedSatang]).sort()).toEqual(
       [
-        [branchId, 92_100],
+        [branchId, 104_400],
         [chalongId, 1_800],
       ].sort(),
     );
@@ -572,7 +568,7 @@ describe('branch reach on the two reports and the Audit log', () => {
     expect(res.status, res.raw).toBe(200);
     expect(res.body.branches.map((b) => b.branchId)).toEqual([branchId]);
     expect(res.body.omitted).toEqual([chalongId]);
-    expect(res.body.totals.appliedSatang).toBe(92_100);
+    expect(res.body.totals.appliedSatang).toBe(104_400);
     const list = await call<BenefitTransactions>(
       'GET',
       `/analytics/reports/benefits/transactions?branches=${branchId},${chalongId}&${range()}`,
@@ -875,7 +871,7 @@ describe('job:benefit.period_rollover at the period edge, and its expectation', 
     expect(after.map(strip)).toEqual(before.map(strip));
     const report = await call<BenefitReport>('GET', `/analytics/reports/benefits?branches=${branchId}&${range()}`, admin);
     expect(report.body.days.map((d) => d.provisional)).toEqual([false]);
-    expect(report.body.totals.appliedSatang).toBe(92_100);
+    expect(report.body.totals.appliedSatang).toBe(104_400);
     // Rerun at the same instant: nothing.
     const again = await runBenefitRolloverJob(ctx.db, edge);
     expect([again.rowsWritten, again.daysClosed]).toEqual([0, 0]);

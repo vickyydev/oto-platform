@@ -3587,49 +3587,32 @@ describe('a voucher’s markdown lands on the line it belongs to', () => {
    * 1+1 took ฿445 off a line a 50% manual discount had already halved, while
    * the next line's kid paid ฿890 in full: half a kid free instead of one.
    */
-  it('a 1+1 is aimed at the line with the most kid value left once the manual discounts are off', async () => {
+  it('SCRUM-1205 — a 1+1 beside a manual discount is refused: an order takes one discount', async () => {
+    // Until SCRUM-1205 the 1+1 was aimed at the line with the most kid value
+    // left once the manual discounts were off (L1 of the booth's closing
+    // audit). A money-off voucher is the order's one discount now, so the pair
+    // is refused, nothing is written and the voucher is released untouched.
     const v = await issue(defs.oneplusone!);
-    // One registered stay on the sale is the family; the other kid rides on it.
     const halved = stayId();
     const full = newId();
-    const saleId = await holdAndCommit(tillA, v.code, {
+    const saleId = newId();
+    expect((await hold(tillA, saleId, v.code)).statusCode).toBe(200);
+    const rung = await commit(tillA, {
+      id: saleId,
       stationId: t1.id,
       lines: [
         { id: halved, packageId: twoHoursHkt, kids: 1, adults: 0 },
         { id: full, packageId: twoHoursHkt, kids: 1, adults: 0 },
       ],
       manualDiscounts: [
-        {
-          id: newId(),
-          scope: 'line',
-          targetLineId: halved,
-          type: 'percent',
-          value: 50,
-          reason: 'Staff family',
-        },
+        { id: newId(), scope: 'line', targetLineId: halved, type: 'percent', value: 50, reason: 'Staff family' },
       ],
+      promoCodes: [v.code],
     });
-    const lines = await ctx.db.select().from(saleLine).where(eq(saleLine.saleId, saleId));
-    const kidsOf = (cartLineId: string) =>
-      lines.find((l) => l.cartLineId === cartLineId && l.componentKey === 'kids')!;
-    // The manual half off the first line's kid; the whole free kid on the second.
-    expect(kidsOf(halved)).toMatchObject({ baseSatang: KID, discountSatang: KID / 2 });
-    expect(kidsOf(full)).toMatchObject({ baseSatang: KID, discountSatang: KID, grossSatang: 0 });
-    const [row] = await ctx.db
-      .select()
-      .from(saleDiscount)
-      .where(and(eq(saleDiscount.saleId, saleId), eq(saleDiscount.kind, 'promo')));
-    expect(row).toMatchObject({
-      scope: 'component',
-      targetLineId: full,
-      targetComponent: 'kids',
-      amountSatang: KID,
-    });
-    expect(await saleRow(saleId)).toMatchObject({
-      manualDiscountSatang: KID / 2,
-      promoDiscountSatang: KID,
-      grossSatang: KID / 2,
-    });
+    expect(rung.statusCode, rung.body).toBe(409);
+    expect(rung.json().error.code).toBe('ONE_DISCOUNT_PER_ORDER');
+    expect(await ctx.db.select().from(saleLine).where(eq(saleLine.saleId, saleId))).toEqual([]);
+    expect((await release(tillA, saleId, v.id)).json().released).toBe(true);
   });
 });
 

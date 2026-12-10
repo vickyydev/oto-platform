@@ -203,6 +203,8 @@ import {
   type VoucherEffect,
 } from './vouchers';
 import { issueSaleVouchers, issuedVouchersOfSale, type IssuedSaleVoucher } from './voucher-sale-issue';
+import { assertEatAndPlayUndiscounted, assertOneDiscount, assertOrderTakesDiscount } from './one-discount';
+import { voucherEffectIsDiscount } from '@oto/shared';
 import { releaseOpenHold } from './sale-hold-release';
 
 /**
@@ -372,6 +374,11 @@ export interface ManualDiscountInput {
 export interface CartInput {
   branchId?: string;
   memberId?: string | null;
+  /**
+   * SCRUM-1205 — the paid order this cart is added to by Edit order
+   * (SCRUM-1204): one discount per order counts that order's own.
+   */
+  addToSaleId?: string | null;
   /**
    * The branch's socks add-on. Socks are a separate integer on a cart line in
    * the prototype rather than an add-on row (`lib/pricing.ts`), so the engine
@@ -2413,6 +2420,25 @@ export async function priceCart(
   // A voucher never shares a cart with another promo (`resolveCartVoucher`),
   // so this is one list or the other.
   const promos: CartPromo[] = voucherInputs ? [voucherInputs.promo] : resolvedPromos.promos;
+  // SCRUM-1205 — one discount per order, an Edit order addition included.
+  const orderDiscounts = assertOneDiscount({
+    manualDiscounts: input.manualDiscounts ?? [],
+    benefit: !!benefit?.discount,
+    voucherEffectType: voucherClaim?.effect.type ?? null,
+    promoCodes: voucherInputs ? [] : resolvedPromos.promos.map((promo) => promo.code),
+  });
+  await assertOrderTakesDiscount(db, actor.operatorId, input.addToSaleId, orderDiscounts);
+  // SCRUM-1205 — no discount comes off an Eat & Play pass.
+  assertEatAndPlayUndiscounted(orderDiscounts, {
+    lines: cartLines,
+    ctx,
+    packages: catalogue.packages,
+    manualDiscounts: manualDiscounts as ManualDiscount[],
+    // A voucher that does not apply to this cart takes nothing and is refused on its own (`VOUCHER_NOT_APPLICABLE`).
+    promos: voucherInputs
+      ? voucherEffectIsDiscount(voucherClaim?.effect.type) && voucherInputs.notApplicable === null ? [voucherInputs.promo] : []
+      : resolvedPromos.promos,
+  });
 
   const totals = computeTicketCartTotals(
     cartLines,

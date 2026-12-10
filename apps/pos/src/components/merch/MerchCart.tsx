@@ -66,6 +66,11 @@ interface MerchCartProps {
   onRemoveManualDiscount: (id: string) => void;
   onApplyPromoCode?: (code: string) => void;
   onRemovePromoCode?: (code: string) => void;
+  /**
+   * SCRUM-1205 — set when the sale already carries its one discount: the
+   * promo code entry and "Add manual discount" are greyed and this says which.
+   */
+  oneDiscountNote?: string | null;
 }
 
 function ManualDiscountRow({
@@ -127,6 +132,7 @@ export function MerchCart({
   onRemoveManualDiscount,
   onApplyPromoCode,
   onRemovePromoCode,
+  oneDiscountNote,
 }: MerchCartProps) {
   const isEmpty = lines.length === 0;
   const chargeBlocked = Boolean(chargeBlockedReason);
@@ -262,7 +268,7 @@ export function MerchCart({
             <PromoCodeEntry
               applied={promoCodes ?? []}
               {...(promoError ? { error: promoError } : {})}
-              disabled={isEmpty}
+              disabled={isEmpty || !!oneDiscountNote}
               onApply={onApplyPromoCode}
               onRemove={onRemovePromoCode}
             />
@@ -285,10 +291,14 @@ export function MerchCart({
           );
         })}
 
+        {/* SCRUM-1205 — one discount per order: which one this sale has. */}
+        {oneDiscountNote && (
+          <p className="mb-2 px-1 text-xs text-foreground/60" data-testid="one-discount-note">{oneDiscountNote}</p>
+        )}
         <Button
           variant="outline"
           className="w-full gap-2 border-dashed mb-4"
-          disabled={isEmpty}
+          disabled={isEmpty || !!oneDiscountNote}
           onClick={onAddManualDiscount}
         >
           <BadgePercent className="w-4 h-4" />
