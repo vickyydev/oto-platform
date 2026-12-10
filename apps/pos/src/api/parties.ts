@@ -951,6 +951,11 @@ export async function previewSettlementOnPlatform(args: {
   stationId?: string | null;
   /** SCRUM-1200 — a screen that leaves stops its ask. */
   signal?: AbortSignal;
+  /**
+   * SCRUM-1218 — asked for the party's bill, not for Settle party: priced without the party
+   * day's door rule (children with no adult). Settle party's form never asks so.
+   */
+  bill?: boolean;
 }): Promise<PartySettlePreviewOutcome> {
   const branchId = apiBranchIdForSlug(args.party.branchId);
   if (!branchId) return { ok: false, message: EVENTS_NOT_LINKED };
@@ -961,6 +966,7 @@ export async function previewSettlementOnPlatform(args: {
         branchId,
         ...(partyStationAsked(args.stationId) ? { stationId: args.stationId! } : {}),
         ...args.form,
+        ...(args.bill ? { bill: true as const } : {}),
       },
       args.signal,
     );

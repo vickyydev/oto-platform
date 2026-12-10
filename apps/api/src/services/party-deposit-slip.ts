@@ -98,6 +98,11 @@ export async function depositSlipNoteOf(db: Exec, operatorId: string, depositId:
  * the tab holds, the deposit and the tab's payments, and what is still to pay;
  * else, with no plan the POS can price (or a party the POS settles on its tab),
  * the tab's own bill. `takePartyDeposit`'s ceiling and the slip's figures.
+ *
+ * SCRUM-1218 — what the party OWES, priced without the party day's door rule
+ * (`PartyPricingOptions`): a party booked with children and no adult yet is
+ * owed its lines, and a deposit may pay towards them. Settle party still
+ * refuses it until an adult is counted.
  */
 export async function partyMoneyOf(
   tx: Exec,
@@ -113,6 +118,8 @@ export async function partyMoneyOf(
         tx,
         { ...(actor as ActorContext), branchId },
         { branchId, event: party, plan: read.plan, body: { branchId, ...partySettleFormDefaults(read.plan, party) } },
+        undefined,
+        { withoutDoorRule: true },
       );
       const settlesOnTab = quote.walkUps > 0 || bill.paidSatang > bill.chargesSatang;
       if (!settlesOnTab) {
@@ -181,6 +188,9 @@ async function customPartySlipLinesOf(
         sp,
         { ...(actor as ActorContext), branchId },
         { branchId, event: live.party, plan, body: { branchId, ...partySettleFormDefaults(plan, live.party) } },
+        undefined,
+        // SCRUM-1218 — priced as `partyMoneyOf` prices the total, so the lines add up to it.
+        { withoutDoorRule: true },
       ),
     );
   } catch {

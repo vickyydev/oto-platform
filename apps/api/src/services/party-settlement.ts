@@ -347,6 +347,19 @@ interface BuiltSettlement {
   counts: { kids: number; adults: number; banded: boolean };
 }
 
+/**
+ * SCRUM-1218 — how a party is priced. `withoutDoorRule`: the read of what a
+ * party OWES before it is settled (the bill its page shows, the most a deposit
+ * may take, the deposit's slip, the booking's confirmation) prices it without
+ * the party day's door rule (`SALE_KIDS_WITHOUT_REGISTRATION`: no children
+ * settled without an adult), so a party booked with children and no adult is
+ * owed its lines from the day it is booked. Settle party, and the preview its
+ * form asks, never pass it: the rule stays at the settlement.
+ */
+export interface PartyPricingOptions {
+  withoutDoorRule?: boolean;
+}
+
 function refuse(result: { code: string; message: string; details?: Record<string, unknown> }): never {
   throw errors.conflict(result.code, result.message, result.details);
 }
@@ -365,6 +378,7 @@ async function buildSettlement(
   plan: PartyPlan,
   body: PartySettlePreviewBody,
   settlementId: string,
+  opts: PartyPricingOptions = {},
 ): Promise<BuiltSettlement> {
   const rateMode = await rateModeOf(db, branchId, plan.partyDate);
   // SCRUM-1200 (wave 2) — guests banded as they arrived ARE the party's counts: each extra one is charged at the
@@ -390,7 +404,8 @@ async function buildSettlement(
   const c = composed.composition;
   // No child is sold a ticket alone (SCRUM-478's rule, at the one place a sale
   // passes): a party's children are settled beside at least one adult.
-  if (body.kids > 0 && body.adults === 0) {
+  // SCRUM-1218 — a rule of the door, on the party's day: a read of what the party owes skips it.
+  if (!opts.withoutDoorRule && body.kids > 0 && body.adults === 0) {
     throw errors.conflict(
       SALE_KIDS_WITHOUT_REGISTRATION,
       "Children can't be settled on their own. Count the adults who came with the party. Nothing was saved.",
@@ -707,7 +722,9 @@ async function partyAndPlan(
 /**
  * `POST /parties/:id/settle/preview` — what settling the party with these
  * counts comes to, priced by the engine exactly as the settlement will be, and
- * written nowhere.
+ * written nowhere. SCRUM-1218 — asked for the party's bill (`bill`), priced
+ * without the party day's door rule (`PartyPricingOptions`); Settle party's
+ * form never asks so, and its preview refuses as the settlement does.
  */
 export async function previewPartySettlement(
   deps: PartySettlementDeps,
@@ -718,7 +735,12 @@ export async function previewPartySettlement(
 ): Promise<PartySettlePreviewAnswer> {
   const db = deps.db;
   const { branchId, event, plan } = await partyAndPlan(db, actor, body, partyId);
-  return { quote: await quotePartySettlement(db, actor, { branchId, event, plan, body }, now, { stock: true }) };
+  return {
+    quote: await quotePartySettlement(db, actor, { branchId, event, plan, body }, now, {
+      stock: true,
+      ...(body.bill ? { withoutDoorRule: true } : {}),
+    }),
+  };
 }
 
 /**
@@ -735,6 +757,10 @@ export async function previewPartySettlement(
  * Shown only. Settle party (`settleParty`) and Take balance read the plan and
  * price again exactly as before. Null where the preview would not answer a
  * price — a refusal the till then hears from the preview in its own words.
+ *
+ * SCRUM-1218 — the bill, as the page asks the preview for it (`bill`): priced
+ * without the party day's door rule, so a party booked with children and no
+ * adult shows what it owes; Settle party's own preview still refuses it.
  */
 export async function openingPartyQuote(
   db: Exec,
@@ -763,6 +789,7 @@ export async function openingPartyQuote(
   try {
     const quote = await quotePartySettlement(db, actor, { branchId: q.branchId, event: q.event, plan: q.plan, body }, now, {
       stock: true,
+      withoutDoorRule: true,
     });
     return { stationId: q.stationId ?? null, form, quote };
   } catch {
@@ -831,11 +858,13 @@ export async function quotePartySettlement(
   actor: SaleActor,
   q: { branchId: string; event: SeamEvent; plan: PartyPlan; body: PartySettlePreviewBody },
   now: Date = new Date(),
-  opts: { stock?: boolean } = {},
+  opts: { stock?: boolean } & PartyPricingOptions = {},
 ): Promise<PartySettleQuote> {
   const { branchId, event, plan, body } = q;
   // A preview's ids are its own: nothing is written under them.
-  const built = await buildSettlement(db, actor, branchId, event, plan, body, deriveId(event.id, 'party-settlement:preview'));
+  const built = await buildSettlement(db, actor, branchId, event, plan, body, deriveId(event.id, 'party-settlement:preview'), {
+    ...(opts.withoutDoorRule ? { withoutDoorRule: true } : {}),
+  });
   const priced = await priceCart(db, { ...actor, branchId }, cartInputOf(built, event, { branchId }), now, {
     mode: 'quote',
     stationId: body.stationId ?? null,

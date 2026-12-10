@@ -267,7 +267,9 @@ export async function partyRoutes(app: App): Promise<void> {
           'exactly as the settlement will be, with the F&B credit the add-ons grant, the deposit recorded as paid ' +
           'in advance and the balance, and the walk-up guests the check-in board already put on the tab (which ' +
           'the settlement refuses). Writes nothing. 409 PARTY_NO_PACKAGE for a party the OTO App has no package ' +
-          'for, and the refusals a settlement makes for counts it cannot price.',
+          'for, and the refusals a settlement makes for counts it cannot price. SCRUM-1218 — `bill`: asked for ' +
+          "the party's bill, priced without the party day's door rule (children with no adult), which Settle " +
+          "party's own preview keeps.",
         params: PartyParams,
         body: PartySettlePreviewBodySchema,
         response: { 200: PartySettlePreviewAnswerSchema },

@@ -330,7 +330,8 @@ export function usePlannedSettleQuote(
     let again: ReturnType<typeof setTimeout> | null = null;
     // SCRUM-1200 — an ask the screen no longer waits for (it left, or the plan moved) is stopped.
     const stop = new AbortController();
-    void previewSettlementOnPlatform({ party, form: partySettleFormDefaults(plan, party), stationId, signal: stop.signal }).then((outcome) => {
+    // SCRUM-1218 — the bill: priced without the party day's door rule, as the deposit's ceiling is.
+    void previewSettlementOnPlatform({ party, form: partySettleFormDefaults(plan, party), stationId, signal: stop.signal, bill: true }).then((outcome) => {
       if (!live) return;
       setAnswer({ key, outcome });
       if (!outcome.ok && (outcome.unanswered || (outcome.status !== undefined && outcome.status >= 500))) {
