@@ -101,19 +101,26 @@ export function lookupAddDropOffRefusal(read: SupervisionAdditionsRead | null, s
 }
 
 /**
- * SCRUM-1204 — PAY A FOUND ADD DROP-OFF CHARGE. A reload in the middle of
- * the fee's payment leaves its charge unpaid at this till; the till finds it
- * again (`lib/leftBehindSale.ts`) and offers Pay it and Cancel it. Pay it
- * reads the charge (its sale detail names its addition) and, when the
- * platform says it may be paid, opens the SAME payment window the fee had,
- * on the SAME charge with its own ids: never a second sale, never a second
- * charge. The window's payment step reads what is already recorded on the
- * charge and asks only for the rest; the platform's close of the charge
- * starts the stay once.
+ * SCRUM-1204 — RESUME A FOUND ADD DROP-OFF CHARGE. A reload in the middle of
+ * the Drop-Off leaves its charge unpaid at this till; the till finds it again
+ * (`lib/leftBehindSale.ts`) and offers Resume and Cancel to every staff
+ * member at that till who may add a Drop-Off, not only the one who rang it
+ * up. Resume reads the charge (its sale detail names its addition) and goes
+ * on from where it stopped, on the SAME charge with its own ids: never a
+ * second sale, never a second charge.
  *
- * Refused in plain words, leaving Cancel it: a charge whose child has left,
- * whose visit has closed, whose form is no longer waiting or was never
- * finished (the form is then asked again by starting Add Drop-Off again),
+ * - Its form saved whole: straight to the add's own payment window. The
+ *   window's payment step reads what is already recorded on the charge and
+ *   asks only for the rest; the platform's close of the charge starts the
+ *   stay once.
+ * - Its photo did not save (`missing: ['photo']`): the same form is opened
+ *   again for that child and visit, showing what it saved (who collects, the
+ *   number, never ticked here) and asking the photo; it is saved on the same
+ *   form, and only then does the payment window open. The child's safety
+ *   step is never skipped.
+ *
+ * Refused in plain words, leaving Cancel: a charge whose child has left,
+ * whose visit has closed, whose form is no longer waiting or has no consent,
  * whose play time has ended, or a platform that does not name the addition.
  */
 export interface FoundChargeOnTill {
@@ -124,22 +131,36 @@ export interface FoundChargeOnTill {
   progress: { sale: ChargeSale; addition: SupervisionAddition };
 }
 
-export const FOUND_CHARGE_UNREADABLE = 'This charge cannot be paid from here. Cancel it and start Add Drop-Off again.';
+/** SCRUM-1204 — the part of the form a found charge still needs, and what it saved. */
+export interface FoundChargeForm {
+  missing: 'photo'[];
+  guardianName: string | null;
+  guardianPhone: string | null;
+  contactChannel: string | null;
+}
+
+export const FOUND_CHARGE_UNREADABLE = 'This charge cannot be resumed from here. Cancel it and start Add Drop-Off again.';
 
 export function foundDropOffPayment(
   detail: Pick<ApiSaleDetail, 'sale' | 'supervisionAddition'>,
   at: { branchId: string | null; stationId: string | null },
-): { ok: true; charge: FoundChargeOnTill } | { ok: false; message: string } {
+): { ok: true; charge: FoundChargeOnTill; form: FoundChargeForm | null } | { ok: false; message: string } {
   const found = detail.supervisionAddition;
   const sale = detail.sale;
   if (sale.status !== 'tendering' && sale.status !== 'paid') {
     return { ok: false, message: sale.status === 'voided' ? 'This charge is already cancelled.' : 'This charge is already paid.' };
   }
-  // An older platform names no addition: nothing to pay it with, so Cancel.
+  // An older platform names no addition: nothing to resume it with, so Cancel.
   if (!found) return { ok: false, message: FOUND_CHARGE_UNREADABLE };
-  if (at.branchId && sale.branchId !== at.branchId) return { ok: false, message: 'Switch to the park where this charge was rung up, then pay it.' };
-  if (at.stationId && sale.stationId !== at.stationId) return { ok: false, message: 'This charge was rung up at another till. Pay or cancel it there.' };
-  if (!found.payable) return { ok: false, message: found.refusal?.message ?? FOUND_CHARGE_UNREADABLE };
+  if (at.branchId && sale.branchId !== at.branchId) return { ok: false, message: 'Switch to the park where this charge was rung up, then resume it.' };
+  if (at.stationId && sale.stationId !== at.stationId) return { ok: false, message: 'This charge was rung up at another till. Resume or cancel it there.' };
+  if (found.refusal) return { ok: false, message: found.refusal.message };
+  // Only the photo is ever asked again here; anything else not payable is refused.
+  const missing = found.payable ? [] : (found.missing ?? []).filter((part) => part === 'photo');
+  if (!found.payable && (found.resumable !== true || missing.length === 0)) return { ok: false, message: FOUND_CHARGE_UNREADABLE };
+  const form: FoundChargeForm | null = missing.length > 0
+    ? { missing, guardianName: found.guardianName ?? null, guardianPhone: found.guardianPhone ?? null, contactChannel: found.contactChannel ?? null }
+    : null;
   const childName = found.childName?.trim() || 'This child';
   const charge: ChargeSale = {
     ...sale,
@@ -149,6 +170,7 @@ export function foundDropOffPayment(
   };
   return {
     ok: true,
+    form,
     charge: {
       handoff: {
         sourceSaleId: found.sourceSaleId, receiptNumber: found.sourceReceiptNumber, branchId: sale.branchId,

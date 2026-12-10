@@ -81,11 +81,12 @@ export interface LeftBehindSale extends RungUpSale {
   partySettlement?: { eventId: string };
   /**
    * SCRUM-1204 — present when the sale is an Add Drop-Off charge: never
-   * resumed as a ticket order; offered Pay it (`mayPay`, the resume rule:
-   * rung up at this station by this account) in the add's own payment window,
-   * and Cancel it. Absent on every other sale.
+   * resumed as a ticket order; offered Resume (`mayResume`: still unpaid at
+   * this station, whoever rang it up; the till adds the Add Drop-Off
+   * permission) in the add's own form and payment window, and Cancel.
+   * Absent on every other sale.
    */
-  dropOffCharge?: { mayPay: boolean };
+  dropOffCharge?: { mayResume: boolean };
 }
 
 /** SCRUM-889 — the party page, opened on the party a settlement belongs to. */
@@ -130,6 +131,16 @@ export function resumableHere(
   // SCRUM-774 — taken back from Held sales to this till by this account: it
   // was on this screen, taking money, when the page went.
   return sale.resumedFromHold?.stationId === at.stationId && sale.resumedFromHold.accountId === at.accountId;
+}
+
+/**
+ * SCRUM-1204 — whether an Add Drop-Off charge left unpaid may be resumed on
+ * this screen: still unpaid and rung up at THIS station, by whoever rang it
+ * up. Any staff member at that till who may add a Drop-Off resumes it (the
+ * till checks the permission); the charge keeps who rang it up.
+ */
+export function dropOffResumableHere(sale: Pick<ApiSale, 'status' | 'stationId'>, stationId: string): boolean {
+  return sale.status === 'tendering' && sale.stationId === stationId;
 }
 
 /**
@@ -192,10 +203,10 @@ export function useLeftBehindSales(opts: {
               grossSatang: s.totals.grossSatang,
               // SCRUM-889 — a settlement is the party page's to finish.
               // SCRUM-1204 — an Add Drop-Off charge has no ticket to rebuild:
-              // it is paid in the add's own window (Pay it), never resumed here.
+              // it is resumed in the add's own form and window, never as a ticket order.
               resumable: !party && !dropOff && resumableHere(s, { stationId, accountId }),
               ...(party ? { partySettlement: party } : {}),
-              ...(dropOff ? { dropOffCharge: { mayPay: resumableHere(s, { stationId, accountId }) } } : {}),
+              ...(dropOff ? { dropOffCharge: { mayResume: dropOffResumableHere(s, stationId) } } : {}),
             };
           });
         setSales(listed);

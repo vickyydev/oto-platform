@@ -162,14 +162,22 @@ export async function assertSupervisionAdditionCollectable(tx: Tx, chargeSaleId:
  * the band, the stay its form wrote), and whether it may be paid now. Read by
  * the sale detail of the charge; null on every other sale.
  *
- * Paying it is refused, in plain words, when the child has left (the band is
- * no longer active), the visit has closed (the ticket sale is no longer
+ * Resuming it is refused, in plain words, when the child has left (the band
+ * is no longer active), the visit has closed (the ticket sale is no longer
  * paid), the form's stay is no longer waiting, another stay holds the band,
- * the form's answers were not saved (no consent on its registration, or no
- * photo on file: staff cancel and start again, so the form is asked again), or the
- * child's play time has ended before any money was taken. Money already taken
- * is never refused for the time: the stay is then booked for what is left, as
- * `applySupervisionAddition` does. Each refusal leaves the charge's Cancel.
+ * the form has no consent on its registration (the charge is never written
+ * without it), or the child's play time has ended before any money was
+ * taken. Money already taken is never refused for the time: the stay is then
+ * booked for what is left, as `applySupervisionAddition` does. Each refusal
+ * leaves the charge's Cancel.
+ *
+ * A form whose photo did not save is not refused: it is RESUMED (`resumable`,
+ * `missing: ['photo']`). The till asks the photo again on the same form (its
+ * registration and stay, `POST /checkin/registrations/:id/photo`), and only
+ * then is the charge `payable`: the child's safety step is never skipped.
+ * Who may resume it is any staff member at that till who may add a Drop-Off;
+ * the charge keeps who rang it up, and the payment's own records name who
+ * took the money.
  */
 export async function foundSupervisionAdditionCharge(db: Exec, chargeSaleId: string, now = new Date()) {
   const [addition] = await db.select().from(saleSupervisionAddition).where(eq(saleSupervisionAddition.chargeSaleId, chargeSaleId)).limit(1);
@@ -178,7 +186,8 @@ export async function foundSupervisionAdditionCharge(db: Exec, chargeSaleId: str
     .from(sale).where(eq(sale.id, addition.sourceSaleId)).limit(1);
   const [worn] = await db.select().from(band).where(eq(band.id, addition.bandId)).limit(1);
   const [stay] = await db.select().from(checkin).where(eq(checkin.id, addition.checkinId)).limit(1);
-  const [form] = await db.select({ consentRecordedAt: registration.consentRecordedAt, photoFileId: registration.photoFileId }).from(registration)
+  const [form] = await db.select({ consentRecordedAt: registration.consentRecordedAt, photoFileId: registration.photoFileId,
+    guardianName: registration.guardianName, guardianPhone: registration.guardianPhone, contactChannel: registration.contactChannel }).from(registration)
     .where(eq(registration.id, addition.registrationId)).limit(1);
   const [line] = worn?.saleLineId ? await db.select({ stayHours: saleLine.stayHours }).from(saleLine).where(eq(saleLine.id, worn.saleLineId)).limit(1) : [];
   const [other] = await db.select({ id: checkin.id }).from(checkin)
@@ -189,6 +198,7 @@ export async function foundSupervisionAdditionCharge(db: Exec, chargeSaleId: str
   const cancel = 'Cancel this charge.';
   const clock = worn ? additionStayClock({ entryAt: (await firstBandEntries(db, [worn.id])).get(worn.id) ?? null,
     stayHours: line?.stayHours ?? null, extraMinutes: (await extraMinutesOf(db, [worn.id])).get(worn.id) ?? 0, now }) : null;
+  const missing: 'photo'[] = stay && !stay.photoFileId && !form?.photoFileId ? ['photo'] : [];
   const refusal = ((): { code: string; message: string } | null => {
     if (addition.status !== 'pending') {
       return { code: 'SUPERVISION_ADDITION_NOT_PENDING', message: addition.status === 'applied' ? 'This Drop-Off charge is already paid.' : 'This Drop-Off charge is already cancelled.' };
@@ -204,12 +214,7 @@ export async function foundSupervisionAdditionCharge(db: Exec, chargeSaleId: str
     }
     if (other) return { code: 'SUPERVISION_ADDITION_ALREADY_SUPERVISED', message: `${SUPERVISION_ADDITION_REFUSALS.alreadySupervised} ${cancel}` };
     if (!form?.consentRecordedAt) {
-      return { code: 'CONSENT_REQUIRED', message: `${childName}'s Drop-Off form was not finished, so this charge cannot be paid. Cancel it and start Add Drop-Off again: the form is asked again.` };
-    }
-    // The form's photo is on file before the stay starts: a found charge is
-    // never paid on a form whose photo did not save.
-    if (!stay.photoFileId && !form.photoFileId) {
-      return { code: 'PHOTO_REQUIRED', message: `${childName}'s photo from the Drop-Off form was not saved, so this charge cannot be paid. Cancel it and start Add Drop-Off again: the form and its photo are asked again.` };
+      return { code: 'CONSENT_REQUIRED', message: `${childName}'s Drop-Off form has no consent from the guardian, so this charge cannot be resumed. Cancel it and start Add Drop-Off again: the form is asked again.` };
     }
     if (!taken && clock && !clock.ok) {
       return { code: clock.code, message: `${childName}'s play time has ended, so this Drop-Off cannot be paid. ${cancel}` };
@@ -224,7 +229,11 @@ export async function foundSupervisionAdditionCharge(db: Exec, chargeSaleId: str
     service: addition.service, hours: addition.hours, feeSatang: addition.feeSatang, foodSatang: addition.foodSatang,
     amountSatang: addition.amountSatang, createdAt: addition.createdAt.toISOString(), createdByName: addition.createdByName,
     stayHours: line?.stayHours ?? null, stayStatus: stay?.status ?? null,
-    payable: refusal === null, refusal,
+    // What the form saved, shown again when it is resumed: who collects and the number (shown, never ticked here).
+    guardianName: form?.guardianName ?? null, guardianPhone: form?.guardianPhone ?? null, contactChannel: form?.contactChannel ?? null,
+    // The form's photo is on file before the stay starts: a found charge is
+    // never paid on a form whose photo did not save; it is resumed to take it.
+    missing, resumable: refusal === null, payable: refusal === null && missing.length === 0, refusal,
   };
 }
 

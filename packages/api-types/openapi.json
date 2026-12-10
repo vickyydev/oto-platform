@@ -12917,6 +12917,153 @@
         }
       }
     },
+    "/sales/{id}/supervision-addition/resume": {
+      "post": {
+        "description": "Resume an Add Drop-Off charge left unpaid at this till (any staff here who may add a Drop-Off): records who resumed it and answers whether it is payable now or its photo is still to take; replays by actionId",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "actionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "stationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "actionId",
+                  "stationId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "replay": {
+                      "type": "boolean"
+                    },
+                    "supervisionAddition": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "applied",
+                            "voided"
+                          ]
+                        },
+                        "sourceSaleId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "checkinId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "registrationId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "childName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "amountSatang": {
+                          "type": "integer"
+                        },
+                        "resumable": {
+                          "type": "boolean"
+                        },
+                        "payable": {
+                          "type": "boolean"
+                        },
+                        "missing": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "photo"
+                            ]
+                          }
+                        },
+                        "refusal": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status",
+                        "sourceSaleId",
+                        "checkinId",
+                        "registrationId",
+                        "childName",
+                        "amountSatang",
+                        "resumable",
+                        "payable",
+                        "missing",
+                        "refusal"
+                      ],
+                      "additionalProperties": true,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "replay",
+                    "supervisionAddition"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sales/{id}/additions": {
       "get": {
         "description": "The paid sales added to this order, and the order this sale was added to, if any",

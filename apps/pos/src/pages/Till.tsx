@@ -189,7 +189,7 @@ import { PriceSourceNote, SaleNotSavedNotice, SaleWriteFailure } from '@/compone
 import { partyPageHref, useLeftBehindSales } from '@/lib/leftBehindSale';
 import { isPartySettlementDetail, payNamesBalance, rebuildResumedSale, resumedPayLabel } from '@/lib/resumeSale';
 import { forgetSaleOnScreen, rememberSaleOnScreen } from '@/lib/saleOnScreen';
-import { getSale } from '@/api/history';
+import { getSale, newActionId, resumeSupervisionAdditionCharge } from '@/api/history';
 import { collectDisplayConsentPhoto } from '@/api/consentPhoto';
 import { hasBridgeOrigin } from '@/api/bridge';
 import { closedOnBox, EXTRA_CREDIT_NEEDS_INTERNET, laneSale } from '@/api/boxSales';
@@ -216,7 +216,8 @@ import { SupervisionGate, slotAge, type SupervisedSlot } from '@/components/till
 import { WristbandLookup } from '@/components/till/WristbandLookup';
 import { SupervisionAdditionPayment, type AdditionChargeProgress } from '@/components/till/SupervisionAdditionPayment';
 import { goldenAnswerLands, type GoldenLandingView } from '@/lib/goldenLanding';
-import { additionFormHeading, foundDropOffPayment, takeSupervisionAdditionHandoff, type SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
+import { additionFormHeading, foundDropOffPayment, takeSupervisionAdditionHandoff, type FoundChargeForm, type FoundChargeOnTill, type SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
+import { FoundDropOffForm } from '@/components/till/FoundDropOffForm';
 import { handoffBand, type BandRead } from '@/lib/bandHandoff';
 import { ChildPickupLookup } from '@/components/till/ChildPickupLookup';
 import { ConsentCapture, ConsentTicksStatus } from '@/components/till/ConsentCapture';
@@ -1302,30 +1303,62 @@ export default function Till() {
   };
 
   /**
-   * SCRUM-1204 — PAY IT, on an Add Drop-Off charge a reload left unpaid here.
-   * The charge is read again (the platform says whether it may be paid now)
-   * and opened in the add's own payment window on the SAME charge, with what
-   * is already recorded on it counted; nothing new is rung up. A refusal stays
-   * on the card in plain words, beside Cancel it.
+   * SCRUM-1204 — RESUME, on an Add Drop-Off charge a reload left unpaid here.
+   * Any staff member at this till who may add a Drop-Off resumes it, not only
+   * the one who rang it up. The charge is read again (the platform says
+   * whether it may be resumed now) and goes on from where it stopped, on the
+   * SAME charge, with what is already recorded on it counted; nothing new is
+   * rung up. Its form saved whole: the add's own payment window. Its photo
+   * did not save: the same form asks the photo first (`FoundDropOffForm`),
+   * saves it on that form, and only then opens the payment window. A refusal
+   * stays on the card in plain words, beside Cancel.
    */
   const [foundChargePaying, setFoundChargePaying] = useState<string | null>(null);
   const [foundChargeRefusal, setFoundChargeRefusal] = useState<{ saleId: string; message: string } | null>(null);
-  const payFoundDropOffCharge = async (saleId: string) => {
-    if (foundChargePaying || additionCharge || locked) return;
+  const [foundChargeForm, setFoundChargeForm] = useState<{ saleId: string; charge: FoundChargeOnTill; form: FoundChargeForm } | null>(null);
+  const foundChargeAt = () => ({ branchId: branch.apiId ?? null, stationId: station?.stationId ?? null });
+  const resumeFoundDropOffCharge = async (saleId: string) => {
+    if (foundChargePaying || additionCharge || foundChargeForm || locked) return;
     const refuse = (message: string) => setFoundChargeRefusal({ saleId, message });
-    if (tillOffline()) { refuse('Paying a Drop-Off needs a connection. Try again when the till is back online.'); return; }
-    if (lines.length > 0 || saleWriter.committed) { refuse('Finish or cancel the sale on this till first, then pay the Drop-Off.'); return; }
+    if (tillOffline()) { refuse('Resuming a Drop-Off needs a connection. Try again when the till is back online.'); return; }
+    if (lines.length > 0 || saleWriter.committed) { refuse('Finish or cancel the sale on this till first, then resume the Drop-Off.'); return; }
     setFoundChargePaying(saleId);
     setFoundChargeRefusal(null);
     try {
-      const plan = foundDropOffPayment(await getSale(saleId), { branchId: branch.apiId ?? null, stationId: station?.stationId ?? null });
+      const plan = foundDropOffPayment(await getSale(saleId), foundChargeAt());
       if (!plan.ok) { refuse(plan.message); return; }
+      if (!station?.stationId) { refuse('Choose this counter, then resume the Drop-Off.'); return; }
+      // The platform checks who may resume it and records who did; its refusal stays on the card.
+      await resumeSupervisionAdditionCharge(saleId, { actionId: newActionId(), stationId: station.stationId });
+      if (plan.form) { setFoundChargeForm({ saleId, charge: plan.charge, form: plan.form }); return; }
       leftBehind.dismiss(saleId);
       setAdditionCharge(plan.charge);
     } catch (err) {
       refuse(err instanceof Error ? err.message : 'The Drop-Off charge could not be read. Try again.');
     } finally {
       setFoundChargePaying(null);
+    }
+  };
+  /** The photo is saved on the SAME form, the charge read again, and only a payable charge opens the payment window. */
+  const saveFoundChargePhoto = async (photo: string): Promise<string | null> => {
+    const open = foundChargeForm;
+    if (!open) return null;
+    if (tillOffline()) return 'Saving the photo needs a connection. Try again when the till is back online.';
+    try {
+      await checkinApi.uploadPhoto(open.charge.registrationId, photo, [open.charge.checkinId]);
+      const plan = foundDropOffPayment(await getSale(open.saleId), foundChargeAt());
+      if (!plan.ok) {
+        setFoundChargeForm(null);
+        setFoundChargeRefusal({ saleId: open.saleId, message: plan.message });
+        return null;
+      }
+      if (plan.form) return 'The photo is not on file yet, so the payment cannot be taken. Press Save again in a moment.';
+      setFoundChargeForm(null);
+      leftBehind.dismiss(open.saleId);
+      setAdditionCharge(plan.charge);
+      return null;
+    } catch (err) {
+      return err instanceof Error ? `The photo was not saved: ${err.message}` : 'The photo was not saved. Try again.';
     }
   };
 
@@ -5308,16 +5341,16 @@ export default function Till() {
                     busy={leftBehind.busyId === left.saleId}
                     paying={foundChargePaying === left.saleId}
                     onDismiss={() => leftBehind.dismiss(left.saleId)}
-                    {...(can('pos:sale:void')
+                    {...(can('pos:sale:void') && (!left.dropOffCharge || can('pos:sale:create'))
                       ? { onVoid: () => void leftBehind.voidSale(left.saleId) }
                       : {})}
                     {...(left.resumable && !resumed
                       ? { onResume: () => void resumeSale(left.saleId) }
                       : {})}
-                    {...(left.dropOffCharge?.mayPay && !resumed && !additionCharge
-                      ? { onPayDropOff: () => void payFoundDropOffCharge(left.saleId) }
+                    {...(left.dropOffCharge?.mayResume && can('pos:sale:create') && !resumed && !additionCharge && !foundChargeForm
+                      ? { onResumeDropOff: () => void resumeFoundDropOffCharge(left.saleId) }
                       : {})}
-                    payRefusal={foundChargeRefusal?.saleId === left.saleId ? foundChargeRefusal.message : null}
+                    resumeRefusal={foundChargeRefusal?.saleId === left.saleId ? foundChargeRefusal.message : null}
                     onOpenParty={() => navigate(partyPageHref(left))}
                   />
                 ))}
@@ -5500,6 +5533,11 @@ export default function Till() {
         </DialogContent>
       </Dialog>
 
+      {/* SCRUM-1204 — a found Drop-Off whose photo did not save: the same form asks it, then the payment. */}
+      {foundChargeForm && !additionCharge && !locked && can('pos:sale:create') && <FoundDropOffForm key={foundChargeForm.saleId}
+        childName={foundChargeForm.charge.childName} bandShortCode={foundChargeForm.charge.handoff.bandShortCode}
+        receiptNumber={foundChargeForm.charge.handoff.receiptNumber} form={foundChargeForm.form} displayPhoto={displayPhoto}
+        onSave={saveFoundChargePhoto} onClose={() => setFoundChargeForm(null)} />}
       {/* SCRUM-1204 — the Drop-Off fee for a child already inside, after the form. */}
       {additionCharge && station?.stationId && <SupervisionAdditionPayment key={additionCharge.checkinId}
         handoff={additionCharge.handoff} registrationId={additionCharge.registrationId} checkinId={additionCharge.checkinId}

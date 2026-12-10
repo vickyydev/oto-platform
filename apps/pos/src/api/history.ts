@@ -1336,6 +1336,17 @@ export interface FoundDropOffCharge {
   stayStatus: string | null;
   payable: boolean;
   refusal: { code: string; message: string } | null;
+  /**
+   * SCRUM-1204 — resumed, not refused, when only the form's photo did not
+   * save (`missing`): the photo is asked again on the same form, then paid.
+   * What the form saved, shown again: who collects and the number. Absent
+   * from an older platform, which answers `payable` alone.
+   */
+  resumable?: boolean;
+  missing?: 'photo'[];
+  guardianName?: string | null;
+  guardianPhone?: string | null;
+  contactChannel?: string | null;
 }
 export interface SupervisionAdditionsRead {
   open: boolean;
@@ -1356,6 +1367,16 @@ export const createSupervisionAddition = (saleId: string, body: SupervisionAddit
   api.post<{ addition: SupervisionAddition; sale: import('./sales').ApiSale; replay?: boolean }>(
     `/sales/${encodeURIComponent(saleId)}/supervision-additions`, body,
     { idempotencyKey: `supervision-addition:${saleId}:${body.actionId}`, headers: { 'x-oto-action-id': body.actionId } },
+  );
+/**
+ * SCRUM-1204 — Resume an Add Drop-Off charge left unpaid at this till: any
+ * staff member here who may add a Drop-Off. The platform records who resumed
+ * it and refuses, in plain words, a charge that can no longer be resumed.
+ */
+export const resumeSupervisionAdditionCharge = (chargeSaleId: string, body: { actionId: string; stationId: string }) =>
+  api.post<ApiResponse<'/sales/{id}/supervision-addition/resume', 'post'>>(
+    `/sales/${encodeURIComponent(chargeSaleId)}/supervision-addition/resume`, body,
+    { idempotencyKey: `supervision-addition-resume:${chargeSaleId}:${body.actionId}`, headers: { 'x-oto-action-id': body.actionId } },
   );
 
 // SCRUM-1204 — "Edit order": a sale added to a paid order. The added sale is
