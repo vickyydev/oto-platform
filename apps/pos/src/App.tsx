@@ -1,6 +1,6 @@
 import { OfflineSignInBanner } from '@/components/auth/OfflineSignInBanner';
 import { ClosedDayNotice } from '@/components/eod/ClosedDayNotice';
-import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
+import { Switch, Route, Redirect, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -30,6 +30,7 @@ import { InactivityWarning } from "@/components/auth/InactivityWarning";
 import { ImpersonationBanner } from "@/components/auth/ImpersonationBanner";
 import { MobileShell } from "@/components/mobile/MobileShell";
 import { useTillChoice } from "@/lib/tillChoice";
+import { isFnbStation } from "@/lib/fnbStation";
 import { staffThemeController } from "@/lib/themePref";
 import { LanguageProvider } from "@/i18n/LanguageContext";
 import { ServiceWorkerUpdater } from "@/pwa/ServiceWorkerUpdater";
@@ -76,7 +77,9 @@ function AuthGate() {
   const { station, fleetAvailable, resolved: stationResolved } = useStation();
   const [location] = useLocation();
   const isMobile = useTillChoice() === 'phone';
-  const ticketTill = !isMobile && location === "/";
+  // SCRUM-1239 — an F&B station never opens the Tickets screen: "/" lands on F&B.
+  const fnbHome = !isMobile && location === "/" && isFnbStation(station);
+  const ticketTill = !isMobile && location === "/" && !fnbHome;
   const guestOrderStation = !isMobile && location === '/order-station';
   const guestMerchStation = !isMobile && location === '/merch-station';
   const retainedStation = ticketTill || guestOrderStation || guestMerchStation;
@@ -129,6 +132,7 @@ function AuthGate() {
   // carries it on (the same person, or one who chose to continue the sale)
   // finds it as it was. Any other sign-in has a new seat, so a fresh screen.
   const seat = tillSeat ?? operator.id;
+  if (fnbHome) return <Redirect to="/order-station" replace />;
   if (retainedStation) {
     return <>
       <div className="contents" hidden={locked} inert={locked} aria-hidden={locked}

@@ -39,6 +39,7 @@ import { remainingMinutes, dueState, familyBoardTabs, earliestArrival } from '@/
 import { resolveRateToday } from '@/lib/pricingMode';
 import { setBookingRedeemHandoff, setDropOffHandoff } from '@/lib/dropoffHandoff';
 import { useStation } from '@/station/StationContext';
+import { FNB_STATION_NO_TICKETS, isFnbStation } from '@/lib/fnbStation';
 import { dispatchPlatformPrinting } from '@/lib/printRouting';
 import { toast } from '@/hooks/use-toast';
 import { connectionCheckToast } from '@/lib/guestMessage';
@@ -639,7 +640,15 @@ function DropOffBoardPage() {
     refresh();
   };
 
+  // SCRUM-1239 — both hand-offs open the Tickets screen, which an F&B station does not have.
+  const noTicketsHere = (title: string): boolean => {
+    if (!isFnbStation(station)) return false;
+    toast({ title, description: FNB_STATION_NO_TICKETS, variant: 'destructive' });
+    return true;
+  };
+
   const handleCheckIn = (c: CheckIn) => {
+    if (noTicketsHere('Check in')) return;
     setDropOffHandoff(c.registrationId);
     navigate('/');
   };
@@ -648,6 +657,7 @@ function DropOffBoardPage() {
   // and from there the child comes back to this board as booked and paid.
   const handleRedeemBooking = (c: CheckIn) => {
     if (!c.paidOnline) return;
+    if (noTicketsHere('Redeem booking')) return;
     setBookingRedeemHandoff(c.paidOnline.bookingId);
     navigate('/');
   };
