@@ -506,11 +506,17 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
             )}
 
             {step === 'package' && (
-              <div className="space-y-3 max-w-3xl">
-                <p className="text-sm text-muted-foreground">
-                  {fmtDate(draft.date)}:{' '}
-                  <span className="font-semibold text-foreground">{packages?.rateMode === 'weekend' ? 'Weekend price' : 'Weekday price'}</span>
-                </p>
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-[15px] font-bold">Choose a package</h3>
+                  <span className="text-[13px] text-muted-foreground text-right">
+                    {fmtDate(draft.date)}
+                    {timeChosen ? ` · ${draft.startTime}${endTime ? ` – ${endTime}` : ''}` : ''} ·{' '}
+                    <span className={`font-bold ${packages?.rateMode === 'weekend' ? 'text-violet-600' : 'text-sky-700'}`}>
+                      {packages?.rateMode === 'weekend' ? 'Weekend price' : 'Weekday price'}
+                    </span>
+                  </span>
+                </div>
                 {packagesError ? (
                   <p className="text-sm text-destructive">{packagesError}</p>
                 ) : !packages ? (
@@ -518,36 +524,55 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                 ) : packages.packages.length === 0 ? (
                   <p className="text-sm text-muted-foreground">The OTO App has no birthday packages for this branch.</p>
                 ) : (
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {packages.packages.map((p) => (
-                      <button
-                        key={p.templateId}
-                        type="button"
-                        onClick={() => set('packageTemplateId', p.templateId)}
-                        className={`w-full text-left rounded-xl border p-4 transition-colors ${
-                          draft.packageTemplateId === p.templateId ? 'border-primary bg-primary/10' : 'hover:bg-muted/50'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="font-bold">{p.name}</span>
-                          {/* SCRUM-1200 — a Custom Party has no fixed price or guests: it is priced by the lines built for it. */}
-                          <span className="text-lg font-black tabular-nums">{p.pricingMode === 'custom' ? 'Priced per party' : `฿${satangText(p.priceSatang)}`}</span>
-                        </div>
-                        <div className="text-xs text-muted-foreground mt-1">
-                          {[
-                            p.kidsIncluded !== null && p.pricingMode !== 'custom' ? `${p.kidsIncluded} kids` : null,
-                            p.adultsIncluded !== null && p.pricingMode !== 'custom' ? `${p.adultsIncluded} adults` : null,
-                            p.hours ? `${p.hours} hours` : null,
-                            p.includedSummary,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </div>
-                      </button>
-                    ))}
+                  <div className="grid grid-cols-2 gap-3">
+                    {packages.packages.map((p) => {
+                      const on = draft.packageTemplateId === p.templateId;
+                      // SCRUM-1200 — a Custom Party has no fixed price or guests: it is priced by the lines built for it.
+                      const chips = [
+                        p.kidsIncluded !== null && p.pricingMode !== 'custom' ? `${p.kidsIncluded} kids` : null,
+                        p.adultsIncluded !== null && p.pricingMode !== 'custom' ? `${p.adultsIncluded} adults` : null,
+                        p.hours ? `${p.hours} hours` : null,
+                      ].filter((c): c is string => c !== null);
+                      return (
+                        <button
+                          key={p.templateId}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => set('packageTemplateId', p.templateId)}
+                          className={`relative min-h-[150px] text-left rounded-2xl px-[18px] py-4 flex flex-col justify-between gap-2 transition-colors ${
+                            on ? 'border-2 border-primary bg-primary/5' : 'border bg-card hover:bg-muted/50'
+                          }`}
+                        >
+                          <span className="text-base font-bold leading-snug pr-9 break-words">{p.name}</span>
+                          {(chips.length > 0 || p.includedSummary) && (
+                            <span className="flex flex-wrap gap-1.5">
+                              {chips.map((c) => (
+                                <span key={c} className="h-6 px-[9px] rounded-full bg-muted text-muted-foreground text-xs font-semibold flex items-center whitespace-nowrap">
+                                  {c}
+                                </span>
+                              ))}
+                              {p.includedSummary && <span className="text-xs text-muted-foreground self-center break-words">{p.includedSummary}</span>}
+                            </span>
+                          )}
+                          <span className="flex items-baseline justify-between gap-2">
+                            {p.pricingMode === 'custom' ? (
+                              <span className="text-[15px] font-bold text-muted-foreground">Priced per party</span>
+                            ) : (
+                              <span className="text-[22px] font-extrabold tabular-nums">฿{satangText(p.priceSatang)}</span>
+                            )}
+                            <span className="text-xs text-muted-foreground whitespace-nowrap">{packages.rateMode === 'weekend' ? 'Weekend price' : 'Weekday price'}</span>
+                          </span>
+                          {on && (
+                            <span aria-hidden="true" className="absolute top-3 right-3 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
+                              <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
-                {problemOf('package') && <p className="text-xs text-destructive">{problemOf('package')}</p>}
+                {problemOf('package') && <p className="text-sm text-destructive">{problemOf('package')}</p>}
                 {slotFull && <SlotWarning />}
               </div>
             )}
