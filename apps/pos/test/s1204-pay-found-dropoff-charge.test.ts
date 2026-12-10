@@ -205,6 +205,8 @@ describe('the till and the window', () => {
     expect(till).toContain("{...(left.dropOffCharge?.mayResume && can('pos:sale:create') && !resumed && !additionCharge && !foundChargeForm");
     expect(till).toContain('? { onResumeDropOff: () => void resumeFoundDropOffCharge(left.saleId) }');
     expect(till).toContain("{...(can('pos:sale:void') && (!left.dropOffCharge || can('pos:sale:create'))");
+    // A colleague signing in over an open form sees it only with the same permission.
+    expect(till).toContain("{foundChargeForm && !additionCharge && !locked && can('pos:sale:create') && <FoundDropOffForm");
   });
 
   it('the photo is saved on the SAME form, and only a payable charge then opens the payment window', () => {

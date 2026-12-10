@@ -5532,7 +5532,7 @@ export default function Till() {
       </Dialog>
 
       {/* SCRUM-1204 — a found Drop-Off whose photo did not save: the same form asks it, then the payment. */}
-      {foundChargeForm && !additionCharge && !locked && <FoundDropOffForm key={foundChargeForm.saleId}
+      {foundChargeForm && !additionCharge && !locked && can('pos:sale:create') && <FoundDropOffForm key={foundChargeForm.saleId}
         childName={foundChargeForm.charge.childName} bandShortCode={foundChargeForm.charge.handoff.bandShortCode}
         receiptNumber={foundChargeForm.charge.handoff.receiptNumber} form={foundChargeForm.form} displayPhoto={displayPhoto}
         onSave={saveFoundChargePhoto} onClose={() => setFoundChargeForm(null)} />}
