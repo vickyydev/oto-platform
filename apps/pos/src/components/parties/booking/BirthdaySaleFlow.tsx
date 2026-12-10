@@ -731,34 +731,48 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
             )}
 
             {step === 'booked' && sale.saved && (
-              <div className="flex flex-col items-center text-center py-4 max-w-xl mx-auto gap-1">
-                <div className="w-14 h-14 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-2">
-                  <PartyPopper className="w-7 h-7" />
-                </div>
-                <p className="font-semibold">Party booked</p>
-                <p className="text-sm text-muted-foreground mt-1">Booking number</p>
-                <p className="text-4xl font-black tabular-nums" data-testid="booking-number">{sale.saved.bookingNumber ?? '—'}</p>
-                <p className="text-sm mt-2">
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${LABEL_STYLE[bookedLabel]}`} data-testid="booking-label">
-                    {PARTY_BOOKING_LABEL_WORDS[bookedLabel]}
-                  </span>
-                  {bookedLabel === 'pending_deposit' && <> until a deposit is paid.{depositWords ? ` This till takes a deposit by ${depositWords}.` : ''}</>}
-                </p>
-                <BookingConfirmationCard eventId={sale.saved.eventId} branchId={branchId} />
-                <div className="w-full mt-4">
-                  {sale.depositOpen ? (
-                    <BirthdayDepositStep
-                      eventId={sale.saved.eventId}
-                      branchSlug={branch.id}
-                      partyTitle={draft.childName.trim() || draft.hostName.trim() || 'Birthday party'}
-                      stillToPay={Math.max(0, (summary.totalSatang - paidSatang) / 100)}
-                      deposit={sale.deposit}
-                      onChange={(next) => update((s) => ({ ...s, deposit: next }))}
-                      onUpdate={(change) => update((s) => ({ ...s, deposit: change(s.deposit) }))}
-                      onClose={() => update((s) => ({ ...s, depositOpen: false, deposit: { ...newDepositState(), recordedBaht: s.deposit.recordedBaht, lastBaht: s.deposit.lastBaht } }))}
-                    />
-                  ) : null}
-                </div>
+              <div className="flex flex-col gap-3">
+                {/* SCRUM-1236 — the booking as one banner: number, label, the confirmation's press. */}
+                <section aria-label="Booking saved" className="rounded-2xl border bg-card px-4 py-3 flex items-center gap-3 flex-wrap">
+                  <div className="w-11 h-11 rounded-full bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+                    <PartyPopper className="w-6 h-6" />
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold">Party booked</span>
+                      <span className={`h-5 px-2 rounded-full flex items-center text-[11px] font-bold uppercase tracking-wide whitespace-nowrap ${LABEL_STYLE[bookedLabel]}`} data-testid="booking-label">
+                        {PARTY_BOOKING_LABEL_WORDS[bookedLabel]}
+                      </span>
+                    </span>
+                    <span className="sr-only">Booking number</span>
+                    <span className="text-2xl font-black tabular-nums whitespace-nowrap" data-testid="booking-number">{sale.saved.bookingNumber ?? '—'}</span>
+                  </div>
+                  <div className="ml-auto">
+                    <BookingConfirmationCard eventId={sale.saved.eventId} branchId={branchId} />
+                  </div>
+                </section>
+                {bookedLabel === 'pending_deposit' && !sale.depositOpen && (
+                  <section className="rounded-2xl border bg-card px-4 py-3.5 flex flex-col gap-1">
+                    <h3 className="text-[15px] font-bold">No deposit yet</h3>
+                    <p className="text-sm text-muted-foreground">
+                      The booking reads{' '}
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide whitespace-nowrap ${LABEL_STYLE.pending_deposit}`}>{PARTY_BOOKING_LABEL_WORDS.pending_deposit}</span>{' '}
+                      until a deposit is paid.{depositWords ? ` This till takes a deposit by ${depositWords}.` : ''}
+                    </p>
+                  </section>
+                )}
+                {sale.depositOpen ? (
+                  <BirthdayDepositStep
+                    eventId={sale.saved.eventId}
+                    branchSlug={branch.id}
+                    partyTitle={draft.childName.trim() || draft.hostName.trim() || 'Birthday party'}
+                    stillToPay={stillToPayBaht}
+                    deposit={sale.deposit}
+                    onChange={(next) => update((s) => ({ ...s, deposit: next }))}
+                    onUpdate={(change) => update((s) => ({ ...s, deposit: change(s.deposit) }))}
+                    onClose={() => update((s) => ({ ...s, depositOpen: false, deposit: { ...newDepositState(), recordedBaht: s.deposit.recordedBaht, lastBaht: s.deposit.lastBaht } }))}
+                  />
+                ) : null}
               </div>
             )}
         </div>
