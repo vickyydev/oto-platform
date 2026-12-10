@@ -1600,12 +1600,13 @@ export async function takeBackPrepaidForRefund(
 }
 
 /**
- * OD-W4 STANDS UNTIL IT IS RULED OTHERWISE: a refunded ticket keeps the credit
- * it granted, and that holds for the order's one Eat & Play credit too. The
- * take-back below is built and tested, and `refundSale` runs it only when this
- * is on. Off, a refund leaves every wallet as it always did.
+ * SCRUM-1205 — SWITCHED ON (the owner's decision, 10 Dec 2026): a refunded
+ * Eat & Play pass takes its share of the order's one credit back, below.
+ * OD-W4 still holds for every other ticket: a refunded ticket's own wallet
+ * keeps the credit it granted. Off, a refund leaves every wallet as it did
+ * before this decision; the switch stays so that can be restored in one line.
  */
-export const sharedCreditRefundPolicy = { takeBack: false };
+export const sharedCreditRefundPolicy = { takeBack: true };
 
 export function sharedCreditRefundActionId(refundId: string, cartLineId: string, role: 'adult' | 'kid'): string {
   return `refund:${refundId}:shared:${cartLineId}:${role}`;
@@ -1613,8 +1614,8 @@ export function sharedCreditRefundActionId(refundId: string, cartLineId: string,
 
 /**
  * SCRUM-1205 — A REFUNDED EAT & PLAY PASS TAKES ITS SHARE OF THE ORDER'S ONE
- * CREDIT BACK, from what is still unspent, ONCE `sharedCreditRefundPolicy`
- * IS SWITCHED ON (it is off: OD-W4 stands). A pass's share is the credit its
+ * CREDIT BACK, from what is still unspent, while `sharedCreditRefundPolicy`
+ * is switched on (it is, since 10 Dec 2026). A pass's share is the credit its
  * refunded people earned into the shared wallet: the grants of that cart line,
  * kids for its kids line and adults for its adult lines, in proportion to the
  * units refunded. It comes off in the refund's transaction, under the wallet's

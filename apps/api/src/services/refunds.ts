@@ -668,12 +668,12 @@ export async function refundSale(
       );
 
   /**
-   * SCRUM-1205 — a refunded ticket keeps the credit it granted (OD-W4), and
-   * the order's one Eat & Play credit is no exception: this step is OFF
-   * (`sharedCreditRefundPolicy`). Switched on, a refunded Eat & Play pass
-   * takes its share of that credit back from what is still unspent, never
-   * below ฿0 (`takeBackSharedCreditForRefund`). A part-paid sale never
-   * closed, so it granted nothing.
+   * SCRUM-1205 — a refunded ticket keeps the credit it granted (OD-W4), except
+   * the order's one Eat & Play credit: with `sharedCreditRefundPolicy` on (it
+   * is, since 10 Dec 2026) a refunded Eat & Play pass takes its share of that
+   * credit back from what is still unspent, never below ฿0, and the refund is
+   * never refused for credit already eaten (`takeBackSharedCreditForRefund`).
+   * A part-paid sale never closed, so it granted nothing.
    */
   if (!partPaid && sharedCreditRefundPolicy.takeBack) {
     await takeBackSharedCreditForRefund(
