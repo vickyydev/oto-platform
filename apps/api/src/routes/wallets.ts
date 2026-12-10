@@ -5,7 +5,9 @@ import {
   BandScanQuerySchema,
   WalletLookupQuerySchema,
   WalletReactivateBodySchema,
+  WalletEntryViewSchema,
   WalletReportQuerySchema,
+  WalletViewSchema,
   type BandStayView,
 } from '@oto/shared';
 import { bandStayViewOf, eventBandStayForKey, stayForKey } from '../services/band-food';
@@ -145,8 +147,10 @@ export async function walletRoutes(app: App): Promise<void> {
   /**
    * SCRUM-1226 — the family behind a plain wristband, for the F&B order a band
    * with no credit and no stay opens (`services/band-family.ts`): the band's
-   * member, and a kid band's saved child's allergy notes, read with
-   * `pos:checkin:read` at the park as the stay is and left out without it.
+   * member, a kid band's saved child's allergy notes, read with
+   * `pos:checkin:read` at the park as the stay is and left out without it, and
+   * the member's credit the order may offer. Reading only: the credit is spent
+   * by the sale's wallet tender, by `credit.key`, as any wallet is.
    */
   app.get(
     '/band-family',
@@ -156,8 +160,9 @@ export async function walletRoutes(app: App): Promise<void> {
         description:
           'The family behind a wristband of this park that opened an F&B order with no wallet and no stay: the band’s ' +
           'member (its own, its sale’s, or the sale’s visit’s) and, on a kid band issued to a saved child, that child’s ' +
-          'allergy / medical line and food restriction (with pos:checkin:read). found false when the key names no band ' +
-          'of this park, or more than one.',
+          'allergy / medical line and food restriction (with pos:checkin:read), and on an active band the member’s ' +
+          'wallet the order may offer (this band’s sale’s first, then the most spendable credit), with the voucher QR ' +
+          'the wallet tender spends it by. found false when the key names no band of this park, or more than one.',
         querystring: z.object({ key: z.string().trim().min(1).max(200), branchId: z.string().uuid() }),
         response: {
           200: z.object({
@@ -166,6 +171,7 @@ export async function walletRoutes(app: App): Promise<void> {
             child: z
               .object({ name: z.string(), allergiesMedical: z.string().nullable(), foodRestrictions: z.string().nullable() })
               .nullable(),
+            credit: z.object({ key: z.string(), wallet: WalletViewSchema, ledger: z.array(WalletEntryViewSchema) }).nullable(),
           }),
         },
       },

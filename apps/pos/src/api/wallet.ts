@@ -95,9 +95,12 @@ export function wristbandOfWallet(read: ApiWalletRead, scannedKey: string): Wris
   };
 }
 
-/** The key the confirm press sends for a tab: what the counter scanned. */
-export function walletKeyOf(wristband: Pick<Wristband, 'code' | 'qrCode'>): string {
-  return wristband.code || wristband.qrCode || '';
+/**
+ * The key the confirm press sends for a tab: what the counter scanned, or —
+ * a plain band offering its member's wallet (SCRUM-1226) — that wallet's key.
+ */
+export function walletKeyOf(wristband: Pick<Wristband, 'code' | 'qrCode' | 'creditKey'>): string {
+  return wristband.creditKey || wristband.code || wristband.qrCode || '';
 }
 
 /**

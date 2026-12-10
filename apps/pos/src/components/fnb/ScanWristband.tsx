@@ -4,7 +4,7 @@ import { BOX_WALLET_REFUSALS, bandShortCode, isBandCodeShape, normaliseBandCode,
 import { Wristband } from '@/types';
 import { getWristbandByCode, getMockWristbands } from '@/mockApi';
 import { api, ApiError } from '@/api/client';
-import { BOX_CREDIT_REFUSAL_CODES, lookupBandFoodOnBox, lookupWalletOnBox, scanBand, walletKeyOf, wristbandOfBoxScan, wristbandOfBoxWallet } from '@/api/wallet';
+import { BOX_CREDIT_REFUSAL_CODES, lookupBandFoodOnBox, lookupWalletOnBox, scanBand, walletEntriesOf, walletKeyOf, walletSpendableSatang, wristbandOfBoxScan, wristbandOfBoxWallet } from '@/api/wallet';
 import { apiBranchIdForSlug } from '@/api/catalogBridge';
 import { getActiveBranch } from '@/store/catalogStore';
 import { currentLane, isBoxLaneTrigger, laneStation, noteLaneFailure, useLane } from '@/lib/lane';
@@ -404,7 +404,7 @@ type BandHolderRead = ApiResponse<'/sales/band-holder', 'get'>;
  * which every counter role holds) — and a band they name opens its own tab:
  * the holder's name where one is recorded, else the band's kind, with the
  * printed short code (the party band's wording), and ฿0 credit. The order is
- * paid the normal ways; no credit is offered that the band does not hold.
+ * paid the normal ways; the only credit offered is its member's (below).
  *
  * Null for a code no band of this branch carries, an unclear short code, or a
  * read that could not be made: the station then refuses, with its guest button.
@@ -443,16 +443,28 @@ type BandFamilyRead = ApiResponse<'/wallets/band-family', 'get'>;
  * member is named on the order as a member's band names it (`memberId`), so
  * the prep ticket carries the member's children's allergy line it already
  * prints for a member's order.
+ *
+ * And the member's credit: the wallet the platform offers for the member
+ * (`credit`) is the tab's credit, its balance and ledger read as a member's
+ * own band reads them (`wristbandOfWallet`), preselected on the payment's
+ * credit card and spent by that wallet's key (`creditKey`, `walletKeyOf`)
+ * through the same wallet tender. A band of no member, or a member with no
+ * credit, keeps ฿0.
  */
 export function withBandFamily(tab: Wristband, family: BandFamilyRead): Wristband {
   if (!family.found) return tab;
   const kid = family.child;
+  const credit = family.credit;
+  const spendable = credit ? walletSpendableSatang(credit.wallet) : 0;
   return {
     ...tab,
     ...(family.memberId ? { memberId: family.memberId } : {}),
     ...(kid ? { holderName: kid.name } : {}),
     ...(kid?.allergiesMedical ? { allergiesMedical: kid.allergiesMedical } : {}),
     ...(kid?.foodRestrictions ? { foodRestrictions: kid.foodRestrictions } : {}),
+    ...(credit && spendable > 0
+      ? { creditBalanceTHB: spendable / 100, ledger: walletEntriesOf(credit.ledger), creditKey: credit.key }
+      : {}),
   };
 }
 
