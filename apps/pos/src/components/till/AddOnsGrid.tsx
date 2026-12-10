@@ -120,7 +120,11 @@ export function AddOnsGrid({ selected, onSetQuantity, onSetVariants }: AddOnsGri
   return (
     <>
       <div className="@container/addons">
-      <div className="grid grid-cols-2 gap-4 md:@max-xl/addons:grid-cols-1">
+      {/* SCRUM-1236 — the owner's design draws each add-on as a 64px tile: the
+          name with its price in the till's colour, a caption under it, the
+          control at the end; one the shelf has none of greyed, with a tag
+          saying so. Three a row where the grid is 56rem or wider. */}
+      <div className="grid grid-cols-2 gap-2.5 @4xl/addons:grid-cols-3 md:@max-xl/addons:grid-cols-1">
         {allAddOns.map((addon) => {
           const selectedEntry = selected.find((a) => a.id === addon.id);
           const qty = selectedEntry?.quantity ?? 0;
@@ -138,25 +142,31 @@ export function AddOnsGrid({ selected, onSetQuantity, onSetVariants }: AddOnsGri
           return (
             <div
               key={addon.id}
-              className={`flex items-center justify-between gap-3 p-4 rounded-xl border transition-all ${
-                qty > 0 ? 'bg-primary/10 border-primary' : ''
-              } ${isOos ? 'opacity-50' : ''}`}
+              className={`flex items-center justify-between gap-2 min-h-16 rounded-[14px] border pl-3 pr-2.5 py-2 transition-all ${
+                isOos ? 'bg-muted opacity-75' : qty > 0 ? 'bg-primary/[0.07] border-primary' : 'bg-card'
+              }`}
             >
-              <div className="min-w-0">
-                <div className="font-medium text-lg truncate md:@max-xl/addons:whitespace-normal">{addon.name}</div>
-                <div className="text-primary font-semibold text-sm">+฿{resolveRateToday(addon.price)}</div>
+              <div className="min-w-0 flex flex-col gap-1">
+                <div className={`text-[13px] font-semibold leading-tight truncate md:@max-xl/addons:whitespace-normal ${isOos ? 'text-muted-foreground' : ''}`}>{addon.name}</div>
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                  <span className={`text-xs font-bold ${isOos ? 'text-muted-foreground' : 'text-primary'}`}>+฿{resolveRateToday(addon.price)}</span>
+                  {isOos && (
+                    <span className="inline-flex items-center h-5 px-[7px] rounded-full bg-foreground/10 text-[10px] font-bold uppercase tracking-[0.3px] text-muted-foreground whitespace-nowrap">
+                      Out of stock
+                    </span>
+                  )}
+                </div>
                 {isMultiVariant && breakdown.length > 0 && (
-                  <div className="text-xs text-muted-foreground mt-0.5 truncate">
+                  <div className="text-xs text-muted-foreground truncate">
                     {addOnVariantSummary(breakdown)}
                   </div>
                 )}
-                {isOos && <div className="text-xs text-destructive mt-0.5">Out of stock</div>}
               </div>
               {isMultiVariant ? (
                 <Button
                   variant={qty > 0 ? 'default' : 'outline'}
                   size="sm"
-                  className="gap-1.5 shrink-0"
+                  className="gap-1.5 shrink-0 rounded-full"
                   disabled={isOos}
                   onClick={() => setSizeAddOnId(addon.id)}
                 >
@@ -164,12 +174,15 @@ export function AddOnsGrid({ selected, onSetQuantity, onSetVariants }: AddOnsGri
                   {qty > 0 ? `${qty} · sizes` : 'Sizes'}
                 </Button>
               ) : (
-                <QuantityStepper
-                  value={qty}
-                  onChange={(next) => handleChange(addon.id, next)}
-                  ariaLabel={addon.name}
-                  max={isOos ? 0 : 99}
-                />
+                <div className="shrink-0">
+                  <QuantityStepper
+                    value={qty}
+                    onChange={(next) => handleChange(addon.id, next)}
+                    ariaLabel={addon.name}
+                    max={isOos ? 0 : 99}
+                    size="sm"
+                  />
+                </div>
               )}
             </div>
           );

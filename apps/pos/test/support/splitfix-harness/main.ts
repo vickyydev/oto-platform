@@ -238,7 +238,7 @@ function TillFrame() {
   const staffTill = h('div', { className: 'flex h-full w-full bg-background text-foreground overflow-hidden' },
     h('div', { className: 'flex-1 flex flex-col border-r bg-card/30 min-w-0' },
       h('div', { id: 'region', className: 'flex-1 overflow-hidden relative p-6' }, tillScreen())),
-    h('div', { className: 'w-[360px] min-w-0 bg-sidebar flex flex-col p-6 overflow-y-auto' }));
+    h('div', { className: 'w-[360px] min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto' }));
   return chromeAnd(chrome, staffTill);
 }
 
@@ -377,7 +377,7 @@ function BirthdayBuildFrame() {
         h('div', { className: 'shrink-0 pt-4 flex items-center justify-end gap-2 flex-wrap', 'data-testid': 'birthday-buttons' },
           h(Button, { size: 'lg', variant: 'outline', className: 'h-14 px-6 gap-2' }, 'Back'),
           h(Button, { size: 'lg', className: 'h-14 px-8 gap-2' }, 'Next')))),
-    h('div', { className: 'w-[360px] min-w-0 bg-sidebar flex flex-col p-6 overflow-y-auto' }));
+    h('div', { className: 'w-[360px] min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto' }));
   return chromeAnd(258, flow);
 }
 

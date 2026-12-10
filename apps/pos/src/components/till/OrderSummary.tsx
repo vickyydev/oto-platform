@@ -27,7 +27,7 @@ import {
   kidLabel,
   takesExtraCredit,
 } from '@/lib/extraCredit';
-import { Ticket, User, Baby, Trash2, Tag, BadgePercent, Footprints, Minus, Plus, HandHeart, UserCheck, Pencil, AlertTriangle, ShoppingBag, PartyPopper, Gift, Wallet, ChevronRight, type LucideIcon } from 'lucide-react';
+import { Ticket, User, Baby, Trash2, Tag, BadgePercent, Footprints, Minus, Plus, HandHeart, UserCheck, Pencil, AlertTriangle, ShoppingBag, PartyPopper, Gift, Wallet, ChevronRight, ArrowRight, X, type LucideIcon } from 'lucide-react';
 import { bahtText } from '@/lib/bahtText';
 import { FREE_SOCKS_NONE_IN_STOCK, freeSocksNoneInStock, goldenTicketLineName, isGoldenLine } from '@/lib/campaigns';
 import { socksInStock, socksLeftForCart } from '@/lib/stockPrecheck';
@@ -241,21 +241,21 @@ function QtyRow({
 }) {
   if (fixed) {
     return (
-      <div className="flex items-center justify-between gap-2" data-testid={`qty-fixed-${label}`}>
-        <span className="flex items-center gap-2 text-sm text-foreground min-w-0">
+      <div className="flex items-center justify-between gap-2 min-h-[34px]" data-testid={`qty-fixed-${label}`}>
+        <span className="flex items-center gap-2 text-foreground min-w-0">
           <Icon className="w-4 h-4 text-muted-foreground shrink-0" />
-          <span className="truncate">{label}</span>
+          <span className="truncate text-[13px] font-semibold">{label}</span>
           <span className="text-xs text-muted-foreground shrink-0">included</span>
         </span>
-        <span className="w-7 text-center font-bold tabular-nums shrink-0">{value}</span>
+        <span className="w-7 text-center text-sm font-bold tabular-nums shrink-0">{value}</span>
       </div>
     );
   }
   return (
-    <div className="flex items-center justify-between gap-2">
-      <span className="flex items-center gap-2 text-sm text-foreground min-w-0">
+    <div className="flex items-center justify-between gap-2 min-h-[34px]">
+      <span className="flex items-center gap-2 text-foreground min-w-0">
         <Icon className="w-4 h-4 text-muted-foreground shrink-0" />
-        <span className="truncate">{label}</span>
+        <span className="truncate text-[13px] font-semibold">{label}</span>
         {addBlocked ? (
           <span className="text-xs font-medium text-destructive shrink-0" data-testid={`qty-add-blocked-${label}`}>{addBlocked}</span>
         ) : unitPrice !== undefined ? (
@@ -263,27 +263,28 @@ function QtyRow({
             ฿{bahtText(unitPrice)} each{unitNote ? ` · ${unitNote}` : ''}
           </span>
         ) : unitWarning ? (
-          <span className="text-xs font-medium text-amber-300 shrink-0">{unitWarning}</span>
+          <span className="text-xs font-medium text-amber-800 dark:text-amber-300 shrink-0">{unitWarning}</span>
         ) : null}
       </span>
-      <div className="flex items-center gap-1.5 shrink-0">
+      {/* SCRUM-1236 — the owner's design: round 30px steps, − outlined, + filled. */}
+      <div className="flex items-center gap-0.5 shrink-0">
         <button
           type="button"
           aria-label={`Remove one ${label}`}
           disabled={value <= 0}
           onClick={() => onChange(Math.max(0, value - 1))}
-          className="w-8 h-8 rounded-md border bg-background flex items-center justify-center transition-transform hover:bg-muted active:scale-90 disabled:opacity-30 disabled:pointer-events-none"
+          className="w-[30px] h-[30px] rounded-full border bg-card flex items-center justify-center transition-transform hover:bg-muted active:scale-90 disabled:opacity-30 disabled:pointer-events-none"
         >
           <Minus className="w-4 h-4" />
         </button>
-        <span className="w-7 text-center font-bold tabular-nums">{value}</span>
+        <span className="w-6 text-center text-sm font-bold tabular-nums">{value}</span>
         <button
           type="button"
           aria-label={`Add one ${label}`}
           disabled={Boolean(addBlocked)}
           title={addBlocked}
           onClick={() => { if (!addBlocked) onChange(value + 1); }}
-          className="w-8 h-8 rounded-md bg-primary text-primary-foreground flex items-center justify-center transition-transform hover:bg-primary/90 active:scale-90 disabled:opacity-30 disabled:pointer-events-none"
+          className="w-[30px] h-[30px] rounded-full bg-primary text-primary-foreground flex items-center justify-center transition-transform hover:bg-primary/90 active:scale-90 disabled:opacity-30 disabled:pointer-events-none"
         >
           <Plus className="w-4 h-4" />
         </button>
@@ -350,9 +351,9 @@ function ExtraCreditAdder({
           setOpen(true);
           choose(0);
         }}
-        className="flex items-center gap-2 pt-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+        className="flex items-center gap-1 pt-0.5 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
       >
-        <Wallet className="w-4 h-4 shrink-0" />
+        <Plus className="w-3.5 h-3.5 shrink-0" />
         Add food credit
       </button>
     );
@@ -431,6 +432,14 @@ function ExtraCreditAdder({
       </div>
     </div>
   );
+}
+
+/** SCRUM-1236 — what a line's × names: the remove button's spoken label. */
+function lineName(line: CartLine): string {
+  if (line.extraCredit) return 'Extra food credit';
+  if (line.promoItem) return line.promoItem.name;
+  if (line.dropOff) return line.dropOff.childName;
+  return line.ticketType.name;
 }
 
 export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLineId, discounts, manualDiscounts, onUpdateLine, onConfigureLine, onRemoveLine, onAddExtraCredit, onRemoveDiscount, onApplyPromoCode, promoError, onAddManualDiscount, onRemoveManualDiscount, onPay, onCancel, canPay, payBlockedReason, chargeTarget, payLabel, totals, priceNote, tierClaimRefusal, voucherLine, voucher, oneDiscountNote, column, voucherNotice, notices, belowLines, belowLinesAttention = false, appliedVoucher, heldSales }: OrderSummaryProps) {
@@ -534,7 +543,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
     });
   const orderDiscounts = manualDiscounts.filter((md) => md.scope === 'order');
   const tierPill = (
-    <span className="px-3 py-1 rounded-full bg-primary/20 text-primary text-sm font-bold uppercase tracking-wider">
+    <span className="inline-flex items-center h-6 px-2.5 rounded-full bg-primary/15 text-primary text-[11px] font-bold uppercase tracking-[0.4px] shrink-0">
       {tier}
     </span>
   );
@@ -545,11 +554,13 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
       <p>No items added yet</p>
     </div>
   ) : (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       {lines.map((line) => (
         <div
           key={line.id}
-          className={`p-3 rounded-xl bg-card border group relative transition-all ${
+          // SCRUM-1236 — the owner's design: a cream card on the white column,
+          // its remove an always-visible × at the top right.
+          className={`px-3 py-2.5 rounded-xl bg-background border group relative transition-all ${
             line.id === activeLineId ? 'border-primary ring-1 ring-primary shadow-md' : ''
           }`}
         >
@@ -557,7 +568,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
             /* SCRUM-1048 — extra food credit for one child on a ticket,
                its own line: charged with the order, loaded on that
                child's band when the sale is paid. */
-            <div className="flex justify-between items-center gap-2" data-testid="order-extra-credit">
+            <div className="flex justify-between items-center gap-2 pr-7" data-testid="order-extra-credit">
               <div className="flex items-center gap-2 min-w-0">
                 <Wallet className="w-4 h-4 text-primary shrink-0" />
                 <div className="min-w-0">
@@ -573,7 +584,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
             /* Synthetic free-item line: shelf price is in lineTotal; the
                matching discount.value cancels it so grandTotal is unchanged.
                Showing ฿0 to staff mirrors what the customer pays. */
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center pr-7">
               <div className="flex items-center gap-2 min-w-0">
                 <Gift className="w-4 h-4 text-emerald-400 shrink-0" />
                 <div className="min-w-0">
@@ -599,8 +610,8 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
             </div>
           ) : line.dropOff ? (
             <>
-              <div className="flex justify-between items-start mb-1.5">
-                <div className="font-bold text-base flex items-center gap-2 min-w-0">
+              <div className="flex justify-between items-start mb-1.5 pr-7">
+                <div className="font-bold text-sm flex items-center gap-2 min-w-0">
                   <HandHeart className="w-4 h-4 text-primary shrink-0" />
                   <span className="truncate">{line.dropOff.childName}</span>
                   {line.id === activeLineId && (
@@ -612,7 +623,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
                 {/* Nanny kids show the child's own charge (ticket + extras);
                     the shared nanny fee is its own row below. Plain drop-off
                     shows the full line (ticket + extras + one-time fee). */}
-                <div className="font-bold text-base shrink-0">
+                <div className="font-bold text-sm shrink-0">
                   {!line.dropOff.lengthChosen || lineIsUnpriced(line)
                     ? '—'
                     : `฿${bahtText(line.dropOff.service === 'nanny' ? priceForTier(line.ticketType, line.tier) + dropOffExtras(line) : line.lineTotal)}`}
@@ -643,7 +654,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
                       </div>
                     )}
                     {freeSocksNoneInStock(line, socksOnShelf) && (
-                      <div className="flex items-center gap-2 text-amber-300" data-testid="free-socks-none-in-stock">
+                      <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300" data-testid="free-socks-none-in-stock">
                         <Footprints className="w-4 h-4 shrink-0" />
                         <span className="truncate">{FREE_SOCKS_NONE_IN_STOCK}</span>
                       </div>
@@ -663,7 +674,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
                     ))}
                   </>
                 ) : (
-                  <div className="flex items-center gap-2 text-amber-300">
+                  <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
                     <AlertTriangle className="w-4 h-4 shrink-0" /> Choose length
                   </div>
                 )}
@@ -703,7 +714,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
                   </div>
                 )}
                 {line.dropOff.service === 'nanny' && !line.dropOff.nannyId && (
-                  <div className="flex items-center gap-2 text-amber-300">
+                  <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
                     <AlertTriangle className="w-4 h-4 shrink-0" /> Assign a nanny
                   </div>
                 )}
@@ -722,8 +733,8 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
             </>
           ) : (
             <>
-          <div className="flex justify-between items-start mb-1.5 gap-2">
-            <div className="font-bold text-base flex items-center gap-2 min-w-0">
+          <div className="flex justify-between items-start gap-2 pr-7">
+            <div className="font-bold text-sm flex items-center gap-2 min-w-0">
               <span className="truncate">{line.ticketType.name}</span>
               {line.id === activeLineId && (
                 <span className="px-2 py-0.5 rounded-full bg-primary/20 text-primary text-[10px] font-bold uppercase tracking-wider shrink-0">
@@ -731,11 +742,11 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
                 </span>
               )}
             </div>
-            <div className="font-bold text-base shrink-0">
+            <div className="font-bold text-sm shrink-0">
               {lineIsUnpriced(line) ? '—' : `฿${bahtText(line.lineTotal)}`}
             </div>
           </div>
-          <div className="space-y-1.5 mt-2">
+          <div className="mt-0.5">
             <QtyRow
               icon={Baby}
               label="Kids"
@@ -767,7 +778,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
               onChange={(v) => onUpdateLine(line.id, { socks: v })}
             />
             {freeSocksNoneInStock(line, socksOnShelf) && (
-              <div className="text-xs font-medium text-amber-300" data-testid="free-socks-none-in-stock">
+              <div className="text-xs font-medium text-amber-800 dark:text-amber-300" data-testid="free-socks-none-in-stock">
                 {FREE_SOCKS_NONE_IN_STOCK}
               </div>
             )}
@@ -823,13 +834,14 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
               </div>
             );
           })}
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="absolute -top-2 -right-2 h-8 w-8 rounded-full bg-destructive text-destructive-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Remove ${lineName(line)}`}
+            className="absolute top-2 right-2 h-6 w-6 rounded-md text-muted-foreground/70 hover:bg-destructive/10 hover:text-destructive"
             onClick={() => onRemoveLine(line.id)}
           >
-            <Trash2 className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" />
           </Button>
         </div>
       ))}
@@ -859,7 +871,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
                     </div>
                   </>
                 ) : (
-                  <div className="font-semibold text-amber-300 flex items-center gap-1.5">
+                  <div className="font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
                     Nanny — assign for {g.childNames[0]}
                   </div>
@@ -976,7 +988,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
   );
 
   const tierRefusalBox = tierClaimRefusal && (
-    <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-amber-300">
+    <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-amber-800 dark:text-amber-300">
       <div className="flex items-center gap-2 font-semibold text-sm">
         <AlertTriangle className="w-4 h-4 shrink-0" />
         The discounted rate has gone
@@ -986,7 +998,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
   );
 
   const unpricedBox = unpriced.length > 0 && (
-    <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-amber-300">
+    <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-amber-800 dark:text-amber-300">
       <div className="flex items-center gap-2 font-semibold text-sm">
         <AlertTriangle className="w-4 h-4 shrink-0" />
         This tier has no price
@@ -1001,7 +1013,50 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
 
   const payText = payLabel ?? (unquotable ? 'Pay —' : `Pay ฿${bahtText(total)}`);
 
-  const totalsAndButtons = (
+  /*
+   * SCRUM-1236 — the tablet till's column draws the foot as the owner's
+   * design does: a small subtotal and tax, the Total large in the till's
+   * colour, then Cancel and Pay at 56px, Pay twice as wide with an arrow.
+   * The phone till and a party's tickets keep the foot as it was.
+   */
+  const totalsAndButtons = column ? (
+    <>
+      <div className="flex flex-col">
+        <div className="flex items-center justify-between min-h-6 text-[13px]">
+          <span className="text-muted-foreground">Subtotal</span>
+          <span className="font-semibold tabular-nums">{unquotable ? '—' : `฿${bahtText(subtotal)}`}</span>
+        </div>
+        {!unquotable &&
+          taxRows.map((row) => (
+            <div key={row.key} className="flex items-center justify-between min-h-[22px] text-xs text-muted-foreground">
+              <span>{row.label}</span>
+              <span className="tabular-nums">฿{bahtText(row.amount)}</span>
+            </div>
+          ))}
+        <div className="flex items-center justify-between min-h-[38px]">
+          <span className="text-xl font-bold">Total</span>
+          <span className="text-2xl font-extrabold text-primary tabular-nums">{unquotable ? '—' : `฿${bahtText(total)}`}</span>
+        </div>
+        {priceNote && <div className="space-y-1.5 pt-1">{priceNote}</div>}
+      </div>
+
+      <div className="grid grid-cols-3 gap-2.5">
+        <Button variant="outline" className="col-span-1 h-14 rounded-[14px] bg-card text-[15px] font-semibold" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button
+          className="col-span-2 h-14 rounded-[14px] gap-2 text-base font-bold"
+          onClick={onPay}
+          disabled={!canPay || unquotable}
+          title={payBlockedReason ?? undefined}
+        >
+          {/* A disabled button still reads as a quote: see the phone's foot below. */}
+          {payText}
+          <ArrowRight className="w-[18px] h-[18px]" />
+        </Button>
+      </div>
+    </>
+  ) : (
     <>
       <div className="space-y-2 text-lg">
         {/* The figures at the foot of the panel, dashed while the cart cannot
@@ -1100,28 +1155,26 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
 
     return (
       <div className="h-full flex flex-col">
-        {/* SCRUM-1236 — the title at the owner's design size. */}
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <h2 className="text-xl font-bold">Current Order</h2>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="h-11 w-11 shrink-0 rounded-xl"
-            aria-label="Fold the order panel"
-            aria-expanded
-            data-testid="order-fold"
-            onClick={() => column.onFold(true)}
-          >
-            <ChevronRight className="w-5 h-5" />
-          </Button>
-        </div>
-
-        {heldSales && (
-          <div className="mb-3 shrink-0">
-            <HeldSalesButton held={heldSales.held} onOpen={heldSales.onOpen} />
+        {/* SCRUM-1236 — the title at the owner's design size, with Held sales
+            beside it as the design draws it, then the panel's fold. */}
+        <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
+          <h2 className="text-xl font-bold shrink-0">Current Order</h2>
+          <div className="flex items-center justify-end gap-1.5 min-w-0">
+            {heldSales && <HeldSalesButton compact held={heldSales.held} onOpen={heldSales.onOpen} />}
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-9 w-9 shrink-0 rounded-[10px] bg-card"
+              aria-label="Fold the order panel"
+              aria-expanded
+              data-testid="order-fold"
+              onClick={() => column.onFold(true)}
+            >
+              <ChevronRight className="w-5 h-5" />
+            </Button>
           </div>
-        )}
+        </div>
 
         {chargeTarget && (
           <div className="flex items-center gap-2 mb-3 rounded-lg bg-primary/15 border border-primary/30 px-3 py-2 text-primary">
@@ -1134,33 +1187,36 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
         )}
 
         {(tier || customerName) && (
-          <div className="flex items-center gap-2 mb-3 text-sm min-w-0" data-testid="order-member-line">
-            {tier && tierPill}
+          <div className="flex items-center justify-between gap-2 mb-2 min-h-8 min-w-0 shrink-0" data-testid="order-member-line">
+            <span className="flex items-center gap-2 min-w-0">
+              {tier && tierPill}
+              {customerName && (
+                <span className="flex items-center gap-1 min-w-0 text-[13px] font-semibold text-foreground">
+                  <User className="w-3.5 h-3.5 text-primary shrink-0" />
+                  <span className="truncate">{customerName}</span>
+                </span>
+              )}
+            </span>
+            {/* SCRUM-1236 — the design's small "Change" button at the line's end. */}
             {tier && onChangeTier && (
               <button
                 type="button"
                 data-testid="order-change-tier"
                 onClick={onChangeTier}
-                className="text-sm font-semibold text-primary underline-offset-4 hover:underline shrink-0"
+                className="h-[26px] px-2 rounded-md border bg-background text-[11px] font-semibold text-primary capitalize shrink-0 hover:bg-primary/5"
               >
                 change
               </button>
             )}
-            {customerName && (
-              <>
-                <User className="w-4 h-4 text-primary shrink-0" />
-                <span className="font-semibold text-foreground truncate">{customerName}</span>
-              </>
-            )}
           </div>
         )}
 
-        <div className="flex-1 min-h-0 overflow-y-auto -mx-6 px-6 pt-2 pb-1" data-testid="order-scroll">
+        <div className="flex-1 min-h-0 overflow-y-auto -mx-5 px-5 pt-1 pb-1" data-testid="order-scroll">
           {linesBlock}
           {belowLines && <div className="mt-3">{belowLines}</div>}
         </div>
 
-        <div className="mt-3 space-y-3 shrink-0">
+        <div className="mt-2 space-y-2 shrink-0">
           <DiscountOrVoucherButton applied={applied} onOpen={() => setDiscountOpen(true)} />
           {!discountOpen && voucherNotice}
           {notices}
@@ -1168,7 +1224,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
           {unpricedBox}
         </div>
 
-        <div className="mt-3 pt-3 space-y-3 border-t shrink-0">
+        <div className="mt-2 pt-1.5 space-y-2.5 border-t shrink-0">
           {totalsAndButtons}
         </div>
 

@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Clock, AlertTriangle } from 'lucide-react';
 import type { SupportedLang } from '@/i18n/types';
 import { ticketCardCopy } from '@/lib/ticketCardCopy';
+import { bahtText } from '@/lib/bahtText';
 
 interface TicketCardProps {
   ticket: TicketType;
@@ -18,7 +19,20 @@ interface TicketCardProps {
    * here turned the staff cards Russian with the display (SCRUM-698).
    */
   lang?: SupportedLang;
+  /**
+   * SCRUM-1236 — the counter till's ticket grid, as the owner's design draws
+   * it: a 112px tile, the name and length at the top, the price at the foot,
+   * and how many people this ticket already has on the order in a badge in
+   * its corner. Left out on the /book picker and the drop-off form, which
+   * keep the card as it was.
+   */
+  tile?: boolean;
+  /** Tile only — the people (kids and adults) on the order on this ticket. */
+  count?: number;
 }
+
+/** SCRUM-1236 — the tile's frame: the design's 16px corners, no shadow, 112px tall at least. */
+const TILE = 'relative min-h-[112px] rounded-2xl shadow-none px-3.5 pt-3.5 pb-3 flex flex-col justify-between gap-2';
 
 /**
  * Shared ticket card (staff till + customer /book picker). The words come
@@ -33,9 +47,61 @@ interface TicketCardProps {
  * the moment it is made instead: the card carries no figure, says which price is
  * missing and where it is set, and does not answer a press.
  */
-export function TicketCard({ ticket, tier, onClick, selected, lang }: TicketCardProps) {
+export function TicketCard({ ticket, tier, onClick, selected, lang, tile = false, count = 0 }: TicketCardProps) {
   const copy = ticketCardCopy(ticket, lang);
   const price = tierPriceTHB(ticket, tier);
+
+  if (tile) {
+    const head = (
+      <span className={`flex flex-col gap-1 ${count > 0 ? 'pr-7' : ''}`}>
+        <span className="text-[15px] font-bold leading-tight">{copy.name}</span>
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Clock className="h-3.5 w-3.5 shrink-0" />
+          <span>{ticket.durationLabel}</span>
+        </span>
+      </span>
+    );
+    if (price === null) {
+      return (
+        <Card aria-disabled="true" className={`${TILE} border-dashed bg-muted/60 cursor-not-allowed opacity-75`}>
+          {head}
+          <span className="flex flex-col gap-1">
+            <span className="flex items-baseline gap-1">
+              <span className="text-xl font-extrabold text-muted-foreground">—</span>
+              <span className="text-[11px] text-muted-foreground">Not priced</span>
+            </span>
+            <span className="flex items-start gap-1.5 text-xs font-medium text-amber-700">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-px" />
+              <span>{unpricedReason(ticket.name, tier)}</span>
+            </span>
+          </span>
+        </Card>
+      );
+    }
+    const chosen = selected || count > 0;
+    return (
+      <Card
+        className={`${TILE} cursor-pointer transition-all active:scale-[0.98] ${
+          chosen ? 'border-[1.5px] border-primary bg-primary/[0.07]' : 'bg-card hover:border-primary/50'
+        }`}
+        onClick={onClick}
+      >
+        {head}
+        <span className="flex items-baseline gap-1">
+          <span className="text-xl font-extrabold">฿{bahtText(price)}</span>
+          <span className="text-[11px] text-muted-foreground">{copy.perPerson}</span>
+        </span>
+        {count > 0 && (
+          <span
+            className="absolute top-2.5 right-2.5 min-w-6 h-6 px-[7px] rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center tabular-nums"
+            data-testid="ticket-tile-count"
+          >
+            {count}
+          </span>
+        )}
+      </Card>
+    );
+  }
 
   if (price === null) {
     return (

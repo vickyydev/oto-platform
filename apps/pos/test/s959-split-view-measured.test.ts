@@ -279,7 +279,7 @@ describe("the harness draws each page's own frame", () => {
   // [page, its path, the class, whether the harness draws it too]
   const pins: [string, string[], string, boolean?][] = [
     ['pages/Till.tsx', ['pages', 'Till.tsx'], 'flex-1 overflow-hidden relative p-6'],
-    ['pages/Till.tsx', ['pages', 'Till.tsx'], 'w-[360px] min-w-0 bg-sidebar flex flex-col p-6 overflow-y-auto'],
+    ['pages/Till.tsx', ['pages', 'Till.tsx'], 'w-[360px] min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto'],
     ['pages/Till.tsx', ['pages', 'Till.tsx'], 'flex h-full min-h-0 flex-col'],
     ['pages/Till.tsx', ['pages', 'Till.tsx'], "'w-1/2 border-r border-foreground/10' : 'w-full'} h-full min-w-0"],
     ['pages/OrderStation.tsx', ['pages', 'OrderStation.tsx'], 'flex-1 min-w-0 flex flex-col p-6 border-r bg-card/20'],
