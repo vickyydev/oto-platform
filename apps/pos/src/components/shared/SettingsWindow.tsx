@@ -6,6 +6,7 @@ import {
   Monitor,
   PackageX,
   Printer,
+  ScanBarcode,
   SunMoon,
   UserRound,
   type LucideIcon,
@@ -25,6 +26,7 @@ import type { SellableRestockAlert } from '@/api/stock';
 import type { RateModeResult } from '@/lib/pricingMode';
 import { printerFaultOf } from '@/lib/printingState';
 import { openPrinting } from '@/lib/openPrinting';
+import { ScannerPairing } from '@/components/shared/ScannerPairing';
 import { linkNeedsAttention } from '@/lib/tillAttention';
 import { useStation } from '@/station/StationContext';
 
@@ -45,13 +47,15 @@ import { useStation } from '@/station/StationContext';
  *     the paid-out / safe drop action.
  *  4. Display — the light and dark switches, and the customer screen on the
  *     pages that have the display harness.
- *  5. Account — the signed-in name and Lock.
+ *  5. Barcode scanner — the set-up barcode that pairs a cordless scanner with
+ *     the tablet over Bluetooth, and the steps (`ScannerPairing`).
+ *  6. Account — the signed-in name and Lock.
  *
  * The window is the till's own dialog: about 900 x 600 at iPad mini size and
  * never taller than the screen, a list of sections on the left (250px) and one
  * pane on the right that scrolls as a single piece.
  */
-export type SettingsSection = 'attention' | 'till' | 'printing' | 'display' | 'account';
+export type SettingsSection = 'attention' | 'till' | 'printing' | 'display' | 'scanner' | 'account';
 
 /** The customer screen control a selling page hands its header (Tickets, F&B, Shop). */
 export interface CustomerScreenControl {
@@ -90,6 +94,7 @@ const SECTIONS: { id: SettingsSection; label: string; icon: LucideIcon }[] = [
   { id: 'till', label: 'This till', icon: MapPin },
   { id: 'printing', label: 'Printing and cash drawer', icon: Printer },
   { id: 'display', label: 'Display', icon: SunMoon },
+  { id: 'scanner', label: 'Barcode scanner', icon: ScanBarcode },
   { id: 'account', label: 'Account', icon: UserRound },
 ];
 
@@ -245,6 +250,11 @@ export function SettingsWindow({
             </Row>
             <Row title="People in the park" action={<OccupancyChip />} />
             <Row title="Pricing today" action={<PricingModeChip answer={pricing} words="always" />} />
+          </TabsContent>
+
+          <TabsContent value="scanner" className="mt-0 flex-1 min-h-0 overflow-y-auto p-6 space-y-3">
+            <PaneTitle>Barcode scanner</PaneTitle>
+            <ScannerPairing />
           </TabsContent>
 
           <TabsContent value="printing" className="mt-0 flex-1 min-h-0 overflow-y-auto p-6 space-y-3">
