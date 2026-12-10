@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AlertTriangle, ArrowLeft, ArrowRight, Cake, Check, Loader2, PartyPopper, PiggyBank, ShieldAlert, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Cake, Check, Loader2, PartyPopper, Pencil, PiggyBank, ShieldAlert, X } from 'lucide-react';
 import {
   PARTY_BOOKING_LABEL_WORDS,
   PARTY_BOOKING_REFUSALS,
@@ -673,53 +673,55 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
             )}
 
             {step === 'summary' && (
-              <div className="space-y-4 max-w-3xl">
-                <div className="rounded-xl border p-4 space-y-1.5 text-sm">
-                  <SummaryRow label="Date" value={`${fmtDate(draft.date)}, ${draft.startTime}${endTime ? ` to ${endTime}` : ''}`} />
-                  {draft.childName.trim() && <SummaryRow label="Birthday child" value={draft.childName.trim()} />}
-                  {draft.hostName.trim() && <SummaryRow label="Host" value={draft.hostName.trim()} />}
-                  <SummaryRow label="Phone" value={draft.phone.trim()} />
-                  {customSummary && guestsFromAdmission ? (
-                    <SummaryRow label="Guests" value={`${customSummary.kids} kids · ${customSummary.adults} adults`} />
-                  ) : (draft.kidsText.trim() || draft.adultsText.trim()) && (
-                    <SummaryRow label="Guests" value={`${draft.kidsText.trim() || '0'} kids · ${draft.adultsText.trim() || '0'} adults`} />
-                  )}
-                </div>
-                <div className="rounded-xl border p-4 space-y-1.5">
+              <div className="flex flex-col gap-3">
+                <SummaryCard title="Date, time and package" editWords="Edit · Steps 1–2" onEdit={() => goTo('when')} editDisabled={saving}>
+                  <SummaryCell label="Date" value={fmtDate(draft.date)} />
+                  <SummaryCell label="Time" value={`${draft.startTime}${endTime ? ` to ${endTime}` : ''}`} />
+                  <SummaryCell label="Price band" value={rateMode ? (rateMode === 'weekend' ? 'Weekend price' : 'Weekday price') : null} />
+                  <SummaryCell label="Package" value={pkg?.name ?? null} />
                   {summary.lines.map((l, i) => (
-                    <div key={`${i}:${l.label}`} className="flex items-center justify-between gap-3">
-                      <span>{l.label}</span>
-                      <span className="tabular-nums">฿{satangText(l.amountSatang)}</span>
-                    </div>
+                    <SummaryCell key={`${i}:${l.label}`} label={isCustom ? l.label : 'Package price'} value={`฿${satangText(l.amountSatang)}`} />
                   ))}
-                  <div className="flex items-center justify-between font-bold border-t pt-2 mt-2">
-                    <span>Total</span>
-                    <span className="tabular-nums">฿{satangText(summary.totalSatang)}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-muted-foreground">
-                    <span>Paid</span>
-                    <span className="tabular-nums">฿{satangText(summary.paidSatang)}</span>
-                  </div>
-                  <div className="flex items-center justify-between font-bold text-amber-500">
-                    <span>Balance</span>
-                    <span className="tabular-nums">฿{satangText(summary.balanceSatang)}</span>
-                  </div>
+                </SummaryCard>
+                <SummaryCard
+                  title="Host and guests"
+                  editWords={`Edit · Step ${steps.findIndex((s) => s.key === 'host') + 1}`}
+                  onEdit={() => goTo('host')}
+                  editDisabled={saving}
+                >
+                  <SummaryCell label="Host" value={draft.hostName.trim() || null} />
+                  <SummaryCell label="Birthday child" value={draft.childName.trim() || null} />
+                  <SummaryCell label="Phone" value={draft.phone.trim() || null} />
+                  <SummaryCell
+                    label="Guests"
+                    value={
+                      customSummary && guestsFromAdmission
+                        ? `${customSummary.kids} kids · ${customSummary.adults} adults`
+                        : draft.kidsText.trim() || draft.adultsText.trim()
+                          ? `${draft.kidsText.trim() || '0'} kids · ${draft.adultsText.trim() || '0'} adults`
+                          : null
+                    }
+                  />
+                  <SummaryCell label="Note" value={draft.note.trim() || null} />
+                </SummaryCard>
+                <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-[13px] flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                  <span>
+                    Saved without a deposit, the booking reads{' '}
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide whitespace-nowrap ${LABEL_STYLE.pending_deposit}`}>{PARTY_BOOKING_LABEL_WORDS.pending_deposit}</span>{' '}
+                    until a deposit is paid.
+                  </span>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Saved without a deposit, the booking reads{' '}
-                  <span className={`rounded-full px-2 py-0.5 font-bold ${LABEL_STYLE.pending_deposit}`}>{PARTY_BOOKING_LABEL_WORDS.pending_deposit}</span>{' '}
-                  until a deposit is paid.
-                </p>
                 {approvalRefusal && <ApprovalRefusedNote note={approvalRefusal.note} />}
                 {slotFull && !approvalAsk && !approvedRequestId && !approvalRefusal && <SlotWarning />}
                 {approvedRequestId && (
-                  <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm" data-testid="booking-approved">
-                    <p className="font-semibold flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500" /> A manager approved this booking</p>
+                  <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-sm" data-testid="booking-approved">
+                    <p className="font-semibold flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> A manager approved this booking</p>
                   </div>
                 )}
                 {approvalAsk && !approvedRequestId && (
-                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm space-y-1" data-testid="booking-needs-approval">
-                    <p className="font-semibold flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-amber-500" /> A manager must approve this booking</p>
+                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-sm space-y-1" data-testid="booking-needs-approval">
+                    <p className="font-semibold flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-amber-600" /> A manager must approve this booking</p>
                     <p className="text-muted-foreground">{approvalAsk.explanation}</p>
                     <p className="text-muted-foreground">{approvalAsk.subjectLabel}</p>
                   </div>
@@ -900,11 +902,44 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
   );
 }
 
-function SummaryRow({ label, value }: { label: string; value: string }) {
+/** SCRUM-1236 — one card of the Summary step: its heading, a press back to its step, its details in three columns. */
+function SummaryCard({
+  title,
+  editWords,
+  onEdit,
+  editDisabled,
+  children,
+}: {
+  title: string;
+  editWords: string;
+  onEdit: () => void;
+  editDisabled: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex items-start justify-between gap-4">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="text-right font-medium">{value}</span>
+    <section className="rounded-2xl border bg-card px-4 pt-3 pb-4 flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-[15px] font-bold">{title}</h3>
+        <button
+          type="button"
+          onClick={onEdit}
+          disabled={editDisabled}
+          className="h-[30px] px-2.5 rounded-lg border bg-background text-primary text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap hover:bg-muted disabled:opacity-45"
+        >
+          <Pencil className="w-3.5 h-3.5" />
+          {editWords}
+        </button>
+      </div>
+      <div className="grid grid-cols-3 gap-x-4 gap-y-3">{children}</div>
+    </section>
+  );
+}
+
+function SummaryCell({ label, value }: { label: string; value: string | null }) {
+  return (
+    <div className="flex flex-col gap-0.5 min-w-0">
+      <span className="text-[13px] text-muted-foreground">{label}</span>
+      <span className={`break-words ${value ? 'text-base font-semibold' : 'text-base text-muted-foreground/60'}`}>{value ?? '—'}</span>
     </div>
   );
 }
