@@ -1,0 +1,54 @@
+# The till on production: what stands between today and the two counters selling there
+
+Read on 11 Dec 2026, about 00:50, without changing anything (service list and
+commits read from the host, the code and migrations from git, SCRUM-925 and
+SCRUM-110 from Jira). The production database itself was not read.
+**State: a finding and a proposal. Nothing is decided; every production step waits for the owner's word.**
+
+## What production runs now
+
+| Service | Commit | Note |
+|---|---|---|
+| api | 5b9bf5b9a (25 Nov) | 1,344 commits and 19 platform migrations (0139 to 0157) behind the api the tills run |
+| HR app | 1162242e4 (10 Dec) | its own release line; lacks the party-booking, approval-request and custom-line routes and app migrations 0074 to 0078 |
+| launcher | 56dcca9bb (1 Dec) | no till or console address set |
+| database | Postgres 16 | per the records: two parks, 301 menu and shop items from 12 Nov; no ticket packages, day prices, tax, print templates, stations, boxes or devices |
+
+No till, till web or console service exists on production. The tills run on
+the test system: api 5074b8390, till and till web 210553e48, console 2d1b30a67.
+
+## The steps, in order
+
+1. The owner's yes to: the api deploy, two new paid services, the live payment merchant moving to production, opening without Birthday Sale on production, and the names of the counter staff.
+2. Back up the production database (20 min).
+3. Deploy the production api at the commit the tills run (20 min, then 30 min proving HR sign-in, hand-off and clocking). The 19 migrations only add; 0143 also rewrites the band templates. Undo: redeploy 5b9bf5b9a. This api has never run beside HR app 1162242e4.
+4. Create the till web and console services, set their settings, deploy, add their addresses to the api's allowed origins and the launcher (45 to 60 min).
+5. Payment settings on the production api: live environment switch, merchant and child merchants, branch id, return addresses, an invoice prefix of its own; ends with a real 1-baht QR (30 to 45 min).
+6. The till's catalogue on production: ticket packages and day prices, campaign tickets, drop-off and nanny prices, tax, holidays, discounts, receipt and band templates, the changed menu. No tool copies it from the test system: 4 to 6 hours by hand with the owner checking prices, or about a day to build and test an export and import.
+7. Till access for the counter staff (30 to 60 min).
+8. The two counter boxes: empty their upload queues and close the day on the test system; re-run the installer with the production address and claim each box there (no new box release); register boxes, printers, scanner, stations and gate stations; pair both customer displays again (2 to 3 hours, part at the park).
+9. At the park: a cash sale per till, a band through the gate, an F&B order in kitchen and bar, a card payment, End of Day (1 to 1.5 hours).
+
+About 10 to 14 hours, with the owner needed at several steps.
+
+## What cannot safely be done in one night
+
+- The api upgrade under the live HR app, unrehearsed.
+- Prices typed in overnight for real sales.
+- Birthday Sale on production (needs a production HR release first).
+- One live merchant serving two systems: which address the gateway sends its payment messages to is an open question.
+- Re-claiming the boxes: the displays pair again and the gate scan needs a person at the gate.
+
+## Proposal
+
+Open on the system both tills ran and were tested on, with the old POS beside
+it; move to production on a named day after close, after a rehearsal on a copy
+and with a built catalogue copy.
+
+- Before opening: no deploy reaches the tills' services during trading hours without the owner's word; the test switches on those services are checked.
+- The cost: the first days' sales, cash, End of Day, members, credits, vouchers and deposits sit in the test system's database beside test data, to be carried across or closed off there.
+- To check before opening: whether parties booked at the till land in the test system's HR copy or the live HR app.
+
+## Not found out
+
+What the production database really holds; the values of the role and invoice-prefix settings; the gateway's message address; each box's install options.
