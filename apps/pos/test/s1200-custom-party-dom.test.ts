@@ -156,6 +156,40 @@ describe('the Custom Party in the booking', () => {
     expect(byTestId('birthday-build')!.textContent).toContain('Add the party’s first line');
   });
 
+  it('takes the chosen kids\u2019 ticket off again: the ticket pressed a second time, or Kids brought down to 0 (SCRUM-1237)', async () => {
+    draw();
+    await press(byTestId('calendar-day-2099-12-12'));
+    await press(byTestId('birthday-time-16:00'));
+    await press(byTestId('birthday-next'));
+    await settle();
+    draw();
+    await press(buttonWith('ZZ TEST Custom Party'));
+    await press(byTestId('birthday-next'));
+    await settle();
+    draw();
+
+    await press(byTestId('custom-ticket'));
+    expect(byTestId('custom-ticket')!.getAttribute('aria-pressed')).toBe('true');
+    expect(panelLineNamed('Adult entry')).not.toBeNull();
+    // Staff are told how the ticket comes off.
+    expect(byTestId('custom-ticket-remove-hint')!.textContent).toContain('press the chosen ticket again');
+
+    // The chosen ticket pressed again: the kids' ticket and its adults' entry both leave the party.
+    await press(byTestId('custom-ticket'));
+    expect(byTestId('custom-ticket')!.getAttribute('aria-pressed')).toBe('false');
+    expect(panelLineNamed('Adult entry')).toBeNull();
+    expect(document.querySelector('[aria-label="Add one kid"]')).toBeNull();
+    expect(byTestId('custom-ticket-remove-hint')).toBeNull();
+
+    // Chosen once more, then Kids down from 1: off again, the minus is not held at 1.
+    await press(byTestId('custom-ticket'));
+    const minus = document.querySelector<HTMLButtonElement>('[aria-label="Remove one kid"]');
+    expect(minus!.disabled).toBe(false);
+    await press(minus);
+    expect(byTestId('custom-ticket')!.getAttribute('aria-pressed')).toBe('false');
+    expect(panelLineNamed('Adult entry')).toBeNull();
+  });
+
   it('builds a Thai party: free adults, an agreed price, a free decoration, Total in the panel, Save with the lines', async () => {
     draw();
     await press(byTestId('calendar-day-2099-12-12'));

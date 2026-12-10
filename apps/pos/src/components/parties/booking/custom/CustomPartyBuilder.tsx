@@ -283,7 +283,9 @@ export function CustomPartyBuilder({
     // Only a change of rate re-prices; every other change is staff's own.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rateMode]);
-  const chooseTicket = (t: CustomTicketOption) => onChange(withKidTicket(d, t, rateMode));
+  // The chosen ticket pressed again comes off the party, with its adults' entry, while admission is optional.
+  const chooseTicket = (t: CustomTicketOption) =>
+    onChange(!CUSTOM_PARTY_ADMISSION_REQUIRED && kids && ticket?.id === t.id ? withoutLine(d, kids.id) : withKidTicket(d, t, rateMode));
   // After booking, food and drinks are shown read-only: they change through the kitchen plan.
   const lines = d.lines;
   const searchable = SEARCHED.includes(category) && !(category === 'food' && !withFood);
@@ -393,6 +395,7 @@ export function CustomPartyBuilder({
                       key={t.id}
                       type="button"
                       onClick={() => chooseTicket(t)}
+                      aria-pressed={ticket?.id === t.id}
                       className={`text-left rounded-xl border p-3 transition-colors ${ticket?.id === t.id ? 'border-primary bg-primary/10' : 'hover:bg-muted/50'}`}
                       data-testid="custom-ticket"
                     >
@@ -401,11 +404,22 @@ export function CustomPartyBuilder({
                     </button>
                   ))}
                 </div>
+                {ticket && !CUSTOM_PARTY_ADMISSION_REQUIRED && (
+                  <p className="text-xs text-muted-foreground" data-testid="custom-ticket-remove-hint">
+                    To take admission off, press the chosen ticket again or bring Kids down to 0.
+                  </p>
+                )}
                 {kids && adults && (
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <Label>Kids</Label>
-                      <QuantityStepper value={kids.quantity} min={1} max={500} onChange={(n) => onChange(withQuantity(d, kids.id, n))} ariaLabel="kid" />
+                      <QuantityStepper
+                        value={kids.quantity}
+                        min={CUSTOM_PARTY_ADMISSION_REQUIRED ? 1 : 0}
+                        max={500}
+                        onChange={(n) => onChange(n <= 0 ? withoutLine(d, kids.id) : withQuantity(d, kids.id, n))}
+                        ariaLabel="kid"
+                      />
                     </div>
                     <div className="space-y-1">
                       <Label>Adults</Label>
