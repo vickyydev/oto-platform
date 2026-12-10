@@ -4455,6 +4455,7 @@ export interface paths {
                             voucherGift?: boolean;
                             voucherCollected?: boolean;
                             goldenSoldNow?: boolean;
+                            groupAdultsPay?: boolean;
                             creditFor?: {
                                 /** Format: uuid */
                                 cartLineId: string;
@@ -4696,6 +4697,7 @@ export interface paths {
                             voucherGift?: boolean;
                             voucherCollected?: boolean;
                             goldenSoldNow?: boolean;
+                            groupAdultsPay?: boolean;
                             creditFor?: {
                                 /** Format: uuid */
                                 cartLineId: string;
@@ -4871,6 +4873,7 @@ export interface paths {
                                 voucherGift?: boolean;
                                 voucherCollected?: boolean;
                                 goldenSoldNow?: boolean;
+                                groupAdultsPay?: boolean;
                                 creditFor?: {
                                     /** Format: uuid */
                                     cartLineId: string;
@@ -5385,6 +5388,7 @@ export interface paths {
                             voucherGift?: boolean;
                             voucherCollected?: boolean;
                             goldenSoldNow?: boolean;
+                            groupAdultsPay?: boolean;
                             creditFor?: {
                                 /** Format: uuid */
                                 cartLineId: string;

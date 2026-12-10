@@ -2235,11 +2235,11 @@ export default function Till() {
       setStep(2);
     }
   };
-  const handleCampaignGroupSale = (group: CampaignGroup, ticket: TicketType, kids: number, voucherCollected: boolean, adults = 0) => {
+  const handleCampaignGroupSale = (group: CampaignGroup, ticket: TicketType, kids: number, voucherCollected: boolean, adults = 0, adultsPay = false) => {
     if (!ticket.campaign) return;
     setCampaign(group);
     setTier(GROUP_SALE_TIER);
-    setLines([buildGroupLine(ticket, kids, campaignLineId(), voucherCollected, adults)]);
+    setLines([buildGroupLine(ticket, kids, campaignLineId(), voucherCollected, adults, adultsPay)]);
     setActiveLineId(null);
     setSupervisionResolved(false);
     setStep(5);
@@ -4898,6 +4898,8 @@ export default function Till() {
               requirementForAge={(age) => resolveRequirement(age, getSupervisionPolicy())}
               goldenGift={goldenGift}
               onGoldenGiftSale={handleGoldenGiftSale}
+              // SCRUM-1203 — a group's "Adults pay" is online only: a counter box prices its adults free.
+              offline={tillOffline() || lane === 'box'}
             />
           )}
           {step === 1 && door === 'admission' && (

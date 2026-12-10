@@ -1,4 +1,4 @@
-import { TicketType, CustomerTier, AddOn, SelectedAddOn, AddOnVariantQty, CartLine, DiscountComponentTarget, WeekdayWeekendPrice } from '@/types';
+import { TicketType, CustomerTier, AddOn, SelectedAddOn, AddOnVariantQty, CartLine, DiscountComponentTarget, TierAdultRule, WeekdayWeekendPrice } from '@/types';
 import { tierLabel } from '@/lib/membership';
 import type { SupportedLang } from '@/i18n/types';
 // Import the catalog getters from their source (the store), NOT from mockApi.
@@ -9,7 +9,7 @@ import type { SupportedLang } from '@/i18n/types';
 import { getAddOns } from '@/store/catalogStore';
 import { socksAddOnOf } from '@/api/menu';
 import { RateMode, resolveRate, todayRateMode } from '@/lib/pricingMode';
-import { groupAdultRules, resolveLineFreebies, splitVariantBreakdown, type LineFreebies } from '@oto/shared';
+import { groupAdultPricePair, groupAdultRules, resolveLineFreebies, splitVariantBreakdown, type LineFreebies } from '@oto/shared';
 
 const SOCKS_ID = 'a-socks';
 
@@ -194,11 +194,14 @@ export function resolveAdultLine(
   tier: CustomerTier,
   adults: number,
   mode: RateMode = todayRateMode().mode,
+  /** SCRUM-1203 — "Adults pay" on a group sale (`CartLine.groupAdultsPay`). */
+  groupAdultsPay = false,
 ): ResolvedAdultLine {
   const kidPrice = priceForTier(ticket, tier, mode);
   // SCRUM-1203 — a group admission's adults are its accompanying adults,
-  // included at ฿0, as the platform prices them (`groupAdultRules`).
-  const rule = ticket.campaign?.mode === 'group' ? groupAdultRules([tier])[tier] : ticket.adultRules?.[tier];
+  // included at ฿0, as the platform prices them (`groupAdultRules`); with
+  // "Adults pay", each at the ticket's own adult price (`groupAdultRulesFor`).
+  const rule = ticket.campaign?.mode === 'group' ? groupAdultRuleOf(ticket, tier, groupAdultsPay) : ticket.adultRules?.[tier];
   if (!rule || rule.kind === 'same_as_kid') {
     return { freeCount: 0, paidCount: adults, paidUnit: kidPrice, total: adults * kidPrice };
   }
@@ -211,6 +214,30 @@ export function resolveAdultLine(
   const paidCount = adults - freeCount;
   const paidUnit = rule.overflow === 'set_price' ? resolveRate(rule.price, mode) : kidPrice;
   return { freeCount, paidCount, paidUnit, total: paidCount * paidUnit };
+}
+
+/**
+ * SCRUM-1203 — the adult rule a group line's accompanying adults are priced
+ * by: free, or (with "Adults pay") the ticket's own adult price for the rate,
+ * as the platform's `groupAdultRulesFor` prices them.
+ */
+function groupAdultRuleOf(ticket: TicketType, tier: CustomerTier, adultsPay: boolean): TierAdultRule {
+  const pair = adultsPay ? groupAdultPricePair(ticket.adultRules?.[tier]) : null;
+  return pair ? { kind: 'set_price', price: pair } : (groupAdultRules([tier])[tier] as TierAdultRule);
+}
+
+/**
+ * SCRUM-1203 — what one accompanying adult pays on a group sale with "Adults
+ * pay", in baht at this rate mode: the adult price set on the ticket in the
+ * Console. 0 when the ticket sets none, and "Adults pay" is then greyed.
+ */
+export function groupAdultUnitTHB(
+  ticket: TicketType,
+  tier: CustomerTier,
+  mode: RateMode = todayRateMode().mode,
+): number {
+  const pair = groupAdultPricePair(ticket.adultRules?.[tier]);
+  return pair ? Math.max(0, resolveRate(pair, mode)) : 0;
 }
 
 export interface AdultUnitDisplay {
@@ -241,8 +268,9 @@ export function adultUnitDisplay(
   tier: CustomerTier,
   adults: number,
   mode: RateMode = todayRateMode().mode,
+  groupAdultsPay = false,
 ): AdultUnitDisplay {
-  const resolved = resolveAdultLine(ticket, tier, Math.max(adults, 1), mode);
+  const resolved = resolveAdultLine(ticket, tier, Math.max(adults, 1), mode, groupAdultsPay);
   const unitPrice = resolved.paidCount > 0 ? resolved.paidUnit : 0;
   const mixed = adults > 0 && resolved.freeCount > 0 && resolved.paidCount > 0;
   return mixed ? { unitPrice, note: `${resolved.freeCount} free` } : { unitPrice };
@@ -277,13 +305,13 @@ export function lineExtrasCharge(
  * and each add-on, from the same count that charges the line. Empty when the
  * ticket bundles nothing for this tier.
  */
-export function lineFreeNotes(line: Pick<CartLine, 'ticketType' | 'tier' | 'kids' | 'adults' | 'socks' | 'addOns'>, mode: RateMode = todayRateMode().mode): {
+export function lineFreeNotes(line: Pick<CartLine, 'ticketType' | 'tier' | 'kids' | 'adults' | 'socks' | 'addOns' | 'groupAdultsPay'>, mode: RateMode = todayRateMode().mode): {
   kids?: string;
   adults?: string;
   socks?: string;
   addOns: Record<string, string>;
 } {
-  const adultLine = resolveAdultLine(line.ticketType, line.tier, line.adults, mode);
+  const adultLine = resolveAdultLine(line.ticketType, line.tier, line.adults, mode, line.groupAdultsPay === true);
   const free = ticketFreebiesOnLine(line.ticketType, line.tier, line, adultLine.paidCount);
   const freeAdults = adultLine.freeCount + free.freeAdults;
   const addOns: Record<string, string> = {};
@@ -308,6 +336,8 @@ export interface LinePricingInput {
   addOns: SelectedAddOn[];
   // Drop-off/nanny service fee for a drop-off line (added on top of the ticket).
   serviceFeeTHB?: number;
+  /** SCRUM-1203 — "Adults pay" on a group sale (`CartLine.groupAdultsPay`). */
+  groupAdultsPay?: boolean;
 }
 
 /**
@@ -389,7 +419,7 @@ export function computeLineTotal(
 ): number {
   const { ticketType, tier, adults, socks, addOns, serviceFeeTHB } = input;
   const ticketPrice = priceForTier(ticketType, tier, mode);
-  const adultLine = resolveAdultLine(ticketType, tier, adults, mode);
+  const adultLine = resolveAdultLine(ticketType, tier, adults, mode, input.groupAdultsPay === true);
   // SCRUM-768 — the ticket's free items take their units off what is charged.
   const free = ticketFreebiesOnLine(ticketType, tier, input, adultLine.paidCount);
 
@@ -441,7 +471,7 @@ export function computeLineBreakdown(
   if (line.recordedBreakdown) return line.recordedBreakdown;
   const ticketPrice = priceForTier(line.ticketType, line.tier, mode);
   const items: LineBreakdownItem[] = [];
-  const adultLine = resolveAdultLine(line.ticketType, line.tier, line.adults, mode);
+  const adultLine = resolveAdultLine(line.ticketType, line.tier, line.adults, mode, line.groupAdultsPay === true);
   const free = ticketFreebiesOnLine(line.ticketType, line.tier, line, adultLine.paidCount);
 
   if (line.kids > 0) {

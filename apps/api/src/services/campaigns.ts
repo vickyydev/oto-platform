@@ -18,7 +18,8 @@ import { errors } from '../lib/errors';
  *     the till says reception collected it (`VOUCHER_NOT_COLLECTED`);
  *   - its rate: `fixedTier` prices the line at that rate whatever the order's;
  *   - a group sale (`mode: 'group'`): sold by the number of children, with its
- *     accompanying adults included at ฿0, no phone and no drop-off
+ *     accompanying adults included at ฿0 (or, when staff choose "Adults pay",
+ *     at the ticket's own adult price: `assertGroupAdultsPay`), no phone and no drop-off
  *     registration; one kids wristband per child and one adult wristband per
  *     accompanying adult, with the gate access of the branch's regular ticket
  *     of the same length (`packageGateAccess`); the children still count as
@@ -77,6 +78,40 @@ export interface CampaignLineInput {
    */
   voucherGift?: boolean;
   doorChoice?: { service: 'drop_off' | 'nanny' | 'none' } | null;
+  /** SCRUM-1203 — "Adults pay" on a group sale (`assertGroupAdultsPay`). */
+  groupAdultsPay?: boolean;
+}
+
+/** The refusal when a group ticket's adults are to pay and the ticket sets no adult price. */
+export const GROUP_ADULT_PRICE_NOT_SET = 'GROUP_ADULT_PRICE_NOT_SET';
+
+/**
+ * SCRUM-1203 — "ADULTS PAY" ON A GROUP SALE. The till sends the choice, never
+ * a price: each accompanying adult is charged `unitSatang`, the adult price set
+ * on the ticket in the Console for the group's rate on this trading day
+ * (`groupAdultUnit`). Only a group ticket's line may carry the choice, and only
+ * when that price is above ฿0.
+ */
+export function assertGroupAdultsPay(
+  campaign: TicketCampaign | null,
+  pkg: { id: string; name: string },
+  line: CampaignLineInput,
+  unitSatang: number,
+): void {
+  if (line.groupAdultsPay !== true) return;
+  if (campaign?.mode !== 'group') {
+    throw errors.badRequest(`"${pkg.name}" is not a group ticket: its adults are priced by the ticket`, {
+      packageId: pkg.id,
+      cartLineId: line.id,
+    });
+  }
+  if (unitSatang <= 0) {
+    throw errors.conflict(
+      GROUP_ADULT_PRICE_NOT_SET,
+      `No adult price is set on "${pkg.name}" in the Console, so its accompanying adults cannot be charged. Nothing was saved.`,
+      { packageId: pkg.id, cartLineId: line.id },
+    );
+  }
 }
 
 /** A Golden Ticket Entry line rung up on a Golden Ticket's code. */
@@ -173,6 +208,32 @@ export interface SaleLineCampaign {
   goldenSoldNow?: true;
   /** SCRUM-1203 — the entry was redeemed on a Golden Ticket's code, used up by this sale. */
   goldenByCode?: true;
+  /** SCRUM-1203 — a group sale whose accompanying adults paid ("Adults pay"); absent is "Adults free". */
+  adultsPay?: true;
+}
+
+/**
+ * SCRUM-1203 — what the sale's audit record says about each group line's
+ * accompanying adults: how many, and whether staff chose "Adults free" or
+ * "Adults pay" (the record's actor is who chose). Empty for a sale with no
+ * group line.
+ */
+export function groupAdultsChoices(
+  lines: readonly { cartLineId?: string | null; kind: string; quantity: number; payload?: unknown }[],
+): { cartLineId: string; adults: number; choice: 'free' | 'pay' }[] {
+  const byLine = new Map<string, { cartLineId: string; adults: number; choice: 'free' | 'pay' }>();
+  for (const line of lines) {
+    if (!line.cartLineId || !isGroupCampaignLine(line.payload)) continue;
+    const campaign = (line.payload as { campaign: { adultsPay?: unknown } }).campaign;
+    const entry = byLine.get(line.cartLineId) ?? {
+      cartLineId: line.cartLineId,
+      adults: 0,
+      choice: campaign.adultsPay === true ? ('pay' as const) : ('free' as const),
+    };
+    if (line.kind === 'adults_paid' || line.kind === 'adults_free') entry.adults += line.quantity;
+    byLine.set(line.cartLineId, entry);
+  }
+  return [...byLine.values()];
 }
 
 export function saleLineCampaignOf(campaign: TicketCampaign, line: CampaignLineInput): SaleLineCampaign {
@@ -185,5 +246,6 @@ export function saleLineCampaignOf(campaign: TicketCampaign, line: CampaignLineI
     goldenOption: campaign.goldenOption,
     ...(line.goldenSoldNow === true && campaign.goldenOption ? { goldenSoldNow: true as const } : {}),
     ...(isGoldenByCode(campaign, line) ? { goldenByCode: true as const } : {}),
+    ...(campaign.mode === 'group' && line.groupAdultsPay === true ? { adultsPay: true as const } : {}),
   };
 }

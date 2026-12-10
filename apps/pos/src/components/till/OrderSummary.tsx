@@ -257,7 +257,8 @@ function QtyRow({
  * quoted a figure the till never charged on every package this branch sells.
  */
 function AdultQtyRow({ line, onChange }: { line: CartLine; onChange: (next: number) => void }) {
-  const { unitPrice, note: ruleNote } = adultUnitDisplay(line.ticketType, line.tier, line.adults);
+  // SCRUM-1203 — a group line's "Adults pay" prices its adults at the ticket's adult price.
+  const { unitPrice, note: ruleNote } = adultUnitDisplay(line.ticketType, line.tier, line.adults, undefined, line.groupAdultsPay === true);
   // SCRUM-768 — adults the ticket bundles free count in the same hint.
   const note = lineFreeNotes(line).adults ?? ruleNote;
   // The rule that charges the next adult on this line may have no price behind

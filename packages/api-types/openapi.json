@@ -8280,6 +8280,9 @@
                         "goldenSoldNow": {
                           "type": "boolean"
                         },
+                        "groupAdultsPay": {
+                          "type": "boolean"
+                        },
                         "creditFor": {
                           "type": "object",
                           "properties": {
@@ -9011,6 +9014,9 @@
                         "goldenSoldNow": {
                           "type": "boolean"
                         },
+                        "groupAdultsPay": {
+                          "type": "boolean"
+                        },
                         "creditFor": {
                           "type": "object",
                           "properties": {
@@ -9729,6 +9735,9 @@
                               "type": "boolean"
                             },
                             "goldenSoldNow": {
+                              "type": "boolean"
+                            },
+                            "groupAdultsPay": {
                               "type": "boolean"
                             },
                             "creditFor": {
@@ -11140,6 +11149,9 @@
                           "type": "boolean"
                         },
                         "goldenSoldNow": {
+                          "type": "boolean"
+                        },
+                        "groupAdultsPay": {
                           "type": "boolean"
                         },
                         "creditFor": {

@@ -270,6 +270,10 @@ function cartLineOf(
           unitPrice: toBaht(row.unitSatang), subtotal: toBaht(row.baseSatang) };
       }),
       ...(promoItem ? { promoItem } : {}),
+      // SCRUM-1203 — a group sale whose accompanying adults paid keeps "Adults pay".
+      ...(ticketType.campaign?.mode === 'group' && rows.some((r) => r.kind === 'adults_paid' && r.quantity > 0)
+        ? { groupAdultsPay: true }
+        : {}),
       ...(creditFor
         ? { extraCredit: { forLineId: creditFor.cartLineId, kidOrdinal: creditFor.kidOrdinal, amountTHB: toBaht(gross) } }
         : {}),
