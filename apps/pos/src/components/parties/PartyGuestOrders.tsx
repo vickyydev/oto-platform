@@ -1,5 +1,6 @@
 import { Users, Watch } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { PARTY_CARD } from './partyLayout';
 import { satangText } from '@/lib/bahtText';
 import type { PartyBooking } from '@/types';
 import type { PartyGuestOrderView } from '@oto/shared';
@@ -37,11 +38,11 @@ export function PartyGuestOrders({ party }: { party: PartyBooking }) {
   if (orders.length === 0 && bandCharges.length === 0) return null;
   const paidSum = orders.filter((o) => o.state === 'paid').reduce((sum, o) => sum + o.totalSatang, 0);
   return (
-    <Card className="p-5 bg-card/50" data-testid="party-guest-orders">
+    <Card className={PARTY_CARD} data-testid="party-guest-orders">
       {orders.length > 0 && (
         <div>
-          <div className="flex items-center gap-2 mb-1 font-bold">
-            <Users className="w-5 h-5 text-primary" />
+          <div className="flex items-center gap-2 mb-1 text-sm font-bold">
+            <Users className="w-4 h-4 text-primary" />
             Guests&apos; own orders
           </div>
           <p className="text-xs text-muted-foreground mb-3">
@@ -49,7 +50,7 @@ export function PartyGuestOrders({ party }: { party: PartyBooking }) {
           </p>
           <div className="space-y-2 text-sm">
             {orders.map((o) => (
-              <div key={o.id} className="flex items-center justify-between gap-3 rounded-lg border bg-background p-3">
+              <div key={o.id} className="flex items-center justify-between gap-3 rounded-[10px] bg-background px-2.5 py-2">
                 <div className="min-w-0">
                   <div className="font-medium truncate">{o.bandLabel ?? 'Party wristband'}</div>
                   <div className="text-xs text-muted-foreground">
@@ -72,8 +73,8 @@ export function PartyGuestOrders({ party }: { party: PartyBooking }) {
       )}
       {bandCharges.length > 0 && (
         <div className={orders.length > 0 ? 'mt-5' : ''}>
-          <div className="flex items-center gap-2 mb-1 font-bold">
-            <Watch className="w-5 h-5 text-primary" />
+          <div className="flex items-center gap-2 mb-1 text-sm font-bold">
+            <Watch className="w-4 h-4 text-primary" />
             Party bill orders by wristband
           </div>
           <p className="text-xs text-muted-foreground mb-3">On the party bill; the wristband that ordered each one.</p>

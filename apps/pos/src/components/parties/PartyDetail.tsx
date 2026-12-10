@@ -91,7 +91,7 @@ import { PartySettleModal } from './PartySettleModal';
 import { PartyEditForm, type PartyEditPatch } from './PartyEditForm';
 import { PartySlipsCard } from './PartySlipsCard';
 import { BookingConfirmationCard } from './booking/BookingConfirmationCard';
-import { PARTY_ACTIONS_ROW } from './partyLayout';
+import { PARTY_ACTION, PARTY_ACTIONS_ROW, PARTY_CARD, PARTY_MAIN_ACTION } from './partyLayout';
 import { MessagingPanel, type MessagingContext } from '@/components/shared/MessagingPanel';
 import {
   ArrowLeft,
@@ -180,9 +180,9 @@ function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <Card className="p-5 bg-card/50">
-      <div className="flex items-center gap-2 mb-4 font-bold">
-        <Icon className="w-5 h-5 text-primary" />
+    <Card className={PARTY_CARD}>
+      <div className="flex items-center gap-2 mb-2.5 text-sm font-bold">
+        <Icon className="w-4 h-4 text-primary" />
         {title}
       </div>
       {children}
@@ -190,14 +190,16 @@ function SectionCard({
   );
 }
 
-function InfoRow({ icon: Icon, label, value }: { icon?: typeof Wallet; label: string; value: ReactNode }) {
+/**
+ * SCRUM-1236 — a row of a party card as the design page draws it: 13px, the
+ * label muted at the left, the value at the right, at least 24px tall. The
+ * row's icon is the design's to leave out; the words are the till's.
+ */
+function InfoRow({ label, value }: { icon?: typeof Wallet; label: string; value: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-1.5">
-      <span className="flex items-center gap-2 text-muted-foreground shrink-0">
-        {Icon && <Icon className="w-4 h-4" />}
-        {label}
-      </span>
-      <span className="text-right font-medium">{value}</span>
+    <div className="flex items-center justify-between gap-2 min-h-6 py-0.5 text-[13px]">
+      <span className="text-muted-foreground min-w-0">{label}</span>
+      <span className="text-right font-semibold min-w-0">{value}</span>
     </div>
   );
 }
@@ -840,7 +842,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
             </span>
           ) : (
           <span
-            className={`text-3xl font-black tabular-nums ${
+            className={`text-[22px] font-extrabold tabular-nums ${
               dashed ? 'text-muted-foreground' : bill.outstanding > 0 ? 'text-amber-400' : 'text-emerald-400'
             }`}
           >
@@ -959,8 +961,9 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
           <InfoRow label="Ready" value={`${kitchenPlan.kitchen.readyOffsetMinutes} min before`} />
         )}
         {kitchenPlan.kitchen?.slipsTime && <InfoRow label="Slips print" value={kitchenPlan.kitchen.slipsTime} />}
+        {/* SCRUM-1236 — the plan's dishes two to a row, as the design page lists them. */}
         {kitchenPlan.setMenu.length > 0 && (
-          <div className="border-t mt-2 pt-2 space-y-1">
+          <div className="border-t mt-2 pt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-x-4">
             {kitchenPlan.setMenu.map((m, i) => (
               <InfoRow
                 key={`${m.lineId ?? m.productCode ?? m.name}-${i}`}
@@ -1084,7 +1087,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
     <SectionCard icon={ReceiptText} title="POS activity">
       <div className="space-y-2 text-sm">
         {party.partyExtraCharges.map((c) => (
-          <div key={c.id} className="rounded-lg border bg-background p-3">
+          <div key={c.id} className="rounded-[10px] bg-background px-2.5 py-2">
             <div className="flex items-center justify-between font-semibold">
               <span className="flex items-center gap-2">
                 {c.kind === 'ticket' ? (
@@ -1107,7 +1110,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
         {party.partyPayments.map((p) => {
           const Icon = paymentMethodIcon(paymentMethodKind(p.method));
           return (
-            <div key={p.id} className="rounded-lg border bg-background p-3">
+            <div key={p.id} className="rounded-[10px] bg-background px-2.5 py-2">
               <div className="flex items-center justify-between font-semibold">
                 <span className="flex items-center gap-2">
                   <Icon className="w-4 h-4 text-emerald-400" />
@@ -1126,7 +1129,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
         {partyDeposits.map((p) => {
           const Icon = paymentMethodIcon(paymentMethodKind(p.method));
           return (
-            <div key={p.id} className="rounded-lg border bg-background p-3">
+            <div key={p.id} className="rounded-[10px] bg-background px-2.5 py-2">
               <div className="flex items-center justify-between font-semibold">
                 <span className="flex items-center gap-2">
                   <Icon className="w-4 h-4 text-emerald-400" />
@@ -1171,11 +1174,15 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
     />
   );
 
+  // SCRUM-1236 — the guests' bands lead the first column, as the design page draws them (none on the F&B surface).
+  const arrivalsSection = (
+    <PartyArrivals party={party} surface={surface} mayDiscardBands={can('pos:band:discard')} mayReprint={can('pos:print:reprint')} onBillMoved={onChanged} />
+  );
   // F&B surface leads with kitchen/bar/timeline; reception leads with bill/contact.
   const leftColumn =
     surface === 'fnb'
       ? [kitchenSection, barSection, slipsSection, timelineSection]
-      : [billSection, eventSection, contactSection];
+      : [arrivalsSection, billSection, eventSection, contactSection];
   const rightColumn =
     surface === 'fnb'
       ? [eventSection, billSection, contactSection, activitySection]
@@ -1203,55 +1210,53 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
   }
 
   return (
-    <div className="h-full flex flex-col min-h-0">
-      {/* Header */}
-      <div className="shrink-0 mb-4">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-3"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          All parties
-        </button>
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div className="min-w-0">
-            <div className="flex items-center gap-3 flex-wrap">
-              <h2 className="text-2xl font-black tracking-tight">{party.title}</h2>
+    <div className="h-full flex flex-col min-h-0 gap-2.5">
+      {/* Header — SCRUM-1236: back link, title and its labels, one line of facts; the confirmation at the right. */}
+      <div className="shrink-0 flex items-center justify-between gap-3 flex-wrap">
+        <div className="min-w-0 flex flex-col gap-1">
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex items-center gap-1.5 self-start min-h-6 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ArrowLeft className="w-[18px] h-[18px]" />
+            All parties
+          </button>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h2 className="text-[22px] font-extrabold leading-tight">{party.title}</h2>
+            <span
+              className={`h-[22px] inline-flex items-center text-[11px] font-bold uppercase rounded-full px-[9px] ${STATUS_STYLE[party.status]}`}
+            >
+              {PARTY_STATUS_LABELS[party.status]}
+            </span>
+            {party.bookingLabel && (
               <span
-                className={`text-xs font-bold uppercase tracking-wide rounded-full px-2.5 py-1 ${STATUS_STYLE[party.status]}`}
+                className={`h-[22px] inline-flex items-center text-[11px] font-bold uppercase rounded-full px-[9px] ${BOOKING_LABEL_STYLE[party.bookingLabel]}`}
+                data-testid="party-booking-label"
               >
-                {PARTY_STATUS_LABELS[party.status]}
+                {PARTY_BOOKING_LABEL_WORDS[party.bookingLabel]}
               </span>
-              {party.bookingLabel && (
-                <span
-                  className={`text-xs font-bold uppercase tracking-wide rounded-full px-2.5 py-1 ${BOOKING_LABEL_STYLE[party.bookingLabel]}`}
-                  data-testid="party-booking-label"
-                >
-                  {PARTY_BOOKING_LABEL_WORDS[party.bookingLabel]}
-                </span>
-              )}
-              {party.bookingNumber && (
-                <span className="text-sm font-semibold text-muted-foreground tabular-nums" data-testid="party-booking-number">
-                  Booking {party.bookingNumber}
-                </span>
-              )}
-            </div>
-            <p className="text-muted-foreground mt-1">
+            )}
+            {party.bookingNumber && (
+              <span className="text-[13px] text-muted-foreground tabular-nums" data-testid="party-booking-number">
+                Booking {party.bookingNumber}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-muted-foreground">
+            <span>
               {party.childName}
               {party.kidAge ? ` · turning ${party.kidAge}` : ''} · {party.startTime}–{party.endTime} ·{' '}
               {party.location}
-            </p>
+            </span>
             {party.guestOrdersPaidBy && (
-              <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-1 text-sm" data-testid="party-deposit-rule">
-                <span className="text-muted-foreground">{PARTY_DEPOSIT_RULE_QUESTION}</span>
-                <span className="font-semibold">{PARTY_DEPOSIT_RULE_WORDS[party.guestOrdersPaidBy]}</span>
-              </p>
+              <span className="inline-flex flex-wrap items-center gap-1.5" data-testid="party-deposit-rule">
+                <span>· {PARTY_DEPOSIT_RULE_QUESTION}</span>
+                <span className="font-semibold text-foreground">{PARTY_DEPOSIT_RULE_WORDS[party.guestOrdersPaidBy]}</span>
+              </span>
             )}
-            {/* SCRUM-1200 — a cancelled party is never sent its booking confirmation. */}
-            {party.bookingLabel && party.status !== 'cancelled' && <BookingConfirmationCard eventId={party.id} branchId={apiBranchIdForSlug(party.branchId)} />}
             {((party.lastEditedBy && party.lastEditedAt) || party.editSync) && (
-              <div className="inline-flex items-center gap-1.5 mt-2 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
                 {party.lastEditedBy && party.lastEditedAt && (
                   <>
                     <Pencil className="w-3 h-3" />
@@ -1275,19 +1280,26 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                     {party.editSync.state === 'failed' ? 'Refused' : 'Pending'}
                   </span>
                 )}
-              </div>
+              </span>
             )}
           </div>
+        </div>
+        {/* SCRUM-1200 — a cancelled party is never sent its booking confirmation. */}
+        {party.bookingLabel && party.status !== 'cancelled' && (
+          <div className="shrink-0 [&>[data-testid=booking-confirmation]]:mt-0">
+            <BookingConfirmationCard eventId={party.id} branchId={apiBranchIdForSlug(party.branchId)} />
+          </div>
+        )}
+      </div>
           {/* SCRUM-953 — the row wraps inside its column (six buttons with a settlement open overflowed it). */}
-          <div className={PARTY_ACTIONS_ROW}>
+          <div className={PARTY_ACTIONS_ROW} data-testid="party-actions">
             {/* SCRUM-1200 — a cancelled party is not edited and its parent is not messaged from here;
                 the page already says it is cancelled. */}
             {!partyCancelled && (
               <>
                 <Button
                   variant="outline"
-                  size="lg"
-                  className="gap-2 h-12"
+                  className={PARTY_ACTION}
                   onClick={() => setShowMessage(true)}
                 >
                   <MessageCircle className="w-5 h-5" />
@@ -1295,8 +1307,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                 </Button>
                 <Button
                   variant="outline"
-                  size="lg"
-                  className="gap-2 h-12"
+                  className={PARTY_ACTION}
                   onClick={() => openUnlessBlocked(() => setEditing(true))}
                 >
                   <Pencil className="w-5 h-5" />
@@ -1308,8 +1319,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
             {plan && partyCancelled && settlement?.state !== 'settled' ? null : plan ? (
               <Button
                 variant="outline"
-                size="lg"
-                className="gap-2 h-12"
+                className={PARTY_ACTION}
                 disabled={settlement?.state === 'settled'}
                 onClick={() => openUnlessBlocked(() => setShowSettle(true), true)}
               >
@@ -1323,8 +1333,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
             ) : (
               <Button
                 variant="outline"
-                size="lg"
-                className="gap-2 h-12"
+                className={PARTY_ACTION}
                 onClick={() => openUnlessBlocked(() => setShowTickets(true))}
               >
                 <Ticket className="w-5 h-5" />
@@ -1334,8 +1343,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
             {settlement?.state === 'open' && (
               <Button
                 variant="outline"
-                size="lg"
-                className="gap-2 h-12"
+                className={PARTY_ACTION}
                 disabled={!mayCancelSettlement}
                 title={!mayCancelSettlement ? 'Cancelling a settlement needs the till’s void permission.' : undefined}
                 onClick={() => openUnlessBlocked(() => setCancelling({ reason: '', busy: false }))}
@@ -1348,8 +1356,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
             {mayCancelBooking && (
               <Button
                 variant="outline"
-                size="lg"
-                className="gap-2 h-12"
+                className={PARTY_ACTION}
                 data-testid="party-cancel-booking-open"
                 onClick={() => openUnlessBlocked(() => setCancelBooking({ busy: false, error: null }), true)}
               >
@@ -1360,8 +1367,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
             {mayChangeCustomLines && (
               <Button
                 variant="outline"
-                size="lg"
-                className="gap-2 h-12"
+                className={PARTY_ACTION}
                 onClick={() => openUnlessBlocked(() => setShowCustomLines(true))}
                 data-testid="party-change-lines"
               >
@@ -1372,8 +1378,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
             {/* SCRUM-1200 — nothing is added to a cancelled party's tab. */}
             <Button
               variant="outline"
-              size="lg"
-              className="gap-2 h-12"
+              className={PARTY_ACTION}
               disabled={partyCancelled}
               title={partyCancelled ? PARTY_CANCELLED_NOTE : undefined}
               onClick={() => openUnlessBlocked(() => setShowFnb(true))}
@@ -1387,8 +1392,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
             {mayTakeDeposit && (
               <Button
                 variant="outline"
-                size="lg"
-                className="gap-2 h-12"
+                className={PARTY_ACTION}
                 disabled={depositOff}
                 title={depositNeedsPrice ? PARTY_DEPOSIT_NEEDS_PRICE : readingBill ? READING_BILL : undefined}
                 onClick={() => openUnlessBlocked(() => setShowDeposit(true), true)}
@@ -1403,7 +1407,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
             {/* SCRUM-1200 — a cancelled party takes no balance: the button says so, and the line under it why. */}
             {partyCancelled ? (
               <>
-                <Button size="lg" className="gap-2 h-12" disabled data-testid="party-cancelled-no-balance">
+                <Button className={PARTY_MAIN_ACTION} disabled data-testid="party-cancelled-no-balance">
                   <Wallet className="w-5 h-5" />
                   Party cancelled
                 </Button>
@@ -1411,8 +1415,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
               </>
             ) : (
             <Button
-              size="lg"
-              className="gap-2 h-12"
+              className={PARTY_MAIN_ACTION}
               disabled={unpriced !== null || requoting || bill.outstanding <= 0 || (takesSettlement && !plan)}
               title={cannotSettle ? noQuote?.reason : undefined}
               onClick={() =>
@@ -1436,11 +1439,9 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
             {/* SCRUM-1139 — why it cannot be settled yet, under the buttons. */}
             {cannotSettle && !partyCancelled && <p className="basis-full text-right text-xs text-muted-foreground">{noQuote?.reason}</p>}
           </div>
-        </div>
-      </div>
 
-      {/* Body */}
-      <ScrollArea className="flex-1 -mx-1 px-1">
+      {/* Body — SCRUM-1236: one scroll for both columns of cards, 10px apart. */}
+      <ScrollArea className="flex-1 min-h-0 -mx-1 px-1">
         {/* SCRUM-1200 — a refunded settlement that left guests on the tab: why Settle party is refused, and the discard. */}
         <PartyTabAfterRefund
           settlement={settlement}
@@ -1448,14 +1449,13 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
           mayDiscard={can('pos:band:discard')}
           onChanged={onChanged}
         />
-        <PartyArrivals party={party} surface={surface} mayDiscardBands={can('pos:band:discard')} mayReprint={can('pos:print:reprint')} onBillMoved={onChanged} />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pb-2">
-          <div className="space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 pb-2">
+          <div className="space-y-2.5">
             {leftColumn.map((node, i) => (
               <Fragment key={i}>{node}</Fragment>
             ))}
           </div>
-          <div className="space-y-4">
+          <div className="space-y-2.5">
             {rightColumn.map((node, i) => (
               <Fragment key={i}>{node}</Fragment>
             ))}
