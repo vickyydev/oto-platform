@@ -902,7 +902,7 @@ export default function MerchStation() {
 
         {stage === 'order' && (
           <div className={`flex h-full min-h-0 ${mobile ? 'flex-col overflow-y-auto' : ''}`}>
-            <div className={`min-w-0 flex flex-col bg-card/20 ${mobile ? 'h-[45dvh] min-h-72 shrink-0 p-4 border-b' : 'flex-1 p-6 border-r'}`}>
+            <div className={`min-w-0 flex flex-col bg-card/20 ${mobile ? 'h-[45dvh] min-h-72 shrink-0 p-4 border-b' : 'flex-1 p-(--pad) border-r'}`}>
               {/* SCRUM-1200 — staff side only, never on the customer display. */}
               <PartyOrderBanner state={partyOrder} />
               {(!stockIsServerBacked() || !shopFromPlatform) && (
@@ -923,7 +923,7 @@ export default function MerchStation() {
               </div>
             </div>
             {/* Scrolls as a column on a short screen, as the ticket till's panel does. */}
-            <div className={`shrink-0 bg-sidebar ${mobile ? 'w-full p-4' : orderFold.folded ? ORDER_RAIL_FRAME : 'w-[380px] p-6 overflow-y-auto'}`}>
+            <div className={`shrink-0 bg-sidebar ${mobile ? 'w-full p-4' : orderFold.folded ? ORDER_RAIL_FRAME : 'w-(--pane) p-6 overflow-y-auto compact:px-3.5 compact:py-3'}`}>
               <MerchCart
                 // SCRUM-1213 — the iPad mini column (not on the phone): lines scroll, the foot stays, it folds.
                 {...(mobile ? {} : { column: orderFold })}

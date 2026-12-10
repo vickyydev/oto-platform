@@ -180,8 +180,8 @@ function tillScreen(): ReactNode {
 function TillFrame() {
   const staffTill = h('div', { className: 'flex h-full w-full bg-background text-foreground overflow-hidden' },
     h('div', { className: 'flex-1 flex flex-col border-r bg-card/30 min-w-0' },
-      h('div', { id: 'region', className: 'flex-1 overflow-hidden relative p-6' }, tillScreen())),
-    h('div', { className: 'w-[360px] min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto' }));
+      h('div', { id: 'region', className: 'flex-1 min-h-0 overflow-hidden relative p-(--pad)' }, tillScreen())),
+    h('div', { className: 'w-(--pane) min-w-0 bg-card flex flex-col px-5 pt-4 pb-5 overflow-y-auto compact:px-3.5 compact:pt-3 compact:pb-3.5' }));
   return h('div', { className: 'h-[100dvh] w-full flex flex-col bg-background' },
     h('div', { className: 'shrink-0', style: { height: 206 }, 'data-chrome': 'staging' }),
     h('div', { className: 'flex-1 flex min-h-0' },

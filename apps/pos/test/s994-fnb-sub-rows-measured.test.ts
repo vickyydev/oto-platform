@@ -371,7 +371,7 @@ describe("the harness draws the till's own staff banners above the menu", () => 
   const phone = ['components', 'mobile', 'order-station', 'MobileOrderStation.tsx'];
   // [where, its path, the text, whether the harness draws it word for word too]
   const pins: [string, string[], string, boolean?][] = [
-    ['OrderStation', desk, 'flex-1 min-w-0 flex flex-col p-6 border-r bg-card/20'],
+    ['OrderStation', desk, 'flex-1 min-w-0 flex flex-col p-(--pad) border-r bg-card/20'],
     ['OrderStation', desk, '<FoodSafetyBanner wristband={wristband} />', false],
     ['OrderStation', desk, 'mb-4 shrink-0 rounded-xl border border-amber-500/50 bg-amber-500/15 px-4 py-3 text-amber-900 dark:text-amber-100'],
     ['OrderStation', desk, 'text-sm font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200', false],

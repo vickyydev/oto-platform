@@ -1016,7 +1016,8 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
   /*
    * SCRUM-1236 — the tablet till's column draws the foot as the owner's
    * design does: a small subtotal and tax, the Total large in the till's
-   * colour, then Cancel and Pay at 56px, Pay twice as wide with an arrow.
+   * colour, then Cancel and Pay at 56px (48px on a small screen, `--btn`),
+   * Pay twice as wide with an arrow.
    * The phone till and a party's tickets keep the foot as it was.
    */
   const totalsAndButtons = column ? (
@@ -1041,11 +1042,11 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
       </div>
 
       <div className="grid grid-cols-3 gap-2.5">
-        <Button variant="outline" className="col-span-1 h-14 rounded-[14px] bg-card text-[15px] font-semibold" onClick={onCancel}>
+        <Button variant="outline" className="col-span-1 h-(--btn) rounded-[14px] compact:rounded-xl bg-card text-[15px] font-semibold" onClick={onCancel}>
           Cancel
         </Button>
         <Button
-          className="col-span-2 h-14 rounded-[14px] gap-2 text-base font-bold"
+          className="col-span-2 h-(--btn) rounded-[14px] compact:rounded-xl gap-2 text-base font-bold"
           onClick={onPay}
           disabled={!canPay || unquotable}
           title={payBlockedReason ?? undefined}
@@ -1158,7 +1159,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
         {/* SCRUM-1236 — the title at the owner's design size, with Held sales
             beside it as the design draws it, then the panel's fold. */}
         <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
-          <h2 className="text-xl font-bold shrink-0">Current Order</h2>
+          <h2 className="text-xl font-bold shrink-0 compact:text-lg">Current Order</h2>
           <div className="flex items-center justify-end gap-1.5 min-w-0">
             {heldSales && <HeldSalesButton compact held={heldSales.held} onOpen={heldSales.onOpen} />}
             <Button
@@ -1211,7 +1212,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
           </div>
         )}
 
-        <div className="flex-1 min-h-0 overflow-y-auto -mx-5 px-5 pt-1 pb-1" data-testid="order-scroll">
+        <div className="flex-1 min-h-0 overflow-y-auto -mx-5 px-5 pt-1 pb-1 compact:-mx-3.5 compact:px-3.5" data-testid="order-scroll">
           {linesBlock}
           {belowLines && <div className="mt-3">{belowLines}</div>}
         </div>

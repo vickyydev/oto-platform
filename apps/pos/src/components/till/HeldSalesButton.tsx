@@ -69,7 +69,14 @@ export function HeldSalesButton({
         )}
       >
         <Hourglass className="h-3.5 w-3.5 shrink-0" />
-        <span className="min-w-0 truncate">{words}</span>
+        {/* SCRUM-1236 — on a small screen (the owner's responsive note) the
+            narrow column has no room for the words beside its title: the
+            hourglass and the count, as the folded rail draws them, the words
+            its tooltip and its name for a screen reader. */}
+        <span className="min-w-0 truncate compact:sr-only">{words}</span>
+        {held.loaded && (
+          <span aria-hidden="true" className="hidden tabular-nums compact:inline">{held.error ? '!' : count}</span>
+        )}
       </button>
     );
   }

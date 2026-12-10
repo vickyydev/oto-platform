@@ -33,6 +33,8 @@ describe('SCRUM-1239: which station is an F&B station', () => {
     expect(app).toContain('if (fnbHome) return <Redirect to="/order-station" replace />;');
     const header = src('components/shared/StationHeader.tsx');
     expect(header).toContain('const showTickets = !isFnbStation(useStation().station);');
-    expect(header.match(/\{showTickets && \(active === 'tickets'/g)).toHaveLength(2);
+    // The Focus strip draws its own; the top row's tabs are one list (SCRUM-1236, the "More" menu).
+    expect(header.match(/\{showTickets && \(active === 'tickets'/g)).toHaveLength(1);
+    expect(header).toContain("...(showTickets ? [{ key: 'tickets' as const, label: 'Tickets', href: '/' }] : []),");
   });
 });
