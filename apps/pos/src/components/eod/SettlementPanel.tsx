@@ -4,17 +4,30 @@ import { ApiError, idemKey } from '@/api/client';
 import { settlementsApi, settlementWord, type SettlementSummary } from '@/api/settlements';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 /** Settlement stays separate from the count: it never rewrites a locked End of Day. */
 export function SettlementPanel({
   branchId,
   date,
   canSettle,
+  look,
 }: {
   branchId: string;
   date: string;
   canSettle: boolean;
+  /**
+   * SCRUM-1236 — the iPad's End of Day as the owner's design draws it: the
+   * words beside the title, the fields and buttons a finger's height. The
+   * phone keeps its own.
+   */
+  look?: 'till';
 }) {
+  const till = look === 'till';
+  const select = till
+    ? 'h-11 rounded-[10px] bg-card border border-border px-3 text-sm text-foreground w-full'
+    : 'h-10 rounded-lg bg-muted border border-border px-2 text-sm text-foreground w-full';
+  const action = till ? 'h-11 min-w-[140px]' : undefined;
   const [data, setData] = useState<SettlementSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -107,17 +120,17 @@ export function SettlementPanel({
     (batch) => batch.deviceId === deviceId && batch.state === 'pending',
   );
   return (
-    <Card className="p-4 sm:p-5 bg-card/50 space-y-3">
+    <Card className={till ? 'rounded-[14px] bg-card shadow-none px-4 pt-3 pb-3.5 space-y-2.5' : 'p-4 sm:p-5 bg-card/50 space-y-3'}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">Payment settlement</h3>
-        <Button variant="outline" size="sm" onClick={() => void load()}>
+        <div className={till ? 'min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5' : 'contents'}>
+          <h3 className={till ? 'text-sm font-bold' : 'text-sm font-semibold'}>Payment settlement</h3>
+          {till && <SettlementNote />}
+        </div>
+        <Button variant="outline" size="sm" className={till ? 'h-11 shrink-0' : undefined} onClick={() => void load()}>
           Refresh settlement
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Compare terminal and 2C2P batches with recorded payments. A closed day's cash count stays
-        unchanged.
-      </p>
+      {!till && <SettlementNote />}
       {error && (
         <p role="alert" className="text-sm text-amber-600">
           {error}
@@ -141,7 +154,7 @@ export function SettlementPanel({
                 Terminal
                 <select
                   aria-label="Settlement terminal"
-                  className="h-10 rounded-lg bg-muted border border-border px-2 text-sm text-foreground w-full"
+                  className={select}
                   value={deviceId}
                   onChange={(event) => setDeviceId(event.target.value)}
                   disabled={!!running}
@@ -157,6 +170,7 @@ export function SettlementPanel({
               </label>
               <Button
                 variant="outline"
+                className={action}
                 disabled={!deviceId || !!running || waiting}
                 onClick={() => void run()}
               >
@@ -175,7 +189,7 @@ export function SettlementPanel({
               Export payments
               <select
                 aria-label="Export payment scope"
-                className="h-10 rounded-lg bg-muted border border-border px-2 text-sm text-foreground w-full"
+                className={select}
                 value={tid}
                 onChange={(event) => setTid(event.target.value)}
               >
@@ -185,16 +199,25 @@ export function SettlementPanel({
                 ))}
               </select>
             </label>
-            <Button variant="outline" disabled={busy} onClick={() => void download()}>
+            <Button variant="outline" className={action} disabled={busy} onClick={() => void download()}>
               {busy ? 'Downloading…' : 'Download CSV'}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className={cn('text-muted-foreground', till ? 'text-[11px]' : 'text-xs')}>
             Payments without a terminal ID have a blank TID in the all-payments CSV.
           </p>
         </>
       )}
     </Card>
+  );
+}
+
+function SettlementNote() {
+  return (
+    <p className="text-xs text-muted-foreground">
+      Compare terminal and 2C2P batches with recorded payments. A closed day's cash count stays
+      unchanged.
+    </p>
   );
 }
 

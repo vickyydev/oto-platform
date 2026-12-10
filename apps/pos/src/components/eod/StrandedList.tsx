@@ -79,27 +79,51 @@ export function StrandedList({
 }) {
   const shown = readOnly ? (override?.stranded ?? []) : rows;
   if (shown.length === 0) return null;
+  // SCRUM-1236 — the iPad's End of Day as the owner's design draws it: each
+  // one on a row with its three ways out at the right (under it where the row
+  // is narrow), the count of those left beside the title. The phone
+  // (`compact`) keeps its own.
+  const till = !compact;
   return (
-    <Card className={cn(compact ? 'p-4' : 'p-5', 'bg-card/50')}>
-      <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground mb-3">
-        <Users className="w-4 h-4 text-primary" />
-        Still counted inside
-        <span className="font-normal">
-          {readOnly ? '· at close' : '· resolve each before Close Day'}
+    <Card className={cn(compact ? 'p-4 bg-card/50' : '@container/stranded rounded-[14px] bg-card shadow-none px-4 pt-3 pb-3.5')}>
+      <div
+        className={cn(
+          'flex items-center gap-2 text-sm',
+          till ? 'flex-wrap justify-between font-bold mb-2.5' : 'font-medium text-muted-foreground mb-3',
+        )}
+      >
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <Users className="w-4 h-4 text-primary" />
+          Still counted inside
+          <span className={till ? 'text-xs font-medium text-muted-foreground' : 'font-normal'}>
+            {readOnly ? '· at close' : '· resolve each before Close Day'}
+          </span>
         </span>
+        {till && !readOnly && (
+          <span className="shrink-0 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-300 tabular-nums">
+            {shown.length} inside
+          </span>
+        )}
       </div>
-      <div className="space-y-2">
+      <div className={till ? 'space-y-1.5' : 'space-y-2'}>
         {shown.map((row) => (
-          <div key={`${row.kind}:${row.subjectId}`} className="rounded-xl bg-muted/40 p-3 space-y-2">
+          <div
+            key={`${row.kind}:${row.subjectId}`}
+            className={
+              till
+                ? 'rounded-[10px] bg-background px-3 py-2.5 flex flex-col gap-2 @2xl/stranded:flex-row @2xl/stranded:items-center @2xl/stranded:justify-between'
+                : 'rounded-xl bg-muted/40 p-3 space-y-2'
+            }
+          >
             <RowDetail row={row} />
             {!readOnly && (
-              <div className={cn('flex flex-wrap gap-2', compact && 'grid grid-cols-1')}>
+              <div className={cn('flex flex-wrap gap-2', compact && 'grid grid-cols-1', till && 'shrink-0')}>
                 {STRANDED_RESOLUTION_REASONS.map((reason) => (
                   <Button
                     key={reason}
                     variant="outline"
                     size="sm"
-                    className={compact ? 'h-10 w-full' : undefined}
+                    className={compact ? 'h-10 w-full' : 'h-11 bg-card'}
                     disabled={resolving !== null}
                     onClick={() => onResolve(row, reason)}
                   >

@@ -41,17 +41,18 @@ export function PayLaterOwedCard({ payLater, branchApiId, canMark, onChanged }: 
     }
   };
   return (
-    <Card className="p-5 bg-card/50 border border-amber-500/40" aria-label="Owed, Pay later">
-      <div className="flex items-center justify-between gap-2 text-sm font-medium mb-3">
-        <span className="flex items-center gap-2 text-muted-foreground">
+    // SCRUM-1236 — in the End of Day's card look of the owner's design, in the amber of what still waits.
+    <Card className="rounded-[14px] shadow-none px-4 pt-3 pb-3.5 bg-amber-500/10 border border-amber-500/40" aria-label="Owed, Pay later">
+      <div className="flex items-center justify-between gap-2 text-sm font-bold mb-2.5">
+        <span className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
           <Wallet className="w-4 h-4 text-amber-500" />
           Owed, Pay later
         </span>
         <span className="font-bold tabular-nums">฿{satangText(payLater.totalSatang)}</span>
       </div>
-      <ul className="space-y-3">
+      <ul className="space-y-1.5">
         {payLater.items.map((item) => (
-          <li key={item.extensionId} className="text-sm border-l-2 border-amber-500/50 pl-3 space-y-1">
+          <li key={item.extensionId} className="text-sm rounded-[10px] bg-card px-3 py-2.5 space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold">
                 {item.label}
@@ -63,6 +64,7 @@ export function PayLaterOwedCard({ payLater, branchApiId, canMark, onChanged }: 
             {canMark && (
               <div className="flex gap-2">
                 <Input
+                  className="h-11"
                   aria-label="Reason not collected"
                   placeholder="Reason not collected"
                   maxLength={500}
@@ -71,6 +73,7 @@ export function PayLaterOwedCard({ payLater, branchApiId, canMark, onChanged }: 
                 />
                 <Button
                   variant="outline"
+                  className="h-11 shrink-0"
                   disabled={!(reasons[item.extensionId] ?? '').trim() || busy !== null}
                   onClick={() => void mark(item.extensionId)}
                 >
@@ -81,7 +84,7 @@ export function PayLaterOwedCard({ payLater, branchApiId, canMark, onChanged }: 
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs text-muted-foreground">
+      <p className="mt-2.5 text-xs text-muted-foreground">
         {canMark
           ? 'Take each at pick-up, or mark it not collected with a reason. The day closes once none is owed.'
           : 'Take each at pick-up. Only a manager can mark an amount not collected. The day closes once none is owed.'}

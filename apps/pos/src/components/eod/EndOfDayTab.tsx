@@ -28,7 +28,8 @@ import { expectedDrawerCash, partPaidCloseRefusal } from '@oto/shared';
 import { PartyTenderBreakdown } from '@/components/eod/PartyTenderBreakdown';
 import { ConfirmedCardList } from '@/components/eod/ConfirmedCardList';
 import { useOperator } from '@/auth/OperatorContext';
-import { Lock, Vault } from 'lucide-react';
+import { Lock, Ticket, Vault } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { groupedBahtText } from '@/lib/bahtText';
 
 /**
@@ -73,7 +74,7 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
 
   if (!apiRecord) {
     return (
-      <Card className="p-5 bg-card/50">
+      <Card className={TILL_CARD}>
         <p role="status" className={error ? 'text-sm text-amber-600' : 'text-sm text-muted-foreground'}>
           {error ? `The End of Day could not be read from the platform — ${error}` : 'Loading End of Day…'}
         </p>
@@ -126,167 +127,191 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
           : 'Resolve everyone still counted inside, or ask a manager to close the day.'
         : null;
 
+  // SCRUM-1236 — AS THE OWNER'S DESIGN DRAWS IT: the cards scroll as one
+  // column — held sales beside the bottom line, the settlement, the channels,
+  // the cash count beside the voucher counts and the drawer's close-out, the
+  // notes, who is still counted inside — and Close Day stays at the foot of
+  // the screen with the reason it is shut beside it. Cards the design does not
+  // draw (the locked banner and receipt, the provisional banner, Owed, Pay
+  // later) keep their places in the column.
   return (
-    <div className="space-y-4">
-      {/* Locked banner */}
-      {readOnly && (
-        <Card className="p-4 border border-border bg-muted/30 flex items-center gap-3">
-          <Lock className="w-5 h-5 text-primary shrink-0" />
-          <div className="text-sm">
-            <span className="font-semibold">Day closed.</span>{' '}
-            <span className="text-muted-foreground">
-              Locked by {record.closedBy}
-              {closedAt && ` · ${closedAt.toLocaleString(undefined, GREGORIAN)}`}. Read-only.
-            </span>
-          </div>
-        </Card>
-      )}
-
-      {/* S2-15a round 2 — the receipt of a closed day; the provisional banner of an open one */}
-      {readOnly && (
-        <EodReceiptCard receipt={apiRecord.receipt ?? null} reprinting={reprinting} error={reprintError} onReprint={() => void reprint()} />
-      )}
-      <ProvisionalBanner boxes={provisional} canRequestStop={!closeBlocked} onRecheck={() => void recheck()} />
-      {/* SCRUM-774 — the day's held and part-paid sales */}
-      {!readOnly && <OpenSalesCard openSales={apiRecord.openSales} />}
-      {/* SCRUM-1223 — Owed, Pay later */}
-      {!readOnly && (
-        <PayLaterOwedCard payLater={apiRecord.payLater} branchApiId={apiRecord.branchId} canMark={canOverride}
-          onChanged={() => void recheck()} />
-      )}
-
-      {/* Summary bar */}
-      <ReconSummary record={record} />
-
-      <SettlementPanel key={`${apiRecord.branchId}:${date}`} branchId={apiRecord.branchId} date={date} canSettle={can('pos:payment:settle')} />
-
-      {/* Reconciliation table */}
-      <Card className="p-5 bg-card/50">
-        <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground mb-3">
-          <Vault className="w-4 h-4 text-primary" />
-          Reconciliation by channel
-          <span className="font-normal">· each EDC terminal listed by TID</span>
-        </div>
-        <ReconTable
-          lines={record.lines}
-          terminals={terminals}
-          readOnly={readOnly}
-          onActual={setActual}
-        />
-      </Card>
-
-      {/* Cash count */}
-      <CashCountCard
-        cashCount={record.cashCount}
-        expectedCashTHB={expectedCash}
-        floatSourceLabel={floatSourceLabel}
-        readOnly={readOnly}
-        onCounted={setCounted}
-      >
-        <PartyTenderBreakdown lines={apiRecord.lines} terminals={terminals} />
-        <ConfirmedCardList lines={apiRecord.lines} />
-        <CashMovementList movements={apiRecord.cashMovements} />
-      </CashCountCard>
-
-      {/* Voucher counts */}
-      <Card className="p-5 bg-card/50">
-        <div className="text-sm font-medium text-muted-foreground mb-4">Voucher counts</div>
-        <div className="grid grid-cols-2 gap-4">
-          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-            Handed out
-            <AmountInput
-              unit="count"
-              ariaLabel="Vouchers handed out"
-              value={record.vouchers.handedOut}
-              disabled={readOnly}
-              onChange={(v) => setVouchers({ handedOut: v })}
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-            Redeemed
-            <AmountInput
-              unit="count"
-              ariaLabel="Vouchers redeemed"
-              value={record.vouchers.redeemed}
-              disabled={readOnly}
-              onChange={(v) => setVouchers({ redeemed: v })}
-            />
-          </label>
-        </div>
-      </Card>
-
-      {/* Notes */}
-      <Card className="p-5 bg-card/50">
-        <label className="block text-sm font-medium text-muted-foreground mb-2">Notes</label>
-        <Textarea
-          value={record.notes ?? ''}
-          disabled={readOnly}
-          placeholder="Explain any discrepancy (e.g. ฿500 over on EDC 2 — duplicate settlement)…"
-          onChange={(e) => {
-            const notes = e.target.value;
-            setRecord((prev) => withNotes(prev, notes));
-          }}
-          className="min-h-[88px] bg-muted/50 [color-scheme:dark]"
-        />
-      </Card>
-
-      {/* Close out the drawer */}
-      <Card className="p-5 bg-card/50">
-        <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground mb-4">
-          <Vault className="w-4 h-4 text-primary" />
-          Close out the drawer
-          <span className="font-normal">· seeds tomorrow's float</span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-            Float left in drawer (for tomorrow)
-            <AmountInput
-              ariaLabel="Float left in drawer for tomorrow"
-              value={record.floatLeftTHB}
-              disabled={readOnly}
-              onChange={(v) => setRecord((prev) => withFloatLeft(prev, v))}
-            />
-          </label>
-          <div className="rounded-xl bg-muted/50 px-4 py-3">
-            <div className="text-sm text-muted-foreground">Cash to bank tonight</div>
-            <div className="text-lg font-bold tabular-nums">
-              {banked === null ? '—' : `฿${groupedBahtText(banked)}`}
+    <div className="@container/eod flex-1 min-h-0 flex flex-col gap-2.5">
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2.5 pb-1">
+        {/* Locked banner */}
+        {readOnly && (
+          <Card className={cn(TILL_CARD, 'flex items-center gap-3')}>
+            <Lock className="w-5 h-5 text-primary shrink-0" />
+            <div className="text-sm">
+              <span className="font-semibold">Day closed.</span>{' '}
+              <span className="text-muted-foreground">
+                Locked by {record.closedBy}
+                {closedAt && ` · ${closedAt.toLocaleString(undefined, GREGORIAN)}`}. Read-only.
+              </span>
             </div>
-            <div className="text-xs text-muted-foreground">counted − float left</div>
+          </Card>
+        )}
+
+        {/* S2-15a round 2 — the receipt of a closed day; the provisional banner of an open one */}
+        {readOnly && (
+          <EodReceiptCard receipt={apiRecord.receipt ?? null} reprinting={reprinting} error={reprintError} onReprint={() => void reprint()} />
+        )}
+        <ProvisionalBanner boxes={provisional} canRequestStop={!closeBlocked} onRecheck={() => void recheck()} />
+
+        {/* SCRUM-774 — the day's held and part-paid sales, beside the summary bar */}
+        <div className={cn('grid gap-2.5', !readOnly && '@3xl/eod:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]')}>
+          {!readOnly && <OpenSalesCard openSales={apiRecord.openSales} />}
+          <ReconSummary record={record} look="till" />
+        </div>
+
+        {/* SCRUM-1223 — Owed, Pay later */}
+        {!readOnly && (
+          <PayLaterOwedCard payLater={apiRecord.payLater} branchApiId={apiRecord.branchId} canMark={canOverride}
+            onChanged={() => void recheck()} />
+        )}
+
+        <SettlementPanel key={`${apiRecord.branchId}:${date}`} branchId={apiRecord.branchId} date={date} canSettle={can('pos:payment:settle')} look="till" />
+
+        {/* Reconciliation table */}
+        <Card className={TILL_CARD}>
+          <div className={CARD_HEAD}>
+            <Vault className="w-4 h-4 text-primary" />
+            Reconciliation by channel
+            <span className={CARD_HEAD_NOTE}>· each EDC terminal listed by TID</span>
+          </div>
+          <ReconTable
+            lines={record.lines}
+            terminals={terminals}
+            readOnly={readOnly}
+            onActual={setActual}
+          />
+        </Card>
+
+        <div className="grid gap-2.5 items-start @3xl/eod:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          {/* Cash count */}
+          <CashCountCard
+            cashCount={record.cashCount}
+            expectedCashTHB={expectedCash}
+            floatSourceLabel={floatSourceLabel}
+            readOnly={readOnly}
+            onCounted={setCounted}
+          >
+            <PartyTenderBreakdown lines={apiRecord.lines} terminals={terminals} />
+            <ConfirmedCardList lines={apiRecord.lines} />
+            <CashMovementList movements={apiRecord.cashMovements} />
+          </CashCountCard>
+
+          <div className="flex flex-col gap-2.5">
+            {/* Voucher counts */}
+            <Card className={TILL_CARD}>
+              <div className={CARD_HEAD}>
+                <Ticket className="w-4 h-4 text-primary" />
+                Voucher counts
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className={FIELD_LABEL}>
+                  Handed out
+                  <AmountInput
+                    unit="count"
+                    ariaLabel="Vouchers handed out"
+                    value={record.vouchers.handedOut}
+                    disabled={readOnly}
+                    onChange={(v) => setVouchers({ handedOut: v })}
+                  />
+                </label>
+                <label className={FIELD_LABEL}>
+                  Redeemed
+                  <AmountInput
+                    unit="count"
+                    ariaLabel="Vouchers redeemed"
+                    value={record.vouchers.redeemed}
+                    disabled={readOnly}
+                    onChange={(v) => setVouchers({ redeemed: v })}
+                  />
+                </label>
+              </div>
+            </Card>
+
+            {/* Close out the drawer */}
+            <Card className={TILL_CARD}>
+              <div className={CARD_HEAD}>
+                <Vault className="w-4 h-4 text-primary" />
+                Close out the drawer
+                <span className={CARD_HEAD_NOTE}>· seeds tomorrow's float</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 items-end">
+                <label className={FIELD_LABEL}>
+                  Float left in drawer (for tomorrow)
+                  <AmountInput
+                    ariaLabel="Float left in drawer for tomorrow"
+                    value={record.floatLeftTHB}
+                    disabled={readOnly}
+                    onChange={(v) => setRecord((prev) => withFloatLeft(prev, v))}
+                  />
+                </label>
+                <div className="rounded-[10px] bg-background px-3 py-2.5">
+                  <div className="text-xs text-muted-foreground">Cash to bank tonight</div>
+                  <div className="text-xl font-extrabold tabular-nums">
+                    {banked === null ? '—' : `฿${groupedBahtText(banked)}`}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">counted − float left</div>
+                </div>
+              </div>
+            </Card>
           </div>
         </div>
-      </Card>
 
-      {/* S2-15a round 2 — who is still counted inside, resolved here; the override on a closed day */}
-      <StrandedList
-        rows={stranded}
-        override={apiRecord.override ?? null}
-        readOnly={readOnly}
-        resolving={resolving}
-        error={resolveError}
-        canOverride={canOverride}
-        overrideReason={overrideReason}
-        onOverrideReason={setOverrideReason}
-        onResolve={(row, reason) => void resolve(row, reason)}
-      />
+        {/* Notes */}
+        <Card className={TILL_CARD}>
+          <label className={cn(CARD_HEAD, 'block')}>Notes</label>
+          <Textarea
+            value={record.notes ?? ''}
+            disabled={readOnly}
+            placeholder="Explain any discrepancy (e.g. ฿500 over on EDC 2 — duplicate settlement)…"
+            onChange={(e) => {
+              const notes = e.target.value;
+              setRecord((prev) => withNotes(prev, notes));
+            }}
+            className="min-h-[56px] rounded-[10px] bg-card text-[13px] [color-scheme:dark]"
+          />
+        </Card>
 
-      {/* Close day */}
+        {/* S2-15a round 2 — who is still counted inside, resolved here; the override on a closed day */}
+        <StrandedList
+          rows={stranded}
+          override={apiRecord.override ?? null}
+          readOnly={readOnly}
+          resolving={resolving}
+          error={resolveError}
+          canOverride={canOverride}
+          overrideReason={overrideReason}
+          onOverrideReason={setOverrideReason}
+          onResolve={(row, reason) => void resolve(row, reason)}
+        />
+      </div>
+
+      {/* Close day — at the foot of the screen, its reason beside it */}
       {!readOnly && (
-        <div className="flex flex-col items-end gap-2 pb-2">
+        <div className="shrink-0 flex flex-wrap items-center justify-end gap-x-3.5 gap-y-1 border-t pt-2">
           {closeError && (
-            <p role="alert" className="text-xs text-amber-600">
+            <p role="alert" className="min-w-0 flex-1 text-right text-xs text-amber-600">
               {closeError}
             </p>
           )}
           {closeBlockedReason && !closeError && (
-            <p role="status" className="max-w-xl text-right text-xs text-amber-600" data-testid="close-day-blocked-reason">
+            <p role="status" className="min-w-0 flex-1 max-w-xl text-right text-xs text-amber-600" data-testid="close-day-blocked-reason">
               {closeBlockedReason}
             </p>
           )}
           <ConfirmCloseDay key={`${branch}:${date}:${operator?.id}`} branch={branch} date={date} expected={record.totalExpectedTHB}
-            disabled={!operator || closing || closeBlocked} className="h-12 px-8 gap-2" recheck={recheck} close={close} />
+            disabled={!operator || closing || closeBlocked} className="h-12 px-5 gap-2 rounded-xl text-[15px] font-bold" recheck={recheck} close={close} />
         </div>
       )}
     </div>
   );
 }
+
+/** SCRUM-1236 — a card of the End of Day as the owner's design draws it. */
+const TILL_CARD = 'rounded-[14px] bg-card shadow-none px-4 pt-3 pb-3.5';
+const CARD_HEAD = 'flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-bold mb-2.5';
+const CARD_HEAD_NOTE = 'text-xs font-medium text-muted-foreground';
+const FIELD_LABEL = 'flex flex-col gap-1 text-xs text-muted-foreground';
