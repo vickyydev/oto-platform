@@ -5232,8 +5232,10 @@ export default function Till() {
               onBack={handlePaymentBack}
               paymentStage={paymentStage}
               saveRefusal={saveRefusal}
-              holdControls={
+              // SCRUM-1236 — Hold sale at the right of the step's title row, as the owner's design draws it.
+              headerActions={
                 <HoldSaleButtons
+                  compact
                   holdReason={holdReasons.hold}
                   partPaidReason={holdReasons.partPaid}
                   showPartPaid={partPaidShown(paymentStage.state.partial, paidOnScreen)}

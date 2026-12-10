@@ -56,6 +56,11 @@ export interface HoldButtonsProps {
    * lib/heldSales). Left out, it shows as it always did.
    */
   showPartPaid?: boolean;
+  /**
+   * SCRUM-1236 — the counter till's title row (the owner's design): the same
+   * buttons and reasons, small and side by side at the row's right end.
+   */
+  compact?: boolean;
 }
 
 // SCRUM-884 — in the split view (a till screen whose payment panel is under
@@ -63,7 +68,28 @@ export interface HoldButtonsProps {
 // the row: the labels wrap between words there and the buttons grow with them.
 const SPLIT_BUTTON = 'md:@max-xl:h-auto md:@max-xl:min-h-14 md:@max-xl:px-3 md:@max-xl:py-2 md:@max-xl:whitespace-normal';
 
-export function HoldSaleButtons({ holdReason, partPaidReason, onHold, onSavePartPaid, showPartPaid = true }: HoldButtonsProps) {
+export function HoldSaleButtons({ holdReason, partPaidReason, onHold, onSavePartPaid, showPartPaid = true, compact = false }: HoldButtonsProps) {
+  if (compact) {
+    const button = 'h-9 gap-1.5 rounded-[10px] bg-card px-3 text-[13px] font-semibold whitespace-nowrap';
+    return (
+      <div className="flex flex-wrap items-start justify-end gap-2" data-testid="hold-sale-buttons">
+        <div className="flex flex-col items-end gap-1">
+          <Button variant="outline" className={button} disabled={holdReason !== null} onClick={onHold}>
+            <PauseCircle className="h-4 w-4" />
+            Hold sale
+          </Button>
+          {holdReason && <p className="max-w-64 text-right text-xs text-muted-foreground" data-testid="hold-sale-reason">{holdReason}</p>}
+        </div>
+        {showPartPaid && <div className="flex flex-col items-end gap-1">
+          <Button variant="outline" className={button} disabled={partPaidReason !== null} onClick={onSavePartPaid}>
+            <Wallet className="h-4 w-4" />
+            Save as partly paid
+          </Button>
+          {partPaidReason && <p className="max-w-64 text-right text-xs text-muted-foreground" data-testid="part-paid-reason">{partPaidReason}</p>}
+        </div>}
+      </div>
+    );
+  }
   return (
     <div className="mt-6 grid grid-cols-2 gap-3" data-testid="hold-sale-buttons">
       <div className="flex flex-col gap-1">
