@@ -510,7 +510,7 @@ async function linesOfBuild(db: Exec, q: { operatorId: string; branchId: string;
     if (under >= 0) lines.splice(under + 1, 0, line);
     else lines.push(line);
   }
-  const codes =[...(c.food ?? []).map((f) => f.productCode), ...(c.socksFree > 0 ? SOCKS_PRODUCT_CODES : [])];
+  const codes = [...(c.food ?? []).map((f) => f.productCode), ...(c.socksFree > 0 ? SOCKS_PRODUCT_CODES : [])];
   const byCode = new Map<string, { id: string; name: string }>();
   if (codes.length > 0) {
     const rows = await db
