@@ -1,186 +1,195 @@
 {
   "widthDots": 576,
-  "heightDots": 506,
+  "heightDots": 822,
   "overflow": [],
   "items": [
     {
       "k": "text",
-      "x": 141,
-      "baselineY": 59,
-      "w": 294,
-      "sizeDots": 56,
+      "x": 124,
+      "baselineY": 75,
+      "w": 329,
+      "sizeDots": 64,
       "weight": "bold",
       "text": "KITCHEN"
     },
     {
       "k": "invert",
-      "x": 8,
-      "y": 8,
-      "w": 560,
-      "h": 65
+      "x": 14,
+      "y": 14,
+      "w": 548,
+      "h": 79
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 119,
-      "w": 183,
-      "sizeDots": 48,
+      "x": 14,
+      "baselineY": 152,
+      "w": 198,
+      "sizeDots": 52,
       "weight": "bold",
       "text": "#F-2207"
     },
     {
       "k": "text",
-      "x": 445,
-      "baselineY": 119,
-      "w": 123,
-      "sizeDots": 48,
+      "x": 428,
+      "baselineY": 152,
+      "w": 134,
+      "sizeDots": 52,
       "weight": "bold",
       "text": "14:41"
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 150,
-      "w": 386,
-      "sizeDots": 30,
+      "x": 14,
+      "baselineY": 200,
+      "w": 438,
+      "sizeDots": 34,
       "weight": "bold",
       "text": "For Mali (Band 3) · Привет"
     },
     {
       "k": "warning",
-      "x": 16,
-      "y": 174,
-      "size": 28
+      "x": 28,
+      "y": 245,
+      "size": 30
     },
     {
       "k": "text",
-      "x": 54,
-      "baselineY": 195,
-      "w": 465,
-      "sizeDots": 28,
+      "x": 69,
+      "baselineY": 267,
+      "w": 359,
+      "sizeDots": 30,
       "weight": "bold",
-      "text": "ALLERGY (Mali (Band 3) · Привет):"
+      "text": "ALLERGY (Mali (Band 3) ·"
     },
     {
       "k": "text",
-      "x": 54,
-      "baselineY": 228,
-      "w": 472,
-      "sizeDots": 28,
+      "x": 69,
+      "baselineY": 299,
+      "w": 478,
+      "sizeDots": 30,
       "weight": "bold",
-      "text": "Peanuts, shellfish · สวัสดี OTO Park"
+      "text": "Привет): Peanuts, shellfish · สวัส"
+    },
+    {
+      "k": "text",
+      "x": 69,
+      "baselineY": 335,
+      "w": 167,
+      "sizeDots": 30,
+      "weight": "bold",
+      "text": "ดี OTO Park"
     },
     {
       "k": "invert",
-      "x": 8,
-      "y": 165,
-      "w": 560,
-      "h": 78
+      "x": 14,
+      "y": 230,
+      "w": 548,
+      "h": 123
     },
     {
       "k": "rect",
-      "x": 8,
-      "y": 248,
-      "w": 560,
-      "h": 2
+      "x": 14,
+      "y": 374,
+      "w": 548,
+      "h": 3
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 289,
-      "w": 50,
-      "sizeDots": 44,
+      "x": 14,
+      "baselineY": 451,
+      "w": 87,
+      "sizeDots": 76,
       "weight": "bold",
       "text": "1×"
     },
     {
       "k": "text",
-      "x": 117,
-      "baselineY": 283,
-      "w": 289,
-      "sizeDots": 34,
+      "x": 160,
+      "baselineY": 454,
+      "w": 391,
+      "sizeDots": 46,
       "weight": "bold",
       "text": "Chicken Nuggets"
     },
     {
       "k": "text",
-      "x": 12,
-      "baselineY": 321,
-      "w": 169,
-      "sizeDots": 26,
+      "x": 22,
+      "baselineY": 509,
+      "w": 182,
+      "sizeDots": 28,
       "weight": "bold",
       "text": "NOTE: No dip"
     },
     {
       "k": "invert",
-      "x": 8,
-      "y": 297,
-      "w": 177,
-      "h": 38
+      "x": 14,
+      "y": 479,
+      "w": 198,
+      "h": 48
     },
     {
       "k": "dashes",
-      "x": 8,
-      "y": 340,
-      "w": 560,
+      "x": 14,
+      "y": 546,
+      "w": 548,
       "t": 1
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 380,
-      "w": 50,
-      "sizeDots": 44,
+      "x": 14,
+      "baselineY": 621,
+      "w": 87,
+      "sizeDots": 76,
       "weight": "bold",
       "text": "1×"
     },
     {
       "k": "text",
-      "x": 117,
-      "baselineY": 374,
-      "w": 286,
-      "sizeDots": 34,
+      "x": 160,
+      "baselineY": 624,
+      "w": 386,
+      "sizeDots": 46,
       "weight": "bold",
       "text": "Margherita Pizza"
     },
     {
       "k": "text",
-      "x": 16,
-      "baselineY": 418,
-      "w": 449,
-      "sizeDots": 26,
+      "x": 26,
+      "baselineY": 691,
+      "w": 483,
+      "sizeDots": 28,
       "weight": "bold",
       "text": "ORDER NOTE: Bring everything out"
     },
     {
       "k": "text",
-      "x": 16,
-      "baselineY": 448,
-      "w": 216,
-      "sizeDots": 26,
+      "x": 26,
+      "baselineY": 723,
+      "w": 233,
+      "sizeDots": 28,
       "weight": "bold",
       "text": "together, please."
     },
     {
       "k": "stroke",
-      "x": 8,
-      "y": 390,
-      "w": 560,
-      "h": 76
+      "x": 14,
+      "y": 657,
+      "w": 548,
+      "h": 88
     },
     {
       "k": "rect",
-      "x": 8,
-      "y": 469,
-      "w": 560,
-      "h": 2
+      "x": 14,
+      "y": 766,
+      "w": 548,
+      "h": 3
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 494,
-      "w": 95,
-      "sizeDots": 26,
+      "x": 14,
+      "baselineY": 804,
+      "w": 102,
+      "sizeDots": 28,
       "weight": "bold",
       "text": "2 items"
     }

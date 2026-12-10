@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderJob, type PrepTicketData } from '../src/index';
+import { PREP_GAP, renderJob, type PrepTicketData } from '../src/index';
 import { PROFILES, SLIP_FIXTURES, TEMPLATES } from './fixtures';
 
 const escpos576 = PROFILES.escpos576!;
@@ -21,7 +21,7 @@ function textOf(data: PrepTicketData, kind: 'kitchen_ticket' | 'bar_ticket' = 'k
 function bandsOf(data: PrepTicketData, kind: 'kitchen_ticket' | 'bar_ticket' = 'kitchen_ticket') {
   const job = renderJob({ kind, data }, { device: escpos576, templates: [] });
   return (job.layout.items.filter((i) => i.k === 'invert') as { x: number; y: number; w: number; h: number }[]).filter(
-    (b) => b.w === escpos576.widthDots - 2 * 8,
+    (b) => b.w === escpos576.widthDots - 2 * PREP_GAP.side,
   );
 }
 

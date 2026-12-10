@@ -51,6 +51,11 @@ export interface Cell {
    * Omit for the measured line height every printout has always used.
    */
   leading?: number;
+  /**
+   * Dots to start this cell's text below the row's top. A small word beside a
+   * large one sits on the large one's baseline instead of hanging from its top.
+   */
+  offsetDots?: number;
 }
 
 export interface DrawerPulse {
@@ -122,6 +127,12 @@ export interface PrintMedia {
   widthDots: number;
   /** Required for a label: a band is a fixed die-cut and cannot grow. */
   heightDots?: number;
+  /**
+   * A receipt's shortest length. A document whose content ends sooner is left
+   * blank below it up to this height, so a short slip still comes out long
+   * enough to pick up and to hang on a rail. Ignored on a label.
+   */
+  minHeightDots?: number;
   dpi: 203;
 }
 

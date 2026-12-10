@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderJob, type PrepTicketData } from '../src/index';
+import { PREP_GAP, PREP_SIZE, renderJob, type PrepTicketData } from '../src/index';
 import { PROFILES } from './fixtures';
 
 const escpos576 = PROFILES.escpos576!;
@@ -92,8 +92,10 @@ describe('a party slip on the prep ticket', () => {
 /**
  * SCRUM-1051 — a dish's or group's serving time on the slip: lines sharing a
  * group and time print together under a small heading of the group's name and
- * time; a dish with a time and no group prints the time beside it; a line with
- * no time prints exactly as before.
+ * time; a dish with a time and no group prints the time on a small row of its
+ * own above it, drawn as that heading with no name (SCRUM-1208, second pass:
+ * at the larger dish size a time beside the dish left its name too narrow a
+ * column); a line with no time prints exactly as before.
  */
 describe('serving times on a party slip', () => {
   const timed: PrepTicketData = {
@@ -134,13 +136,53 @@ describe('serving times on a party slip', () => {
     expect(headingTime.x).toBeGreaterThan(heading.x);
   });
 
-  it('a dish with its own time and no group prints the time beside it, on the same row', () => {
+  it('a dish with its own time and no group prints the time on a row of its own above the dish, at the right, as a group heading prints it', () => {
     const all = items(timed);
     const dish = all.find((i) => i.text.startsWith('Chicken nuggets'))!;
-    const beside = all.find((i) => i.text === '12:30')!;
-    expect(Math.abs(beside.baselineY - dish.baselineY)).toBeLessThanOrEqual(1);
-    expect(beside.x).toBeGreaterThan(dish.x);
-    expect(beside.style.sizeDots).toBe(dish.style.sizeDots);
+    const count = all.find((i) => i.text === '10×' && Math.abs(i.baselineY - dish.baselineY) <= 2)!;
+    const time = all.find((i) => i.text === '12:30')!;
+    expect(time).toBeDefined();
+    // Above the dish's row: its ink ends before the count's (the row's tallest) begins.
+    expect(time.baselineY + time.shaped.inkBelow).toBeLessThan(count.baselineY - count.shaped.inkAbove);
+    // At the right, as the group heading's time: same style, same right edge, nothing beside it.
+    const groupTime = all.find((i) => i.text === '13:00')!;
+    expect(time.style).toEqual(groupTime.style);
+    expect(time.style).toMatchObject({ sizeDots: PREP_SIZE.group, weight: 'bold' });
+    expect(Math.abs(time.x + time.widthDots - (groupTime.x + groupTime.widthDots))).toBeLessThanOrEqual(1);
+    expect(time.x).toBeGreaterThan(dish.x);
+    expect(all.filter((i) => Math.abs(i.baselineY - time.baselineY) <= 1)).toEqual([time]);
+    // Printed once, and the dish's own row carries no time.
+    expect(all.filter((i) => i.text === '12:30')).toHaveLength(1);
+    expect(all.filter((i) => Math.abs(i.baselineY - dish.baselineY) <= 2).map((i) => i.text)).toEqual(['10×', dish.text]);
+  });
+
+  it('two timed dishes in a row each get their own time row, and a group heading after them is unchanged', () => {
+    const two: PrepTicketData = {
+      ...timed,
+      lines: [
+        { qty: 2, name: 'Chicken nuggets', time: '12:30' },
+        { qty: 3, name: 'French fries', time: '12:45' },
+        { qty: 2, name: 'Fruit skewers', time: '13:00', group: 'ZZ Dessert' },
+      ],
+    };
+    const all = items(two);
+    const at = (t: string) => all.find((i) => i.text === t)!;
+    const nuggets = all.find((i) => i.text.startsWith('Chicken nuggets'))!;
+    const fries = all.find((i) => i.text.startsWith('French fries'))!;
+    const skewers = all.find((i) => i.text.startsWith('Fruit skewers'))!;
+    // Each time sits above its own dish and below the dish before it.
+    expect(at('12:30').baselineY).toBeLessThan(nuggets.baselineY);
+    expect(nuggets.baselineY).toBeLessThan(at('12:45').baselineY);
+    expect(at('12:45').baselineY).toBeLessThan(fries.baselineY);
+    for (const t of ['12:30', '12:45']) {
+      expect(all.filter((i) => Math.abs(i.baselineY - at(t).baselineY) <= 1)).toEqual([at(t)]);
+    }
+    // The group's heading still prints its name beside its time, on one row.
+    const heading = at('ZZ Dessert');
+    expect(heading.baselineY).toBeGreaterThan(fries.baselineY);
+    expect(heading.baselineY).toBeLessThan(skewers.baselineY);
+    expect(Math.abs(at('13:00').baselineY - heading.baselineY)).toBeLessThanOrEqual(1);
+    expect(renderJob({ kind: 'kitchen_ticket', data: two }, { device: escpos576, templates: [] }).overflow).toEqual([]);
   });
 
   it('a line with no time prints exactly as before, and a note under a timed line prints as any note', () => {
@@ -152,18 +194,30 @@ describe('serving times on a party slip', () => {
     expect(textOf(timed)).toContain('Cake time 15:00');
   });
 
-  it('on 80 mm paper a long dish name wraps inside its own column, never under the time', () => {
+  it('a long timed dish name wraps in the full width beside its count, every row under its time, on 80 and 72 mm paper', () => {
     const long: PrepTicketData = {
       ...timed,
       lines: [{ qty: 10, name: 'Mini waffles with whipped cream and strawberries and chocolate sauce', time: '13:00' }],
     };
-    const all = items(long);
-    const time = all.find((i) => i.text === '13:00')!;
     const name = long.lines[0]!.name;
-    const nameRows = all.filter((i) => i.text.trim().length > 0 && i.text !== '13:00' && name.includes(i.text.trim()));
-    expect(nameRows.length).toBeGreaterThan(1);
-    for (const row of nameRows) expect(row.x + row.widthDots).toBeLessThanOrEqual(time.x);
-    const job = renderJob({ kind: 'kitchen_ticket', data: long }, { device: escpos576, templates: [] });
-    expect(job.overflow).toEqual([]);
+    for (const device of [escpos576, PROFILES.escpos512!]) {
+      const job = renderJob({ kind: 'kitchen_ticket', data: long }, { device, templates: [] });
+      expect(job.overflow).toEqual([]);
+      const all = job.layout.items.filter((i): i is Placed => i.k === 'text');
+      const time = all.find((i) => i.text === '13:00')!;
+      const count = all.find((i) => i.text === '10×')!;
+      const nameRows = all.filter((i) => i.style.sizeDots === PREP_SIZE.dish);
+      expect(nameRows.length).toBeGreaterThan(1);
+      expect(nameRows.map((r) => r.text.trim()).join(' ')).toBe(name);
+      for (const row of nameRows) {
+        // Never beside or under the time: every row is below the time's row,
+        // in the column beside the count, inside the paper's margin.
+        expect(row.baselineY - row.shaped.inkAbove).toBeGreaterThan(time.baselineY + time.shaped.inkBelow);
+        expect(row.x).toBeGreaterThan(count.x + count.widthDots);
+        expect(row.x + row.widthDots).toBeLessThanOrEqual(device.widthDots - PREP_GAP.side);
+      }
+      // The name has the time's old column too: a row reaches past where the time begins.
+      expect(Math.max(...nameRows.map((r) => r.x + r.widthDots))).toBeGreaterThan(time.x);
+    }
   });
 });

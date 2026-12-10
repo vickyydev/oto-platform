@@ -1,186 +1,186 @@
 {
   "widthDots": 576,
-  "heightDots": 490,
+  "heightDots": 800,
   "overflow": [],
   "items": [
     {
       "k": "text",
-      "x": 224,
-      "baselineY": 59,
-      "w": 129,
-      "sizeDots": 56,
+      "x": 216,
+      "baselineY": 74,
+      "w": 145,
+      "sizeDots": 64,
       "weight": "bold",
       "text": "BAR"
     },
     {
       "k": "invert",
-      "x": 8,
-      "y": 8,
-      "w": 560,
-      "h": 64
+      "x": 14,
+      "y": 14,
+      "w": 548,
+      "h": 77
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 118,
-      "w": 183,
-      "sizeDots": 48,
+      "x": 14,
+      "baselineY": 150,
+      "w": 198,
+      "sizeDots": 52,
       "weight": "bold",
       "text": "#F-2207"
     },
     {
       "k": "text",
-      "x": 445,
-      "baselineY": 118,
-      "w": 123,
-      "sizeDots": 48,
+      "x": 428,
+      "baselineY": 150,
+      "w": 134,
+      "sizeDots": 52,
       "weight": "bold",
       "text": "14:41"
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 149,
-      "w": 386,
-      "sizeDots": 30,
+      "x": 14,
+      "baselineY": 198,
+      "w": 438,
+      "sizeDots": 34,
       "weight": "bold",
       "text": "For Mali (Band 3) · Привет"
     },
     {
       "k": "warning",
-      "x": 16,
-      "y": 173,
-      "size": 28
+      "x": 28,
+      "y": 243,
+      "size": 30
     },
     {
       "k": "text",
-      "x": 54,
-      "baselineY": 195,
-      "w": 503,
-      "sizeDots": 28,
+      "x": 69,
+      "baselineY": 265,
+      "w": 359,
+      "sizeDots": 30,
       "weight": "bold",
-      "text": "ALLERGY (Mali (Band 3) · Привет): สวั"
+      "text": "ALLERGY (Mali (Band 3) ·"
     },
     {
       "k": "text",
-      "x": 54,
-      "baselineY": 228,
-      "w": 172,
-      "sizeDots": 28,
+      "x": 69,
+      "baselineY": 298,
+      "w": 357,
+      "sizeDots": 30,
       "weight": "bold",
-      "text": "สดี OTO Park"
+      "text": "Привет): สวัสดี OTO Park"
     },
     {
       "k": "invert",
-      "x": 8,
-      "y": 164,
-      "w": 560,
-      "h": 76
+      "x": 14,
+      "y": 228,
+      "w": 548,
+      "h": 95
     },
     {
       "k": "rect",
-      "x": 8,
-      "y": 245,
-      "w": 560,
-      "h": 2
+      "x": 14,
+      "y": 344,
+      "w": 548,
+      "h": 3
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 286,
-      "w": 50,
-      "sizeDots": 44,
+      "x": 14,
+      "baselineY": 422,
+      "w": 87,
+      "sizeDots": 76,
       "weight": "bold",
       "text": "2×"
     },
     {
       "k": "text",
-      "x": 117,
-      "baselineY": 280,
-      "w": 220,
-      "sizeDots": 34,
+      "x": 160,
+      "baselineY": 424,
+      "w": 298,
+      "sizeDots": 46,
       "weight": "bold",
       "text": "Thai Iced Tea"
     },
     {
       "k": "text",
-      "x": 12,
-      "baselineY": 314,
-      "w": 225,
-      "sizeDots": 26,
+      "x": 22,
+      "baselineY": 467,
+      "w": 242,
+      "sizeDots": 28,
       "weight": "bold",
       "text": "NOTE: Less sweet"
     },
     {
       "k": "invert",
-      "x": 8,
-      "y": 291,
-      "w": 233,
-      "h": 31
+      "x": 14,
+      "y": 438,
+      "w": 258,
+      "h": 41
     },
     {
       "k": "dashes",
-      "x": 8,
-      "y": 327,
-      "w": 560,
+      "x": 14,
+      "y": 498,
+      "w": 548,
       "t": 1
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 367,
-      "w": 50,
-      "sizeDots": 44,
+      "x": 14,
+      "baselineY": 573,
+      "w": 87,
+      "sizeDots": 76,
       "weight": "bold",
       "text": "1×"
     },
     {
       "k": "text",
-      "x": 117,
-      "baselineY": 361,
-      "w": 242,
-      "sizeDots": 34,
+      "x": 160,
+      "baselineY": 575,
+      "w": 328,
+      "sizeDots": 46,
       "weight": "bold",
       "text": "Fresh Coconut"
     },
     {
       "k": "text",
-      "x": 16,
-      "baselineY": 402,
-      "w": 449,
-      "sizeDots": 26,
+      "x": 26,
+      "baselineY": 631,
+      "w": 483,
+      "sizeDots": 28,
       "weight": "bold",
       "text": "ORDER NOTE: Bring everything out"
     },
     {
       "k": "text",
-      "x": 16,
-      "baselineY": 432,
-      "w": 216,
-      "sizeDots": 26,
+      "x": 26,
+      "baselineY": 663,
+      "w": 233,
+      "sizeDots": 28,
       "weight": "bold",
       "text": "together, please."
     },
     {
       "k": "stroke",
-      "x": 8,
-      "y": 374,
-      "w": 560,
-      "h": 76
+      "x": 14,
+      "y": 597,
+      "w": 548,
+      "h": 88
     },
     {
       "k": "rect",
-      "x": 8,
-      "y": 453,
-      "w": 560,
-      "h": 2
+      "x": 14,
+      "y": 706,
+      "w": 548,
+      "h": 3
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 478,
-      "w": 95,
-      "sizeDots": 26,
+      "x": 14,
+      "baselineY": 744,
+      "w": 102,
+      "sizeDots": 28,
       "weight": "bold",
       "text": "3 items"
     }

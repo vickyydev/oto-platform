@@ -1,175 +1,184 @@
 {
   "widthDots": 576,
-  "heightDots": 514,
+  "heightDots": 829,
   "overflow": [],
   "items": [
     {
       "k": "text",
-      "x": 184,
-      "baselineY": 49,
-      "w": 207,
-      "sizeDots": 40,
+      "x": 175,
+      "baselineY": 64,
+      "w": 226,
+      "sizeDots": 44,
       "weight": "bold",
       "text": "UPDATED"
     },
     {
       "k": "invert",
-      "x": 8,
-      "y": 12,
-      "w": 560,
-      "h": 49
+      "x": 14,
+      "y": 18,
+      "w": 548,
+      "h": 64
     },
     {
       "k": "text",
-      "x": 224,
-      "baselineY": 125,
-      "w": 129,
-      "sizeDots": 56,
+      "x": 216,
+      "baselineY": 163,
+      "w": 145,
+      "sizeDots": 64,
       "weight": "bold",
       "text": "BAR"
     },
     {
       "k": "invert",
-      "x": 8,
-      "y": 74,
-      "w": 560,
-      "h": 64
+      "x": 14,
+      "y": 103,
+      "w": 548,
+      "h": 77
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 171,
-      "w": 252,
-      "sizeDots": 30,
+      "x": 14,
+      "baselineY": 224,
+      "w": 269,
+      "sizeDots": 32,
       "weight": "bold",
       "text": "BIRTHDAY PARTY"
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 217,
-      "w": 381,
-      "sizeDots": 48,
+      "x": 14,
+      "baselineY": 277,
+      "w": 349,
+      "sizeDots": 52,
       "weight": "bold",
-      "text": "Mali's 6th · สวัสดี"
+      "text": "Mali's 6th · สวั"
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 258,
-      "w": 223,
-      "sizeDots": 48,
+      "x": 14,
+      "baselineY": 323,
+      "w": 320,
+      "sizeDots": 52,
       "weight": "bold",
-      "text": "OTO Park"
+      "text": "สดี OTO Park"
     },
     {
       "k": "text",
-      "x": 445,
-      "baselineY": 213,
-      "w": 123,
-      "sizeDots": 48,
+      "x": 428,
+      "baselineY": 273,
+      "w": 134,
+      "sizeDots": 52,
       "weight": "bold",
       "text": "11:32"
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 282,
-      "w": 358,
-      "sizeDots": 26,
+      "x": 14,
+      "baselineY": 357,
+      "w": 386,
+      "sizeDots": 28,
       "weight": "regular",
       "text": "Plan changed in the OTO App"
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 311,
-      "w": 244,
-      "sizeDots": 26,
+      "x": 14,
+      "baselineY": 395,
+      "w": 263,
+      "sizeDots": 28,
       "weight": "regular",
       "text": "Room: Party room 1"
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 341,
-      "w": 146,
-      "sizeDots": 26,
+      "x": 14,
+      "baselineY": 435,
+      "w": 158,
+      "sizeDots": 28,
       "weight": "regular",
       "text": "Children: 10"
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 376,
-      "w": 305,
-      "sizeDots": 40,
+      "x": 14,
+      "baselineY": 481,
+      "w": 336,
+      "sizeDots": 44,
       "weight": "bold",
       "text": "READY BY 13:40"
     },
     {
       "k": "rect",
-      "x": 8,
-      "y": 382,
-      "w": 560,
-      "h": 2
+      "x": 14,
+      "y": 503,
+      "w": 548,
+      "h": 3
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 423,
-      "w": 50,
-      "sizeDots": 44,
+      "x": 14,
+      "baselineY": 580,
+      "w": 87,
+      "sizeDots": 76,
       "weight": "bold",
       "text": "1×"
     },
     {
       "k": "text",
-      "x": 117,
-      "baselineY": 417,
-      "w": 212,
-      "sizeDots": 34,
+      "x": 160,
+      "baselineY": 583,
+      "w": 286,
+      "sizeDots": 46,
       "weight": "bold",
       "text": "Juice pitcher"
     },
     {
       "k": "dashes",
-      "x": 8,
-      "y": 431,
-      "w": 560,
+      "x": 14,
+      "y": 614,
+      "w": 548,
       "t": 1
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 471,
-      "w": 76,
-      "sizeDots": 44,
+      "x": 14,
+      "baselineY": 690,
+      "w": 130,
+      "sizeDots": 76,
       "weight": "bold",
       "text": "10×"
     },
     {
       "k": "text",
-      "x": 117,
-      "baselineY": 465,
-      "w": 315,
-      "sizeDots": 34,
+      "x": 160,
+      "baselineY": 692,
+      "w": 242,
+      "sizeDots": 46,
       "weight": "bold",
-      "text": "Kids juice · Привет"
-    },
-    {
-      "k": "rect",
-      "x": 8,
-      "y": 477,
-      "w": 560,
-      "h": 2
+      "text": "Kids juice ·"
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 502,
-      "w": 109,
-      "sizeDots": 26,
+      "x": 160,
+      "baselineY": 740,
+      "w": 172,
+      "sizeDots": 46,
+      "weight": "bold",
+      "text": "Привет"
+    },
+    {
+      "k": "rect",
+      "x": 14,
+      "y": 773,
+      "w": 548,
+      "h": 3
+    },
+    {
+      "k": "text",
+      "x": 14,
+      "baselineY": 811,
+      "w": 118,
+      "sizeDots": 28,
       "weight": "bold",
       "text": "11 items"
     }

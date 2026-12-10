@@ -100,7 +100,9 @@ export function layoutDocument(doc: PrintDocument, options: LayoutOptions = {}):
 
   let y = pad;
   for (const block of doc.blocks) y = layoutBlock(ctx, block, pad, y, contentWidth);
-  const heightDots = y + pad;
+  // A receipt may name its shortest length: a short slip is left blank below its content.
+  const minHeight = doc.media.kind === 'receipt' ? (doc.media.minHeightDots ?? 0) : 0;
+  const heightDots = Math.max(y + pad, minHeight);
 
   if (doc.media.kind === 'label' && doc.media.heightDots !== undefined) {
     if (heightDots > doc.media.heightDots) {
@@ -515,7 +517,7 @@ function layoutColumns(
   let maxY = y;
   cells.forEach((cell, i) => {
     const w = widths[i] ?? 0;
-    const end = layoutText(ctx, cell.runs, cell.style, cell.align, cellX, y, w, cell.leading);
+    const end = layoutText(ctx, cell.runs, cell.style, cell.align, cellX, y + (cell.offsetDots ?? 0), w, cell.leading);
     if (end > maxY) maxY = end;
     cellX += w + gap;
   });

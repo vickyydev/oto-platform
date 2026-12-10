@@ -1,220 +1,229 @@
 {
   "widthDots": 576,
-  "heightDots": 626,
+  "heightDots": 985,
   "overflow": [],
   "items": [
     {
       "k": "text",
-      "x": 231,
-      "baselineY": 49,
-      "w": 114,
-      "sizeDots": 40,
+      "x": 226,
+      "baselineY": 64,
+      "w": 124,
+      "sizeDots": 44,
       "weight": "bold",
       "text": "VOID"
     },
     {
       "k": "invert",
-      "x": 8,
-      "y": 12,
-      "w": 560,
-      "h": 49
+      "x": 14,
+      "y": 18,
+      "w": 548,
+      "h": 64
     },
     {
       "k": "text",
-      "x": 141,
-      "baselineY": 125,
-      "w": 294,
-      "sizeDots": 56,
+      "x": 124,
+      "baselineY": 164,
+      "w": 329,
+      "sizeDots": 64,
       "weight": "bold",
       "text": "KITCHEN"
     },
     {
       "k": "invert",
-      "x": 8,
-      "y": 74,
-      "w": 560,
-      "h": 65
+      "x": 14,
+      "y": 103,
+      "w": 548,
+      "h": 79
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 185,
-      "w": 183,
-      "sizeDots": 48,
+      "x": 14,
+      "baselineY": 241,
+      "w": 198,
+      "sizeDots": 52,
       "weight": "bold",
       "text": "#F-2207"
     },
     {
       "k": "text",
-      "x": 445,
-      "baselineY": 185,
-      "w": 123,
-      "sizeDots": 48,
+      "x": 428,
+      "baselineY": 241,
+      "w": 134,
+      "sizeDots": 52,
       "weight": "bold",
       "text": "14:52"
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 209,
-      "w": 176,
-      "sizeDots": 26,
+      "x": 14,
+      "baselineY": 275,
+      "w": 189,
+      "sizeDots": 28,
       "weight": "regular",
       "text": "Voided by Nok"
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 239,
-      "w": 246,
-      "sizeDots": 26,
+      "x": 14,
+      "baselineY": 315,
+      "w": 265,
+      "sizeDots": 28,
       "weight": "regular",
       "text": "Refund T1-R-000003"
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 270,
-      "w": 386,
-      "sizeDots": 30,
+      "x": 14,
+      "baselineY": 363,
+      "w": 438,
+      "sizeDots": 34,
       "weight": "bold",
       "text": "For Mali (Band 3) · Привет"
     },
     {
       "k": "warning",
-      "x": 16,
-      "y": 294,
-      "size": 28
+      "x": 28,
+      "y": 408,
+      "size": 30
     },
     {
       "k": "text",
-      "x": 54,
-      "baselineY": 315,
-      "w": 465,
-      "sizeDots": 28,
+      "x": 69,
+      "baselineY": 430,
+      "w": 359,
+      "sizeDots": 30,
       "weight": "bold",
-      "text": "ALLERGY (Mali (Band 3) · Привет):"
+      "text": "ALLERGY (Mali (Band 3) ·"
     },
     {
       "k": "text",
-      "x": 54,
-      "baselineY": 348,
-      "w": 472,
-      "sizeDots": 28,
+      "x": 69,
+      "baselineY": 462,
+      "w": 478,
+      "sizeDots": 30,
       "weight": "bold",
-      "text": "Peanuts, shellfish · สวัสดี OTO Park"
+      "text": "Привет): Peanuts, shellfish · สวัส"
+    },
+    {
+      "k": "text",
+      "x": 69,
+      "baselineY": 498,
+      "w": 167,
+      "sizeDots": 30,
+      "weight": "bold",
+      "text": "ดี OTO Park"
     },
     {
       "k": "invert",
-      "x": 8,
-      "y": 285,
-      "w": 560,
-      "h": 78
+      "x": 14,
+      "y": 393,
+      "w": 548,
+      "h": 123
     },
     {
       "k": "rect",
-      "x": 8,
-      "y": 368,
-      "w": 560,
-      "h": 2
+      "x": 14,
+      "y": 537,
+      "w": 548,
+      "h": 3
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 409,
-      "w": 50,
-      "sizeDots": 44,
+      "x": 14,
+      "baselineY": 614,
+      "w": 87,
+      "sizeDots": 76,
       "weight": "bold",
       "text": "1×"
     },
     {
       "k": "text",
-      "x": 117,
-      "baselineY": 403,
-      "w": 289,
-      "sizeDots": 34,
+      "x": 160,
+      "baselineY": 617,
+      "w": 391,
+      "sizeDots": 46,
       "weight": "bold",
       "text": "Chicken Nuggets"
     },
     {
       "k": "text",
-      "x": 12,
-      "baselineY": 441,
-      "w": 169,
-      "sizeDots": 26,
+      "x": 22,
+      "baselineY": 672,
+      "w": 182,
+      "sizeDots": 28,
       "weight": "bold",
       "text": "NOTE: No dip"
     },
     {
       "k": "invert",
-      "x": 8,
-      "y": 417,
-      "w": 177,
-      "h": 38
+      "x": 14,
+      "y": 642,
+      "w": 198,
+      "h": 48
     },
     {
       "k": "dashes",
-      "x": 8,
-      "y": 460,
-      "w": 560,
+      "x": 14,
+      "y": 709,
+      "w": 548,
       "t": 1
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 500,
-      "w": 50,
-      "sizeDots": 44,
+      "x": 14,
+      "baselineY": 784,
+      "w": 87,
+      "sizeDots": 76,
       "weight": "bold",
       "text": "1×"
     },
     {
       "k": "text",
-      "x": 117,
-      "baselineY": 494,
-      "w": 286,
-      "sizeDots": 34,
+      "x": 160,
+      "baselineY": 787,
+      "w": 386,
+      "sizeDots": 46,
       "weight": "bold",
       "text": "Margherita Pizza"
     },
     {
       "k": "text",
-      "x": 16,
-      "baselineY": 538,
-      "w": 449,
-      "sizeDots": 26,
+      "x": 26,
+      "baselineY": 854,
+      "w": 483,
+      "sizeDots": 28,
       "weight": "bold",
       "text": "ORDER NOTE: Bring everything out"
     },
     {
       "k": "text",
-      "x": 16,
-      "baselineY": 568,
-      "w": 216,
-      "sizeDots": 26,
+      "x": 26,
+      "baselineY": 886,
+      "w": 233,
+      "sizeDots": 28,
       "weight": "bold",
       "text": "together, please."
     },
     {
       "k": "stroke",
-      "x": 8,
-      "y": 510,
-      "w": 560,
-      "h": 76
+      "x": 14,
+      "y": 820,
+      "w": 548,
+      "h": 88
     },
     {
       "k": "rect",
-      "x": 8,
-      "y": 589,
-      "w": 560,
-      "h": 2
+      "x": 14,
+      "y": 929,
+      "w": 548,
+      "h": 3
     },
     {
       "k": "text",
-      "x": 8,
-      "baselineY": 614,
-      "w": 95,
-      "sizeDots": 26,
+      "x": 14,
+      "baselineY": 967,
+      "w": 102,
+      "sizeDots": 28,
       "weight": "bold",
       "text": "2 items"
     }
