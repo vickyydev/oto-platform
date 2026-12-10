@@ -13,7 +13,7 @@ import { announceBookingRedemption, redeemBookingOnPlatform, redeemedOutcome } f
 import { takeCorrectedOrder } from '@/lib/correctedOrder';
 import { useAddedSaleLink } from '@/lib/orderAddition';
 import { takeBookingRedeemHandoff, takeDropOffHandoff } from '@/lib/dropoffHandoff';
-import { useCustomerDisplayPref } from '@/lib/customerDisplayPref';
+import { customerScreenOnDisplay, useCustomerDisplayPref } from '@/lib/customerDisplayPref';
 import { childReviewPatch, useChildReviewSave, useTicketDisplay } from '@/lib/displaySession';
 import { useDisplayPhoto } from '@/lib/displayPhoto';
 import { ChildReviewPromptSchema, childReviewAge, ConsentActionSchema, ConsentPromptSchema, consentSlotsComplete, consentActionAllowed,
@@ -5486,6 +5486,8 @@ export default function Till() {
           customerScreen={{
             shown: showCustomerDisplay,
             ...(!consentMirror ? { onToggle: () => setShowCustomerDisplay(v => !v) } : {}),
+            // SCRUM-1213 — a working paired display has the customer screen: the button says so.
+            onDisplay: customerScreenOnDisplay(linkedDisplay),
             status: linkedDisplay.connected.length
               ? `Display connected: ${linkedDisplay.connected.map(display => display.name).join(', ')}`
               : 'Test harness — staff till and customer display share one live sale.',

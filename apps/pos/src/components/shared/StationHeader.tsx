@@ -15,6 +15,7 @@ import { useInboxAttention } from '@/hooks/useInboxAttention';
 import { seesCheckIn } from '@/lib/checkInAccess';
 import { focusApplies, useFocusMode } from '@/lib/focusMode';
 import { attentionCount, linkNeedsAttention, needAttentionWords, settingsButtonName } from '@/lib/tillAttention';
+import { pairedDisplayNotice } from '@/lib/customerDisplayPref';
 import logoUrl from '@/assets/logo-oto.png';
 
 export type { CustomerScreenControl } from '@/components/shared/SettingsWindow';
@@ -123,21 +124,85 @@ function OverdueCount({ overdue, dueSoon }: { overdue: number; dueSoon: number }
   );
 }
 
-/** The Customer screen button: "Show customer display" / "Hide customer display" to a screen reader and a test. */
-function CustomerScreenButton({ control, compact }: { control: CustomerScreenControl; compact: boolean }) {
+/** How long the paired-display notice stays up by itself. */
+const NOTICE_MS = 6000;
+
+/**
+ * The Customer screen button: "Show customer display" / "Hide customer display"
+ * to a screen reader and a test.
+ *
+ * SCRUM-1213 — while a paired display carries the customer screen
+ * (`control.onDisplay`), the page draws no customer half, so a press never
+ * toggles one that would not appear: it opens a small card under the button
+ * saying where the screen is. A second press, a press elsewhere or a few
+ * seconds close it; the card floats, so the row never moves.
+ */
+export function CustomerScreenButton({ control, compact }: { control: CustomerScreenControl; compact: boolean }) {
+  const onDisplay = control.onDisplay ?? [];
+  const [notice, setNotice] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const showNotice = notice && onDisplay.length > 0;
+
+  useEffect(() => {
+    if (!showNotice) return;
+    const close = () => setNotice(false);
+    const timer = window.setTimeout(close, NOTICE_MS);
+    const outside = (event: PointerEvent) => {
+      if (!wrapRef.current?.contains(event.target as Node)) close();
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('pointerdown', outside);
+    };
+  }, [showNotice]);
+
   if (!control.onToggle) return null;
+  const className = `shrink-0 flex h-11 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${
+    control.shown || showNotice ? 'bg-muted text-foreground' : 'bg-card/60 hover:bg-muted'
+  }`;
+  const label = <span className={compact ? undefined : 'hidden min-[1100px]:inline'}>Customer screen</span>;
+
+  if (onDisplay.length) {
+    return (
+      <div ref={wrapRef} className="relative shrink-0">
+        <button
+          type="button"
+          onClick={() => setNotice((open) => !open)}
+          aria-label="Customer screen: on the paired display"
+          aria-expanded={showNotice}
+          title="Customer screen"
+          className={className}
+        >
+          <Monitor className="w-4 h-4 shrink-0" />
+          {label}
+        </button>
+        {showNotice && (
+          <div
+            role="status"
+            data-testid="customer-screen-notice"
+            className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-xl border border-sky-500/40 bg-card p-3 text-sm leading-snug text-foreground shadow-lg"
+          >
+            <div className="flex items-start gap-2">
+              <Monitor className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-300" />
+              <p>{pairedDisplayNotice(onDisplay)}</p>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <button
       type="button"
       onClick={control.onToggle}
       aria-label={control.shown ? 'Hide customer display' : 'Show customer display'}
       title="Customer screen"
-      className={`shrink-0 flex h-11 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${
-        control.shown ? 'bg-muted text-foreground' : 'bg-card/60 hover:bg-muted'
-      }`}
+      className={className}
     >
       <Monitor className="w-4 h-4 shrink-0" />
-      <span className={compact ? undefined : 'hidden min-[1100px]:inline'}>Customer screen</span>
+      {label}
     </button>
   );
 }

@@ -28,3 +28,24 @@ export function useCustomerDisplayPref(): [boolean, (value: Updater) => void] {
   }, []);
   return [value, set];
 }
+
+/**
+ * SCRUM-1213 — the paired displays that carry the customer screen right now:
+ * connected, able to take the flow and with no fault. While there are any, the
+ * selling pages draw no customer half (their `inlineDisplay` rule), so the
+ * top row's Customer screen button says where the screen is instead of
+ * toggling a half that would never appear. Empty when the button toggles.
+ */
+export function customerScreenOnDisplay(linked: {
+  connected: readonly { name: string }[];
+  supported: boolean;
+  error: string | null;
+}): string[] {
+  if (!linked.connected.length || !linked.supported || !!linked.error) return [];
+  return linked.connected.map((display) => display.name);
+}
+
+/** What the Customer screen button says while a paired display carries the screen. */
+export function pairedDisplayNotice(names: readonly string[]): string {
+  return `The customer screen is on the paired display: ${names.join(', ')}. Nothing is shown here while it is connected. Paired displays are in Settings → Display.`;
+}
