@@ -31,9 +31,15 @@ import { inTransaction } from "./eventWrites";
  */
 
 export const CUSTOM_PARTY_PRICING_MODE = "custom" as const;
-/** ฿200,000 a unit and ฿2,000,000 a party: bounds against a typo (D1.3). */
-export const CUSTOM_PARTY_UNIT_MAX_SATANG = 20_000_000;
-export const CUSTOM_PARTY_TOTAL_MAX_SATANG = 200_000_000;
+/**
+ * ฿2,000,000 a unit and ฿20,000,000 a party: bounds against a typo (D1.3),
+ * raised from ฿200,000 and ฿2,000,000 on 10 December 2026; the platform holds
+ * the same figures (`@oto/shared` custom-party.ts). The party's bound also
+ * keeps every price this file writes inside its 32-bit satang column
+ * (at most 2,147,483,647).
+ */
+export const CUSTOM_PARTY_UNIT_MAX_SATANG = 200_000_000;
+export const CUSTOM_PARTY_TOTAL_MAX_SATANG = 2_000_000_000;
 export const CUSTOM_PARTY_LINES_ACTIVITY = "beo_custom_party_lines_change" as const;
 
 const PRICE_BASES = ["catalogue", "agreed", "free"] as const;
@@ -216,7 +222,7 @@ export function customBuildProblem(build: CustomPartyBuild): ReturnType<typeof r
     });
   }
   if (customBuildTotalSatang(build) > CUSTOM_PARTY_TOTAL_MAX_SATANG) {
-    return refuse(422, "custom_line_invalid", "The party's lines come to more than ฿2,000,000. Check the prices.");
+    return refuse(422, "custom_line_invalid", "The party's lines come to more than ฿20,000,000. Check the prices.");
   }
   return null;
 }

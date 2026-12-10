@@ -197,7 +197,7 @@ describe('the Custom Party in the booking', () => {
     await setValue(document.getElementById('custom-typed-name') as HTMLInputElement, 'ZZ TEST Banner');
     await setValue(document.getElementById('custom-typed-price') as HTMLInputElement, '99999999');
     expect((byTestId('custom-typed-add') as HTMLButtonElement).disabled).toBe(true);
-    expect(byTestId('custom-typed-price-problem')!.textContent).toBe('A price can be at most ฿200,000 a unit. Check the price.');
+    expect(byTestId('custom-typed-price-problem')!.textContent).toBe('A price can be at most ฿2,000,000 a unit. Check the price.');
     await setValue(document.getElementById('custom-typed-price') as HTMLInputElement, '-50');
     expect((byTestId('custom-typed-add') as HTMLButtonElement).disabled).toBe(true);
     expect(byTestId('custom-typed-price-problem')!.textContent).toBe('A price cannot be below ฿0.');

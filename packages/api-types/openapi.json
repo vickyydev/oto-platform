@@ -89385,7 +89385,7 @@
                             "unitSatang": {
                               "type": "integer",
                               "minimum": 0,
-                              "maximum": 20000000
+                              "maximum": 200000000
                             },
                             "priceBasis": {
                               "type": "string",
@@ -89725,7 +89725,7 @@
                           "unitSatang": {
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 20000000
+                            "maximum": 200000000
                           },
                           "priceBasis": {
                             "type": "string",
@@ -89909,7 +89909,7 @@
                         "unitSatang": {
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 20000000
+                          "maximum": 200000000
                         },
                         "priceBasis": {
                           "type": "string",
@@ -90072,7 +90072,7 @@
                           "unitSatang": {
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 20000000
+                            "maximum": 200000000
                           },
                           "priceBasis": {
                             "type": "string",

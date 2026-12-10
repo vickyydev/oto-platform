@@ -43,10 +43,20 @@ export type CustomPartySourceKind = (typeof CUSTOM_PARTY_SOURCE_KINDS)[number];
 export const CUSTOM_PARTY_PRICE_BASES = ['catalogue', 'agreed', 'free'] as const;
 export type CustomPartyPriceBasis = (typeof CUSTOM_PARTY_PRICE_BASES)[number];
 
-/** ฿200,000 per unit: a bound against a typo, nothing more. The till's price fields and the platform both read it. */
-export const CUSTOM_PARTY_UNIT_MAX_SATANG = 20_000_000;
-/** ฿2,000,000 for a whole party's lines: the same kind of bound. */
-export const CUSTOM_PARTY_TOTAL_MAX_SATANG = 200_000_000;
+/**
+ * ฿2,000,000 per unit (raised from ฿200,000 on 10 December 2026): a bound
+ * against a typo, nothing more. The till's price fields and the platform both
+ * read it; the OTO App holds the same figure (`customPartyLines.ts`).
+ */
+export const CUSTOM_PARTY_UNIT_MAX_SATANG = 200_000_000;
+/**
+ * ฿20,000,000 for a whole party's lines: the same kind of bound, raised with
+ * the unit's so a line at the unit's ceiling can still sit beside the kids'
+ * admission. It is also what keeps every figure stored: the OTO App keeps a
+ * party's prices in satang in 32-bit columns (at most 2,147,483,647, about
+ * ฿21.4 million), and nothing above this bound is ever sent to it.
+ */
+export const CUSTOM_PARTY_TOTAL_MAX_SATANG = 2_000_000_000;
 
 const bahtWords = (satang: number) => `฿${String(Math.floor(satang / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 
@@ -297,7 +307,9 @@ export function customPartyLinesProblemOf(
   if (!adults || adults.source.kind !== 'adult_entry') return { lineId: adults?.id ?? null, message: 'The adults’ entry line is missing.' };
   if (admissions.length !== 2) return { lineId: null, message: 'A Custom Party has one kids’ ticket and one adults’ entry.' };
   const total = lines.reduce((s, l) => s + l.quantity * l.unitSatang, 0);
-  if (total > CUSTOM_PARTY_TOTAL_MAX_SATANG) return { lineId: null, message: 'The party’s lines add up to more than ฿2,000,000. Check the prices.' };
+  if (total > CUSTOM_PARTY_TOTAL_MAX_SATANG) {
+    return { lineId: null, message: `The party’s lines add up to more than ${bahtWords(CUSTOM_PARTY_TOTAL_MAX_SATANG)}. Check the prices.` };
+  }
   return null;
 }
 
