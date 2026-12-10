@@ -155,7 +155,7 @@ type StationRow = typeof station.$inferSelect;
  * the total the slip prints, so the paper always adds up.
  */
 async function customPartySlipLinesOf(
-  tx: Exec,
+  tx: Tx,
   actor: { accountId: string; operatorId: string },
   branchId: string,
   live: Awaited<ReturnType<typeof liveBill>>,
@@ -165,16 +165,19 @@ async function customPartySlipLinesOf(
   if ((row?.package as { custom?: unknown } | null | undefined)?.custom !== true) return null;
   const read = await readPartyPlan(tx, { branchId, eventId: live.party.id });
   if (!read.plan) return null;
+  const plan = read.plan;
   let quote: Awaited<ReturnType<typeof quotePartySettlement>>;
   try {
-    quote = await quotePartySettlement(
-      tx,
-      { ...(actor as ActorContext), branchId },
-      { branchId, event: live.party, plan: read.plan, body: { branchId, ...partySettleFormDefaults(read.plan, live.party) } },
+    // Under its own savepoint: lines that cannot be priced leave the slip as a fixed package's, never no slip.
+    quote = await tx.transaction((sp) =>
+      quotePartySettlement(
+        sp,
+        { ...(actor as ActorContext), branchId },
+        { branchId, event: live.party, plan, body: { branchId, ...partySettleFormDefaults(plan, live.party) } },
+      ),
     );
-  } catch (err) {
-    if (err instanceof AppError && err.statusCode === 409) return null;
-    throw err;
+  } catch {
+    return null;
   }
   const lines: PartyDepositSlipLine[] = quote.lines
     // The Custom Party's own package line carries no price: its lines are the party.
