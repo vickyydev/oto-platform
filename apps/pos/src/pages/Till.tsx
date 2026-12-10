@@ -87,6 +87,7 @@ import {
 } from '@/lib/returningFamily';
 import { useLockedFamilyFormWatch } from '@/lib/lockedFamilyForm';
 import { familyDoneDecision } from '@/lib/consentFinish';
+import { FamilyFormNotice, familyFormNotice } from '@/components/till/FamilyFormNotice';
 import { rungUpSaleOf, setSaleAtStake, setSaleOpen, setSaleRungUp } from '@/pwa/openSale';
 import { getAddOns } from '@/store/catalogStore';
 import { refreshSellableStock } from '@/api/stock';
@@ -4640,6 +4641,23 @@ export default function Till() {
       // Not asked while the till works through its counter box, whose lane does not carry it.
       ...(lane !== 'box' && asksOrderWithIncluded(slot, included) ? { orderWithIncludedCredit: slot.orderWithIncludedCredit === true } : {}) };
   };
+  /**
+   * SCRUM-1220 — THE FAMILY'S PART OF THE FORM (the owner, 10 December: the
+   * family's Done checks what is theirs, and a finished form is with staff).
+   * Their screen may finish once every child is named and aged, the name, the
+   * consent and the confirmations are in, and each photo their screen takes
+   * (asked of it, its camera working) is here: that is what the form is
+   * published with (`staffReady`, `canContinue`). A photo staff take, compare
+   * or reuse, and the number staff correct, are checked by the gate itself
+   * (`familyGateReady`): a Done before then leaves the form finished, with staff.
+   */
+  const familyTakesPhoto = ({ slot, outcome }: (typeof consentRows)[number]) => consentDisplayCamera === null
+    && consentSlotPhoto({ needsConsent: outcome.needsConsent && photoStateOf(slot) === 'today', hasPhoto: !!slot.childPhotoUrl,
+      stationId: station?.stationId, throughCounterBox: hasBridgeOrigin() }).photo === 'needed';
+  const consentFamilyReady = !gateSaving && !consentRows.some(familyTakesPhoto);
+  const consentAgreed = consentSlotsComplete(consentRows.map(({ slot }) => ({ name: slot.name, ageYears: slotAgeOf(slot) })))
+    && (!consentRequired || !!superParentName.trim() && superConsentAck)
+    && consentConfirmations.every(item => !item.required || item.acknowledged);
   const consentBase: Omit<ConsentPrompt, 'kind' | 'requestId' | 'completed'> = {
     visitorId: reviewVisitorId,
     slots: consentRows.map(({ slot, outcome }) => ({ id: slot.id, name: slot.name.slice(0, 100),
@@ -4685,17 +4703,29 @@ export default function Till() {
     // SCRUM-857 — the till follows the family's step: their screen sends it
     // with every fill, and a display that re-pairs opens on it.
     familyStep: consentFamilyStep ?? 'children',
-    staffReady: consentStaffReady,
-    canContinue: consentStaffReady && consentSlotsComplete(consentRows.map(({ slot }) => ({ name: slot.name, ageYears: slotAgeOf(slot) })))
-      && (!consentRequired || !!superParentName.trim() && superConsentAck)
-      && consentConfirmations.every(item => !item.required || item.acknowledged),
+    staffReady: consentFamilyReady,
+    canContinue: consentFamilyReady && consentAgreed,
   };
   // SCRUM-943 — a till that asks the display for a photo wants to hear when it
   // cannot take one, so staff are told and take it here.
   const consentPhotoAsked = consentBase.slots.some(slot => slot.photo !== undefined);
   if (consentPhotoAsked) consentBase.reportsCamera = true;
   const consentSignature = JSON.stringify(consentBase);
-  const consentCandidate = { ...consentBase, ...(consentStaffOnly ? { helpPending: true } : {}), familyView: consentFamilyView, completed: consentCompletedScope === consentSignature };
+  /**
+   * SCRUM-1220 — A FORM THE FAMILY FINISHED STAYS FINISHED WHILE STAFF EDIT
+   * IT: what staff change in "Edit details" or take at the till (the photo, a
+   * name, a note) leaves the family's screen saying the form is with the team,
+   * as long as the family's part stays complete. Kept for this visitor of this
+   * sale (`reviewScope`); a change that leaves something of the family's
+   * missing (a child staff add with no photo yet) opens the form for them again.
+   */
+  const consentCandidate = { ...consentBase, ...(consentStaffOnly ? { helpPending: true } : {}), familyView: consentFamilyView,
+    completed: consentCompletedScope === reviewScope && consentBase.canContinue };
+  useEffect(() => {
+    if (consentCompletedScope !== null && !gateSaving && (consentCompletedScope !== reviewScope || !consentBase.canContinue)) {
+      setConsentCompletedScope(null);
+    }
+  }, [consentCompletedScope, gateSaving, reviewScope, consentBase.canContinue]);
   /**
    * SCRUM-857 — every check the staff's "Continue to payment" makes, on the
    * till's own copy of the form: each child named and aged, the name and the
@@ -4703,8 +4733,10 @@ export default function Till() {
    * and a number able to take messages (SCRUM-1018: shown, not confirmed).
    * Only then does the family's Done write the registration and move the
    * sale on.
+   * SCRUM-1220 — every photo here, whoever takes it: the published form asks
+   * only the family's part (`consentFamilyReady`).
    */
-  const familyGateReady = consentBase.canContinue
+  const familyGateReady = consentStaffReady && consentAgreed
     && (!consentRequired || consentContactProblem === null);
   // SCRUM-857 — while the family's Done is being saved their screen keeps the
   // form they finished, saying so; a Done that could not be saved opens it
@@ -4782,7 +4814,8 @@ export default function Till() {
         setDisplayCamera: setConsentDisplayCamera,
         setConsentAcknowledged: setSuperConsentAck, setAcknowledgedConfirmationIds: setSuperAcknowledgedConfirmationIds,
         setCompletedSignature: (signature) => {
-          setConsentCompletedScope(signature);
+          // SCRUM-1220 — kept for this visitor while the family's part stays complete (`consentCandidate`).
+          setConsentCompletedScope(signature === null ? null : reviewScope);
           // A step from the family clears what an earlier Done could not save.
           if (signature === null) { setConsentNotSaved(null); return; }
           if (!familyDone) return;
@@ -4939,8 +4972,29 @@ export default function Till() {
   // SCRUM-942 — while this till is locked with the family's form open on its
   // paired display, the lock screen says so, and says when they press Done.
   // SCRUM-964 — `ended`: under an ended session the line stands as the till last knew it.
+  // SCRUM-1220 — and a form the family finished before the till locked says so too (`formDone`).
   useLockedFamilyFormWatch({ locked, stationId: station?.stationId ?? null, ended: !!sessionEnded, available: displayOnline,
-    formOpen: consentMirror && !consentCandidate.completed && !consentFinishing });
+    formOpen: consentMirror && !consentCandidate.completed && !consentFinishing,
+    formDone: consentMirror && consentCandidate.completed && !consentFinishing });
+  /**
+   * SCRUM-1220 — THE FAMILY'S DONE CANNOT BE MISSED ON THE TILL: a notice over
+   * whatever the till shows (a dialog included) once the family has finished
+   * the form on the display, until staff press OK, the sale moves on, or the
+   * form opens for the family again. Not drawn under the lock: the lock
+   * screen says it there.
+   */
+  const familyNotice = locked || (step !== 7 && !savingAfterBack) ? null : familyFormNotice({
+    finishing: !!consentFinishing, notSaved: consentNotSaved, finished: consentMirror && consentCandidate.completed,
+    photoStillNeeded: consentRows.some(row => row.outcome.needsConsent && !row.slot.childPhotoUrl),
+    numberToCorrect: consentRequired && consentContactProblem !== null,
+  });
+  const familyNoticeKey = familyNotice ? `${reviewScope}:${familyNotice.kind}` : null;
+  const [familyNoticeClosed, setFamilyNoticeClosed] = useState<string | null>(null);
+  // Once it has gone (the form opened again, the till locked), the family's next Done shows it again.
+  const familyNoticeUp = familyNotice !== null;
+  useEffect(() => {
+    if (!familyNoticeUp) setFamilyNoticeClosed(null);
+  }, [familyNoticeUp]);
 
   // SCRUM-1200 — THE BIRTHDAY BOOKING INSIDE THE TILL: kept outside the
   // screen (`birthdaySaleStore`), so a lock and an unlock come back to it; its
@@ -5480,6 +5534,8 @@ export default function Till() {
   return (
     <div className="h-[100dvh] w-full flex flex-col bg-background">
       <UnsupportedVoucherAlert refusal={voucher.refusal} onDismiss={voucher.dismiss} />
+      <FamilyFormNotice notice={familyNoticeKey !== familyNoticeClosed ? familyNotice : null}
+        onClose={() => setFamilyNoticeClosed(familyNoticeKey)} />
       <PairedDisplaysDialog open={displaysOpen} onOpenChange={setDisplaysOpen} displays={linkedDisplay.paired}
         timeZone={branch.timezone} />
 

@@ -215,6 +215,8 @@ describe('the line under the form: what Done still waits on', () => {
   const agreements = (extra: Partial<ConsentPrompt>) => promptOf({ familyStep: 'agreements', ...extra });
 
   it('names the photo while the till shows one still needed, whatever staffReady says', () => {
+    // SCRUM-1220 — a photo this screen's camera can take: one it cannot is the team's.
+    withCamera();
     const needed = open({ prompt: agreements({ staffReady: true }) });
     expect(words(needed.testId('consent-missing'))).toContain('superviseConsent.missingPhoto');
     needed.view.unmount();

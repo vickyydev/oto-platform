@@ -1028,7 +1028,8 @@ test('separate display guardian acknowledgement retains lock and retry, while st
     await fixture.display.unroute('**/display/intents');
     await unlock(page);
     await expect(acknowledgement).toBeChecked();
-    await expect(consent.getByRole('button', { name: 'Done', exact: true })).toBeDisabled();
+    // SCRUM-1220 — Done is never greyed: pressed before the photo, it would say so at the photo.
+    await expect(consent.getByRole('button', { name: 'Done', exact: true })).toBeEnabled();
     await captureLocalCheck(fixture.display, 'ticket-display-consent-pending-local.png');
 
     await staffCamera(page);

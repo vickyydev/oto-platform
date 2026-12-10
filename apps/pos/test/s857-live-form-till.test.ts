@@ -84,7 +84,8 @@ describe('a fill based on a copy the till has replaced', () => {
 
 describe('the till publishes the step and shows staff the family’s screen', () => {
   it('the form it publishes says which step the family is on, outside canContinue', () => {
-    expect(till).toMatch(/familyStep: consentFamilyStep \?\? 'children',\s*staffReady: consentStaffReady,/);
+    // SCRUM-1220 — published with the family's part of the form: the gate itself checks every photo.
+    expect(till).toMatch(/familyStep: consentFamilyStep \?\? 'children',\s*staffReady: consentFamilyReady,/);
     expect(till).toMatch(/setFamilyStep: setConsentFamilyStep,/);
   });
 

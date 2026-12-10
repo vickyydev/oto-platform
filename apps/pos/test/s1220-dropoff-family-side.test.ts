@@ -1,8 +1,14 @@
 import * as React from 'react';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DISPLAY_PHOTO_COUNTDOWN_S } from '@oto/shared';
+import { DISPLAY_PHOTO_COUNTDOWN_S, type ConsentAction, type ConsentPrompt } from '@oto/shared';
 import { CameraCapture } from '@/components/shared/CameraCapture';
 import { DisplayChildPhoto } from '@/components/till/DisplayChildPhoto';
+import { PublicConsentCapture } from '@/components/till/PublicConsentCapture';
+import { familyFormNotice } from '@/components/till/FamilyFormNotice';
+import { lockedFamilyForm, useLockedFamilyFormWatch } from '@/lib/lockedFamilyForm';
+import { DICTIONARY } from '@/i18n/dictionary';
 import { renderHook } from './support/hooks';
 
 vi.mock('react', async (original) => ({ ...(await original<typeof import('react')>()), ...(await import('./support/hooks')) }));
@@ -21,6 +27,13 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
  *    one press of "Take photo" opens the camera, counts down as the photo
  *    staff ask for does, and takes it; a refused camera leaves a plain line
  *    that the team takes the photo at the counter, never a dead button.
+ * 3. The family's Done on the customer screen is always there on the last
+ *    step: pressed, it says what is still missing at that field (opening its
+ *    step) and does not finish; complete, it goes (once the till has the last
+ *    change) and the form says it is with the team. The till publishes only
+ *    the family's part as what their Done waits on, keeps a finished form
+ *    finished while staff edit it, shows a notice nobody can miss, and the
+ *    lock screen says it too when the family finished before the lock.
  */
 
 type Element = React.ReactElement<Record<string, unknown>>;
@@ -79,5 +92,124 @@ describe('1. the family takes the child’s photo themselves on the customer scr
     expect(family).not.toContain('camera.start');
     const staff = renderToStaticMarkup(actualReact.createElement(Fresh, { onCapture: () => undefined }));
     expect(staff).toContain('camera.start');
+  });
+});
+
+const PHONE = '+66800000101'; // ZZ TEST number (0800000101), used only by this fixture.
+const promptOf = (extra: Partial<ConsentPrompt> = {}): ConsentPrompt => ({
+  kind: 'consent', requestId: 'zz-1220-1', visitorId: 'zz-1220-visitor',
+  slots: [{ id: 'zz-a', name: 'ZZ TEST child', ageYears: 6, requirement: 'drop_off', dateOfBirth: null, allergiesMedical: '', foodRestrictions: '' }],
+  guardianName: 'ZZ TEST guardian', guardianPhone: PHONE, contactChannel: 'whatsapp', phoneFixed: true, consentRequired: true,
+  consentAcknowledged: true, confirmations: [{ id: 'zz-rule', text: 'ZZ TEST rule', required: true, acknowledged: true }],
+  familyStep: 'agreements', staffReady: true, canContinue: true, completed: false, ...extra,
+});
+
+function form(initial: ConsentPrompt, photos = false) {
+  const sent: ConsentAction[] = [];
+  const view = renderHook((prompt: ConsentPrompt) => PublicConsentCapture({ prompt, busy: false,
+    ...(photos ? { sendPhoto: async () => FILE_ID } : {}), onAction: (action) => { sent.push(action); } }), initial);
+  const all = () => elements(view.result.current);
+  const byTest = (id: string) => all().find((node) => node.props['data-testid'] === id);
+  return {
+    view, sent, all, byTest,
+    done: () => (byTest('consent-done')!.props.onClick as () => void)(),
+    dones: () => sent.filter((action) => action.action === 'done'),
+    photo: () => all().find((node) => node.type === DisplayChildPhoto),
+  };
+}
+
+describe('3. the family’s Done checks the form when pressed, and the till cannot miss it', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('a child with no name: Done opens the children step, says so at the name, and does not finish', () => {
+    const page = form(promptOf({ slots: [{ ...promptOf().slots[0]!, name: '' }], canContinue: false }));
+    expect(page.byTest('consent-done')!.props.disabled).toBe(false);
+    page.done();
+    expect(page.dones()).toHaveLength(0);
+    expect(page.byTest('consent-child')).toBeDefined();
+    expect(words(page.byTest('consent-need-name'))).toBe('dropoffForm.needChildName');
+    expect(words(page.byTest('consent-need-summary'))).toBe('dropoffForm.checkMarked');
+    page.view.unmount();
+  });
+
+  it('the consent not ticked: Done says so at the tick; ticked, Done goes once the till has the change', () => {
+    const page = form(promptOf({ consentAcknowledged: false, canContinue: false }));
+    page.done();
+    expect(words(page.byTest('consent-need-consent'))).toBe('dropoffForm.needConsent');
+    (page.byTest('public-consent-ack')!.props.onCheckedChange as (value: boolean) => void)(true);
+    expect(page.byTest('consent-need-consent')).toBeUndefined();
+    page.done();
+    // The change goes first; the Done waits for the till's copy, saying it is sending.
+    expect(page.sent.at(-1)).toMatchObject({ action: 'fill', consentAcknowledged: true });
+    expect(page.dones()).toHaveLength(0);
+    expect(words(page.byTest('consent-missing'))).toBe('display.sending');
+    page.view.rerender(promptOf({ requestId: 'zz-1220-2' }));
+    expect(page.dones()).toEqual([{ requestId: 'zz-1220-2', visitorId: 'zz-1220-visitor', action: 'done' }]);
+    page.view.unmount();
+  });
+
+  it('a photo this screen can take is asked at the photo; a camera refused leaves it to the team and Done goes', () => {
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn(), enumerateDevices: vi.fn(async () => [{ kind: 'videoinput' }]) } });
+    const slot = { ...promptOf().slots[0]!, photo: 'needed' as const };
+    const page = form(promptOf({ slots: [slot] }), true);
+    page.done();
+    expect(page.dones()).toHaveLength(0);
+    expect(page.byTest('consent-care')).toBeDefined();
+    expect(words(page.byTest('consent-need-photo'))).toBe('dropoffForm.needPhoto');
+    (page.photo()!.props.onCameraTrouble as (trouble: 'refused') => void)('refused');
+    expect(page.byTest('consent-need-photo')).toBeUndefined();
+    // Back on the last step, and the till's copy has the step: Done goes.
+    (page.all().find((node) => words(node.props.children) === 'common.continue' && typeof node.props.onClick === 'function')!
+      .props.onClick as () => void)();
+    page.view.rerender(promptOf({ requestId: 'zz-1220-2', slots: [slot], familyStep: 'agreements' }));
+    page.done();
+    expect(page.dones()).toEqual([{ requestId: 'zz-1220-2', visitorId: 'zz-1220-visitor', action: 'done' }]);
+    page.view.unmount();
+  });
+
+  it('a finished form says it is with the team at the counter, in every language', () => {
+    const page = form(promptOf({ completed: true }));
+    expect(words(page.byTest('consent-finished'))).toBe('dropoffForm.withTeam');
+    expect(page.byTest('consent-done')).toBeUndefined();
+    page.view.unmount();
+    const block = Object.entries(DICTIONARY).filter(([key]) => key.startsWith('dropoffForm.'));
+    expect(block.length).toBeGreaterThanOrEqual(9);
+    for (const [key, entry] of block) {
+      expect(Object.keys(entry).sort(), key).toEqual(['en', 'fr', 'ru', 'th', 'zh']);
+      for (const lang of ['zh', 'th', 'ru', 'fr'] as const) expect(entry[lang], `${key} ${lang}`).not.toBe(entry.en);
+    }
+  });
+
+  it('the till’s notice says what is left for staff, and says it while the Done is saved or could not be', () => {
+    const base = { finishing: false, notSaved: null, finished: true, photoStillNeeded: false, numberToCorrect: false };
+    expect(familyFormNotice({ ...base, finished: false })).toBeNull();
+    expect(familyFormNotice(base)).toMatchObject({ kind: 'finished', title: 'The family has finished the form on the display.' });
+    expect(familyFormNotice({ ...base, photoStillNeeded: true, numberToCorrect: true })!.detail)
+      .toBe("It is with you now: take each child's photo, correct the parent's number in Edit details, then press Continue.");
+    expect(familyFormNotice({ ...base, finishing: true })!.kind).toBe('finishing');
+    expect(familyFormNotice({ ...base, finished: false, notSaved: 'ZZ TEST refusal.' })!.detail).toContain('ZZ TEST refusal.');
+  });
+
+  it('the lock screen says the family pressed Done when they finished before the lock', () => {
+    const watch = renderHook((props: { locked: boolean; formDone: boolean }) => {
+      useLockedFamilyFormWatch({ locked: props.locked, formOpen: false, formDone: props.formDone, stationId: 'zz-station' });
+      return null;
+    }, { locked: false, formDone: true });
+    expect(lockedFamilyForm.get()).toBeNull();
+    watch.rerender({ locked: true, formDone: true });
+    expect(lockedFamilyForm.get()).toBe('done');
+    watch.rerender({ locked: false, formDone: true });
+    expect(lockedFamilyForm.get()).toBeNull();
+    watch.unmount();
+  });
+
+  it('the till publishes the family’s part, keeps a finished form finished while staff edit, and draws the notice', () => {
+    const till = readFileSync(path.join(import.meta.dirname, '..', 'src', 'pages', 'Till.tsx'), 'utf8');
+    expect(till).toContain('staffReady: consentFamilyReady,\n    canContinue: consentFamilyReady && consentAgreed,');
+    expect(till).toContain('const familyGateReady = consentStaffReady && consentAgreed');
+    expect(till).toContain('completed: consentCompletedScope === reviewScope && consentBase.canContinue };');
+    expect(till).toContain('setConsentCompletedScope(signature === null ? null : reviewScope);');
+    expect(till).toContain('<FamilyFormNotice notice={familyNoticeKey !== familyNoticeClosed ? familyNotice : null}');
   });
 });

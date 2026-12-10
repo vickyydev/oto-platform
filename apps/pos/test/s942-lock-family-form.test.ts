@@ -132,7 +132,9 @@ describe('the lock screen’s line', () => {
   it('the till watches only while its family form is on the display, and when it locks is not changed', () => {
     const till = src('pages/Till.tsx');
     expect(till).toContain('useLockedFamilyFormWatch({ locked, stationId: station?.stationId ?? null,');
-    expect(till).toContain('formOpen: consentMirror && !consentCandidate.completed && !consentFinishing });');
+    expect(till).toContain('formOpen: consentMirror && !consentCandidate.completed && !consentFinishing,');
+    // SCRUM-1220 — a form the family finished before the lock says so from the start.
+    expect(till).toContain('formDone: consentMirror && consentCandidate.completed && !consentFinishing });');
     // What counts as activity stays as it was; the timer is one hour (the park's reception, 10 Dec 2026).
     expect(INACTIVITY_TIMEOUT_MS).toBe(3_600_000);
     expect(src('auth/OperatorContext.tsx')).toContain("const ACTIVITY_EVENTS = ['pointerdown', 'mousedown', 'keydown', 'touchstart'] as const;");

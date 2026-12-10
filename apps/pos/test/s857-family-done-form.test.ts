@@ -90,18 +90,24 @@ describe('the paired display', () => {
     form.view.unmount();
   });
 
-  it('the number not confirmed: Done waits and the line names the channel', () => {
+  // SCRUM-1220 — Done is never greyed: pressed, it says what is missing at the field and does not finish.
+  it('the number not confirmed: Done says so at the tick, does not finish, and the line names the channel', () => {
     const form = open(promptOf({ contactConfirmed: false, contactChannel: 'telegram' }));
     form.toAgreements();
-    expect(form.button(en('common.done'))!.props.disabled).toBe(true);
+    expect(form.button(en('common.done'))!.props.disabled).toBe(false);
+    (form.button(en('common.done'))!.props.onClick as () => void)();
+    expect(form.sent.some((action) => action.action === 'done')).toBe(false);
+    expect(words(form.byTest('consent-need-contact')?.props.children)).toBe(en('dropoffForm.needContactConfirm'));
     expect(form.missing()).toBe('Still needed before Done: confirming your Telegram number');
     form.view.unmount();
   });
 
-  it('no photo yet: Done waits and the line says a photo of each child is still needed', () => {
+  it('no photo yet from a till that takes it itself: Done does not finish, and the line says a photo is still needed', () => {
     const form = open(promptOf({ staffReady: false, canContinue: false }));
     form.toAgreements();
-    expect(form.button(en('common.done'))!.props.disabled).toBe(true);
+    expect(form.button(en('common.done'))!.props.disabled).toBe(false);
+    (form.button(en('common.done'))!.props.onClick as () => void)();
+    expect(form.sent.some((action) => action.action === 'done')).toBe(false);
     expect(form.missing()).toBe('Still needed before Done: a photo of each child with you');
     form.view.unmount();
   });
@@ -132,9 +138,9 @@ describe('the paired display', () => {
     form.view.unmount();
   });
 
-  it('a finished form from a till that does not move on by itself still asks the family to wait for the team', () => {
+  it('a finished form the till does not move on by itself says it is with the team at the counter (SCRUM-1220)', () => {
     const form = open(promptOf({ completed: true }));
-    expect(words(form.byTest('consent-finished')?.props.children)).toBe(en('superviseConsent.waitForTeam'));
+    expect(words(form.byTest('consent-finished')?.props.children)).toBe(en('dropoffForm.withTeam'));
     form.view.unmount();
   });
 

@@ -313,6 +313,18 @@ export const DICTIONARY: Record<string, Record<SupportedLang, string>> = {
   'superviseConsent.allSetTitle': { en: "You're all set", zh: '一切就绪', th: 'พร้อมแล้ว', ru: 'Всё готово', fr: 'Vous êtes prêt' },
   'superviseConsent.allSetSubtitle': { en: 'No drop-off consent needed — our team is finishing your check-in now.', zh: '无需签署托管同意书——我们的团队正在为您完成登记。', th: 'ไม่ต้องยินยอมสำหรับการฝากดูแล — ทีมงานของเรากำลังทำการเช็คอินให้คุณ', ru: 'Согласие на высадку не требуется — наша команда завершает вашу регистрацию.', fr: "Aucun consentement de dépose requis — notre équipe finalise votre enregistrement." },
 
+  // SCRUM-1220 — the drop-off and nanny form's Done on the customer screen: what is still missing, said at
+  // the field once Done is pressed, and the finished form, which is with the team at the counter.
+  'dropoffForm.needChildName': { en: "Write this child's full name.", zh: '请填写这个孩子的全名。', th: 'กรอกชื่อเต็มของเด็กคนนี้', ru: 'Напишите полное имя ребёнка.', fr: "Écrivez le nom complet de cet enfant." },
+  'dropoffForm.needChildAge': { en: "Choose this child's age.", zh: '请选择这个孩子的年龄。', th: 'เลือกอายุของเด็กคนนี้', ru: 'Выберите возраст ребёнка.', fr: "Choisissez l'âge de cet enfant." },
+  'dropoffForm.needPhoto': { en: 'Press Take photo: this photo is needed before Done.', zh: '请点击“拍照”：点击完成前需要这张照片。', th: 'กด ถ่ายรูป: ต้องมีรูปนี้ก่อนกด เสร็จสิ้น', ru: 'Нажмите «Сделать фото»: это фото нужно, прежде чем нажать «Готово».', fr: 'Appuyez sur Prendre la photo : cette photo est nécessaire avant Terminé.' },
+  'dropoffForm.needYourName': { en: 'Write your full name.', zh: '请填写您的全名。', th: 'กรอกชื่อเต็มของคุณ', ru: 'Напишите ваше полное имя.', fr: 'Écrivez votre nom complet.' },
+  'dropoffForm.needContactConfirm': { en: 'Tick to confirm this number.', zh: '请勾选以确认此号码。', th: 'ติ๊กเพื่อยืนยันหมายเลขนี้', ru: 'Отметьте, чтобы подтвердить этот номер.', fr: 'Cochez pour confirmer ce numéro.' },
+  'dropoffForm.needConsent': { en: 'Tick this box to give your consent.', zh: '请勾选此项以表示同意。', th: 'ติ๊กช่องนี้เพื่อให้ความยินยอม', ru: 'Отметьте это поле, чтобы дать согласие.', fr: 'Cochez cette case pour donner votre consentement.' },
+  'dropoffForm.needConfirmation': { en: 'Tick this box to confirm.', zh: '请勾选此项以确认。', th: 'ติ๊กช่องนี้เพื่อยืนยัน', ru: 'Отметьте это поле для подтверждения.', fr: 'Cochez cette case pour confirmer.' },
+  'dropoffForm.checkMarked': { en: 'Some details are still missing: they are marked on the form.', zh: '还有一些信息未填写：已在表格中标出。', th: 'ยังขาดข้อมูลบางส่วน: ได้ทำเครื่องหมายไว้ในแบบฟอร์มแล้ว', ru: 'Некоторые данные ещё не заполнены — они отмечены в форме.', fr: 'Il manque encore des informations : elles sont signalées sur le formulaire.' },
+  'dropoffForm.withTeam': { en: 'Thank you. Your form is with the team at the counter: they will finish it with you.', zh: '谢谢。您的表格已交给柜台的工作人员，他们会和您一起完成。', th: 'ขอบคุณ แบบฟอร์มของคุณอยู่กับทีมงานที่เคาน์เตอร์แล้ว ทีมงานจะดำเนินการให้เสร็จพร้อมกับคุณ', ru: 'Спасибо. Ваша форма у сотрудников на стойке — они завершат её вместе с вами.', fr: "Merci. Votre formulaire est entre les mains de l'équipe au comptoir : elle le terminera avec vous." },
+
   // --- Phone input ---------------------------------------------------------
   'phoneInput.label': { en: 'Phone Number', zh: '电话号码', th: 'หมายเลขโทรศัพท์', ru: 'Номер телефона', fr: 'Numéro de téléphone' },
   'phoneInput.searchCountry': { en: 'Search country or code…', zh: '搜索国家或区号…', th: 'ค้นหาประเทศหรือรหัส…', ru: 'Поиск страны или кода…', fr: 'Rechercher un pays ou un indicatif…' },

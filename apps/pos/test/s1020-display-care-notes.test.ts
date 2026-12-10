@@ -142,7 +142,11 @@ describe('SCRUM-1020 (2): an emptied note is never sent without the family\'s pl
     expect(form.byTest('public-consent-allergies-none')).toHaveLength(1);
     expect(form.text()).toContain('superviseConsent.noAllergiesConfirm:ZZ TEST Mai');
     expect(form.text()).toContain('superviseConsent.careClearedLine:ZZ TEST Mai');
-    expect(form.button('common.done')!.props.disabled).toBe(true);
+    // SCRUM-1220 — Done can be pressed: it says why at the note, and does not finish.
+    expect(form.button('common.done')!.props.disabled).toBe(false);
+    (form.button('common.done')!.props.onClick as () => void)();
+    expect(form.byTest('consent-need-care')).toHaveLength(1);
+    expect(form.sent.filter((action) => action.action === 'fill' || action.action === 'done')).toHaveLength(0);
     form.view.unmount();
   });
 
