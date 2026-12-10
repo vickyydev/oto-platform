@@ -616,9 +616,11 @@ export async function partyRoutes(app: App): Promise<void> {
           "SCRUM-805 — \"Print party slips now\": the party's kitchen slip and bar slip, composed from the set menu and " +
           'bar plan the OTO App publishes for it and headed "Birthday party" with its name, room, children and ' +
           'READY BY (the kids\' food time less the ready offset; a note in its place when the kitchen plan has no ' +
-          'kids\' food time), queued to the kitchen and bar printers of the station the branch names for party ' +
-          'slips. A reprint, never in place of the run the job makes at the slip time. A new run whatever ran ' +
-          'before, kept beside the earlier ones: a slip with no station named, or none of its kind on that station, is recorded ' +
+          'kids\' food time), queued to the kitchen and bar printers of the till it is pressed at (`stationId`, else ' +
+          "the session's station; SCRUM-1200). From no till: the party's own till while its box is online, else any " +
+          'till of the branch online, else the first of them, printing once its box is back. A reprint, never in ' +
+          'place of the run the job makes at the slip time. A new run whatever ran before, kept beside the earlier ' +
+          'ones: a slip with no till to take it, or no printer of its kind on that till, is recorded ' +
           '`no_printer` and nothing is queued; one the plan has nothing for, `nothing_to_print`. The same action id ' +
           'again answers the run it made, under x-oto-replay, as does the same Idempotency-Key. 409 PARTY_NO_PLAN ' +
           'for a party the OTO App has no package for; 404 for anything that is not one of the branch\'s parties.',
@@ -642,6 +644,8 @@ export async function partyRoutes(app: App): Promise<void> {
         branchId: req.body.branchId,
         eventId: party.event.id,
         actorAccountId: auth.accountId,
+        // SCRUM-1200 — the till it is pressed at; the session's station when the body names none.
+        stationId: req.body.stationId ?? auth.stationId ?? null,
         actionId: actionIdOf(req, req.body.actionId) ?? newId(),
         requestId: req.id,
         now,

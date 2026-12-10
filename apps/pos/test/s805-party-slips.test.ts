@@ -12,7 +12,7 @@ import { PartySlipsBlock } from '@/components/parties/PartySlipsCard';
 /**
  * SCRUM-805 — the party page's "Kitchen & bar slips" (birthday plan §5; the
  * owner's decision 3): the slip time, each slip's state on the party's day —
- * Printed 11:00, Not printed: no till set (and where to set one), Nothing to print — and "Print
+ * Printed 11:00, Waiting for a till (SCRUM-1200), Nothing to print — and "Print
  * party slips now", which asks the platform for a new run under the press's id.
  */
 
@@ -81,24 +81,41 @@ describe('the Kitchen & bar slips block', () => {
     expect(html).toContain('p-5 bg-card/50');
   });
 
-  it('with no station named for the park, both slips say so', () => {
-    const html = markup(
-      slips({
-        station: null,
-        latest: {
-          kitchen: record({ status: 'no_printer', printJobId: null, jobStatus: null }),
-          bar: record({ station: 'bar', status: 'no_printer', printJobId: null, jobStatus: null }),
-        },
-      }),
-    );
-    // SCRUM-1200 — each row short, and once under them what to set and where.
-    expect(html.match(/Not printed: no till set/g)).toHaveLength(2);
-    expect(html.match(/No till is set to print this branch's party slips\. Set it in the Console: Branches, this branch, Party slips printer station\./g)).toHaveLength(1);
-    expect(html).not.toContain('No printer named for this park');
+  it('SCRUM-1200: no till named is no longer a setting missing: nothing asks for one', () => {
+    const html = markup(slips({ station: null, latest: { kitchen: null, bar: null }, waitingForTill: false }));
+    expect(html.match(/Not printed yet/g)).toHaveLength(2);
+    expect(html).not.toContain('No till is set');
+    expect(html).not.toContain('Console');
+    expect(html).not.toContain('data-testid="party-slips-waiting"');
   });
 
-  it('with a station named, the set-up sentence is not shown', () => {
-    expect(markup(slips())).not.toContain('No till is set');
+  it('SCRUM-1200: the slip time passed and no till online: each slip waits, and once under them why', () => {
+    const html = markup(slips({ station: null, latest: { kitchen: null, bar: null }, waitingForTill: true }));
+    expect(html.match(/Waiting for a till/g)).toHaveLength(2);
+    expect(html.match(/No till is online\. The kitchen and bar slips print as soon as a till comes online\./g)).toHaveLength(1);
+    expect(html).toContain('data-testid="party-slips-waiting"');
+    // A cancelled party waits for nothing.
+    const cancelled = renderToStaticMarkup(
+      createElement(PartySlipsBlock, { slips: slips({ latest: { kitchen: null, bar: null }, waitingForTill: true }), busy: false, onPrint: () => {}, cancelled: true }),
+    );
+    expect(cancelled).not.toContain('Waiting for a till');
+    expect(cancelled).not.toContain('party-slips-waiting');
+  });
+
+  it('SCRUM-1200: a slip not printed names the till its run went through; none took it, no till could send it', () => {
+    expect(partySlipWords(record({ status: 'no_printer', printJobId: null, tillName: 'Counter 2' }), null, 'kitchen')).toBe(
+      'No kitchen printer at Counter 2',
+    );
+    // The till the run went through, not the till the slips go through first.
+    expect(
+      partySlipWords(record({ status: 'no_printer', printJobId: null, tillName: 'Counter 2' }), { id: STATION, name: 'Reception Till 1' }, 'bar'),
+    ).toBe('No bar printer at Counter 2');
+    expect(partySlipWords(record({ status: 'no_printer', printJobId: null, tillName: null }), null, 'bar')).toBe('Not printed: no till could send it');
+    // An answer from before names no till: the till the slips go through first stands in.
+    expect(partySlipWords(record({ status: 'no_printer', printJobId: null }), { id: STATION, name: 'Reception Till 1' }, 'bar')).toBe(
+      'No bar printer at Reception Till 1',
+    );
+    expect(partySlipWords(record({ status: 'printed', tillName: 'Counter 2' }), null, 'kitchen')).toBe('Printed 11:00');
   });
 
   it('nothing to print, a station without a bar printer, and a day not printed yet each read as such', () => {
@@ -144,6 +161,23 @@ describe('the slips on the platform', () => {
       `/parties/${PARTY}/slips/print`,
       { branchId: HKT_CENTRAL, actionId: 'press-1' },
       { idempotencyKey: 'party-slips:press-1', headers: { 'x-oto-action-id': 'press-1' } },
+    );
+  });
+
+  it('SCRUM-1200: pressed at a till, the press names that till; a station that is not an id is left off', async () => {
+    const answer = { printed: [record({ run: 2, trigger: 'reprint' })], slips: slips(), replayed: false };
+    postMock.mockResolvedValue(answer);
+    await printPartySlipsOnPlatform({ party: { id: PARTY, branchId: 'hkt-central' }, actionId: 'press-2', stationId: STATION });
+    expect(postMock).toHaveBeenLastCalledWith(
+      `/parties/${PARTY}/slips/print`,
+      { branchId: HKT_CENTRAL, actionId: 'press-2', stationId: STATION },
+      { idempotencyKey: 'party-slips:press-2', headers: { 'x-oto-action-id': 'press-2' } },
+    );
+    await printPartySlipsOnPlatform({ party: { id: PARTY, branchId: 'hkt-central' }, actionId: 'press-3', stationId: 'station-1' });
+    expect(postMock).toHaveBeenLastCalledWith(
+      `/parties/${PARTY}/slips/print`,
+      { branchId: HKT_CENTRAL, actionId: 'press-3' },
+      { idempotencyKey: 'party-slips:press-3', headers: { 'x-oto-action-id': 'press-3' } },
     );
   });
 

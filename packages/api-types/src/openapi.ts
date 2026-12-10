@@ -30096,6 +30096,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                 } | null;
+                                waitingForTill?: boolean;
                                 latest: {
                                     kitchen: {
                                         /** Format: uuid */
@@ -30114,6 +30115,7 @@ export interface paths {
                                         jobStatus: "queued" | "printed" | "failed" | "skipped" | null;
                                         requestedByName: string | null;
                                         createdAt: string;
+                                        tillName?: string | null;
                                     } | null;
                                     bar: {
                                         /** Format: uuid */
@@ -30132,6 +30134,7 @@ export interface paths {
                                         jobStatus: "queued" | "printed" | "failed" | "skipped" | null;
                                         requestedByName: string | null;
                                         createdAt: string;
+                                        tillName?: string | null;
                                     } | null;
                                 };
                                 records: {
@@ -30151,6 +30154,7 @@ export interface paths {
                                     jobStatus: "queued" | "printed" | "failed" | "skipped" | null;
                                     requestedByName: string | null;
                                     createdAt: string;
+                                    tillName?: string | null;
                                 }[];
                             } | null;
                             settleQuote?: {
@@ -31252,6 +31256,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                 } | null;
+                                waitingForTill?: boolean;
                                 latest: {
                                     kitchen: {
                                         /** Format: uuid */
@@ -31270,6 +31275,7 @@ export interface paths {
                                         jobStatus: "queued" | "printed" | "failed" | "skipped" | null;
                                         requestedByName: string | null;
                                         createdAt: string;
+                                        tillName?: string | null;
                                     } | null;
                                     bar: {
                                         /** Format: uuid */
@@ -31288,6 +31294,7 @@ export interface paths {
                                         jobStatus: "queued" | "printed" | "failed" | "skipped" | null;
                                         requestedByName: string | null;
                                         createdAt: string;
+                                        tillName?: string | null;
                                     } | null;
                                 };
                                 records: {
@@ -31307,6 +31314,7 @@ export interface paths {
                                     jobStatus: "queued" | "printed" | "failed" | "skipped" | null;
                                     requestedByName: string | null;
                                     createdAt: string;
+                                    tillName?: string | null;
                                 }[];
                             } | null;
                             settleQuote?: {
@@ -33168,7 +33176,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description SCRUM-805 — "Print party slips now": the party's kitchen slip and bar slip, composed from the set menu and bar plan the OTO App publishes for it and headed "Birthday party" with its name, room, children and READY BY (the kids' food time less the ready offset; a note in its place when the kitchen plan has no kids' food time), queued to the kitchen and bar printers of the station the branch names for party slips. A reprint, never in place of the run the job makes at the slip time. A new run whatever ran before, kept beside the earlier ones: a slip with no station named, or none of its kind on that station, is recorded `no_printer` and nothing is queued; one the plan has nothing for, `nothing_to_print`. The same action id again answers the run it made, under x-oto-replay, as does the same Idempotency-Key. 409 PARTY_NO_PLAN for a party the OTO App has no package for; 404 for anything that is not one of the branch's parties. */
+        /** @description SCRUM-805 — "Print party slips now": the party's kitchen slip and bar slip, composed from the set menu and bar plan the OTO App publishes for it and headed "Birthday party" with its name, room, children and READY BY (the kids' food time less the ready offset; a note in its place when the kitchen plan has no kids' food time), queued to the kitchen and bar printers of the till it is pressed at (`stationId`, else the session's station; SCRUM-1200). From no till: the party's own till while its box is online, else any till of the branch online, else the first of them, printing once its box is back. A reprint, never in place of the run the job makes at the slip time. A new run whatever ran before, kept beside the earlier ones: a slip with no till to take it, or no printer of its kind on that till, is recorded `no_printer` and nothing is queued; one the plan has nothing for, `nothing_to_print`. The same action id again answers the run it made, under x-oto-replay, as does the same Idempotency-Key. 409 PARTY_NO_PLAN for a party the OTO App has no package for; 404 for anything that is not one of the branch's parties. */
         post: {
             parameters: {
                 query?: never;
@@ -33184,6 +33192,8 @@ export interface paths {
                         /** Format: uuid */
                         branchId: string;
                         actionId?: string;
+                        /** Format: uuid */
+                        stationId?: string;
                     };
                 };
             };
@@ -33212,6 +33222,7 @@ export interface paths {
                                 jobStatus: "queued" | "printed" | "failed" | "skipped" | null;
                                 requestedByName: string | null;
                                 createdAt: string;
+                                tillName?: string | null;
                             }[];
                             slips: {
                                 partyDate: string;
@@ -33221,6 +33232,7 @@ export interface paths {
                                     id: string;
                                     name: string;
                                 } | null;
+                                waitingForTill?: boolean;
                                 latest: {
                                     kitchen: {
                                         /** Format: uuid */
@@ -33239,6 +33251,7 @@ export interface paths {
                                         jobStatus: "queued" | "printed" | "failed" | "skipped" | null;
                                         requestedByName: string | null;
                                         createdAt: string;
+                                        tillName?: string | null;
                                     } | null;
                                     bar: {
                                         /** Format: uuid */
@@ -33257,6 +33270,7 @@ export interface paths {
                                         jobStatus: "queued" | "printed" | "failed" | "skipped" | null;
                                         requestedByName: string | null;
                                         createdAt: string;
+                                        tillName?: string | null;
                                     } | null;
                                 };
                                 records: {
@@ -33276,6 +33290,7 @@ export interface paths {
                                     jobStatus: "queued" | "printed" | "failed" | "skipped" | null;
                                     requestedByName: string | null;
                                     createdAt: string;
+                                    tillName?: string | null;
                                 }[];
                             };
                             replayed: boolean;
@@ -33544,7 +33559,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description SCRUM-1200 — book a birthday party at the till. The party is made in the OTO App (its Events calendar and BEO) with one of its birthday packages, a booking number, the status the app uses for an upcoming party, the host's phone (required; normalised to E.164, default region TH) and the host's answer to "Who pays for what guests order during the party?" (`guests_pay` or `host_pays`). No money is taken here: the deposit is taken afterwards through POST /parties/:id/deposits. Refused in words with nothing made: 422 PARTY_BOOKING_PHONE (a phone that cannot be read), 409 PARTY_SLOT_NEEDS_APPROVAL (three parties already overlap that time; `details` carries the overlap, and the booking goes again with a manager's `approvalRequestId`), 404 PARTY_PACKAGE_NOT_FOUND, 409 PARTY_BRANCH_NOT_MAPPED, 409 PARTY_BOOKING_ID_IN_USE, 503 PARTY_BOOKING_UNAVAILABLE. The same id again answers what it made, under x-oto-replay. Needs pos:party:book at the branch. */
+        /** @description SCRUM-1200 — book a birthday party at the till. The party is made in the OTO App (its Events calendar and BEO) with one of its birthday packages, a booking number, the status the app uses for an upcoming party, the host's phone (required; normalised to E.164, default region TH) and the host's answer to "Who pays for what guests order during the party?" (`guests_pay` or `host_pays`). No money is taken here: the deposit is taken afterwards through POST /parties/:id/deposits. Refused in words with nothing made: 422 PARTY_BOOKING_PHONE (a phone that cannot be read), 409 PARTY_SLOT_NEEDS_APPROVAL (three parties already overlap that time; `details` carries the overlap, and the booking goes again with a manager's `approvalRequestId`), 404 PARTY_PACKAGE_NOT_FOUND, 409 PARTY_BRANCH_NOT_MAPPED, 409 PARTY_BOOKING_ID_IN_USE, 503 PARTY_BOOKING_UNAVAILABLE. The same id again answers what it made, under x-oto-replay. SCRUM-1200 — the till it is booked at (`stationId`, else the session's station) is kept in the booking's audit row: the party's kitchen and bar slips go through that till first. A station that is not one of the branch's is not kept, and never refuses the booking. Needs pos:party:book at the branch. */
         post: {
             parameters: {
                 query?: never;
@@ -33598,6 +33613,8 @@ export interface paths {
                                 priceSetByName?: string | null;
                             }[];
                         };
+                        /** Format: uuid */
+                        stationId?: string;
                     };
                 };
             };

@@ -36,8 +36,10 @@ describe('Party slips printer station', () => {
     expect(html).toContain('<option value="station-1">Reception Till 1</option>');
     expect(html).toContain('<option value="station-2">Counter 2</option>');
     expect(html).toContain(PARTY_SLIPS_STATION_SENTENCE);
-    expect(PARTY_SLIPS_STATION_SENTENCE).toMatch(/tags this later/);
-    expect(PARTY_SLIPS_STATION_SENTENCE).toMatch(/no printer/);
+    // SCRUM-1200 — no longer required: the till that booked a party sends its slips.
+    expect(PARTY_SLIPS_STATION_SENTENCE).toMatch(/^Optional\./);
+    expect(PARTY_SLIPS_STATION_SENTENCE).toMatch(/booked at a till/);
+    expect(PARTY_SLIPS_STATION_SENTENCE).not.toMatch(/no printer/);
   });
 
   it('shows the station named now, and holds the choice while the stations are read', () => {

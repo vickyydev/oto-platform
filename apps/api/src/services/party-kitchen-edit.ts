@@ -65,7 +65,15 @@ export async function partyDetailWithPlan(
   const plan =
     read.plan && kitchenPlan ? { ...read.plan, setMenu: kitchenPlan.setMenu, barItems: kitchenPlan.barItems } : read.plan;
   const slips = kitchenPlan
-    ? await partySlipsView(db, { operatorId: q.operatorId, branchId: q.branchId, eventId: answer.event.id, plan: kitchenPlan })
+    ? await partySlipsView(db, {
+        operatorId: q.operatorId,
+        branchId: q.branchId,
+        eventId: answer.event.id,
+        plan: kitchenPlan,
+        // SCRUM-1200 — whether the slips wait for a till to come online.
+        now: q.now,
+        cancelled: answer.event.archived || answer.event.status === 'cancelled',
+      })
     : null;
   // SCRUM-1200: a party not settled yet, priced as its page's preview would price it, from the
   // plan just read — the plan the OTO App holds, before the till's menu marks.

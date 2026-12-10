@@ -1096,6 +1096,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
       cancelled={party.status === 'cancelled'}
       fromPageRead={planRead === undefined || (planRead !== null && planRead.slips !== undefined)}
       pageSlips={planRead?.slips ?? null}
+      stationId={station?.stationId ?? null}
     />
   );
 

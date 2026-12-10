@@ -445,6 +445,11 @@ export const PartySlipRecordViewSchema = z.object({
   jobStatus: z.enum(PRINT_JOB_STATUSES).nullable(),
   requestedByName: z.string().nullable(),
   createdAt: z.string(),
+  /**
+   * SCRUM-1200 — the till the run was sent through (its station's name); null
+   * when no till took it. Optional so an answer from before still reads.
+   */
+  tillName: z.string().nullable().optional(),
 });
 export type PartySlipRecordView = z.infer<typeof PartySlipRecordViewSchema>;
 
@@ -453,8 +458,18 @@ export const PartySlipsViewSchema = z.object({
   partyDate: IsoDate,
   /** "HH:MM": the party's own, else 10:00 (PARTY_SLIPS_DEFAULT_TIME). */
   slipsTime: z.string(),
-  /** The station the branch names for party slips; null until the park tags one. */
+  /**
+   * SCRUM-1200 — the till the slips go through first: the till the party was
+   * booked at, else the one the branch names, if any; null when neither (the
+   * slips then go through any till of the branch that is online).
+   */
   station: z.object({ id: z.string().uuid(), name: z.string() }).nullable(),
+  /**
+   * SCRUM-1200 — the slip time has passed on the party's day and no till of the
+   * branch is online, so the slips wait and print as soon as one is. Optional
+   * so an answer from before still reads.
+   */
+  waitingForTill: z.boolean().optional(),
   /** The newest run's slip per station; null before anything was printed. */
   latest: z.object({
     kitchen: PartySlipRecordViewSchema.nullable(),
@@ -481,6 +496,8 @@ export const PartySlipsPrintBodySchema = z.object({
   branchId: z.string().uuid(),
   /** The press, kept for its retries: the same id again answers the run it made. */
   actionId: z.string().min(1).max(200).optional(),
+  /** SCRUM-1200 — the till it is pressed at: the slips go through that till's printers. */
+  stationId: z.string().uuid().optional(),
 });
 export type PartySlipsPrintBody = z.infer<typeof PartySlipsPrintBodySchema>;
 
