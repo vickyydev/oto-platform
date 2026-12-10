@@ -16,7 +16,8 @@ export type DisplayPhotoPhase = 'idle' | 'asking' | 'started' | 'collecting';
 
 const RUNNING_LINES: Record<Exclude<DisplayPhotoPhase, 'idle'>, string> = {
   asking: 'Asking the customer display…',
-  started: 'The customer display is taking the photo: the camera opens and counts down from 3.',
+  // SCRUM-1230 — the display's camera waits for the family's own press.
+  started: 'The camera is open on the customer display. The family presses “Take the photo” on their screen when they are ready.',
   collecting: 'Getting the photo from the customer display…',
 };
 

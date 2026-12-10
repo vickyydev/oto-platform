@@ -315,6 +315,14 @@ export function staffTicksAgreements(input: {
  * origin) has no route for the picture yet, so its display keeps "reception
  * will take the photo" and staff take it on the till, as they always have.
  * The answer is the slot's field as the form carries it: absent, or `photo`.
+ *
+ * SCRUM-1230 — A RETURNING CHILD'S PHOTO IS ASKED TOO (the owner, 10
+ * December: the family's screen showed no photo step at all). A saved child
+ * whose last visit's photo is kept (`slotPhotoState` 'awaits') is asked of the
+ * family's screen while staff compare it, as a child with no earlier photo
+ * is: whichever comes first decides. The family's picture is today's photo;
+ * staff's "Still matches" reuses the old one ('reused'), and the family is no
+ * longer asked for that child.
  */
 export function consentSlotPhoto(input: {
   needsConsent: boolean;
@@ -323,9 +331,24 @@ export function consentSlotPhoto(input: {
   stationId: string | null | undefined;
   /** The till publishes the display through a counter box. */
   throughCounterBox: boolean;
+  /** SCRUM-1230 — the child's photo as staff decide it (`slotPhotoState`); absent, a photo taken today. */
+  photoState?: 'awaits' | 'reused' | 'today';
 }): { photo?: 'needed' | 'taken' } {
-  if (!input.needsConsent || !input.stationId || input.throughCounterBox) return {};
+  if (!input.needsConsent || input.photoState === 'reused' || !input.stationId || input.throughCounterBox) return {};
   return { photo: input.hasPhoto ? 'taken' : 'needed' };
+}
+
+/**
+ * SCRUM-1053 — the photos still missing are staff's alone: every one is a
+ * saved child's last photo staff are comparing, and the family's screen
+ * cannot take it (not asked of it, `consentSlotPhoto`, or its camera is
+ * missing or refused). The family's screen then names no photo, and says the
+ * team is checking it once the rest is done. SCRUM-1230 — a returning child
+ * the family's screen is asked for is theirs to take too: not staff's alone.
+ */
+export function photoWithStaffOnly(missing: readonly { photoState: 'awaits' | 'reused' | 'today'; familyAsked: boolean }[],
+  displayCamera: 'none' | 'refused' | null): boolean {
+  return missing.length > 0 && missing.every((row) => row.photoState !== 'today' && (!row.familyAsked || displayCamera !== null));
 }
 
 /**
@@ -337,17 +360,23 @@ export function consentSlotPhoto(input: {
  * the picture, `consentSlotPhoto`), or the display said it has no camera or
  * the camera was refused. The line says so, and that the photo is taken at
  * the till. Null when there is nothing to say. Staff's own English.
+ *
+ * SCRUM-1230 — THE TRUE REASON: "does not take the photo at this station" only
+ * where that is so, a till that works through a counter box or stands at no
+ * station; a returning child is asked of the display like any other. The
+ * photo controls stand on the till's form beside the family's, so the line
+ * no longer sends staff to Edit details.
  */
 export function staffCameraLine(input: {
   photoStillNeeded: boolean;
-  /** The till asks the display for each child's photo. */
-  displayAsked: boolean;
+  /** The station's display can take photos: a station chosen and no counter box (`consentSlotPhoto`). */
+  stationTakesPhotos: boolean;
   /** What the display said about its camera with the family's last step. */
   displayCamera: 'none' | 'refused' | null;
 }): string | null {
   if (!input.photoStillNeeded) return null;
-  const here = "Take each child's photo with the family here, in Edit details.";
-  if (!input.displayAsked) return `The display does not take the photo at this station. ${here}`;
+  const here = "Take each child's photo with the family here.";
+  if (!input.stationTakesPhotos) return `The display does not take the photo at this station. ${here}`;
   if (input.displayCamera === 'none') return `The display has no camera. ${here}`;
   if (input.displayCamera === 'refused') return `The camera on the display was refused. ${here}`;
   return null;

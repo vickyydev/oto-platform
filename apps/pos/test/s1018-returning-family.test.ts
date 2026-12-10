@@ -286,8 +286,10 @@ describe('the till wires it', () => {
     // and the gate stays shut until a new photo is taken; the failure is said
     // as any other gate failure (the sale-moved-on rule first).
     expect(resolve).toMatch(/\}\)\.catch\(\(err: unknown\) => \{[\s\S]{0,600}?if \(photoReuseRefused\(err\) && reuses\.length > 0 && ownSale\(\)\) \{[\s\S]{0,400}?\{ status: 'none' \}[\s\S]{0,300}?childPhotoUrl: undefined, lastPhotoChoice: undefined[\s\S]{0,100}?throw err;/);
-    // The display is not asked for a photo staff compare or reuse.
-    expect(till).toContain("needsConsent: outcome.needsConsent && photoStateOf(slot) === 'today'");
+    // SCRUM-1230 — the display is not asked for a photo staff reuse; one they
+    // are still comparing is asked of the family too (`consentSlotPhoto`).
+    expect(till).toContain('needsConsent: outcome.needsConsent, photoState: photoStateOf(slot), hasPhoto: !!slot.childPhotoUrl,');
+    expect(till).toContain("const staffPhotoSlotIds = superSlots.filter(slot => photoStateOf(slot) === 'reused').map(slot => slot.id);");
     expect(till).toContain('photoAtTillFor={staffPhotoSlotIds}');
     expect(till).toContain('onPhotoChoice={handlePhotoChoice}');
   });

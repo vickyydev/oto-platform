@@ -21,10 +21,11 @@ import { DisplayError } from '@/api/display';
  * counter — the flow never waits on a camera that is not there.
  *
  * SCRUM-1220 — THE FAMILY'S OWN BUTTON (the owner, 10 December: "they should
- * have some trigger to take photos"). One press of "Take photo" opens the
- * camera, shows the live picture with the countdown the photo staff ask for
- * already uses (`DISPLAY_PHOTO_COUNTDOWN_S`), and takes it at 0; Retake does
- * the same again. The picture is stored and named to the till exactly as
+ * have some trigger to take photos"). "Take photo" opens the camera.
+ * SCRUM-1230 — the live picture then waits: the family's own press of "Take
+ * the photo" runs the countdown (`DISPLAY_PHOTO_COUNTDOWN_S`) and takes it at
+ * 0; the picture shows with "Take again", which opens the camera to wait
+ * again. The picture is stored and named to the till exactly as
  * before, where a photo staff take on the till, or ask this screen for, is
  * kept. A camera that was refused leaves a plain line saying the team takes
  * the photo at the counter, as no camera at all does: never a button that
@@ -103,7 +104,7 @@ export function DisplayChildPhoto({ mark, presence, upload, onStored, onCameraTr
       <Camera className="h-5 w-5 shrink-0" />{t(refused ? 'camera.blocked' : 'camera.none')} · {t('superviseConsent.photoByReception')}</p>}
     {camera && <CameraCapture lang={lang} className="mt-2" maxEdge={DISPLAY_CONSENT_PHOTO_EDGE}
       unavailableNote={t('superviseConsent.photoByReception')}
-      // SCRUM-1220 — the family's own trigger: one press, the countdown, the photo.
+      // SCRUM-1220 — the family's own trigger. SCRUM-1230 — the camera opens and waits for "Take the photo".
       startLabel={t('camera.take')} countdownSeconds={DISPLAY_PHOTO_COUNTDOWN_S}
       value={picture} onCapture={setPicture} onClear={() => setPicture(undefined)}
       upload={send} onUploaded={(fileId) => { if (fileId) onStored(fileId); }} onCameraTrouble={onCameraTrouble} />}

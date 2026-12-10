@@ -58,7 +58,7 @@ function fakeCamera(answer: 'ok' | 'NotAllowedError' = 'ok', devices: { kind: st
 }
 
 describe('the display’s camera for a photo staff asked for', () => {
-  it('opens by itself, counts down once live, takes one scaled picture at 0, switches off, and offers no retake', async () => {
+  it('opens by itself and waits; the family’s press counts down, takes one scaled picture at 0, switches off, and offers no retake', async () => {
     vi.useFakeTimers();
     const camera = fakeCamera();
     const captured: string[] = [];
@@ -68,14 +68,23 @@ describe('the display’s camera for a photo staff asked for', () => {
     const video = { srcObject: null as unknown, play: vi.fn(async () => undefined), videoWidth: 1280, videoHeight: 960 };
     (elements(view.result.current).find((node) => node.type === 'video')!.props.ref as { current: unknown }).current = video;
     const text = () => words(view.result.current);
+    const byTestId = (id: string) => elements(view.result.current).find((node) => node.props['data-testid'] === id);
     expect(camera.getUserMedia).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(0);
     expect(video.srcObject).toBe(camera.stream);
-    // Live: the countdown, no Start or Take button.
-    expect(text()).toContain('displayPhoto.countdown');
-    expect(elements(view.result.current).find((node) => node.props['data-testid'] === 'camera-countdown')).toBeTruthy();
+    // SCRUM-1230 — live, and it waits: no countdown, no Start, one large "Take the photo".
+    expect(text()).not.toContain('displayPhoto.countdown');
+    expect(byTestId('camera-countdown')).toBeUndefined();
     expect(text()).not.toContain('camera.start');
-    expect(text()).not.toContain('camera.take');
+    expect(text()).toContain('camera.takeThePhoto');
+    await vi.advanceTimersByTimeAsync(2 * 60_000);
+    expect(captured).toEqual([]);
+    (byTestId('camera-take-now')!.props.onClick as () => void)();
+    await vi.advanceTimersByTimeAsync(0);
+    // The press: the countdown, and the button goes.
+    expect(text()).toContain('displayPhoto.countdown');
+    expect(byTestId('camera-countdown')).toBeTruthy();
+    expect(byTestId('camera-take-now')).toBeUndefined();
     await vi.advanceTimersByTimeAsync(2_000);
     expect(captured).toEqual([]);
     await vi.advanceTimersByTimeAsync(1_000);

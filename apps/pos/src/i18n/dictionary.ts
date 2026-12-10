@@ -677,6 +677,9 @@ export const DICTIONARY: Record<string, Record<SupportedLang, string>> = {
   'camera.start': { en: 'Start camera', zh: '启动相机', th: 'เปิดกล้อง', ru: 'Включить камеру', fr: 'Démarrer la caméra' },
   'camera.take': { en: 'Take photo', zh: '拍照', th: 'ถ่ายรูป', ru: 'Сделать фото', fr: 'Prendre la photo' },
   'camera.retake': { en: 'Retake', zh: '重拍', th: 'ถ่ายใหม่', ru: 'Переснять', fr: 'Reprendre' },
+  // SCRUM-1230 — the customer screen's camera waits on the live picture: this press runs the countdown.
+  'camera.takeThePhoto': { en: 'Take the photo', zh: '现在拍照', th: 'ถ่ายภาพเลย', ru: 'Сфотографировать', fr: 'Prendre la photo maintenant' },
+  'camera.takeAgain': { en: 'Take again', zh: '再拍一次', th: 'ถ่ายอีกครั้ง', ru: 'Снять ещё раз', fr: 'Reprendre la photo' },
   'camera.saveAgain': { en: 'Save again', zh: '重新保存', th: 'บันทึกอีกครั้ง', ru: 'Сохранить снова', fr: 'Enregistrer à nouveau' },
   'camera.tryAgain': { en: 'Try again', zh: '重试', th: 'ลองอีกครั้ง', ru: 'Повторить попытку', fr: 'Réessayer' },
   'camera.capturedAlt': { en: 'Captured', zh: '已拍摄', th: 'ถ่ายแล้ว', ru: 'Снято', fr: 'Photo prise' },

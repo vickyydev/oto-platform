@@ -74,7 +74,7 @@ import { confirmTierAtTill } from '@/lib/thaiRateConfirmation';
 import { saveDeferredVerification } from '@/lib/deferredTierVerification';
 import { routeToPayment } from '@/lib/customerContact';
 import { messagingPhoneProblem, staffTicksAgreements, takeConsentAction } from '@/lib/consentForm';
-import { consentSlotPhoto, staffCameraLine } from '@/lib/consentForm';
+import { consentSlotPhoto, photoWithStaffOnly, staffCameraLine } from '@/lib/consentForm';
 import {
   agreementsOnlyForm,
   photoReuseFor,
@@ -228,6 +228,7 @@ import { handoffBand, type BandRead } from '@/lib/bandHandoff';
 import { ChildPickupLookup } from '@/components/till/ChildPickupLookup';
 import { ConsentCapture, ConsentTicksStatus } from '@/components/till/ConsentCapture';
 import { PublicConsentCapture } from '@/components/till/PublicConsentCapture';
+import { FormPhotoControls } from '@/components/till/FormPhotoControls';
 import { RedeemBookingModal } from '@/components/till/RedeemBookingModal';
 import { KioskDeskPanel } from '@/components/till/KioskDeskPanel';
 import { DoorCheckInChoiceModal, type DoorCheckInGroup } from '@/components/till/DoorCheckInChoiceModal';
@@ -4604,15 +4605,24 @@ export default function Till() {
    * compare it, nor once staff reuse it (`slotPhotoState`).
    */
   const photoStateOf = (slot: SupervisedSlot) => slotPhotoState(slot, lastPhotos);
-  const staffPhotoSlotIds = superSlots.filter(slot => photoStateOf(slot) !== 'today').map(slot => slot.id);
+  /**
+   * SCRUM-1230 — the family's screen is asked for a returning child's photo
+   * too, while staff compare the last one: only a photo staff reuse ("Still
+   * matches") is not the family's. The first to act decides (`consentSlotPhoto`).
+   */
+  const staffPhotoSlotIds = superSlots.filter(slot => photoStateOf(slot) === 'reused').map(slot => slot.id);
+  const familyPhotoOf = ({ slot, outcome }: (typeof consentRows)[number]) => consentSlotPhoto({
+    needsConsent: outcome.needsConsent, photoState: photoStateOf(slot), hasPhoto: !!slot.childPhotoUrl,
+    stationId: station?.stationId, throughCounterBox: hasBridgeOrigin() });
   /**
    * SCRUM-1053 — a photo is still missing and every missing one is a saved
    * child's last photo staff are comparing ("Still matches" or "Take a new
-   * one"): nothing of the photo is the family's to do yet.
+   * one") that the family's screen cannot take: nothing of the photo is the
+   * family's to do yet (`photoWithStaffOnly`).
    */
   const photoMissing = (row: (typeof consentRows)[number]) => row.outcome.needsConsent && !row.slot.childPhotoUrl;
-  const consentPhotoWithStaff = consentRows.some(photoMissing)
-    && consentRows.filter(photoMissing).every(row => photoStateOf(row.slot) !== 'today');
+  const consentPhotoWithStaff = photoWithStaffOnly(consentRows.filter(photoMissing)
+    .map(row => ({ photoState: photoStateOf(row.slot), familyAsked: familyPhotoOf(row).photo !== undefined })), consentDisplayCamera);
   /** SCRUM-1018 — a returning family whose children are all saved: the agreements alone. */
   const consentAgreementsOnly = agreementsOnlyForm({ guardianFromProfile: superGuardianFromProfile, slots: superSlots });
   /**
@@ -4659,9 +4669,10 @@ export default function Till() {
    * or reuse, and the number staff correct, are checked by the gate itself
    * (`familyGateReady`): a Done before then leaves the form finished, with staff.
    */
-  const familyTakesPhoto = ({ slot, outcome }: (typeof consentRows)[number]) => consentDisplayCamera === null
-    && consentSlotPhoto({ needsConsent: outcome.needsConsent && photoStateOf(slot) === 'today', hasPhoto: !!slot.childPhotoUrl,
-      stationId: station?.stationId, throughCounterBox: hasBridgeOrigin() }).photo === 'needed';
+  // SCRUM-1230 — a returning child's photo the family's screen is asked for
+  // counts here too, until staff press "Still matches" (`familyPhotoOf`).
+  const familyTakesPhoto = (row: (typeof consentRows)[number]) => consentDisplayCamera === null
+    && familyPhotoOf(row).photo === 'needed';
   const consentFamilyReady = !gateSaving && !consentRows.some(familyTakesPhoto);
   const consentAgreed = consentSlotsComplete(consentRows.map(({ slot }) => ({ name: slot.name, ageYears: slotAgeOf(slot) })))
     && (!consentRequired || !!superParentName.trim() && superConsentAck)
@@ -4673,9 +4684,9 @@ export default function Till() {
       dateOfBirth: slot.dateOfBirth ?? null,
       // SCRUM-857 — the family takes the photo on the paired display: each
       // child the photo is asked for, and whether this till holds one yet.
-      // SCRUM-1018 — not for a photo staff compare or reuse on the till.
-      ...consentSlotPhoto({ needsConsent: outcome.needsConsent && photoStateOf(slot) === 'today', hasPhoto: !!slot.childPhotoUrl,
-        stationId: station?.stationId, throughCounterBox: hasBridgeOrigin() }),
+      // SCRUM-1230 — a returning child's too while staff compare the last
+      // one; not once staff reuse it ("Still matches").
+      ...familyPhotoOf({ slot, outcome }),
       ...consentSlotFood(slot, outcome.needsConsent),
       // SCRUM-1020 — a saved child in care: the family sees the allergy and
       // medical notes the till holds and may update them (`careShown`); the
@@ -4960,16 +4971,19 @@ export default function Till() {
   // The paired guest form occupies the staff tablet while the family fills it.
   const consentMirror = step === 7 && !!consent && !staffTicks && !inlineDisplay;
   // SCRUM-943 — staff are told when the family's screen cannot take a photo
-  // still needed, and that it is taken here.
+  // still needed, and that it is taken here. SCRUM-1230 — the true reason:
+  // "not at this station" only for a counter-box till or no station.
   const consentCameraLine = consentMirror && !consentCandidate.completed && !consentFinishing
-    ? staffCameraLine({ photoStillNeeded: consentRows.some(row => row.outcome.needsConsent && !row.slot.childPhotoUrl),
-      displayAsked: consentPhotoAsked, displayCamera: consentDisplayCamera })
+    ? staffCameraLine({ photoStillNeeded: consentRows.some(photoMissing),
+      stationTakesPhotos: !!station?.stationId && !hasBridgeOrigin(), displayCamera: consentDisplayCamera })
     : null;
   // SCRUM-857 — the photo the till holds for each child (the family's from
   // their screen, or one staff took), shown on that copy where the family's
   // screen has its camera.
   const consentMirrorPhotos: Record<string, string> = Object.fromEntries(
     superSlots.flatMap(slot => slot.childPhotoUrl ? [[slot.id, slot.childPhotoUrl] as const] : []));
+  // SCRUM-1230 — the children whose photo controls stand beside the family's form on the till (`FormPhotoControls`).
+  const formPhotoIds = consentRows.filter(row => row.outcome.needsConsent).map(row => row.slot.id);
   const displayInUse = linkedDisplay.connected.length > 0;
   useEffect(() => {
     // A visitor may be typing on the separate display while staff are locked.
@@ -5312,8 +5326,15 @@ export default function Till() {
                 confirmations={consentConfirmations} />}
               <div className={`flex-1 min-h-0${consentMirror && consent && !staffChecksOpen ? '' : ' md:max-xl:min-h-fit'}`}><SupervisionGate
               guestForm={consentMirror && consent && !staffChecksOpen ? (
-                <LanguageProvider><PublicConsentCapture prompt={{ ...consent, kind: 'consent', requestId: 'staff-mirror' }} busy={false}
-                  onAction={() => undefined} mirror={{ step: consentFamilyStep, photos: consentMirrorPhotos }} /></LanguageProvider>
+                // SCRUM-1230 — each child's photo controls beside the family's form, without Edit details.
+                <div className="flex h-full min-h-0 flex-col gap-3 md:flex-row">
+                  <div className="min-h-0 flex-1"><LanguageProvider><PublicConsentCapture prompt={{ ...consent, kind: 'consent', requestId: 'staff-mirror' }} busy={false}
+                    onAction={() => undefined} mirror={{ step: consentFamilyStep, photos: consentMirrorPhotos }} /></LanguageProvider></div>
+                  {formPhotoIds.length > 0 && <div className="max-h-[45%] shrink-0 overflow-y-auto overscroll-contain max-md:order-first md:max-h-none md:w-72">
+                    <FormPhotoControls slots={superSlots} needsPhoto={formPhotoIds} lastPhotos={lastPhotos}
+                      onUpdateSlot={handleUpdateSlot} onPhotoChoice={handlePhotoChoice} displayPhoto={displayPhoto} busy={gateSaving} />
+                  </div>}
+                </div>
               ) : undefined}
               slots={superSlots}
               parentName={superParentName}
@@ -5612,7 +5633,8 @@ export default function Till() {
               onParentContactMethodChange={changeGuardianChannel}
               // SCRUM-1018 — the family's half shows the number and the profile's
               // name, and asks a returning family only the agreements; the photo
-              // staff compare or reuse on the till is not asked here.
+              // staff reuse on the till is not asked here (SCRUM-1230: one staff
+              // are still comparing is, as on the paired display).
               parentPhoneFixed={!!superParentPhone.trim()}
               parentNameFixed={superGuardianFromProfile && !!superParentName.trim()}
               agreementsOnly={consentAgreementsOnly}

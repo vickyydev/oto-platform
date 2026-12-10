@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DisplayPhotoSubject, StationSessionDocument } from '@oto/shared';
+import { DISPLAY_PHOTO_TAKEN_MS, type DisplayPhotoSubject, type StationSessionDocument } from '@oto/shared';
 
 vi.mock('react', async (original) => ({ ...(await original<typeof import('react')>()), ...(await import('./support/hooks')) }));
 const mock = vi.hoisted(() => ({ lease: vi.fn(), renew: vi.fn(), session: vi.fn(), publish: vi.fn(), release: vi.fn(),
@@ -206,7 +206,9 @@ describe('the till asks the display for the photo', () => {
     const slow = ask(page);
     await vi.advanceTimersByTimeAsync(100);
     await displayAnswers({ action: 'started' });
-    await vi.advanceTimersByTimeAsync(59_000);
+    // SCRUM-1230 — three minutes for the family to press "Take the photo".
+    expect(DISPLAY_PHOTO_TAKEN_MS).toBe(180_000);
+    await vi.advanceTimersByTimeAsync(179_000);
     expect(slow.states()).toEqual(['asking', 'started']);
     await vi.advanceTimersByTimeAsync(1_000);
     expect(slow.states()).toEqual(['asking', 'started', 'failed:no_picture']);
@@ -418,7 +420,9 @@ describe('the staff wording', () => {
 
   it('says what the display is doing, with one Cancel', () => {
     expect(words(choice({ phase: 'asking' }))).toContain('Asking the customer display…');
-    expect(words(choice({ phase: 'started' }))).toContain('The customer display is taking the photo: the camera opens and counts down from 3.');
+    // SCRUM-1230 — the camera waits on the display: the family presses the button there.
+    expect(words(choice({ phase: 'started' })))
+      .toContain('The camera is open on the customer display. The family presses “Take the photo” on their screen when they are ready.');
     expect(words(choice({ phase: 'collecting' }))).toContain('Getting the photo from the customer display…');
     expect(buttons(choice({ phase: 'started' }))).toEqual(['Cancel']);
   });
