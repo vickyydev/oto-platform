@@ -990,3 +990,85 @@ describe('SCRUM-1200 — a deposit prints its slip on the counter receipt printe
     expect(res.status).toBe(404);
   });
 });
+
+describe("SCRUM-1200 — a Custom Party's deposit slip lists the party's lines", () => {
+  const CUSTOM = {
+    template_id: newId(),
+    custom: true,
+    name: 'Custom Party',
+    hours: 3,
+    kids_included: 0,
+    adults_included: 4,
+    socks_included: 0,
+    price_weekday_satang: 0,
+    price_weekend_satang: 0,
+    extra_child_weekday_satang: 50_000,
+    extra_child_weekend_satang: 50_000,
+    extra_adult_weekday_satang: 20_000,
+    extra_adult_weekend_satang: 20_000,
+    included_lines: [{ label: 'ZZ TEST Balloons' }],
+  };
+  const addOns = (tablePrice: number) => [
+    { template_id: null, name: 'ZZ TEST Adult Table', qty: 1, unit_price_satang: tablePrice, fnb_credit_satang: null, prints_voucher: false },
+  ];
+  const shows = [
+    { template_id: newId(), name: 'ZZ TEST Magic show', category: 'show', duration_minutes: 45, age_range: null, max_kids: null, price_satang: 300_000, extra_children: 0, extra_child_price_satang: null },
+  ];
+  const publish = async (id: string, date: string, tablePrice: number) => {
+    await ctx.db.execute(sql`delete from zz_party_contract.event_packages where event_id = ${id}`);
+    await ctx.db.execute(sql`
+      insert into zz_party_contract.event_packages values (
+        ${id}, ${central}::uuid, ${date}::date, '13:00'::time, '16:00'::time,
+        ${JSON.stringify(CUSTOM)}::jsonb,
+        ${JSON.stringify({ kids_expected: 10, adults_expected: 4 })}::jsonb,
+        ${JSON.stringify(addOns(tablePrice))}::jsonb, ${JSON.stringify(shows)}::jsonb, '[]'::jsonb, '[]'::jsonb,
+        ${JSON.stringify({ kids_food_time: null, adults_food_time: null, ready_offset_minutes: 20, slips_time: null })}::jsonb)`);
+  };
+  const slipOf = async (jobId: string) => {
+    const [job] = await ctx.db.select().from(printJob).where(eq(printJob.id, jobId));
+    const doc = await buildPrintDocument(ctx.db, { boxId: job!.boxId, operatorId }, jobId);
+    return doc.job.data as unknown as PartyDepositSlipDocument['data'];
+  };
+  const money = (text: string | undefined) => Math.round(Number(String(text).replace(/[^0-9.]/g, '')) * 100);
+
+  it('lists each line with its quantity and total, a free line as Free, then the party total, this deposit, and what is still to pay; Print again prints the lines as they were', async () => {
+    const id = newId();
+    const date = addDaysToIsoDate(T, 12);
+    await appParty({ id, title: 'ZZ TEST Custom slip party', date, totalThb: 0, depositThb: 0 });
+    await publish(id, date, 500_000);
+    const paymentId = newId();
+    const res = await takeDeposit(id, depositBody({ paymentId, amount: 100_000, expected: 0 }));
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const [job] = await ctx.db.select().from(printJob).where(and(eq(printJob.subjectType, 'booking'), eq(printJob.subjectId, paymentId)));
+    expect(job).toBeTruthy();
+
+    const data = await slipOf(job!.id);
+    expect(data.title).toBe('Party deposit');
+    const names = data.lines.map((l) => l.name);
+    expect(names).toEqual(expect.arrayContaining(['ZZ TEST Adult Table', 'ZZ TEST Magic show', 'ZZ TEST Balloons']));
+    expect(names).not.toContain('Deposit taken now');
+    expect(data.lines.find((l) => l.name === 'ZZ TEST Adult Table')).toEqual({ qty: 1, name: 'ZZ TEST Adult Table', price: formatTHB(500_000) });
+    expect(data.lines.find((l) => l.name === 'ZZ TEST Balloons')).toEqual({ qty: 1, name: 'ZZ TEST Balloons', price: 'Free' });
+    // The paper adds up: the lines make the TOTAL, and TOTAL less what is paid is what is still to pay.
+    const linesSum = data.lines.reduce((s, l) => s + (l.price === 'Free' ? 0 : money(l.price)), 0);
+    expect(money(data.total)).toBe(linesSum);
+    const row = (label: string) => data.tenders.find((t) => t.label === label)?.amount;
+    expect(row('Paid with this deposit (Cash)')).toBe(formatTHB(100_000));
+    expect(row('Paid so far')).toBe(formatTHB(100_000));
+    expect(row('Still to pay')).toBe(formatTHB(linesSum - 100_000));
+    expect(data.orderNote).toBe(PARTY_DEPOSIT_SLIP_NOT_TAX_INVOICE);
+
+    // The lines change after the deposit; Print again prints the slip as it was, with its own lines.
+    await publish(id, date, 900_000);
+    await ctx.db.update(box).set({ registeredAt: new Date() }).where(eq(box.id, job!.boxId));
+    const again = await call<PartyDepositSlipReprintAnswer>('POST', reception, `/parties/${id}/deposits/${paymentId}/slip`, {
+      branchId: central,
+      stationId: till,
+    });
+    expect(again.status, JSON.stringify(again.body)).toBe(200);
+    const copy = await slipOf(again.body.printJobId!);
+    expect(copy.title).toBe('Party deposit (copy)');
+    expect(copy.lines).toEqual(data.lines);
+    expect(copy.total).toBe(data.total);
+  });
+});

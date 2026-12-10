@@ -7,11 +7,13 @@ import {
   partySettleFormDefaults,
   receiptTenderLabel,
   reprintRootOf,
+  type PartyDepositSlipLine,
   type PartyDepositSlipReprintAnswer,
   type PartyDepositSlipReprintBody,
 } from '@oto/shared';
 import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
+import { getEventPackage } from './otoapp-events';
 import { liveBill } from './parties';
 import {
   PARTY_DEPOSIT_SLIP_ACTION,
@@ -142,6 +144,48 @@ export async function partyMoneyOf(
 type DepositRow = typeof partyPayment.$inferSelect;
 type StationRow = typeof station.$inferSelect;
 
+/**
+ * SCRUM-1200 — A CUSTOM PARTY'S LINES FOR ITS DEPOSIT SLIP, as they stand when
+ * the deposit is taken: the lines the party's total is priced from — the
+ * settlement engine's lines for its plan (`quotePartySettlement`, as
+ * `partyMoneyOf` prices the total), each free item the plan publishes (a line
+ * agreed at ฿0, published by the OTO App as an included line with its name
+ * only, so printed as one), and what the party's tab holds. Null — the slip as
+ * a fixed package's — for any other party, or when the lines do not add up to
+ * the total the slip prints, so the paper always adds up.
+ */
+async function customPartySlipLinesOf(
+  tx: Exec,
+  actor: { accountId: string; operatorId: string },
+  branchId: string,
+  live: Awaited<ReturnType<typeof liveBill>>,
+  totalSatang: number,
+): Promise<PartyDepositSlipLine[] | null> {
+  const { row } = await getEventPackage(tx, { branchId, eventId: live.party.id });
+  if ((row?.package as { custom?: unknown } | null | undefined)?.custom !== true) return null;
+  const read = await readPartyPlan(tx, { branchId, eventId: live.party.id });
+  if (!read.plan) return null;
+  let quote: Awaited<ReturnType<typeof quotePartySettlement>>;
+  try {
+    quote = await quotePartySettlement(
+      tx,
+      { ...(actor as ActorContext), branchId },
+      { branchId, event: live.party, plan: read.plan, body: { branchId, ...partySettleFormDefaults(read.plan, live.party) } },
+    );
+  } catch (err) {
+    if (err instanceof AppError && err.statusCode === 409) return null;
+    throw err;
+  }
+  const lines: PartyDepositSlipLine[] = quote.lines
+    // The Custom Party's own package line carries no price: its lines are the party.
+    .filter((l) => !(l.role === 'package' && l.totalSatang === 0))
+    .map((l) => ({ name: l.label, quantity: l.quantity, totalSatang: l.totalSatang }));
+  for (const free of read.plan.package.includedLines) lines.push({ name: free.label, quantity: 1, totalSatang: 0 });
+  if (live.bill.chargesSatang > 0) lines.push({ name: 'On the party tab', quantity: 1, totalSatang: live.bill.chargesSatang });
+  const sum = lines.reduce((s, l) => s + l.totalSatang, 0);
+  return lines.length > 0 && sum === totalSatang ? lines : null;
+}
+
 /** Compose the slip of one recorded deposit, from the record and the party as it stands now. */
 async function composeSlip(tx: Tx, deposit: DepositRow, actor: { accountId: string; operatorId: string }) {
   const [attempt] = await tx.select().from(paymentAttempt).where(eq(paymentAttempt.id, deposit.paymentAttemptId)).limit(1);
@@ -169,7 +213,10 @@ async function composeSlip(tx: Tx, deposit: DepositRow, actor: { accountId: stri
       ? payload.reference.trim()
       : null;
   const nameOf = await accountNames(tx, deposit.accountId ? [deposit.accountId] : []);
+  // SCRUM-1200 — a Custom Party's slip lists its lines; kept with the slip, so Print again prints them as they were.
+  const partyLines = await customPartySlipLinesOf(tx, actor, deposit.branchId, live, money.totalSatang);
   return partyDepositSlipDocument({
+    partyLines,
     operatorName: place?.operatorName ?? null,
     branchName: place?.branchName ?? null,
     partyTitle: live.party.title,
