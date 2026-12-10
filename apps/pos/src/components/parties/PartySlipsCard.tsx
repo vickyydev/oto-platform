@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { toast } from '@/hooks/use-toast';
 import { partyWriteBlocker } from '@/api/parties';
-import { PARTY_SLIPS_NO_STATION, partySlipWords, printPartySlipsOnPlatform, readPartySlipsOnPlatform } from '@/api/partySlips';
+import { PARTY_SLIPS_WAITING, partySlipWords, printPartySlipsOnPlatform, readPartySlipsOnPlatform } from '@/api/partySlips';
 import type { PartyBooking } from '@/types';
 
 /**
@@ -41,6 +41,8 @@ export function PartySlipsBlock({
   /** SCRUM-1200 — a cancelled party's slips are not printed from its page. */
   cancelled?: boolean;
 }) {
+  // SCRUM-1200 — the slip time passed and no till is online: the slips wait for one.
+  const waiting = !cancelled && slips.waitingForTill === true;
   return (
     <Card className="p-5 bg-card/50">
       <div className="flex items-center gap-2 mb-4 font-bold">
@@ -52,14 +54,14 @@ export function PartySlipsBlock({
         <SlipRow
           icon={UtensilsCrossed}
           label="Kitchen slip"
-          value={partySlipWords(slips.latest.kitchen, slips.station, 'kitchen')}
+          value={partySlipWords(slips.latest.kitchen, slips.station, 'kitchen', waiting)}
         />
-        <SlipRow icon={GlassWater} label="Bar slip" value={partySlipWords(slips.latest.bar, slips.station, 'bar')} />
+        <SlipRow icon={GlassWater} label="Bar slip" value={partySlipWords(slips.latest.bar, slips.station, 'bar', waiting)} />
       </div>
-      {/* SCRUM-1200 — with no till named, nothing prints at the slip time: say what to set, and where. */}
-      {!slips.station && (
-        <p data-testid="party-slips-no-station" className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 p-3 text-xs">
-          {PARTY_SLIPS_NO_STATION}
+      {/* SCRUM-1200 — the slips wait for a till to come online: say so once, under the rows. */}
+      {waiting && (
+        <p data-testid="party-slips-waiting" className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 p-3 text-xs">
+          {PARTY_SLIPS_WAITING}
         </p>
       )}
       <Button variant="outline" size="lg" className="gap-2 h-12 w-full mt-3" disabled={busy || cancelled} onClick={onPrint} data-testid="party-slips-print">
@@ -81,9 +83,12 @@ export function PartySlipsCard({
   cancelled = false,
   fromPageRead = false,
   pageSlips = null,
+  stationId = null,
 }: {
   party: Pick<PartyBooking, 'id' | 'branchId'>;
   cancelled?: boolean;
+  /** SCRUM-1200 — the till this page is open at: "Print party slips now" sends through it. */
+  stationId?: string | null;
   /**
    * SCRUM-1200 — the page's own read of the party (`GET /parties/:id`) carries the slips: the block
    * shows them and never reads the party a second time (two of the same read on every open slowed
@@ -129,7 +134,7 @@ export function PartySlipsCard({
     pending.current = actionId;
     setBusy(true);
     try {
-      const outcome = await printPartySlipsOnPlatform({ party, actionId });
+      const outcome = await printPartySlipsOnPlatform({ party, actionId, stationId });
       if (outcome.ok || !outcome.retryable) pending.current = null;
       if (!outcome.ok) {
         toast({ title: 'Party slips not printed', description: outcome.message, variant: 'destructive' });
@@ -141,9 +146,7 @@ export function PartySlipsCard({
       const bar = outcome.answer.printed.find((r) => r.station === 'bar') ?? null;
       toast({
         title: 'Print party slips now',
-        description: `Kitchen slip: ${partySlipWords(kitchen, now.station, 'kitchen')} · Bar slip: ${partySlipWords(bar, now.station, 'bar')}${
-          now.station ? '' : ` · ${PARTY_SLIPS_NO_STATION}`
-        }`,
+        description: `Kitchen slip: ${partySlipWords(kitchen, now.station, 'kitchen')} · Bar slip: ${partySlipWords(bar, now.station, 'bar')}`,
       });
     } finally {
       setBusy(false);

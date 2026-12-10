@@ -5,9 +5,13 @@
  * page shows it").
  */
 
-/** What the editor says under the chooser. */
+/**
+ * What the editor says under the chooser. SCRUM-1200: the setting is optional —
+ * a party's slips go through the till that booked it, else any till online; the
+ * station named here is the first choice for a party booked in the OTO App.
+ */
 export const PARTY_SLIPS_STATION_SENTENCE =
-  'The park tags this later. Until a station is named, each party’s kitchen and bar slips are recorded as “no printer” at their slip time, and the party page shows it.';
+  'Optional. A party booked at a till sends its kitchen and bar slips through that till. A party booked in the OTO App sends them through the station named here first, else through any till that is online.';
 
 export function PartySlipsStationField({
   value,

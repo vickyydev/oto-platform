@@ -30,6 +30,7 @@ import { apiBranchIdForSlug } from '@/api/catalogBridge';
 import { eventsToday, useEventCalendar } from '@/api/events';
 import { useBranch } from '@/branch/BranchContext';
 import { useOperator } from '@/auth/OperatorContext';
+import { useStation } from '@/station/StationContext';
 import { satangText } from '@/lib/bahtText';
 import { QuantityStepper } from '@/components/shared/QuantityStepper';
 import { getEnabledPaymentMethods } from '@/lib/payments';
@@ -107,6 +108,8 @@ const fmtDate = (iso: string) => dayHeadingOf(iso, true);
 export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; onClosed?: () => void }) {
   const { branch } = useBranch();
   const { can } = useOperator();
+  // SCRUM-1200 — the till it is booked at: the party's kitchen and bar slips go through it.
+  const { station } = useStation();
   const mayBook = can('pos:party:book');
   const branchId = apiBranchIdForSlug(branch.id);
   const today = eventsToday();
@@ -233,6 +236,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
       }
       const answer = await partyBookingApi.book(
         bookingBodyOf(draft, branchId, approvalRequestId, isCustom && sale.custom ? customBuildOf(sale.custom) : null),
+        station?.stationId,
       );
       update((s) => ({
         ...s,

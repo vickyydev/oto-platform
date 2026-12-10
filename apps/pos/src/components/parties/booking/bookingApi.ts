@@ -11,9 +11,17 @@ export const partyBookingApi = {
     api.get<PartyBookingPackagesAnswer>(
       `/parties/booking/packages?branchId=${encodeURIComponent(branchId)}&date=${encodeURIComponent(date)}`,
     ),
-  book: (body: PartyBookingBody) =>
-    api.post<PartyBookingAnswer>('/parties/bookings', body, { idempotencyKey: bookingKeyOf(body) }),
+  /** SCRUM-1200 — with the till it is booked at, so the party's kitchen and bar slips go through it. */
+  book: (body: PartyBookingBody, stationId?: string | null) =>
+    api.post<PartyBookingAnswer>('/parties/bookings', withStation(body, stationId), { idempotencyKey: bookingKeyOf(body) }),
 };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The body with the till it is booked at, when this device works one. */
+export function withStation(body: PartyBookingBody, stationId: string | null | undefined): PartyBookingBody {
+  return stationId && UUID.test(stationId) ? { ...body, stationId } : body;
+}
 
 /**
  * SCRUM-1200 — the key for Save. A fixed package's is its id, as before. A
