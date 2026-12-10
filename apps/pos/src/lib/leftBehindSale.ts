@@ -79,6 +79,13 @@ export interface LeftBehindSale extends RungUpSale {
    * it is finished on the party page. Absent on every other sale.
    */
   partySettlement?: { eventId: string };
+  /**
+   * SCRUM-1204 — present when the sale is an Add Drop-Off charge: never
+   * resumed as a ticket order; offered Pay it (`mayPay`, the resume rule:
+   * rung up at this station by this account) in the add's own payment window,
+   * and Cancel it. Absent on every other sale.
+   */
+  dropOffCharge?: { mayPay: boolean };
 }
 
 /** SCRUM-889 — the party page, opened on the party a settlement belongs to. */
@@ -177,15 +184,18 @@ export function useLeftBehindSales(opts: {
           .filter((s) => !!partySettlementOf(s) || opensOnTicketsTab(s))
           .map((s): LeftBehindSale => {
             const party = partySettlementOf(s);
+            const dropOff = !party && isSupervisionAdditionCharge(s.lineKinds ?? []);
             return {
               saleId: s.id,
               stationName,
               occurredAt: s.occurredAt,
               grossSatang: s.totals.grossSatang,
               // SCRUM-889 — a settlement is the party page's to finish.
-              // SCRUM-1204 — an Add Drop-Off charge has no ticket to rebuild: Void only.
-              resumable: !party && !isSupervisionAdditionCharge(s.lineKinds ?? []) && resumableHere(s, { stationId, accountId }),
+              // SCRUM-1204 — an Add Drop-Off charge has no ticket to rebuild:
+              // it is paid in the add's own window (Pay it), never resumed here.
+              resumable: !party && !dropOff && resumableHere(s, { stationId, accountId }),
               ...(party ? { partySettlement: party } : {}),
+              ...(dropOff ? { dropOffCharge: { mayPay: resumableHere(s, { stationId, accountId }) } } : {}),
             };
           });
         setSales(listed);

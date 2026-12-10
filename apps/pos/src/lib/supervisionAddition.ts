@@ -1,5 +1,6 @@
 import { SUPERVISION_ADDITION_REFUSALS } from '@oto/shared';
-import type { SupervisionAdditionBand, SupervisionAdditionsRead } from '@/api/history';
+import type { ApiSaleDetail, SupervisionAddition, SupervisionAdditionBand, SupervisionAdditionsRead } from '@/api/history';
+import type { ApiSale as ChargeSale } from '@/api/sales';
 
 /**
  * SCRUM-1204 — ADD DROP-OFF TO A CHILD ALREADY INSIDE.
@@ -97,6 +98,79 @@ export function lookupAddDropOffRefusal(read: SupervisionAdditionsRead | null, s
   if (scanned) return scanned.eligible ? null : (scanned.refusal?.message ?? SUPERVISION_ADDITION_REFUSALS.bandInactive);
   if (read.bands.some((band) => band.eligible)) return null;
   return read.bands[0]?.refusal?.message ?? SUPERVISION_ADDITION_REFUSALS.noKidBand;
+}
+
+/**
+ * SCRUM-1204 — PAY A FOUND ADD DROP-OFF CHARGE. A reload in the middle of
+ * the fee's payment leaves its charge unpaid at this till; the till finds it
+ * again (`lib/leftBehindSale.ts`) and offers Pay it and Cancel it. Pay it
+ * reads the charge (its sale detail names its addition) and, when the
+ * platform says it may be paid, opens the SAME payment window the fee had,
+ * on the SAME charge with its own ids: never a second sale, never a second
+ * charge. The window's payment step reads what is already recorded on the
+ * charge and asks only for the rest; the platform's close of the charge
+ * starts the stay once.
+ *
+ * Refused in plain words, leaving Cancel it: a charge whose child has left,
+ * whose visit has closed, whose form is no longer waiting or was never
+ * finished (the form is then asked again by starting Add Drop-Off again),
+ * whose play time has ended, or a platform that does not name the addition.
+ */
+export interface FoundChargeOnTill {
+  handoff: SupervisionAdditionHandoff;
+  registrationId: string;
+  checkinId: string;
+  childName: string;
+  progress: { sale: ChargeSale; addition: SupervisionAddition };
+}
+
+export const FOUND_CHARGE_UNREADABLE = 'This charge cannot be paid from here. Cancel it and start Add Drop-Off again.';
+
+export function foundDropOffPayment(
+  detail: Pick<ApiSaleDetail, 'sale' | 'supervisionAddition'>,
+  at: { branchId: string | null; stationId: string | null },
+): { ok: true; charge: FoundChargeOnTill } | { ok: false; message: string } {
+  const found = detail.supervisionAddition;
+  const sale = detail.sale;
+  if (sale.status !== 'tendering' && sale.status !== 'paid') {
+    return { ok: false, message: sale.status === 'voided' ? 'This charge is already cancelled.' : 'This charge is already paid.' };
+  }
+  // An older platform names no addition: nothing to pay it with, so Cancel.
+  if (!found) return { ok: false, message: FOUND_CHARGE_UNREADABLE };
+  if (at.branchId && sale.branchId !== at.branchId) return { ok: false, message: 'Switch to the park where this charge was rung up, then pay it.' };
+  if (at.stationId && sale.stationId !== at.stationId) return { ok: false, message: 'This charge was rung up at another till. Pay or cancel it there.' };
+  if (!found.payable) return { ok: false, message: found.refusal?.message ?? FOUND_CHARGE_UNREADABLE };
+  const childName = found.childName?.trim() || 'This child';
+  const charge: ChargeSale = {
+    ...sale,
+    status: sale.status,
+    pricingMode: sale.pricingMode as ChargeSale['pricingMode'],
+    engineVersion: sale.engineVersion ?? '',
+  };
+  return {
+    ok: true,
+    charge: {
+      handoff: {
+        sourceSaleId: found.sourceSaleId, receiptNumber: found.sourceReceiptNumber, branchId: sale.branchId,
+        bandId: found.bandId, bandShortCode: found.bandShortCode ?? '', childName: found.childName,
+        stayHours: found.stayHours, tier: found.sourceCustomerTier ?? sale.customerTier,
+        memberId: found.sourceMemberId, customerPhone: null,
+      },
+      registrationId: found.registrationId,
+      checkinId: found.checkinId,
+      childName,
+      progress: {
+        sale: charge,
+        addition: {
+          id: found.id, chargeSaleId: sale.id, bandId: found.bandId, checkinId: found.checkinId,
+          registrationId: found.registrationId, service: found.service, hours: found.hours, feeSatang: found.feeSatang,
+          foodSatang: found.foodSatang, amountSatang: found.amountSatang, status: found.status, createdAt: found.createdAt,
+          createdByName: found.createdByName, appliedAt: null, voidedAt: null, childName: found.childName,
+          stayStatus: found.stayStatus, paymentMethods: [],
+        },
+      },
+    },
+  };
 }
 
 /** What the chooser says for one band: who it is and, when it cannot take a Drop-Off, why. */

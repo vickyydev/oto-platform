@@ -216,7 +216,7 @@ import { SupervisionGate, slotAge, type SupervisedSlot } from '@/components/till
 import { WristbandLookup } from '@/components/till/WristbandLookup';
 import { SupervisionAdditionPayment, type AdditionChargeProgress } from '@/components/till/SupervisionAdditionPayment';
 import { goldenAnswerLands, type GoldenLandingView } from '@/lib/goldenLanding';
-import { additionFormHeading, takeSupervisionAdditionHandoff, type SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
+import { additionFormHeading, foundDropOffPayment, takeSupervisionAdditionHandoff, type SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
 import { handoffBand, type BandRead } from '@/lib/bandHandoff';
 import { ChildPickupLookup } from '@/components/till/ChildPickupLookup';
 import { ConsentCapture, ConsentTicksStatus } from '@/components/till/ConsentCapture';
@@ -1298,6 +1298,34 @@ export default function Till() {
       return false;
     } finally {
       resumingRef.current = false;
+    }
+  };
+
+  /**
+   * SCRUM-1204 — PAY IT, on an Add Drop-Off charge a reload left unpaid here.
+   * The charge is read again (the platform says whether it may be paid now)
+   * and opened in the add's own payment window on the SAME charge, with what
+   * is already recorded on it counted; nothing new is rung up. A refusal stays
+   * on the card in plain words, beside Cancel it.
+   */
+  const [foundChargePaying, setFoundChargePaying] = useState<string | null>(null);
+  const [foundChargeRefusal, setFoundChargeRefusal] = useState<{ saleId: string; message: string } | null>(null);
+  const payFoundDropOffCharge = async (saleId: string) => {
+    if (foundChargePaying || additionCharge || locked) return;
+    const refuse = (message: string) => setFoundChargeRefusal({ saleId, message });
+    if (tillOffline()) { refuse('Paying a Drop-Off needs a connection. Try again when the till is back online.'); return; }
+    if (lines.length > 0 || saleWriter.committed) { refuse('Finish or cancel the sale on this till first, then pay the Drop-Off.'); return; }
+    setFoundChargePaying(saleId);
+    setFoundChargeRefusal(null);
+    try {
+      const plan = foundDropOffPayment(await getSale(saleId), { branchId: branch.apiId ?? null, stationId: station?.stationId ?? null });
+      if (!plan.ok) { refuse(plan.message); return; }
+      leftBehind.dismiss(saleId);
+      setAdditionCharge(plan.charge);
+    } catch (err) {
+      refuse(err instanceof Error ? err.message : 'The Drop-Off charge could not be read. Try again.');
+    } finally {
+      setFoundChargePaying(null);
     }
   };
 
@@ -5275,7 +5303,7 @@ export default function Till() {
                   <LeftBehindSaleNotice
                     key={left.saleId}
                     sale={left}
-                    busy={leftBehind.busyId === left.saleId}
+                    busy={leftBehind.busyId === left.saleId || foundChargePaying === left.saleId}
                     onDismiss={() => leftBehind.dismiss(left.saleId)}
                     {...(can('pos:sale:void')
                       ? { onVoid: () => void leftBehind.voidSale(left.saleId) }
@@ -5283,6 +5311,10 @@ export default function Till() {
                     {...(left.resumable && !resumed
                       ? { onResume: () => void resumeSale(left.saleId) }
                       : {})}
+                    {...(left.dropOffCharge?.mayPay && !resumed && !additionCharge
+                      ? { onPayDropOff: () => void payFoundDropOffCharge(left.saleId) }
+                      : {})}
+                    payRefusal={foundChargeRefusal?.saleId === left.saleId ? foundChargeRefusal.message : null}
                     onOpenParty={() => navigate(partyPageHref(left))}
                   />
                 ))}

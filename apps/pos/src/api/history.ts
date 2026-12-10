@@ -290,6 +290,8 @@ export function isVoucherDiscount(d: Pick<ApiSaleDiscount, 'kind' | 'label'>): b
 export interface ApiSaleDetail {
   /** A separate paid extension of an existing admission, never a new admission cart. */
   timeExtension?: { id: string; sourceSaleId: string; status: 'pending' | 'applied' | 'voided'; minutesAdded: number; braceletCount: number } | null;
+  /** SCRUM-1204 — an unpaid Add Drop-Off charge's addition, to pay it on the same charge. */
+  supervisionAddition?: FoundDropOffCharge | null;
   /** Exact recorded food-order holder, by the non-secret code printed under its QR. */
   correctionBandShortCode?: string | null;
   sale: ApiSale;
@@ -1279,6 +1281,36 @@ export interface SupervisionAddition {
   paymentMethods: string[];
   /** The charge's own receipt number, for History's "Drop-Off added" card. Absent from an older platform. */
   receiptNumber?: string | null;
+}
+/**
+ * SCRUM-1204 — on the sale detail of an Add Drop-Off charge still taking
+ * money: its addition, the child and band it is for, the admission it is
+ * linked to, and whether it may be paid now (`refusal` in plain words when
+ * not). Null on every other sale; absent from an older platform.
+ */
+export interface FoundDropOffCharge {
+  id: string;
+  status: 'pending' | 'applied' | 'voided';
+  sourceSaleId: string;
+  sourceReceiptNumber: string | null;
+  sourceCustomerTier: string | null;
+  sourceMemberId: string | null;
+  bandId: string;
+  bandShortCode: string | null;
+  checkinId: string;
+  registrationId: string;
+  childName: string | null;
+  service: 'drop_off' | 'nanny';
+  hours: number;
+  feeSatang: number;
+  foodSatang: number;
+  amountSatang: number;
+  createdAt: string;
+  createdByName: string | null;
+  stayHours: number | null;
+  stayStatus: string | null;
+  payable: boolean;
+  refusal: { code: string; message: string } | null;
 }
 export interface SupervisionAdditionsRead {
   open: boolean;

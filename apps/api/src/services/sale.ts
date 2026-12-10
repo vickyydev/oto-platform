@@ -141,6 +141,7 @@ import type { Exec, Tx } from './tx';
 import { bandsOfSale } from './bands';
 import { refundsOfSale } from './refund-slices';
 import { applySaleExtension, cancelSaleExtension, assertSaleExtensionCollectable } from './sale-extension-lifecycle';
+import { foundSupervisionAdditionCharge } from './sale-supervision-addition-lifecycle';
 import { applyEventPassHold, releaseEventPassHold } from './event-pass-hold';
 import { isAdditionalBillReceipt } from './party-additional-bills';
 import { applyPartySettlementClose } from './party-settlement-close';
@@ -6250,8 +6251,13 @@ export async function getSaleDetail(
     .where(and(eq(checkin.id, holderIds[0]!), eq(checkin.operatorId, operatorId), eq(checkin.branchId, row.branchId))) : [];
 
   const partyRefund = await partyRefundBalanceOf(db, saleId);
+  // SCRUM-1204 — an Add Drop-Off charge still taking money names its addition,
+  // so a till that lost it to a reload pays it on the same charge.
+  const supervisionAddition = row.status === 'tendering' || row.status === 'paid'
+    ? await foundSupervisionAdditionCharge(db, saleId) : null;
   return {
     timeExtension: timeExtension ?? null,
+    supervisionAddition,
     sale: {
       ...viewOf(row, voidedByName),
       tierClaim: claims.get(row.id) ?? null,
