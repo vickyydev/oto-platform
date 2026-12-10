@@ -258,11 +258,11 @@ describe('what the till does with it', () => {
   });
 
   it('every copy of the form still writes the registration’s contact; the family’s copy shows the number, staff change it', () => {
-    // SCRUM-1020 — a third copy, reception's "Edit details", where staff
-    // correct the guardian's details mid check-in: the family's half, Private
-    // child details and Edit details all write the same number and channel.
-    expect(till.match(/onParentPhoneChange=\{changeGuardianPhone\}/g)).toHaveLength(3);
-    expect(till.match(/onParentContactMethodChange=\{changeGuardianChannel\}/g)).toHaveLength(3);
+    // SCRUM-1020 — reception's "Edit details", where staff correct the
+    // guardian's details mid check-in. SCRUM-1220 — "Private child details"
+    // is gone: the family's half and Edit details write the same number and channel.
+    expect(till.match(/onParentPhoneChange=\{changeGuardianPhone\}/g)).toHaveLength(2);
+    expect(till.match(/onParentContactMethodChange=\{changeGuardianChannel\}/g)).toHaveLength(2);
     expect(till).toContain('parentPhoneFixed={!!superParentPhone.trim()}');
   });
 
@@ -275,7 +275,7 @@ describe('what the till does with it', () => {
   });
 
   it('the form sent to the display carries no tick and says the number is shown', () => {
-    expect(till).toMatch(/&& consentConfirmations\.every\(item => !item\.required \|\| item\.acknowledged\),\s*\};/);
+    expect(till).toMatch(/&& consentConfirmations\.every\(item => !item\.required \|\| item\.acknowledged\);/);
     expect(till).toContain('...(superParentPhone.trim() ? { phoneFixed: true } : {}),');
   });
 
