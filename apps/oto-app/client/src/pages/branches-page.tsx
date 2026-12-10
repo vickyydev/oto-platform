@@ -1,5 +1,3 @@
-import { isAdminRole } from "@shared/permissions";
-import { useAuth } from "@/hooks/use-auth";
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Branch } from "@shared/schema";
@@ -102,19 +100,16 @@ function BranchLogo({ logoUrl, name, className = "h-10 w-10", iconClassName = "h
   );
 }
 
-// The administrator's controls go by the roles requireAdmin admits, so an
-// advisor whose access resolves to the manager role (outside the manager
-// fence, and admitted to this page by its route) is not shown them either.
+// SCRUM-1133: a manager has the whole page, as an administrator does, for the
+// branches the server lists to them (their assigned branches): Add Branch,
+// each branch's logo, edit and delete, its kiosk link and time clock, and the
+// check-in tools. The server decides each action; deleting a branch stays with
+// the settings.delete_data right.
 export default function BranchesPage() {
-  const { user } = useAuth();
-  return <BranchesTable manager={!isAdminRole(user?.role)} />;
+  return <BranchesTable />;
 }
 
-// SCRUM-1133: a manager has the page's kiosk link and check-in tools for the
-// branches the server lists to them (their assigned branches). What the server
-// keeps for administrators is not shown to a manager: adding, editing and
-// deleting a branch, its logo, and registering a time clock tablet.
-function BranchesTable({ manager }: { manager: boolean }) {
+function BranchesTable() {
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
@@ -422,7 +417,7 @@ function BranchesTable({ manager }: { manager: boolean }) {
             Manage company branches and their settings
           </p>
         </div>
-        {!manager && <div className="flex gap-2">
+        <div className="flex gap-2">
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
               <Button onClick={openCreateDialog} data-testid="button-add-branch">
@@ -531,7 +526,7 @@ function BranchesTable({ manager }: { manager: boolean }) {
             </Form>
           </DialogContent>
         </Dialog>
-        </div>}
+        </div>
       </div>
 
       {branches && branches.length > 0 ? (
@@ -551,8 +546,8 @@ function BranchesTable({ manager }: { manager: boolean }) {
                   <TableHead>Address</TableHead>
                   <TableHead>Kiosk URL</TableHead>
                   <TableHead>Check-in Tools</TableHead>
-                  {!manager && <TableHead>Created</TableHead>}
-                  {!manager && <TableHead className="w-[100px]">Actions</TableHead>}
+                  <TableHead>Created</TableHead>
+                  <TableHead className="w-[100px]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -592,9 +587,9 @@ function BranchesTable({ manager }: { manager: boolean }) {
                             <p className="font-mono text-xs">/kiosk/{branch.id}</p>
                           </TooltipContent>
                         </Tooltip>
-                        {!manager && <Button variant="outline" size="sm" onClick={() => setTimeClockBranch(branch)}>
+                        <Button variant="outline" size="sm" onClick={() => setTimeClockBranch(branch)}>
                           Set up time clock
-                        </Button>}
+                        </Button>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -627,10 +622,10 @@ function BranchesTable({ manager }: { manager: boolean }) {
                         </Tooltip>
                       </div>
                     </TableCell>
-                    {!manager && <TableCell className="text-muted-foreground">
+                    <TableCell className="text-muted-foreground">
                       {formatDate(branch.createdAt)}
-                    </TableCell>}
-                    {!manager && <TableCell>
+                    </TableCell>
+                    <TableCell>
                       <div className="flex gap-1">
                         <Button
                           variant="ghost"
@@ -660,17 +655,17 @@ function BranchesTable({ manager }: { manager: boolean }) {
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
-                    </TableCell>}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </CardContent>
         </Card>
-      ) : manager ? (
+      ) : isError ? (
         <Card>
           <CardContent className="py-16 text-center">
-            {isError ? <p role="alert">Could not load branches.</p> : <p>No assigned branches.</p>}
+            <p role="alert">Could not load branches.</p>
           </CardContent>
         </Card>
       ) : (
