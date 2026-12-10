@@ -5303,7 +5303,8 @@ export default function Till() {
                   <LeftBehindSaleNotice
                     key={left.saleId}
                     sale={left}
-                    busy={leftBehind.busyId === left.saleId || foundChargePaying === left.saleId}
+                    busy={leftBehind.busyId === left.saleId}
+                    paying={foundChargePaying === left.saleId}
                     onDismiss={() => leftBehind.dismiss(left.saleId)}
                     {...(can('pos:sale:void')
                       ? { onVoid: () => void leftBehind.voidSale(left.saleId) }

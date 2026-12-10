@@ -346,9 +346,12 @@ function RungUpSaleOffer({
   voidLabel = 'Void that unpaid sale and use the voucher here',
   onPay,
   payRefusal = null,
+  paying = false,
 }: {
   sale: RungUpSale;
   busy?: boolean;
+  /** SCRUM-1204 — Pay it is reading the charge: every press waits, and the void does not say it is voiding. */
+  paying?: boolean;
   onVoid?: () => void;
   /**
    * Continue the sale on this screen's payment step: offered only for a sale
@@ -388,7 +391,7 @@ function RungUpSaleOffer({
         <Button
           size="sm"
           className="h-auto w-full whitespace-normal py-1.5"
-          disabled={busy}
+          disabled={busy || paying}
           onClick={onPay}
           data-testid="pay-dropoff-charge"
         >
@@ -411,7 +414,7 @@ function RungUpSaleOffer({
           size="sm"
           variant="outline"
           className="h-auto w-full whitespace-normal py-1.5 text-left border-rose-500/40 text-rose-700 hover:bg-rose-500/20 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200"
-          disabled={busy}
+          disabled={busy || paying}
           onClick={onVoid}
         >
           {busy ? 'Voiding the sale…' : voidLabel}
@@ -439,6 +442,7 @@ export function LeftBehindSaleNotice({
   onOpenParty,
   onPayDropOff,
   payRefusal,
+  paying,
   onDismiss,
 }: {
   sale: RungUpSale & { partySettlement?: { eventId: string }; dropOffCharge?: { mayPay: boolean } };
@@ -453,6 +457,8 @@ export function LeftBehindSaleNotice({
   onPayDropOff?: () => void;
   /** SCRUM-1204 — why the found Add Drop-Off charge cannot be paid, in plain words. */
   payRefusal?: string | null;
+  /** SCRUM-1204 — Pay it is reading the charge. */
+  paying?: boolean;
   onDismiss: () => void;
 }) {
   if (sale.partySettlement) return <PartySettlementLeftOpen sale={sale} onDismiss={onDismiss} {...(onOpenParty ? { onOpenParty } : {})} />;
@@ -468,6 +474,7 @@ export function LeftBehindSaleNotice({
           sale={sale}
           voidLabel="Cancel it"
           payRefusal={payRefusal ?? null}
+          paying={paying === true}
           {...(busy !== undefined ? { busy } : {})}
           {...(onVoid ? { onVoid } : {})}
           {...(onPayDropOff ? { onPay: onPayDropOff } : {})}

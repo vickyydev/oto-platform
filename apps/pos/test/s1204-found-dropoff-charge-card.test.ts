@@ -50,6 +50,16 @@ describe('the left-behind card for an Add Drop-Off charge', () => {
     expect(html).toContain('Cancel it');
   });
 
+  it('while Pay it reads the charge, both presses wait and Cancel it never says it is voiding', () => {
+    const html = markup(createElement(LeftBehindSaleNotice, { sale, onDismiss: noop, onVoid: noop, onPayDropOff: noop, paying: true }));
+    expect(html).toContain('Cancel it');
+    expect(html).not.toContain('Voiding the sale');
+    expect(html.match(/<button[^>]*disabled=""/g)?.length).toBe(2);
+    // A void in progress still says so.
+    const voiding = markup(createElement(LeftBehindSaleNotice, { sale, onDismiss: noop, onVoid: noop, onPayDropOff: noop, busy: true }));
+    expect(voiding).toContain('Voiding the sale');
+  });
+
   it('an ordinary unpaid sale keeps its card as before', () => {
     const { dropOffCharge: _drop, ...plain } = sale;
     const html = markup(createElement(LeftBehindSaleNotice, { sale: plain, onDismiss: noop, onVoid: noop, onResume: noop }));
