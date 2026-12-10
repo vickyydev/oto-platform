@@ -135,12 +135,12 @@ describe('a till with no separate display that can take the step', () => {
   beforeEach(() => vi.stubGlobal('React', React));
   afterEach(() => vi.unstubAllGlobals());
 
-  it('offers the customer screen at the membership check and at the customer details step', () => {
+  it('offers the customer screen at the customer details step (SCRUM-1236: the membership check uses the top row\'s button)', () => {
     const till = src('pages/Till.tsx');
     const offer = '!showCustomerDisplay && (!linkedDisplay.connected.length || !linkedDisplay.supported || !!linkedDisplay.error)\n                ? () => setShowCustomerDisplay(true) : undefined}';
     expect(till).toContain(`onShowCustomerScreen={${offer}`);
     expect(till).toMatch(/<StepAwaitCustomer[\s\S]*?onShowCustomerScreen=\{!showCustomerDisplay && \(!linkedDisplay\.connected\.length \|\| !linkedDisplay\.supported \|\| !!linkedDisplay\.error\)/);
-    expect(till.split(offer)).toHaveLength(3);
+    expect(till.split(offer)).toHaveLength(2);
   });
 
   it('offers the customer screen on the family form and the saved children review, saying why', () => {
@@ -167,10 +167,8 @@ describe('a till with no separate display that can take the step', () => {
     expect(quiet).not.toContain('Show customer display');
   });
 
-  it('keeps the membership check button', () => {
-    const html = renderToStaticMarkup(createElement(StepIdentify, {
-      phone: '', nickname: '', member: null, onShowCustomerScreen: () => undefined,
-    }));
-    expect(html).toContain('Show customer screen to enter the phone');
+  it('SCRUM-1236: the membership check has no button of its own (the top row\'s Customer screen button opens the half)', () => {
+    const html = renderToStaticMarkup(createElement(StepIdentify, { phone: '', nickname: '', member: null }));
+    expect(html).not.toContain('Show customer screen to enter the phone');
   });
 });

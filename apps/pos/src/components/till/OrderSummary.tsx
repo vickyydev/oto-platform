@@ -1100,13 +1100,14 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
 
     return (
       <div className="h-full flex flex-col">
+        {/* SCRUM-1236 — the title at the owner's design size. */}
         <div className="flex items-center justify-between gap-2 mb-2">
-          <h2 className="text-2xl font-bold">Current Order</h2>
+          <h2 className="text-xl font-bold">Current Order</h2>
           <Button
             type="button"
             variant="outline"
             size="icon"
-            className="h-11 w-11 shrink-0"
+            className="h-11 w-11 shrink-0 rounded-xl"
             aria-label="Fold the order panel"
             aria-expanded
             data-testid="order-fold"

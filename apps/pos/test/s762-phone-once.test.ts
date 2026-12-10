@@ -190,14 +190,15 @@ describe('the till', () => {
     expect(till).toMatch(/finishCustomerContact\(answer\.phone, answer\.nickname, answer\.contactChannel\);\s*\} else \{[\s\S]*?setDisplayAnswerRevision\(previous => previous \+ 1\);\s*\}\s*\}, !locked\);/);
     const html = renderToStaticMarkup(createElement(StepIdentify, { phone: '', nickname: '', member: null }));
     expect(html).not.toMatch(/Skip/);
-    expect(html).toContain('data-testid="identify-phone-required"');
+    // SCRUM-1236 — the owner's design takes the child-safety sentence off this step.
+    expect(html).not.toContain('data-testid="identify-phone-required"');
   });
 
-  it('offers the customer screen when nothing else can take the number', () => {
-    const html = renderToStaticMarkup(createElement(StepIdentify, {
-      phone: '', nickname: '', member: null, onShowCustomerScreen: () => undefined,
-    }));
-    expect(html).toContain('Show customer screen to enter the phone');
+  it('SCRUM-1236: the step draws no customer screen button of its own; the top row has it', () => {
+    const html = renderToStaticMarkup(createElement(StepIdentify, { phone: '', nickname: '', member: null }));
+    expect(html).not.toContain('Show customer screen to enter the phone');
+    expect(till.slice(till.indexOf('<StepIdentify'), till.indexOf('{step === 2 && ('))).not.toContain('onShowCustomerScreen');
+    expect(till).toMatch(/onToggle: \(\) => setShowCustomerDisplay\(v => !v\)/);
   });
 
   it('starts the drop-off and nanny forms from the number given at the start', () => {

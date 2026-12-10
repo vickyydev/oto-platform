@@ -36,14 +36,16 @@ interface StationHeaderProps {
 /**
  * SCRUM-1213 — THE TILL'S ONE TOP ROW, for an iPad mini.
  *
- * One row, 56px high (`h-14`), on every staff page that draws this header:
- *  - left: the logo, the Settings button (with a red count when something
- *    needs attention), the account chip (the name cut at 150px) and Lock;
- *  - middle: the tabs, in their old order and to their old destinations, the
- *    Check-in tab for managers only (`seesCheckIn`) with the amber overdue
- *    count, Messages with its unread count;
- *  - right: the Customer screen button on the selling pages (its words from
- *    1100px, the icon alone below), then the Focus button.
+ * One row, 56px high (`h-14`), on every staff page that draws this header.
+ * SCRUM-1236 (the owner's design of 11 December) regrouped it:
+ *  - left: the logo and the account chip (the name cut at 150px);
+ *  - middle: the tabs in one rounded band, the active one a filled pill, in
+ *    their old order and to their old destinations, the Check-in tab for
+ *    managers only (`seesCheckIn`) with the amber overdue count, and the
+ *    messages tab, which reads "Inbox", with its unread count;
+ *  - right, every control together: the Customer screen button on the
+ *    selling pages (the monitor icon alone), the Focus button, the Settings
+ *    button (with a red count when something needs attention) and Lock.
  *
  * The row never wraps. Its clusters keep their content width except the
  * account chip, which gives way first (its name cuts shorter), so at 1024px a
@@ -63,10 +65,15 @@ interface StationHeaderProps {
  * Measured at nine widths, a manager's and a reception account's, in
  * `test/scrum-505-header-widths.test.ts` and `test/scrum-505-review-sweep.test.ts`.
  */
+/**
+ * SCRUM-1236 — the tabs sit in one rounded band, the active one a filled pill
+ * in the till's own colour (the owner's 11 December design). Each tab keeps
+ * the row's 44px press height; the band is 48px inside the 56px row.
+ */
 const baseBtn =
-  'shrink-0 whitespace-nowrap rounded-lg px-2 h-11 flex items-center gap-1.5 text-sm font-semibold transition-colors';
-const activeBtn = `${baseBtn} bg-muted text-foreground`;
-const idleBtn = `${baseBtn} text-muted-foreground hover:text-foreground hover:bg-muted/60`;
+  'shrink-0 whitespace-nowrap rounded-full px-3 h-11 flex items-center gap-1.5 text-sm font-semibold transition-colors';
+const activeBtn = `${baseBtn} bg-primary text-primary-foreground shadow-sm`;
+const idleBtn = `${baseBtn} text-muted-foreground hover:text-foreground hover:bg-background/70`;
 /** A square control on the row: the Settings, Focus and Lock buttons. */
 const iconBtn =
   'relative shrink-0 h-11 w-11 rounded-xl border bg-card/60 flex items-center justify-center text-foreground hover:bg-muted transition-colors';
@@ -137,7 +144,16 @@ const NOTICE_MS = 6000;
  * saying where the screen is. A second press, a press elsewhere or a few
  * seconds close it; the card floats, so the row never moves.
  */
-export function CustomerScreenButton({ control, compact }: { control: CustomerScreenControl; compact: boolean }) {
+export function CustomerScreenButton({
+  control,
+  compact,
+  iconOnly = false,
+}: {
+  control: CustomerScreenControl;
+  compact: boolean;
+  /** SCRUM-1236 — the top row draws the monitor icon alone, a square like its neighbours; "Customer screen" is its tooltip. */
+  iconOnly?: boolean;
+}) {
   const onDisplay = control.onDisplay ?? [];
   const [notice, setNotice] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -158,10 +174,11 @@ export function CustomerScreenButton({ control, compact }: { control: CustomerSc
   }, [showNotice]);
 
   if (!control.onToggle) return null;
-  const className = `shrink-0 flex h-11 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${
-    control.shown || showNotice ? 'bg-muted text-foreground' : 'bg-card/60 hover:bg-muted'
-  }`;
-  const label = <span className={compact ? undefined : 'hidden min-[1100px]:inline'}>Customer screen</span>;
+  const className = `shrink-0 flex h-11 items-center gap-2 rounded-xl border text-sm font-semibold transition-colors ${
+    iconOnly ? 'w-11 justify-center' : 'px-3'
+  } ${control.shown || showNotice ? 'bg-muted text-foreground' : 'bg-card/60 hover:bg-muted'}`;
+  const label = iconOnly ? null : <span className={compact ? undefined : 'hidden min-[1100px]:inline'}>Customer screen</span>;
+  const icon = <Monitor className={iconOnly ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0'} />;
 
   if (onDisplay.length) {
     return (
@@ -174,7 +191,7 @@ export function CustomerScreenButton({ control, compact }: { control: CustomerSc
           title="Customer screen"
           className={className}
         >
-          <Monitor className="w-4 h-4 shrink-0" />
+          {icon}
           {label}
         </button>
         {showNotice && (
@@ -201,7 +218,7 @@ export function CustomerScreenButton({ control, compact }: { control: CustomerSc
       title="Customer screen"
       className={className}
     >
-      <Monitor className="w-4 h-4 shrink-0" />
+      {icon}
       {label}
     </button>
   );
@@ -347,21 +364,12 @@ export function StationHeader({ active, customerScreen }: StationHeaderProps) {
 
   return (
     <>
-      <div className="shrink-0 h-14 flex items-center gap-2 px-3 border-b bg-card/30" data-testid="top-row">
+      <div className="shrink-0 h-14 flex items-center gap-2 px-3 border-b bg-card" data-testid="top-row">
+        {/* SCRUM-1236 — left: the logo and the account chip. */}
         <div className="flex min-w-0 items-center gap-2">
           <Link href="/" aria-label="Oto home" className="shrink-0">
             <img src={logoUrl} alt="Oto" className="h-7 w-auto max-w-none cursor-pointer" />
           </Link>
-          <button
-            type="button"
-            className={iconBtn}
-            title="Settings"
-            aria-label={settingsButtonName(count)}
-            onClick={() => openSettings()}
-          >
-            <Settings className="w-5 h-5" />
-            <UnreadBadge count={count} />
-          </button>
           <OperatorBadge inRow />
         </div>
 
@@ -369,7 +377,7 @@ export function StationHeader({ active, customerScreen }: StationHeaderProps) {
             lg it never gives way (the account chip does); below lg it may, and
             then scrolls to the active tab. */}
         <div className="flex min-w-0 grow justify-center lg:shrink-0">
-          <nav ref={navRef} className="min-w-0 max-w-full overflow-x-auto flex items-center gap-0.5">
+          <nav ref={navRef} className="min-w-0 max-w-full overflow-x-auto flex items-center gap-0.5 rounded-full bg-muted p-0.5">
             {active === 'tickets' ? (
               <span className={activeBtn}>Tickets</span>
             ) : (
@@ -435,16 +443,18 @@ export function StationHeader({ active, customerScreen }: StationHeaderProps) {
               </Link>
             )}
 
+            {/* SCRUM-1236 — the tab reads "Inbox" (the owner's design); it still
+                opens the till's messages page, the Inbox one press away inside. */}
             {active === 'messages' ? (
               <span className={activeBtn}>
-                Messages
+                Inbox
                 <UnreadBadge count={unread} inline />
               </span>
             ) : (
               // SCRUM-733: the till's own messages; the Inbox is one press away inside.
               <Link href="/messages">
                 <button type="button" className={idleBtn}>
-                  Messages
+                  Inbox
                   <UnreadBadge count={unread} inline />
                 </button>
               </Link>
@@ -452,13 +462,28 @@ export function StationHeader({ active, customerScreen }: StationHeaderProps) {
           </nav>
         </div>
 
+        {/* SCRUM-1236 — right: every control together, the customer screen,
+            Focus (the full-screen icon), Settings with its count, then Lock. */}
         <div className="flex shrink-0 items-center justify-end gap-2">
-          {customerScreen && <CustomerScreenButton control={customerScreen} compact={false} />}
+          {customerScreen && <CustomerScreenButton control={customerScreen} compact={false} iconOnly />}
           {sellingSurface && (
             <button type="button" className={iconBtn} title="Focus" aria-label="Focus" onClick={() => setFocus(true)}>
               <Maximize className="w-5 h-5" />
             </button>
           )}
+          <button
+            type="button"
+            className={iconBtn}
+            title="Settings"
+            aria-label={settingsButtonName(count)}
+            onClick={() => openSettings()}
+          >
+            <Settings className="w-5 h-5" />
+            <UnreadBadge count={count} />
+          </button>
+          <button type="button" className={iconBtn} onClick={lockNow} title="Lock screen" aria-label="Lock screen">
+            <Lock className="w-5 h-5" />
+          </button>
         </div>
       </div>
       {settings}

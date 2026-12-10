@@ -78,6 +78,9 @@ function shown(el: Element): boolean {
   const style = getComputedStyle(el);
   if (style.display === 'none' || style.visibility === 'hidden') return false;
   const r = el.getBoundingClientRect();
+  // SCRUM-1236 — words kept for a screen reader only (`sr-only`: a 1px box
+  // that clips its text) are not drawn on screen, so there is nothing to measure.
+  if (r.width <= 1 && r.height <= 1 && style.overflow === 'hidden') return false;
   return r.width > 0 && r.height > 0;
 }
 
