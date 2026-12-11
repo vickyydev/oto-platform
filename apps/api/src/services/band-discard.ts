@@ -12,7 +12,7 @@ import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
 import { discardViewOf } from './bands';
 import { staffNameOf } from './event-writes';
-import { depositQrsWaiting, liveBill, waitingOn } from './parties';
+import { bandChargeState, bandDiscardBalance } from './parties';
 import { lockParty } from './party-tab';
 import { withTx, type Exec, type OpContext, type Tx } from './tx';
 
@@ -160,13 +160,11 @@ async function takeTabChargeOff(
   const [link] = await tx.select().from(eventAttendeeLink).where(eq(eventAttendeeLink.id, arrival.linkId)).limit(1);
   if (!link || link.billing !== 'party_tab' || link.archivedAt || link.priceSnapshotSatang <= 0) return null;
   await lockParty(tx, arrival.eventId);
-  const { bill } = await liveBill(tx, link.branchId, arrival.eventId);
-  const waiting = (await waitingOn(tx, link.branchId, arrival.eventId)).filter((a) => (a.additionalBillId ?? null) === null);
-  const depositQrs = await depositQrsWaiting(tx, link.branchId, arrival.eventId);
-  const reserved = [...waiting, ...depositQrs].reduce((sum, a) => sum + a.amountSatang, 0);
+  const balance = await bandDiscardBalance(tx, link.branchId, arrival.eventId);
   const price = link.priceSnapshotSatang;
-  const takenOff = bill.outstandingSatang - reserved >= price;
-  const paymentWaiting = !takenOff && bill.outstandingSatang >= price;
+  const state = bandChargeState(price, balance);
+  const takenOff = state === 'unpaid';
+  const paymentWaiting = state === 'payment_waiting';
   if (takenOff) {
     await tx
       .update(eventAttendeeLink)
@@ -180,8 +178,8 @@ async function takeTabChargeOff(
       linkId: link.id,
       priceSatang: price,
       takenOff,
-      tabOutstandingSatang: bill.outstandingSatang,
-      ...(reserved > 0 ? { reservedSatang: reserved } : {}),
+      tabOutstandingSatang: balance.outstandingSatang,
+      ...(balance.reservedSatang > 0 ? { reservedSatang: balance.reservedSatang } : {}),
     },
   };
 }

@@ -47,6 +47,9 @@ describe('SCRUM-1200 — the refund warning of a settled party whose guests arri
   });
 
   it("names each guest's band, its price and whether it is still unpaid", () => {
+    expect(partyTabGuestLine({ ...guest, unpaid: true, discardChargeState: 'paid' })).toMatch(/already paid$/);
+    expect(partyTabGuestLine({ ...guest, discardChargeState: 'payment_waiting' })).toMatch(/payment waiting$/);
+    expect(partyTabGuestLine({ ...guest, discardChargeState: 'unavailable' })).toMatch(/payment status unavailable$/);
     expect(partyTabGuestLine(guest)).toBe('Kids band T1-7KMQ4X · ฿300 unpaid');
     expect(partyTabGuestLine({ ...guest, bandKind: 'adult', unpaid: false, bandStatus: 'revoked' })).toBe(
       'Adult band T1-7KMQ4X (stopped) · ฿300 already paid',

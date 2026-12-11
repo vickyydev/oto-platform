@@ -26,6 +26,8 @@ export const PartyRefundGuestOnTabSchema = z.object({
   priceSatang: z.number().int(),
   /** Still owed on the tab: a discard takes it off. False once Take balance has collected it. */
   unpaid: z.boolean(),
+  /** What discarding this particular band would do now, before another band's charge changes the balance. */
+  discardChargeState: z.enum(['unpaid', 'paid', 'payment_waiting', 'unavailable']).optional(),
 });
 export type PartyRefundGuestOnTab = z.infer<typeof PartyRefundGuestOnTabSchema>;
 
@@ -77,7 +79,9 @@ export function partyRefundWarning(notice: PartyRefundNotice): { title: string; 
 export function partyTabGuestLine(g: PartyRefundGuestOnTab): string {
   const band = g.bandKind ? `${g.bandKind === 'kid' ? 'Kids band' : 'Adult band'} ${g.bandShortCode ?? '(no code)'}` : 'No band';
   const state = g.bandStatus && g.bandStatus !== 'active' ? ' (stopped)' : '';
-  return `${band}${state} · ${baht(g.priceSatang)} ${g.unpaid ? 'unpaid' : 'already paid'}`;
+  const labels = { unpaid: 'unpaid', paid: 'already paid', payment_waiting: 'payment waiting', unavailable: 'payment status unavailable' };
+  const label = g.discardChargeState ? labels[g.discardChargeState] : g.unpaid ? 'unpaid' : 'already paid';
+  return `${band}${state} · ${baht(g.priceSatang)} ${label}`;
 }
 
 /** The tick the refund window asks for, when the guests have arrived. */

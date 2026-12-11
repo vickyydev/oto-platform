@@ -12415,6 +12415,15 @@
                               },
                               "unpaid": {
                                 "type": "boolean"
+                              },
+                              "discardChargeState": {
+                                "type": "string",
+                                "enum": [
+                                  "unpaid",
+                                  "paid",
+                                  "payment_waiting",
+                                  "unavailable"
+                                ]
                               }
                             },
                             "required": [

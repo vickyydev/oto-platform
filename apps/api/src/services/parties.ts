@@ -182,6 +182,19 @@ export async function liveBill(tx: Exec, branchId: string, partyId: string) {
   return { party, confirmed, ledgers, bill: billOfParty(party, walkUps, ledgers) };
 }
 
+/** The balance a wristband discard may remove from the main tab at this instant. */
+export async function bandDiscardBalance(db: Exec, branchId: string, eventId: string) {
+  const { bill } = await liveBill(db, branchId, eventId);
+  const waiting = (await waitingOn(db, branchId, eventId)).filter(attempt => (attempt.additionalBillId ?? null) === null);
+  const reservedSatang = [...waiting, ...await depositQrsWaiting(db, branchId, eventId)].reduce((sum, a) => sum + a.amountSatang, 0);
+  return { outstandingSatang: bill.outstandingSatang, reservedSatang };
+}
+
+export function bandChargeState(price: number, balance: Awaited<ReturnType<typeof bandDiscardBalance>>) {
+  if (price <= 0 || price > balance.outstandingSatang) return 'paid';
+  return price <= balance.outstandingSatang - balance.reservedSatang ? 'unpaid' : 'payment_waiting';
+}
+
 /** `GET /parties/:id` — the party with its bill, its ledgers and the till's edit stamp. */
 export async function getParty(
   db: Exec,

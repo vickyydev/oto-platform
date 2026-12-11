@@ -287,6 +287,40 @@ describe("a settled party's refund after its guests arrived", () => {
   });
 });
 
+describe('SCRUM-1211 charge shown beside a late guest', () => {
+  it.each(['balance payment', 'deposit above the package'])('shows the result a real discard returns after a %s', async source => {
+    const party = newId();
+    await appParty(party);
+    for (const kind of ['kid', 'kid', 'adult'] as const) expect((await arrive(party, kind)).status).toBe(200);
+    const { saleId } = await settleAndPay(party);
+    expect((await arrive(party, 'kid')).status).toBe(200);
+    const guest = async () => {
+      const receipt = await call<SalePartyArrivalsAnswer>(admin, 'GET', `/sales/${saleId}/party-arrivals`);
+      expect(receipt.status).toBe(200);
+      return receipt.body.party!.onTab[0]!;
+    };
+    const first = await guest();
+    expect(first.discardChargeState).toBe('unpaid');
+    if (source === 'balance payment') {
+      const taken = await call(reception, 'POST', `/parties/${party}/payments`, {
+        branchId: central, stationId: till, paymentId: newId(), actionId: newId(), amountSatang: first.priceSatang,
+        tender: { method: 'cash', kind: 'cash' },
+      });
+      expect(taken.status, JSON.stringify(taken.body)).toBe(200);
+    } else {
+      const reversal = await call(admin, 'POST', `/sales/${saleId}/refunds`, {
+        mode: 'whole', reason: 'ZZ TEST deposit', actionId: newId(), arrivalsAcknowledged: true,
+      });
+      expect(reversal.status, JSON.stringify(reversal.body)).toBe(200);
+      await ctx.db.execute(sql`update otoapp.core_events set prepayment_amount = total_value + 2000 where id = ${party}`);
+    }
+    expect((await guest()).discardChargeState).toBe('paid');
+    const discarded = await call<BandDiscardAnswer>(reception, 'POST', `/bands/${first.bandId}/discard`, { reason: 'ZZ TEST balance check' });
+    expect(discarded.status, JSON.stringify(discarded.body)).toBe(200);
+    expect(discarded.body.tabCharge?.takenOff).toBe(false);
+  });
+});
+
 describe('a party settled with no arrivals, and any other sale', () => {
   it('a settlement with no guest banded reads no arrivals and refunds without the tick, as before', async () => {
     const party = newId();

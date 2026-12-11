@@ -1,7 +1,8 @@
 import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import { band, eventAttendeeLink, eventCheckin, partySettlement } from '@oto/db';
 import { bandShortCode, type PartyRefundGuestOnTab, type PartyRefundNotice } from '@oto/shared';
-import { depositQrsWaiting, waitingOn } from './parties';
+import { bandChargeState, bandDiscardBalance, depositQrsWaiting, waitingOn } from './parties';
+import { AppError } from '../lib/errors';
 import { partyLedgersOf } from './party-tab';
 import type { Exec } from './tx';
 
@@ -24,7 +25,7 @@ import type { Exec } from './tx';
  *
  * Read only: nothing is locked or written.
  */
-export async function partyRefundNoticeOf(db: Exec, saleId: string): Promise<PartyRefundNotice | null> {
+export async function partyRefundNoticeOf(db: Exec, saleId: string, options: { forDisplay?: boolean } = {}): Promise<PartyRefundNotice | null> {
   const [settlement] = await db
     .select({ id: partySettlement.id, branchId: partySettlement.branchId, eventId: partySettlement.otoappEventId })
     .from(partySettlement)
@@ -60,14 +61,22 @@ export async function partyRefundNoticeOf(db: Exec, saleId: string): Promise<Par
       .select({ id: eventCheckin.id, linkId: eventCheckin.linkId, childName: eventCheckin.childName, parentName: eventCheckin.parentName })
       .from(eventCheckin)
       .where(and(inArray(eventCheckin.linkId, links.map((l) => l.id)), isNull(eventCheckin.undoneAt)));
-    // What the tab has not been paid for, and no payment still waiting holds.
-    const ledgers = (await partyLedgersOf(db, { branchId, eventIds: [eventId] })).get(eventId);
-    const charges =
-      links.reduce((sum, l) => sum + l.priceSnapshotSatang, 0) + (ledgers?.charges ?? []).reduce((sum, c) => sum + c.totalSatang, 0);
-    const paid = (ledgers?.payments ?? []).reduce((sum, p) => sum + p.amountSatang, 0);
-    const waiting = (await waitingOn(db, branchId, eventId)).filter((a) => (a.additionalBillId ?? null) === null);
-    const reserved = [...waiting, ...(await depositQrsWaiting(db, branchId, eventId))].reduce((sum, a) => sum + a.amountSatang, 0);
-    let room = charges - paid - reserved;
+    // A historical refund can still be recorded when the current HR party is no longer available.
+    const balance = options.forDisplay ? await bandDiscardBalance(db, branchId, eventId).catch((error: unknown) => {
+      if (error instanceof AppError && (error.statusCode === 404 || error.code === 'EVENTS_SEAM_NOT_GRANTED' || error.code === 'PARTY_DEPOSIT_REVIEW_REQUIRED')) return null;
+      throw error;
+    }) : null;
+    let room = balance ? balance.outstandingSatang - balance.reservedSatang : 0;
+    if (!options.forDisplay) {
+      // The refund audit records the allocation against the tab ledger as it stood when the refund was made.
+      const ledgers = (await partyLedgersOf(db, { branchId, eventIds: [eventId] })).get(eventId);
+      const charges = links.reduce((sum, l) => sum + l.priceSnapshotSatang, 0)
+        + (ledgers?.charges ?? []).reduce((sum, c) => sum + c.totalSatang, 0);
+      const paid = (ledgers?.payments ?? []).reduce((sum, p) => sum + p.amountSatang, 0);
+      const waiting = (await waitingOn(db, branchId, eventId)).filter(a => (a.additionalBillId ?? null) === null);
+      const reserved = [...waiting, ...await depositQrsWaiting(db, branchId, eventId)].reduce((sum, a) => sum + a.amountSatang, 0);
+      room = charges - paid - reserved;
+    }
     for (const link of links) {
       const arrival = arrivals.find((a) => a.linkId === link.id) ?? null;
       const worn = arrival ? bands.filter((b) => b.checkinId === arrival.id) : [];
@@ -84,6 +93,7 @@ export async function partyRefundNoticeOf(db: Exec, saleId: string): Promise<Par
         bandStatus: b?.status ?? null,
         priceSatang: link.priceSnapshotSatang,
         unpaid,
+        ...(options.forDisplay ? { discardChargeState: balance ? bandChargeState(link.priceSnapshotSatang, balance) : 'unavailable' } : {}),
       });
     }
   }

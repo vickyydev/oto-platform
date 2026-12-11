@@ -5881,6 +5881,8 @@ export interface paths {
                                     bandStatus: string | null;
                                     priceSatang: number;
                                     unpaid: boolean;
+                                    /** @enum {string} */
+                                    discardChargeState?: "unpaid" | "paid" | "payment_waiting" | "unavailable";
                                 }[];
                             } | null;
                         };

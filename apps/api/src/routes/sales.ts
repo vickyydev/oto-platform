@@ -1304,7 +1304,7 @@ export async function saleRoutes(app: App): Promise<void> {
       const [found] = await app.db.select().from(sale).where(eq(sale.id, req.params.id)).limit(1);
       if (!found || found.operatorId !== auth.operatorId) throw errors.notFound('Sale not found');
       await req.requirePermission('pos:refund:create', { branchId: found.branchId });
-      return { party: await partyRefundNoticeOf(app.db, found.id) };
+      return { party: await partyRefundNoticeOf(app.db, found.id, { forDisplay: true }) };
     },
   );
 
