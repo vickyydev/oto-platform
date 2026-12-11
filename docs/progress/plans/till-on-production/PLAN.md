@@ -221,3 +221,24 @@ The park has traded on production all morning. Three matters came up; each has a
   not connected, Void and Resume shown with their reason instead of vanishing, a role given during
   the shift taking effect without a reload. Branches `lane/station-hold-20261211` and
   `lane/till-resilience-20261211`. Staging first; the park's tills only on his word, after closing.
+
+## 11 December, 15:10: since 14:35
+
+- **Every printer of both counter boxes now goes by cable.** On the owner's word the two F&B receipt
+  printers and the staff check printer were added to the cable path at 14:42 (each checked to answer
+  by cable before it was kept, and saved so it survives a restart). Under 1 ms against 5 to 70 ms on
+  Wi-Fi. The boxes' own internet is still on Wi-Fi; by cable with Wi-Fi as stand-by is proposed for
+  after closing.
+- **Two backup F&B stations** (owner: "for extra people who want to test and check things"):
+  F&B 3 backup and F&B 4 backup, made at 15:00 as copies of F&B 1 and F&B 2 (same box, same kitchen,
+  bar, staff check and receipt printers, same payment settings, receipt prefixes FB3 and FB4). Till
+  2's box took them at 15:01 without restarting gates or scanners. F&B 1 and F&B 2 stay with the
+  people on them; the lock that enforces it is stream A below.
+- **Who stands at the F&B stations** (15:00, counts only): one person working each, plus one older
+  idle sign-in at each. Every F&B sign-in is a manager login, and one manager login was active on
+  Till 1 and F&B 2 at once. So the lock is per screen, not per account.
+- **Handed to Codex** on the owner's word ("prepare a plan complete guide and handover for codex"):
+  SCRUM-1253 one screen per till, SCRUM-1254 the till never freezes, SCRUM-1255 one print line per
+  printer in the box. Work order `docs/handover/CODEX_WORK_ORDER_TILLS_2026-12-11.md`, prompt
+  `docs/handover/CODEX_PROMPT_TILLS_2026-12-11.md`. The two builds started here at 14:31 were stopped
+  at 14:41; their unfinished drafts stay on their branches and are not to be landed as they are.
