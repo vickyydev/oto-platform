@@ -144,6 +144,64 @@ async function childInPark(page: Page): Promise<{ bandCode: string; saleId: stri
   });
 }
 
+test('nanny pickup works from the paid addition and from the admission reprint', async ({ page, baseURL }) => {
+  test.skip(!PHONE || !PASSWORD || !DATABASE_URL || !baseURL || !['localhost', '127.0.0.1'].includes(new URL(baseURL).hostname), 'Disposable local checkout only');
+  await page.clock.install();
+  await signIn(page);
+  const station = await fromDatabase(async pool => (await pool.query(
+    "select s.id, s.branch_id, p.id as package_id from core.station s join pos.ticket_package p on p.branch_id=s.branch_id where s.name='Reception Till 1' and p.name='2 Hours Play' and p.archived_at is null limit 1",
+  )).rows[0]!);
+  const saleId = randomUUID();
+  await post(page, '/sales', { id: saleId, stationId: station.id, lines: [{ id: randomUUID(), packageId: station.package_id, kids: 2, adults: 1 }] });
+  const paid = await post<{ sale: { receiptNumber: string } }>(page, `/sales/${saleId}/finalise`, {});
+  await page.goto('/history');
+  await page.getByText(paid.sale.receiptNumber, { exact: true }).first().click();
+  await page.getByTestId('edit-order').click();
+  await page.getByTestId('edit-order-nanny').click();
+  const chooser = page.getByTestId('add-dropoff-chooser');
+  const band = await fromDatabase(async pool => (await pool.query(
+    "select id, code from pos.band where sale_id=$1 and kind='kid' order by id limit 1", [saleId],
+  )).rows[0]!);
+  await chooser.getByRole('button', { name: new RegExp(bandShortCode(band.code!)!) }).click();
+  await expect(chooser.getByRole('combobox').locator('option')).toHaveText(['1 hour', '2 hours']);
+  await expect(chooser.getByRole('combobox')).toHaveValue('1');
+  await chooser.getByTestId('add-dropoff-open-form').click();
+  await expect(page.getByText(/Who is dropping off|Nanny details|Add nanny/i).first()).toBeVisible();
+
+  const registrationId = randomUUID();
+  const checkinId = randomUUID();
+  await post(page, '/checkin/registrations', { id: registrationId, stationId: station.id, branchId: station.branch_id,
+    guardianName: 'ZZ TEST Pickup Guardian', guardianPhone: '0812345678', contactChannel: 'whatsapp',
+    consentAcknowledged: true, acknowledgedConfirmationIds: ['confirm-15min', 'confirm-no-refund', 'confirm-evac'],
+    children: [{ checkinId, ageYears: 2, service: 'nanny', name: 'ZZ TEST Nanny Child', foodProvision: { mode: 'none', paidSatang: 0 } }],
+  });
+  const charge = await post<{ sale: { id: string } }>(page, `/sales/${saleId}/supervision-additions`, {
+    actionId: randomUUID(), stationId: station.id, registrationId, checkinId, bandId: band.id, nannyHours: 1,
+  });
+  await post(page, '/payments/manual', { saleId: charge.sale.id, method: 'card', amountSatang: 33_000, approvalCode: 'TEST', actionId: randomUUID() });
+  await post(page, `/sales/${charge.sale.id}/finalise`, {});
+  await page.goto('/');
+  await expect(page.getByText('Membership Check', { exact: true })).toBeVisible();
+  for (const id of [charge.sale.id, saleId]) {
+    await selectNothing(page);
+    await scan(page, childPickupReference(id)!);
+    const pickup = page.getByTestId('child-pickup-lookup');
+    await expect(pickup).toContainText('ZZ TEST Nanny Child');
+    await expect(pickup).toContainText('60 min');
+    await expect(pickup.getByRole('listitem')).toHaveCount(1);
+    await expect(pickup.getByRole('button', { name: /release|check out/i })).toHaveCount(0);
+    const evidence = process.env.POS_E2E_EVIDENCE_DIR;
+    if (evidence) {
+      await mkdir(evidence, { recursive: true });
+      await pickup.screenshot({ path: resolve(evidence, id === saleId ? 'admission-pickup.png' : 'nanny-pickup.png') });
+    }
+    await page.keyboard.press('Escape');
+    await expect(pickup).toBeHidden();
+  }
+  const [stay] = await fromDatabase(async pool => (await pool.query('select checked_out_at from pos.checkin where id=$1', [checkinId])).rows);
+  expect(stay!.checked_out_at).toBeNull();
+});
+
 /** The scanner: the code at its pace, then its Enter. Typed into whatever has focus. */
 async function scan(page: Page, code: string, { enter = true } = {}) {
   // The cradle supplies the pace. Node and Chromium can be scheduled apart

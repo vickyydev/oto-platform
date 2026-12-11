@@ -120,6 +120,11 @@ describe('the wristband lookup at the till', () => {
 });
 
 describe('the words of an added Drop-Off', () => {
+  it('identifies the selected nanny hours on the paid-order care form', () => {
+    const heading = additionFormHeading({ childName: 'ZZ TEST Child', bandShortCode: 'T1-AAAA', nannyHours: 1 });
+    expect(heading.title).toBe('Add nanny care');
+    expect(heading.subtitle).toContain('1h of nanny care');
+  });
   it('heads the form for a parent leaving and this child staying', () => {
     const heading = additionFormHeading({ childName: 'ZZ TEST Child', bandShortCode: 'T1-AAAA' });
     expect(heading.title).toBe('A parent is leaving, this child stays');

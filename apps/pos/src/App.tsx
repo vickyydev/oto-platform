@@ -79,7 +79,7 @@ function AuthGate() {
   const isMobile = useTillChoice() === 'phone';
   // SCRUM-1239 — an F&B station never opens the Tickets screen: "/" lands on F&B.
   const fnbHome = !isMobile && location === "/" && isFnbStation(station);
-  const ticketTill = !isMobile && location === "/" && !fnbHome;
+  const ticketTill = (!isMobile && location === "/" && !fnbHome) || location === "/history/childcare";
   const guestOrderStation = !isMobile && location === '/order-station';
   const guestMerchStation = !isMobile && location === '/merch-station';
   const retainedStation = ticketTill || guestOrderStation || guestMerchStation;

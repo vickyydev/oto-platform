@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { childOnlyAdmission } from '@oto/shared';
-import { getSale, type ApiSaleDetail, type ApiSaleLine } from '@/api/history';
+import { getSale, readSupervisionAdditions, type ApiSaleBand, type ApiSaleDetail, type ApiSaleLine } from '@/api/history';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 import { getBranchTimezone } from '@/lib/pricingMode';
@@ -40,8 +40,31 @@ function VisitTimes({ stay, hours, timezone, now }: {
   )}</dl>;
 }
 
+type PickupChild = { line: ApiSaleLine; bands: ApiSaleBand[] };
+
+export async function pickupChildren(detail: ApiSaleDetail, branchId: string): Promise<PickupChild[]> {
+  if (detail.sale.branchId !== branchId) return [];
+  const childrenOnly = childOnlyAdmission(detail.lines.filter(line => line.ticketPackageId));
+  const bands = (detail.bands ?? []).filter(band => band.kind === 'kid' && band.status === 'active');
+  const direct = detail.lines.filter(line => (line.kind === 'kids' || line.kind === 'service_fee') && line.quantity > 0 &&
+    (line.pickupStay?.service === 'nanny' || (line.pickupStay?.service === 'drop_off' && (childrenOnly || line.kind === 'service_fee'))))
+    .map(line => ({ line, bands: bands.filter(band => band.saleLineId === line.id) }));
+  // Care added later belongs to the child's existing band and has its own paid receipt.
+  if (!detail.lines.some(line => line.kind === 'kids' && line.ticketPackageId && !line.pickupStay)) return direct;
+  const links = await readSupervisionAdditions(detail.sale.id);
+  const extra = await Promise.all(links.additions.filter(link => link.status === 'applied' && link.service === 'nanny' &&
+    bands.some(band => band.id === link.bandId)).map(async link => {
+    const charge = await getSale(link.chargeSaleId);
+    if (charge.sale.id !== link.chargeSaleId || charge.sale.branchId !== branchId || charge.sale.status !== 'finalised') return [];
+    const line = charge.lines.find(line => line.kind === 'service_fee' && line.cartLineId === link.checkinId && line.pickupStay?.service === 'nanny');
+    return line ? [{ line, bands: bands.filter(band => band.id === link.bandId) }] : [];
+  }));
+  return [...direct, ...extra.flat()];
+}
+
 export function ChildPickupLookup({ saleId, branchId, timezone = getBranchTimezone(), onClose }: Props) {
-  const [detail, setDetail] = useState<ApiSaleDetail | null>(null);
+  const [lookup, setLookup] = useState<{ detail: ApiSaleDetail; children: PickupChild[] } | null>(null);
+  const detail = lookup?.detail;
   const [now, setNow] = useState(Date.now);
   const [message, setMessage] = useState('Looking up the children on this receipt…');
 
@@ -52,20 +75,18 @@ export function ChildPickupLookup({ saleId, branchId, timezone = getBranchTimezo
       try {
         const result = await getSale(saleId);
         if (!active) return;
-        // SCRUM-1204 — a Drop-Off added to a child already inside is its own charge: one fee line naming the stay.
-        const added = result.lines.some(line => line.kind === 'service_fee' && line.pickupStay?.service === 'drop_off');
-        if (result.sale.branchId !== branchId ||
-          (!added && !childOnlyAdmission(result.lines.filter(line => line.ticketPackageId))) ||
-          !result.lines.some(line => (line.kind === 'kids' || line.kind === 'service_fee') && line.pickupStay?.service === 'drop_off')) {
-          setDetail(null);
-          setMessage('No child-only drop-off admission was found for this receipt at this branch.');
+        const children = await pickupChildren(result, branchId);
+        if (!active) return;
+        if (!children.length) {
+          setLookup(null);
+          setMessage('No registered child pickup was found for this receipt at this branch.');
           return;
         }
-        setDetail(result);
+        setLookup({ detail: result, children });
         setNow(Date.now());
       } catch {
         if (!active) return;
-        setDetail(null);
+        setLookup(null);
         setMessage('The pickup record could not be opened. Check the connection and your access, then scan again.');
       } finally {
         if (active) timer = setTimeout(() => void refresh(), 15_000);
@@ -85,8 +106,7 @@ export function ChildPickupLookup({ saleId, branchId, timezone = getBranchTimezo
         {(detail.sale.status === 'refunded' || detail.refundStatus === 'refunded') && <p role="status">This admission was refunded.</p>}
         {/* SCRUM-1223 — Pay later owed on this admission: the amount, who added it, and the payment. */}
         <PayLaterOwedPanel saleId={detail.sale.id} timezone={timezone} />
-        <ul className="space-y-3">{detail.lines.filter(line => (line.kind === 'kids' || line.kind === 'service_fee') && line.quantity > 0 && line.pickupStay?.service === 'drop_off').map(line => {
-          const bands = (detail.bands ?? []).filter(band => band.kind === 'kid' && band.saleLineId === line.id && band.status === 'active');
+        <ul className="space-y-3">{lookup.children.map(({ line, bands }) => {
           const stay = line.pickupStay;
           const status = stay && { in_park: 'In park', registered: 'Booked', out: 'Checked out', cancelled: 'Cancelled' }[stay.status];
           return <li key={line.id} className="rounded-lg border p-3">
@@ -101,7 +121,7 @@ export function ChildPickupLookup({ saleId, branchId, timezone = getBranchTimezo
             })}
             {stay && (stay.photoFileId
               ? <DropOffPhoto key={stay.photoFileId} fileId={stay.photoFileId} name={line.childName || 'this child'} />
-              : <p className="text-sm text-muted-foreground">No drop-off photo recorded for this child.</p>)}
+              : <p className="text-sm text-muted-foreground">No care photo recorded for this child.</p>)}
             {stay && <VisitTimes stay={stay} hours={line.stayHours} timezone={timezone} now={now} />}
           </li>;
         })}</ul>

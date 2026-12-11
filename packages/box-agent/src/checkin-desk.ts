@@ -420,14 +420,15 @@ export class CheckinDesk {
     };
   }
 
-  async pickupTimesByBand(saleId: string): Promise<Map<string, PickupStayTiming>> {
+  async pickupTimesByBand(saleId: string, admissionBandIds: readonly string[] = []): Promise<Map<string, PickupStayTiming>> {
     const times = new Map<string, PickupStayTiming>();
     const { families } = await this.view();
     for (const family of families.values()) {
       for (const child of family.children) {
-        if (child.saleId === saleId && child.service === 'drop_off' && child.bandId) {
-          times.set(child.bandId, { bookedMinutes: child.bookedMinutes, checkedInAt: child.checkedInAt, scheduledFor: child.scheduledFor });
-        }
+        if (!child.bandId || (child.service !== 'drop_off' && child.service !== 'nanny')) continue;
+        // A paid nanny addition has its own sale and keeps the child's original admission band.
+        if (child.saleId !== saleId && !(child.service === 'nanny' && child.saleId && admissionBandIds.includes(child.bandId))) continue;
+        times.set(child.bandId, { service: child.service, bookedMinutes: child.bookedMinutes, checkedInAt: child.checkedInAt, scheduledFor: child.scheduledFor });
       }
     }
     return times;

@@ -295,7 +295,7 @@ export interface SaleQueue {
   reprint(
     saleId: string,
     kind: SaleReprintKind,
-    opts: { today: string; reason?: string | null; actionId?: string | null; pickupTimes?: () => Promise<Map<string, PickupStayTiming>> },
+    opts: { today: string; reason?: string | null; actionId?: string | null; pickupTimes?: (bandIds: string[]) => Promise<Map<string, PickupStayTiming>> },
   ): Promise<{ jobs: SalePrintLogJob[]; notes: string[] }>;
   /**
    * Whether a print job is one of the box's own for a sale it recorded, and if
@@ -1113,13 +1113,21 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
         );
       }
       let snapshot = sale.snapshot;
-      if (kind === 'receipt' && opts.pickupTimes && snapshot.bands.some(b => b.supervisionBadge === 'DROP-OFF')) {
-        const byBand = await opts.pickupTimes();
+      const childBands = snapshot.bands.filter(b => b.kind === 'kid');
+      if (kind === 'receipt' && opts.pickupTimes && childBands.length) {
+        const byBand = await opts.pickupTimes(childBands.map(b => b.id));
         const byLine = new Map(snapshot.bands.flatMap(b => {
           const stay = byBand.get(b.id);
-          return b.saleLineId && stay ? [[b.saleLineId, stay] as const] : [];
+          return b.saleLineId && stay && stay.service !== 'nanny' ? [[b.saleLineId, stay] as const] : [];
         }));
-        snapshot = { ...snapshot, lines: snapshot.lines.map(l => byLine.has(l.id) ? { ...l, pickupStay: byLine.get(l.id) } : l) };
+        snapshot = {
+          ...snapshot,
+          lines: snapshot.lines.map(l => byLine.has(l.id) ? { ...l, pickupStay: byLine.get(l.id) } : l),
+          bands: snapshot.bands.map(b => {
+            const stay = byBand.get(b.id);
+            return stay?.service === 'nanny' ? { ...b, supervisionBadge: 'NANNY', pickupStay: stay } : b;
+          }),
+        };
       }
       const wanted = salePrintRequests(snapshot).filter((r) =>
         kind === 'receipt' || kind === 'merch_receipt'

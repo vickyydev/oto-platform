@@ -132,6 +132,33 @@ describe('adding Drop-Off to a child already inside', () => {
     const shorter = await add(source.id, source.kid.id, f, newId(), 1);
     expect(shorter.statusCode, shorter.body).toBe(200);
     expect(shorter.json().addition).toMatchObject({ hours: 1, feeSatang: 33_000 });
+    const chargeId = shorter.json().sale.id as string;
+    const payment = { saleId: chargeId, method: 'card', amountSatang: 33_000, approvalCode: newId(), actionId: newId() };
+    const pay = () => ctx.app.inject({ method: 'POST', url: '/payments/manual', headers: { cookie }, payload: payment });
+    expect((await pay()).statusCode).toBe(200);
+    expect((await pay()).statusCode).toBe(200);
+    const closed = await finalise(chargeId);
+    expect(closed.statusCode, closed.body).toBe(200);
+    const history = await read(source.id);
+    expect(history.statusCode, history.body).toBe(200);
+    expect(history.json().additions).toEqual([expect.objectContaining({
+      chargeSaleId: chargeId, service: 'nanny', hours: 1, amountSatang: 33_000, status: 'applied',
+      receiptNumber: closed.json().sale.receiptNumber, paymentMethods: ['card'],
+    })]);
+    expect(await ctx.db.select().from(band).where(eq(band.saleId, chargeId))).toHaveLength(0);
+    for (const receiptSaleId of [chargeId, source.id]) {
+      const [row] = await ctx.db.select().from(sale).where(eq(sale.id, receiptSaleId));
+      const snapshot = await salePrintSnapshotOf(ctx.db, row!);
+      const first = saleReceiptDocument(snapshot);
+      expect(first.childPickupReference).toBe(childPickupReference(receiptSaleId));
+      expect(saleReceiptDocument(snapshot, true).childPickupReference).toBe(first.childPickupReference);
+      expect(first.childPickupTimes).toHaveLength(1);
+    }
+    const scanned = await ctx.app.inject({ method: 'GET', url: `/sales/${chargeId}`, headers: { cookie } });
+    expect(scanned.statusCode, scanned.body).toBe(200);
+    expect(scanned.json().lines).toContainEqual(expect.objectContaining({
+      kind: 'service_fee', cartLineId: f.checkinId, pickupStay: expect.objectContaining({ service: 'nanny', bookedMinutes: 60 }),
+    }));
   });
 
   it('saves three hours of care with a full-day admission and restores them for a later check-in', async () => {
@@ -155,6 +182,10 @@ describe('adding Drop-Off to a child already inside', () => {
       payload: { saleId, entries: [{ checkinId: f.checkinId }] } });
     expect(left.statusCode, left.body).toBe(200);
     expect(await stayOf(f.checkinId)).toMatchObject({ status: 'registered', bookedMinutes: 180 });
+    const [row] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    const receipt = saleReceiptDocument(await salePrintSnapshotOf(ctx.db, row!));
+    expect(receipt.childPickupReference).toBe(childPickupReference(saleId));
+    expect(receipt.childPickupTimes).toEqual([expect.stringMatching(/3 hours after entry$/)]);
     const detail = await ctx.app.inject({ method: 'GET', url: `/sales/${saleId}`, headers: { cookie } });
     expect(detail.statusCode, detail.body).toBe(200);
     expect(detail.json().lines).toEqual(expect.arrayContaining([

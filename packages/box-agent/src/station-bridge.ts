@@ -4561,7 +4561,7 @@ export class StationBridge {
     try {
       const printed = await queue.reprint(body.saleId, body.kind, {
         today: this.tradingDay(),
-        pickupTimes: () => this.desk.pickupTimesByBand(body.saleId),
+        pickupTimes: bandIds => this.desk.pickupTimesByBand(body.saleId, bandIds),
         reason: body.reason ?? null,
         actionId,
       });

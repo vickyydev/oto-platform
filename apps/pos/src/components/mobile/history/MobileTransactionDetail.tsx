@@ -2,9 +2,11 @@ import { FoodPickupHandoff } from '@/components/fnb/FoodPickupHandoff';
 import { SaleBandDiscards } from '@/components/history/SaleBandDiscards';
 import { MissedPrepNotice } from '@/components/fnb/MissedPrepNotice';
 import { useSaleExtensions } from '@/components/history/SaleExtensions';
+import { useSupervisionAdditions } from '@/components/history/SupervisionAdditions';
 import { useState } from 'react';
 import {
   ArrowLeft,
+  Baby,
   ChevronDown,
   ChevronUp,
   Clock,
@@ -70,6 +72,10 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
     fmt,
     compact: true,
     onPaid: props.onExtensionPaid,
+  });
+  const care = useSupervisionAdditions({
+    saleId: sale.id, enabled: txn.kind === 'ticket' && Boolean(detail) && !detail?.timeExtension && state.kidBands.length > 0,
+    offline, fmt, compact: true,
   });
   if (state.refundOpen)
     return (
@@ -332,6 +338,8 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
           />
           <SaleBandDiscards bands={detail?.bands ?? []} fmt={fmt} onChange={state.refresh} />
           {extensions.card}
+          {care.card}
+          {care.dialogs}
           {extensions.dialogs}
 
           {state.flash && (
@@ -400,6 +408,10 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
                   Reprint
                 </Button>
                 {extensions.button}
+                {care.editNanny && <Button variant="outline" className="h-12 gap-2" disabled={Boolean(care.editNanny.blocked)}
+                  title={care.editNanny.blocked ?? undefined} onClick={care.editNanny.open} data-testid="edit-order-nanny">
+                  <Baby className="w-4 h-4" />Add nanny
+                </Button>}
               </div>
               {state.paidWithoutReceipt && (
                 <Button className="w-full" disabled={offline || state.issuingReceipt || !state.mayIssueReceipt} onClick={state.issuePaidReceipt}>

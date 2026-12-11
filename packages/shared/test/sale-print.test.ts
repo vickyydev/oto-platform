@@ -171,6 +171,34 @@ describe('the receipt', () => {
     expect(childPickupSaleId(reference + '/')).toBeNull();
     expect(childPickupSaleId(base.saleId)).toBeNull();
   });
+  it('prints the same nanny pickup reference on both copies and uses care hours even with an accompanying adult', () => {
+    const base = snapshot();
+    const kid = { ...base.lines[0]!, quantity: 1, payload: { doorChoice: { service: 'nanny', arrival: 'later', nannyHours: 1 } } };
+    for (const kind of ['adults_free', 'adults_paid']) {
+      const sale = { ...base, lines: [kid, { ...base.lines[1]!, kind }] };
+      const receipt = saleReceiptDocument(sale);
+      expect(childPickupSaleId(receipt.childPickupReference!)).toBe(base.saleId);
+      expect(receipt.childPickupTimes).toEqual(['1 hour after entry']);
+      expect(saleReceiptDocument(sale, true).childPickupReference).toBe(receipt.childPickupReference);
+      expect(saleReceiptDocument({ ...sale, receiptNumber: null }).childPickupReference).toBeUndefined();
+    }
+  });
+
+  it('includes only the cared-for band on an admission reprint, and requires a real stay on a separate fee receipt', () => {
+    const base = snapshot();
+    const stay = { service: 'nanny' as const, checkedInAt: '2026-09-30T08:00:00Z', scheduledFor: null, bookedMinutes: 60 };
+    const child = base.bands[0]!;
+    const bands = [{ ...child, supervisionBadge: 'NANNY' as const, pickupStay: stay }, { ...child, id: 'sibling', entryStartedAt: null }];
+    const original = saleReceiptDocument({ ...base, bands }, true);
+    expect(childPickupSaleId(original.childPickupReference!)).toBe(base.saleId);
+    expect(original.childPickupTimes).toEqual(['16:00 (30 Sep)']);
+    const fee = { ...base.lines[0]!, kind: 'service_fee', ticket: false, quantity: 1, label: 'Nanny (1 hour)' };
+    expect(saleReceiptDocument({ ...base, lines: [fee], bands: [] }).childPickupReference).toBeUndefined();
+    const addition = saleReceiptDocument({ ...base, lines: [{ ...fee, pickupStay: stay }], bands: [] });
+    expect(childPickupSaleId(addition.childPickupReference!)).toBe(base.saleId);
+    expect(addition.childPickupTimes).toEqual(original.childPickupTimes);
+  });
+
   it('prints a pickup estimate before entry and each recorded due time after entry in branch time', () => {
     const base = snapshot();
     const kid = { ...base.lines[0]!, quantity: 1, stayHours: 1, payload: { doorChoice: { service: 'drop_off', arrival: 'now' } } };
