@@ -123,5 +123,5 @@ attached. Never Done.
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
 | A | SCRUM-1253, 1254, 1255, streams D, E | as in the tills work order | 15:10 |
-| B | SCRUM-1266 staging | Guest tab source files and migrations released at landing. The shared staging tills follow the current pickup and Radar walkthrough. | 18:26 |
+| B | SCRUM-1266 staging | staging walk from 18:28 Bangkok. API and both till services. Guest tab pilot, read-only cashier screen and a disposable settlement rehearsal. | 18:28 |
 | A | SCRUM-1267 Customer Types | Radar customer type cards, platform analytics insights and shared analytics response. Agent B released its source at 948c811d3. A claims packages/api-types/openapi.json and packages/api-types/src/openapi.ts for the expanded response. | 18:26 |
