@@ -47,6 +47,9 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**11 December 2026, 15:58 Bangkok, SCRUM-1201.** The Console imports the till's request client with stricter TypeScript settings. The new timeout code assumed the first part of a path always existed. The GitHub revision reproduced all three errors locally. Giving the path its empty-string default restored the Console's three typechecks and the file passed lint.
+
+
 **11 December 2026, 15:42 Bangkok, SCRUM-1201.** The package titles on the admission screen are headings again. The four full-width browser checks expected the old span tags. The exact GitHub revision reproduced all four failures locally. After updating only those element names in the stored layout, all 87 checks passed with the same coordinates, labels and line counts.
 
 
