@@ -222,7 +222,7 @@ The park has traded on production all morning. Three matters came up; each has a
   the shift taking effect without a reload. Branches `lane/station-hold-20261211` and
   `lane/till-resilience-20261211`. Staging first; the park's tills only on his word, after closing.
 
-## 11 December, 15:10: since 14:35
+## 11 December, 15:05: since 14:35
 
 - **Every printer of both counter boxes now goes by cable.** On the owner's word the two F&B receipt
   printers and the staff check printer were added to the cable path at 14:42 (each checked to answer
