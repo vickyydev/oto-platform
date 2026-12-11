@@ -24,6 +24,7 @@ import {
   type PosGuest,
   type PosMessage,
 } from '@/api/posMessages';
+import { useBranch } from '@/branch/BranchContext';
 import { useOperator } from '@/auth/OperatorContext';
 import { useInboxAttention } from '@/hooks/useInboxAttention';
 import { openInbox } from '@/lib/openInbox';
@@ -513,11 +514,25 @@ function FindGuest({
 }
 
 export function PosMessagesView({ look }: { look?: MessagesLook } = {}) {
+  const { can } = useOperator();
+  const { branch } = useBranch();
+  const mayOpenInbox = can('app:inbox:access', branch.apiId ?? null);
+  const unread = useInboxAttention();
+  if (!can('pos:member:read', branch.apiId ?? null)) {
+    return <section className="space-y-3 p-4"><h1 className="text-lg font-bold">Messages</h1>
+      <p>Ask an administrator for access to the till’s messages at this park.</p>
+      {mayOpenInbox && <InboxButton unread={unread} look={look} />}
+    </section>;
+  }
+  return <MessageHistory key={branch.id} look={look} mayOpenInbox={mayOpenInbox} unread={unread} />;
+}
+
+function MessageHistory({ look, mayOpenInbox, unread }: { look?: MessagesLook; mayOpenInbox: boolean; unread: number }) {
   const till = look === 'till';
   const { can } = useOperator();
-  const unread = useInboxAttention();
-  const maySend = can('pos:member:update');
-  const mayList = can('pos:member:list');
+  const { branch } = useBranch();
+  const maySend = can('pos:member:update', branch.apiId ?? null);
+  const mayList = can('pos:member:list', branch.apiId ?? null);
   const [q, setQ] = useState('');
   const [list, setList] = useState<PosMessage[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -624,7 +639,8 @@ export function PosMessagesView({ look }: { look?: MessagesLook } = {}) {
             <span className="hidden sm:inline">New message</span>
           </Button>
         )}
-        <InboxButton unread={unread} look={look} />
+        {mayOpenInbox ? <InboxButton unread={unread} look={look} />
+          : <p className="text-xs text-muted-foreground">Ask an administrator for Inbox access at this park.</p>}
       </div>
 
       <div className={cn('flex-1 min-h-0 flex overflow-hidden', till && 'gap-3.5')}>

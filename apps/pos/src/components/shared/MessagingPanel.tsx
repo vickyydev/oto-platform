@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { inboxApi, type InboxPhoto, type PosInboxContext } from '@/api/inbox';
+import { useOperator } from '@/auth/OperatorContext';
 import { releaseApi } from '@/api/release';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -24,12 +25,26 @@ interface PanelProps {
 
 /** Keep the selected family's context local. Only scoped identifiers go to the platform. */
 export function MessagingPanel({ context, open, onOpenChange, onPickupAdded }: PanelProps) {
+  const { can } = useOperator();
   if (!open || !context) return null;
+  const branchId = context.branchId ?? null;
+  const mayOpenInbox = can('app:inbox:access', branchId);
+  const mayUsePhotos = context.kind === 'dropoff' && can('inbox:conversation:read', branchId) &&
+    can('pos:checkin:guardian_manage', branchId);
+  if (branchId && (!can(context.kind === 'party' ? 'pos:event:read' : 'pos:checkin:read', branchId) ||
+    !can('inbox:conversation:read', branchId) || !can('inbox:conversation:reply', branchId) || (!mayOpenInbox && !mayUsePhotos))) {
+    return <Dialog open onOpenChange={onOpenChange}><DialogContent>
+      <DialogHeader><DialogTitle>Message parent</DialogTitle>
+        <DialogDescription>This account cannot open this conversation at this park. Ask an administrator for access.</DialogDescription>
+      </DialogHeader>
+    </DialogContent></Dialog>;
+  }
   return <Conversation key={context.kind + ':' + context.branchId + ':' + context.recordId}
-    context={context} onClose={() => onOpenChange(false)} onPickupAdded={onPickupAdded} />;
+    mayOpenInbox={mayOpenInbox} mayUsePhotos={mayUsePhotos} context={context} onClose={() => onOpenChange(false)} onPickupAdded={onPickupAdded} />;
 }
 
-function Conversation({ context, onClose, onPickupAdded }: {
+function Conversation({ context, onClose, onPickupAdded, mayOpenInbox, mayUsePhotos }: {
+  mayOpenInbox: boolean; mayUsePhotos: boolean;
   context: MessagingContext; onClose: () => void; onPickupAdded?: () => void;
 }) {
   const [id, setId] = useState<string | null>(null);
@@ -58,13 +73,14 @@ function Conversation({ context, onClose, onPickupAdded }: {
       {problem && <p role="alert">{problem}</p>}
       {problem && !id && <Button onClick={() => { setProblem(''); setAttempt(n => n + 1); }}>Try again</Button>}
       {id && !showPhotos && <>
-        {fullScreenTill() ? <p>Open the Inbox on a phone, an iPad or a computer to message this parent.</p>
+        {!mayOpenInbox ? <p>Ask an administrator for Inbox access at this park.</p>
+          : fullScreenTill() ? <p>Open the Inbox on a phone, an iPad or a computer to message this parent.</p>
           : <Button onClick={() => { setProblem(''); void openInbox(id, setProblem); }}>Open conversation in Inbox</Button>}
-        {kind === 'dropoff' && <Button variant="outline" onClick={() => { setProblem(''); setShowPhotos(true); }}>
+        {mayUsePhotos && <Button variant="outline" onClick={() => { setProblem(''); setShowPhotos(true); }}>
           Add authorized pickup from an Inbox photo
         </Button>}
       </>}
-      {id && showPhotos && branchId && <PickupPhotos conversationId={id} context={{ branchId, kind, recordId }}
+      {id && showPhotos && mayUsePhotos && branchId && <PickupPhotos conversationId={id} context={{ branchId, kind, recordId }}
         saving={saving} setSaving={setSaving} onSaved={() => { onPickupAdded?.(); onClose(); }} />}
     </DialogContent>
   </Dialog>;

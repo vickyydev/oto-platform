@@ -473,7 +473,7 @@ export function LockScreen({ adminMode = false }: { adminMode?: boolean }) {
               className="inline-flex items-center justify-center gap-2 w-full h-12 rounded-2xl border border-dashed border-foreground/20 text-foreground/60 hover:text-foreground hover:border-foreground/40 transition-colors text-sm font-medium"
             >
               <Settings className="w-4 h-4" />
-              Open Admin
+              Sign in with Admin access
             </Link>
 
             {/* Staff stock module — reached from here instead of the POS bottom nav.

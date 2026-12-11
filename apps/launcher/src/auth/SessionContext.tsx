@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { Permission } from '@oto/shared/permissions';
+import { mayOpenAtPark, type Permission } from '@oto/shared/permissions';
 import { authApi, type EffectivePermission, type MeResponse } from '@/api/platform';
 import { accountTheme } from '@/lib/accountTheme';
 
@@ -123,7 +123,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       me,
       permissions,
       locked: me?.sessionLocked ?? false,
-      has: (permission) => held.has(permission),
+      has: (permission) => permission.startsWith('app:')
+        ? !!me && mayOpenAtPark(permissions, permission, me.account.operatorId, me.branch?.id ?? null)
+        : held.has(permission),
       signIn,
       unlock,
       signOut,

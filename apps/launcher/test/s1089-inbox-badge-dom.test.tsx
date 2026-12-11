@@ -176,3 +176,13 @@ describe('the count behind it', () => {
     expect(attention).toHaveBeenCalledTimes(2);
   });
 });
+
+it('explains a refused Inbox handoff and removes the direct-login fallback for this account', async () => {
+  const { openApp, openAppUnauthenticated } = await import('@/suite/handoff');
+  vi.mocked(openApp).mockRejectedValueOnce(new ApiError(403, 'FORBIDDEN', 'Access denied'));
+  await tile(0);
+  await act(async () => { document.querySelector('button')!.click(); });
+  expect(document.querySelector('[role="alert"]')?.textContent).toContain('Ask an administrator');
+  expect(document.querySelector('button')).toBeNull();
+  expect(openAppUnauthenticated).not.toHaveBeenCalled();
+});

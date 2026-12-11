@@ -49,7 +49,7 @@ describe('SCRUM-733 — the New message window', () => {
     expect(find).toContain('Inside the park now');
     // Without the register's permission a name is not searched; the number and the list remain.
     expect(find).toContain('if (!mayList)');
-    expect(page).toContain("const mayList = can('pos:member:list');");
+    expect(page).toContain("const mayList = can('pos:member:list', branch.apiId ?? null);");
     expect(page).toContain('mayList={mayList}');
   });
 

@@ -22,7 +22,7 @@ export default function Admin() {
   const { branch, switching } = useBranch();
   const [location] = useLocation();
   const search = useSearch();
-  const allowed = can('app:console:access');
+  const allowed = can('app:console:access', branch.apiId ?? null);
   const ready = sessionResolved && !!operator && !locked && !mustChangePassword && allowed && !switching && location === '/admin';
   const values = [operator, operator?.id, can, allowed, locked, sessionResolved, mustChangePassword,
     branch.id, branch.apiId, switching, location, search];

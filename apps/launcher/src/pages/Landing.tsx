@@ -12,6 +12,7 @@ import { ThemeCycleButton } from '@/components/ThemeCycleButton';
 import { launcherTiles, SUITE_APPS, type RegistryTile } from '@/suite/apps';
 import { readHandoffTarget } from '@oto/shared/handoff-target';
 import { openApp } from '@/suite/handoff';
+import { ApiError } from '@/api/client';
 import { suiteApi } from '@/api/platform';
 import { useInboxAttention } from '@/suite/useInboxAttention';
 import { useSession, displayName } from '@/auth/SessionContext';
@@ -178,13 +179,15 @@ function ResumeApp({ appKey }: { appKey: 'oto_app' | 'inbox' }) {
       const registry = await suiteApi.apps();
       const tile = launcherTiles(has, registry.apps).find(({ app }) => app.key === appKey);
       if (!tile || !tile.app.origin || tile.state !== 'open') {
-        setMessage(tile?.maintenance?.message || `The ${name} is unavailable for this account.`);
+        setMessage(tile?.maintenance?.message || `This account cannot open ${name} at this park. Ask an administrator for access.`);
         return;
       }
       const target = readHandoffTarget(window.location.hash);
       await openApp(tile.app, target, true);
     }
-    void resume().catch(() => setMessage(`Could not open the ${name}. Please try again.`));
+    void resume().catch((failure: unknown) => setMessage(failure instanceof ApiError && failure.status === 403
+      ? `This account cannot open ${name} at this park. Ask an administrator for access.`
+      : `Could not open the ${name}. Please try again.`));
   }, [has, appKey, name]);
   if (!message) return <Splash />;
   return <Centred><div role="alert" className="space-y-4 text-center">

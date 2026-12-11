@@ -26,6 +26,7 @@ export function AppTile({ tile, onStale, badge = 0 }: { tile: LauncherTile; onSt
   const { app } = tile;
   const [, navigate] = useLocation();
   const [busy, setBusy] = useState(false);
+  const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [closedNow, setClosedNow] = useState<string | null>(null);
   const closed = closedNow ?? (tile.state === 'maintenance' ? (tile.maintenance?.message ?? '') : null);
@@ -55,9 +56,17 @@ export function AppTile({ tile, onStale, badge = 0 }: { tile: LauncherTile; onSt
         setClosedNow(err.message);
         return;
       }
+      if (err instanceof ApiError && err.status === 403) {
+        setDenied(true);
+        return;
+      }
       setError(err instanceof Error ? err.message : `Could not open ${app.name}`);
     }
   };
+
+  if (denied) return <div role="alert" className="rounded-xl border p-4 text-sm">
+    This account cannot open {app.name} at this park. Ask an administrator for access.
+  </div>;
 
   return (
     <div className="flex flex-col gap-2">

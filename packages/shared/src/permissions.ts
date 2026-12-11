@@ -795,3 +795,28 @@ export const INBOX_ROLE_DESCRIPTIONS: Record<InboxRole, string> = {
   inbox_manager: 'Inbox: assigns, moves and reopens (operator-wide, or one branch)',
   inbox_admin: 'Inbox: also channel accounts, routing rules and the assistant (operator-wide)',
 };
+
+/** A front-end check before opening an app or resolving a POS conversation.
+ * The server still checks the specific department, record and channel before issuing access.
+ */
+export interface ScopedGrant {
+  permission: string;
+  scopeType: string;
+  scopeId: string | null;
+}
+
+export function mayOpenAtPark(grants: readonly ScopedGrant[], permission: Permission,
+  operatorId: string, branchId: string | null): boolean {
+  return grants.some(grant => {
+    if (grant.permission !== permission) return false;
+    if (grant.scopeType === 'operator') return grant.scopeId === null || grant.scopeId === operatorId;
+    if (grant.scopeType === 'branch') return branchId !== null && grant.scopeId === branchId;
+    // Handoff accepts an owned department. Inbox can also grant access to one
+    // conversation. Its team and id are only known after resolving the source.
+    const inboxConversation = permission.startsWith('inbox:conversation:');
+    return grant.scopeId !== null && (
+      (grant.scopeType === 'department' && (permission.startsWith('app:') || inboxConversation)) ||
+      (grant.scopeType === 'record' && inboxConversation)
+    );
+  });
+}

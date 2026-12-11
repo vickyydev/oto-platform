@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { Permission } from '@oto/shared/permissions';
+import { mayOpenAtPark, type Permission, type ScopedGrant } from '@oto/shared/permissions';
 import { landingUrl, readHandoffTarget } from '@oto/shared/handoff-target';
 import { Operator } from '@/types';
 import { getOperatorThemePref } from '@/mockApi';
@@ -22,7 +22,7 @@ import { bridgeApi, holdBoxSession, setBridgeStaffName, prepareConfiguredBridgeU
 import { forgetStaffToken, readStaffToken, staffTokenLive } from '@/auth/staffToken';
 import { currentLane, isBoxLaneTrigger, laneStation, noteLaneFailure, platformNeedsUnlock, platformUnlocked, refreshLane } from '@/lib/lane';
 import { loadCatalogFromApi, restorePreparedCatalog } from '@/api/catalogBridge';
-import { hydrateFromApi } from '@/store/catalogStore';
+import { getActiveBranch, hydrateFromApi } from '@/store/catalogStore';
 import { takeTicketDisplayLeaseForSignOut } from '@/lib/displaySession';
 import { displayFarewellsBeforeLock } from '@/lib/displayLockFarewell';
 import { signedInAccount } from '@/lib/displayAccount';
@@ -86,7 +86,7 @@ interface OperatorContextValue {
    * Enough to decide what a screen offers; never enough to decide what may
    * happen, which the API settles against the scope of the thing being touched.
    */
-  can: (permission: Permission) => boolean;
+  can: (permission: Permission, branchId?: string | null) => boolean;
   /** Lock now, without waiting for the timer. */
   lockNow: () => void;
   /**
@@ -287,6 +287,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     signedInAccount.set(operator?.id ?? null);
   }, [operator?.id]);
+  const [grants, setGrants] = useState<readonly ScopedGrant[]>([]);
   const [held, setHeld] = useState<ReadonlySet<string>>(() => new Set());
   const [locked, setLocked] = useState(false);
   // SCRUM-1213 — Focus mode is kept for the session and ends on a lock or a
@@ -377,7 +378,13 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
     countdown.current = null;
   }, []);
 
-  const can = useCallback((permission: Permission) => held.has(permission), [held]);
+  const can = useCallback((permission: Permission, branchId?: string | null) => {
+    if (!held.has(permission)) return false;
+    if (branchId === undefined && !permission.startsWith('app:')) return true;
+    const operatorId = sessionPlace.current.operatorId;
+    const park = branchId === undefined ? getActiveBranch()?.apiId ?? sessionPlace.current.branchId : branchId;
+    return operatorId !== null && mayOpenAtPark(grants, permission, operatorId, park);
+  }, [grants, held]);
 
   const permissionRead = useRef(0);
   const applyPermissions = useCallback((permissions: string[]) => {
@@ -391,6 +398,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
     const seat = tillSeatRef.current;
     const { permissions } = await authApi.permissions();
     if (request === permissionRead.current && session === signedInAt.current && seat !== null && seat === tillSeatRef.current && operatorRef.current) {
+      setGrants(permissions);
       applyPermissions(permissions.map(p => p.permission));
     }
   }, [applyPermissions]);
@@ -649,6 +657,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
     });
     readAgainAtUnlock.current = catalogNotYet;
     const held = new Set(permissions.map((p) => p.permission));
+    setGrants(permissions);
     setHeld(held);
     setMustChangePassword(me.account.mustChangePassword);
     setViewAs(me.impersonation ?? null);
@@ -833,6 +842,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
       }
       if (answer.permissions) {
         ++permissionRead.current;
+        setGrants([]);
         applyPermissions(answer.permissions);
       }
       setMustChangePassword(answer.mustChangePassword);

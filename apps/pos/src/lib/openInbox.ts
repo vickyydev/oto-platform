@@ -22,7 +22,7 @@ export function fullScreenTill(): boolean {
 }
 
 export function inboxFailure(failure: unknown): string {
-  if (failure instanceof ApiError && failure.status === 403) return 'You do not have access to this Inbox conversation.';
+  if (failure instanceof ApiError && failure.status === 403) return 'This account cannot open the Inbox here. Ask an administrator for access to this conversation at this park.';
   return failure instanceof Error ? failure.message : 'Try again in a moment.';
 }
 
