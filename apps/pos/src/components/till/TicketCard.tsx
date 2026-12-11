@@ -53,13 +53,13 @@ export function TicketCard({ ticket, tier, onClick, selected, lang, tile = false
 
   if (tile) {
     const head = (
-      <span className={`flex flex-col gap-1 ${count > 0 ? 'pr-7' : ''}`}>
-        <span className="text-[15px] font-bold leading-tight">{copy.name}</span>
+      <div className={`flex flex-col gap-1 ${count > 0 ? 'pr-7' : ''}`}>
+        <h3 className="text-[15px] font-bold leading-tight">{copy.name}</h3>
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Clock className="h-3.5 w-3.5 shrink-0" />
           <span>{ticket.durationLabel}</span>
         </span>
-      </span>
+      </div>
     );
     if (price === null) {
       return (

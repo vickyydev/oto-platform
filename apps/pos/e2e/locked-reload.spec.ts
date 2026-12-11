@@ -1,6 +1,7 @@
 import { expect, request, test, type APIRequestContext, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { INACTIVITY_TIMEOUT_MS } from '../src/auth/timings';
 
 /**
  * SCRUM-744 — A TILL LOCKED BY THE INACTIVITY TIMEOUT, THEN RELOADED.
@@ -20,7 +21,7 @@ import { resolve } from 'node:path';
  * till kept the POS's built-in sample park ("HKT Central", with its sample
  * tickets and prices) after the unlock. The run asserts on the park list's
  * own request — refused while locked, read again and answered after the
- * unlock — and on the park name in the header, which is the session's real
+ * unlock — and on the park shown by the till, which is the session's real
  * park and not the sample's.
  */
 
@@ -33,6 +34,23 @@ const LOCKED_LINE = 'This session is locked';
 const VIRTUAL_BOX = 'Virtual box 1';
 /** The POS's built-in sample park, which the till must not be left showing. */
 const SAMPLE_PARK = 'HKT Central';
+
+async function expectPark(page: Page, parkName: string, desktop: boolean): Promise<void> {
+  const park = page.locator(`span[title="${parkName}"]`).first();
+  if (desktop) {
+    await page.getByRole('button', { name: /^Settings(, \d+ needs? attention)?$/ }).click();
+    const settings = page.getByTestId('settings-window');
+    await settings.getByRole('tab', { name: 'This till', exact: true }).click();
+    await expect(park).toBeVisible();
+    await expect(settings.getByText(SAMPLE_PARK, { exact: true })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(settings).toBeHidden();
+    return;
+  }
+  await expect(park).toBeAttached();
+  await expect(page.locator(`span[title="${SAMPLE_PARK}"]`)).toHaveCount(0);
+}
+
 
 process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
@@ -152,8 +170,7 @@ for (const width of WIDTHS) {
       const session = await me.json() as { branch?: { id?: string; name?: string } };
       const branchId = session.branch?.id as string;
       expect(typeof branchId).toBe('string');
-      // The session's own park, which the header must name after the unlock. It
-      // has to differ from the sample park, or the header proves nothing.
+      // A distinct live park name lets the check detect a fallback to the sample park.
       const parkName = session.branch?.name as string;
       expect(typeof parkName).toBe('string');
       expect(parkName).not.toBe(SAMPLE_PARK);
@@ -171,13 +188,12 @@ for (const width of WIDTHS) {
       await expect(page.getByRole('heading', { name: PICKER })).toBeHidden();
       expect(await rememberedStation(page)).toBe(stationId);
       // Signed in without a reload, the till is on the session's park.
-      await expect(page.locator(`span[title="${parkName}"]`).first()).toBeAttached();
-      await expect(page.locator(`span[title="${SAMPLE_PARK}"]`)).toHaveCount(0);
+      await expectPark(page, parkName, width.name === 'desktop');
 
       // Lock by the inactivity timeout, as a till left alone does.
       const locked = page.waitForResponse(response => response.url().endsWith('/api/auth/lock')
         && response.request().method() === 'POST');
-      await page.clock.fastForward('02:05');
+      await page.clock.fastForward(INACTIVITY_TIMEOUT_MS + 5_000);
       expect((await locked).status()).toBe(200);
       await expect(page.getByRole('heading', { name: 'Locked', exact: true })).toBeVisible();
 
@@ -210,12 +226,10 @@ for (const width of WIDTHS) {
       expect(await rememberedStation(page)).toBe(stationId);
       if (width.name === 'desktop') await expect(page.getByText('Membership Check', { exact: true })).toBeVisible();
       // Part two: the park list is asked again at the unlock and answered, and
-      // the header names the session's park, not the sample's.
+      // the till names the session's park, not the sample's.
       expect(parkLists).toContain(200);
       expect(parkLists).not.toContain(423);
-      await expect(page.locator(`span[title="${parkName}"]`).first()).toBeAttached();
-      await expect(page.locator(`span[title="${SAMPLE_PARK}"]`)).toHaveCount(0);
-      if (width.name === 'desktop') await expect(page.locator(`span[title="${parkName}"]`).first()).toBeVisible();
+      await expectPark(page, parkName, width.name === 'desktop');
 
       // And it stays there: the defect was still on screen fifteen seconds later.
       await page.waitForTimeout(15_000);
@@ -223,8 +237,7 @@ for (const width of WIDTHS) {
       await expect(page.getByText(LOCKED_LINE)).toHaveCount(0);
       await expect(page.getByLabel('Lock screen')).toBeVisible();
       expect(picks).toEqual([stationId]);
-      await expect(page.locator(`span[title="${parkName}"]`).first()).toBeAttached();
-      await expect(page.locator(`span[title="${SAMPLE_PARK}"]`)).toHaveCount(0);
+      await expectPark(page, parkName, width.name === 'desktop');
       await capture(page, `${width.name}-3-after-15s.png`);
 
       const link = await page.request.get('/api/me/station/link');
