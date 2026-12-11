@@ -14,7 +14,11 @@ The code on staging is `45103987a0cf1475f9b95bb9db2cd31a6410a65d` on the API and
 
 Staging API job `job-dcdrsaff3r2c73ecccj0` ran the ten station and migration cases against a disposable database at the same deployed revision. All ten passed. [Staging station and migration results](../qa/jira-comments/attachments/SCRUM-1253/staging-isolated-station-checks.png)
 
-On the deployed normal till at `b6dc33136b0683e5d03d5c64cba4fac0365fa08b`, a browser-only walkthrough kept the unsaved Shop item and quantity when another member of staff signed in on the locked screen. After manager confirmation the displaced screen returned to the picker. Its notice named the unsaved item, or it sent exactly one hold for the eligible saved ticket. The browser supplied station and sale replies. This complements the live refusal and isolated API checks. The shared-station takeover and saved-ticket readback are still open. [Staff handoff and displaced sale](../qa/jira-comments/attachments/SCRUM-1253/staging-pos-browser-fixture-handoff.png)
+On the deployed normal till at `b6dc33136b0683e5d03d5c64cba4fac0365fa08b`, a browser-only walkthrough kept the unsaved Shop item and quantity when another member of staff signed in on the locked screen. After manager confirmation the displaced screen returned to the picker. Its notice named the unsaved item, or it sent exactly one hold for the eligible saved ticket. The browser supplied station and sale replies. This complements the live refusal and isolated API checks. At the time of the browser-only walkthrough, the shared station was occupied. [Staff handoff and displaced sale](../qa/jira-comments/attachments/SCRUM-1253/staging-pos-browser-fixture-handoff.png)
+
+The owner approved taking over the active demo screen on **ZZ TEST SCRUM-718 path**. The deployed POS was `5f6d26481d0afceb3a41b39ee1223013b13634c8` and the API was `115c792c0e302da88c6b9e012bce1d822d99e522`. A second session using the same login got 409. A staff takeover got 403. A manager cancelled, confirmed and released the station. On a locked screen, another staff member signed in and continued the same Shop basket. After a separate takeover the displaced screen identified the unsubmitted Shop item for re-entry. For a saved unpaid ticket, the screen sent one hold when a manager took over. The shared Held sales list returned the exact ticket ID with the reason **Till taken over**. The audit contained both accounts, names and different sessions across three manager takeovers and two same-screen handoffs.
+
+The first ticket check sampled Hold before the payment-state read finished. The repeat waited for Hold to become available. Both synthetic tickets were verified voided, absent from Held sales and associated with zero payment attempts and print jobs. All walkthrough sessions signed out and the station was free. [Live handoff and held ticket](../qa/jira-comments/attachments/SCRUM-1253/staging-live-till-handoff-and-held-sale.png) · [Displaced screen](../qa/jira-comments/attachments/SCRUM-1253/staging-displaced-screen.png)
 
 ## SCRUM-1254, Till never freezes on a network stall
 
@@ -135,7 +139,7 @@ The focused reconnect integration check passed all 11 cases after its polling ex
 
 ## Owner decisions and release gates
 
-1. **SCRUM-1253, One screen per till.** The owner approved displacing the demo screen on the designated staging station to verify a confirmed takeover and reopening the held ticket.
+1. **SCRUM-1253, One screen per till.** The owner approved displacing the demo screen on the designated staging station. The live walkthrough verified takeover, basket handoff and the saved ticket in Held sales. The station was released.
 2. **SCRUM-1211, Paid late guest blocks Settle party after refund.** The owner ruled that settlement can proceed while preserving the late guest's existing payment. The guest must never be charged twice. The remainder of the fix is in progress.
 
 G1 covers a production API or till release after closing. Verify the production API revision before release and maintain the floor `c4c8598a7`. G2 separately covers production database writes, including migrations 0160 and 0161. G3 covers the Pi package after closing, Till 2 first and Till 1 after a clean day. Physical printer, camera and network behavior still need park verification under the applicable gates.

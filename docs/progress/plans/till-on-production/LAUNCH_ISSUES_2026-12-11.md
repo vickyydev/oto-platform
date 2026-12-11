@@ -30,7 +30,7 @@ Deployed with a picture.
 
 | # | Issue | Ticket | Stream | State at 15:55 |
 |---|---|---|---|---|
-| 11 | A till re-checks its station and drops the sale; two screens fight over one station (65 refusals today) | SCRUM-1253 (from SCRUM-1247) | A | main and staging at 45103987a. Staff refusal and manager Cancel checked. Browser-fixture handoff and isolated API passed. Live takeover and held-sale readback await the occupied station. |
+| 11 | A till re-checks its station and drops the sale; two screens fight over one station (65 refusals today) | SCRUM-1253 (from SCRUM-1247) | A | Live dedicated staging station passed refusal, manager takeover, same-screen handoff, held-ticket and cleanup checks. |
 | 12 | The till freezes on a network stall; the display state is not shown; Void and Resume vanish | SCRUM-1254 (from SCRUM-1247) | B | on main and staging, verified on staging |
 | 13 | Wristbands hold kitchen slips; receipts retried slowly | SCRUM-1255 (from SCRUM-1249) | C | Staging simulation and extracted A-C package passed. E adds further box changes before G3. |
 | 14 | The box-lane note after every online sale is refused (86 times today) | SCRUM-1243 | D | Staging verified at eb6d52c62. See the till and box verification report. |
