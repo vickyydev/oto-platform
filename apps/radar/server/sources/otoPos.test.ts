@@ -3,6 +3,8 @@ import test from "node:test";
 import {
   calendarDaysOf,
   dashboardRangeOf,
+  dailySummariesOf,
+  differentParkDatesDashboard,
   combineSalesInsights,
   mapBranches,
   readSummary,
@@ -136,4 +138,41 @@ test("a product below both parks' first ten can lead Combined; ranking happens a
   assert.equal(ranked.topProducts.length,10);
   assert.deepEqual(ranked.paymentBreakdown, { "PromptPay/QR": 34 });
   assert.equal(dashboardRangeOf(summary([], {salesInsights:a})).topProducts.some(p=>p.name==="Common play pass"), false);
+});
+
+
+test("admission tiers preserve free adult counts, allocated revenue and custom codes", () => {
+  const split = { type: "thai", kids: 2, adults: 4, paidKids: 2, freeKids: 0, paidAdults: 0, freeAdults: 4,
+    paidGuests: 2, freeGuests: 4, kidRevenueSatang: 13751, adultRevenueSatang: 0, revenueSatang: 13751 };
+  const branch = { branchId: "park", name: "Park", source: "oto_pos", timezone: "Asia/Bangkok",
+    businessDayStart: "00:00", today: "2026-12-11", lastRolledUpAt: null, rows: [] };
+  const base = summary([row({ guestsKids: 2, guestsAdults: 4 })], { branches: [branch],
+    salesInsights: { products: [], payments: [], customerTypes: [split] } });
+  const one = dashboardRangeOf(base);
+  assert.equal(one.customerTypesCoverage, "complete");
+  assert.deepEqual(one.customerTypeSplit.map(x => [x.type,x.paidAdults,x.freeAdults,x.revenue]), [["Thai",0,4,137.51]]);
+  assert.equal(one.guestBreakdown?.kidRevenue, 137.51);
+  assert.equal(one.guestBreakdown?.adultRevenue, 0);
+  const other = { ...base, merged: [row({ guestsKids: 8, guestsAdults: 16 })], salesInsights: { products: [], payments: [], customerTypes:
+    [split, ...["unknown", "eat_and_play", "local-campaign"].map(type => ({ ...split, type }))] } };
+  const both = differentParkDatesDashboard([base, other]);
+  assert.deepEqual(both.customerTypeSplit.map(x => x.type).sort(), ["Eat & Play Package","Thai","Unclassified","local-campaign"]);
+  assert.deepEqual(both.customerTypeSplit.find(x => x.type === "Thai"), {
+    ...one.customerTypeSplit[0], kidTickets: 4, adultTickets: 8, totalGuests: 12, paidKids: 4,
+    freeAdults: 8, paidGuests: 4, freeGuests: 8, revenue: 275.02,
+  });
+  assert.deepEqual(combineSalesInsights([base.salesInsights, other.salesInsights]).customerTypes?.find(x=>x.type==="thai"),
+    { ...split, kids:4, adults:8, paidKids:4, freeAdults:8, paidGuests:4, freeGuests:8, kidRevenueSatang:27502, revenueSatang:27502 });
+  assert.ok(dailySummariesOf(base).every(day => !day.summary.customerTypeSplit.length));
+  assert.equal(dailySummariesOf({ ...base, to: base.from })[0]?.summary.customerTypeSplit[0]?.type, "Thai");
+  const refund = { ...split, type: "tourist", kids: 0, adults: 0, paidKids: 0, freeAdults: 0,
+    paidGuests: 0, freeGuests: 0, kidRevenueSatang: -99, revenueSatang: -99 };
+  const refundOnly = dashboardRangeOf({ ...base, merged: [], salesInsights: { products: [], payments: [], customerTypes: [refund] } });
+  assert.equal(refundOnly.customerTypeSplit[0]?.revenue, -0.99);
+  assert.equal(refundOnly.customerTypeSplit[0]?.totalGuests, 0);
+  assert.equal(dashboardRangeOf({ ...base, salesInsights: undefined }).customerTypesCoverage, "unavailable");
+  assert.equal(dashboardRangeOf({ ...base, branches:[{...branch,source:"historical"}] }).customerTypeSplit.length,0);
+  assert.equal(dashboardRangeOf({ ...base, branches:[branch,{...branch,source:"historical"}] }).customerTypesCoverage,"partial");
+  assert.equal(dashboardRangeOf({ ...base, salesInsights:combineSalesInsights([base.salesInsights,undefined]) }).customerTypesCoverage,"partial");
+  assert.equal(dashboardRangeOf({ ...base, merged:[row({})], salesInsights:{payments:[],products:[],customerTypes:[]} }).customerTypesCoverage,"complete");
 });

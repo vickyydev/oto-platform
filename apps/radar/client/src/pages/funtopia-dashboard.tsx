@@ -1,3 +1,5 @@
+import { RecordedCustomerTypes, type RecordedCustomerType } from "../components/recorded-customer-types";
+import type { CustomerTypesCoverage } from "../../../shared/customerTypes";
 import { useState, useMemo, useEffect, useCallback, useRef, Fragment, Suspense, lazy } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
@@ -1554,14 +1556,8 @@ interface DashboardSummaryData {
     ticketsSold: number;
     summerCamp?: { orders: number; revenue: number; ticketsSold: number };
   }>;
-  customerTypeSplit: Array<{
-    type: string;
-    orders: number;
-    revenue: number;
-    kidTickets: number;
-    adultTickets: number;
-    totalGuests: number;
-  }>;
+  customerTypeSplit: CustomerTypeData[];
+  customerTypesCoverage?: CustomerTypesCoverage;
   voucherSwingAmount: number;
   pureTicketRevenue: number;
   sourceBreakdown?: Array<{
@@ -1614,12 +1610,17 @@ interface GuestBreakdownData {
   }>;
 }
 
+function recordedCustomerTypes(rows?: CustomerTypeData[]) {
+  return (rows ?? []).filter((row): row is RecordedCustomerType => row.tierCode !== undefined);
+}
+
 function GuestBreakdownCard({
   data,
   embedded,
   hourlyData,
   date,
   customerTypeSplit,
+  customerTypesCoverage,
   onGraphFilter,
   compData,
   compCustomerTypes,
@@ -1633,6 +1634,7 @@ function GuestBreakdownCard({
   hourlyData?: HourlyBucket[];
   date?: string;
   customerTypeSplit?: CustomerTypeData[];
+  customerTypesCoverage?: CustomerTypesCoverage;
   onGraphFilter?: (filter: PerfGraphFilter) => void;
   compData?: GuestBreakdownData | null;
   compCustomerTypes?: CustomerTypeData[];
@@ -1641,10 +1643,15 @@ function GuestBreakdownCard({
   vouchersToFnb?: boolean;
   deltaMode?: CompDeltaMode;
 }) {
+  const recordedTypes = recordedCustomerTypes(customerTypeSplit);
+  const showAdmissionAmounts = customerTypesCoverage !== "unavailable";
+  const recordedAdults = recordedTypes.reduce((sum, row) => ({
+    paid: sum.paid + row.paidAdults, free: sum.free + row.freeAdults,
+  }), { paid: 0, free: 0 });
   const totalInPark = data.totalInPark || data.kidTickets + (data.estimatedTotalAdults || data.adultTickets);
   const kidPct =
     totalInPark > 0 ? Math.round((data.kidTickets / totalInPark) * 100) : 0;
-  const adultPct = 100 - kidPct;
+  const adultPct = totalInPark > 0 ? 100 - kidPct : 0;
 
   const bangkokDate = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Bangkok" }));
   const todayStr = `${bangkokDate.getFullYear()}-${String(bangkokDate.getMonth() + 1).padStart(2, "0")}-${String(bangkokDate.getDate()).padStart(2, "0")}`;
@@ -1714,13 +1721,13 @@ function GuestBreakdownCard({
               >
                 {data.kidTickets}
               </p>
-              <p className="text-xs text-blue-600/70 dark:text-blue-400/70">
+              {showAdmissionAmounts && <p className="text-xs text-blue-600/70 dark:text-blue-400/70">
                 ฿
                 {data.kidRevenue.toLocaleString(undefined, {
                   maximumFractionDigits: 0,
                 })}{" "}
                 rev
-              </p>
+              </p>}
               {compData && <ComparisonDelta current={data.kidTickets} previous={compData.kidTickets} compact deltaMode={deltaMode} />}
             </div>
           </div>
@@ -1742,12 +1749,12 @@ function GuestBreakdownCard({
               >
                 {data.estimatedTotalAdults}
               </p>
-              <p className="text-xs text-green-600/70 dark:text-green-400/70">
+              {showAdmissionAmounts && <p className="text-xs text-green-600/70 dark:text-green-400/70">
                 ฿{data.adultRevenue.toLocaleString(undefined, { maximumFractionDigits: 0 })} rev
-              </p>
-              <p className="text-xs text-green-600/70 dark:text-green-400/70">
-                {data.adultTickets} paid · {data.estimatedTotalAdults - data.adultTickets} free
-              </p>
+              </p>}
+              {showAdmissionAmounts && <p className="text-xs text-green-600/70 dark:text-green-400/70">
+                {customerTypesCoverage ? recordedAdults.paid : data.adultTickets} paid · {customerTypesCoverage ? recordedAdults.free : data.estimatedTotalAdults - data.adultTickets} free
+              </p>}
               {compData && <ComparisonDelta current={data.estimatedTotalAdults} previous={compData.estimatedTotalAdults || compData.adultTickets} compact deltaMode={deltaMode} />}
             </div>
           </div>
@@ -1777,7 +1784,14 @@ function GuestBreakdownCard({
         </div>
       </div>
 
-      {customerTypeSplit && customerTypeSplit.length > 0 && (() => {
+      {customerTypesCoverage && <RecordedCustomerTypes rows={recordedTypes} coverage={customerTypesCoverage}
+        onSelect={onGraphFilter && (row => onGraphFilter({ type: "customerType", key: row.tierCode, label: row.type }))}
+        comparison={compCustomerTypes && (row => {
+          const previous = compCustomerTypes.find(item => item.tierCode === row.tierCode || (!item.tierCode && item.type === row.type));
+          return previous && <ComparisonDelta current={row.revenue} previous={previous.revenue} format="baht" compact deltaMode={deltaMode} />;
+        })}
+      />}
+      {!customerTypesCoverage && customerTypeSplit && customerTypeSplit.length > 0 && (() => {
         const ctColorMap: Record<string, string> = {
           Tourist: "#3b82f6",
           Thai: "#22c55e",
@@ -1833,7 +1847,7 @@ function GuestBreakdownCard({
                 const revPct = ctTotalRevenue > 0 ? Math.round((d.revenue / ctTotalRevenue) * 100) : 0;
                 const grad = ctGradientMap[d.type] || "from-gray-500 to-slate-500";
                 const typeColor = ctColorMap[d.type] || "#6b7280";
-                const freeAdults = d.freeAdults || 0;
+                const freeAdults = d.freeAdults;
                 return (
                   <div
                     key={d.type}
@@ -1855,7 +1869,7 @@ function GuestBreakdownCard({
                       </div>
                       <div className="flex items-end justify-between text-[10px]">
                         <div className="flex flex-col gap-0.5 text-muted-foreground">
-                          <span>K: {d.kidTickets} · A: {d.adultTickets}{d.type === "Thai" ? ` paid ${freeAdults} free` : ""}</span>
+                          <span>K: {d.kidTickets} · A: {d.adultTickets}{d.type === "Thai" && freeAdults !== undefined ? ` paid ${freeAdults} free` : ""}</span>
                         </div>
                         <span className="font-bold metric-value text-xs shrink-0">
                           ฿{d.revenue >= 1000 ? `${(d.revenue / 1000).toFixed(0)}k` : d.revenue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
@@ -3883,9 +3897,10 @@ function DiscountBreakdownCard({ data }: { data: DiscountBreakdownData }) {
   );
 }
 
-interface CustomerTypeData {
+interface CustomerTypeData extends Partial<RecordedCustomerType> {
   type: string;
-  orders: number;
+  orders?: number;
+  freeAdults?: number;
   revenue: number;
   kidTickets: number;
   adultTickets: number;
@@ -4767,8 +4782,12 @@ function PerformanceGraph({
   const totalCompareGross = useMemo(() => hasComparison ? chartData.reduce((s, d) => s + (d.compare || 0), 0) : 0, [chartData, hasComparison]);
   const isOverallRevenue = !graphFilter || graphFilter.type === "revenue";
   const isRevenueMetric = isOverallRevenue || graphFilter?.type === "category";
-  const totalCurrent = totalCurrentGross;
-  const totalCompare = totalCompareGross;
+  // Native admission classifications are totals for the selected dates, without time buckets.
+  const admissionFilter = graphFilter?.type === "customerType" && !!activeData?.customerTypesCoverage;
+  const currentTier = admissionFilter ? activeData?.customerTypeSplit?.find(row => row.tierCode === graphFilter.key) : undefined;
+  const previousTier = admissionFilter ? compareData?.customerTypeSplit?.find(row => row.tierCode === graphFilter.key) : undefined;
+  const totalCurrent = admissionFilter ? currentTier?.totalGuests ?? 0 : totalCurrentGross;
+  const totalCompare = admissionFilter ? previousTier?.totalGuests ?? 0 : totalCompareGross;
   const totalChange = totalCompare > 0 ? ((totalCurrent - totalCompare) / totalCompare) * 100 : 0;
 
   const isCountMetric = graphFilter?.type === "headcount" || graphFilter?.type === "customerType";
@@ -4814,9 +4833,9 @@ function PerformanceGraph({
             className="dash-row-value-emph text-emerald-700 dark:text-emerald-400 privacy-sensitive"
             data-testid="perf-current-total"
           >
-            {valueFormat(totalCurrent)}
+            {admissionFilter && !currentTier && activeData?.customerTypesCoverage !== "complete" ? "Unavailable" : valueFormat(totalCurrent)}
           </span>
-          {hasComparison && (
+          {hasComparison && (!admissionFilter || previousTier) && (
             <>
               <span className="dash-meta">vs</span>
               <span
@@ -4841,7 +4860,7 @@ function PerformanceGraph({
             </>
           )}
         </div>
-        {!isChartControlled && (
+        {!isChartControlled && !admissionFilter && (
           <div className="dash-segmented" role="tablist" aria-label="Chart type">
             <button
               type="button"
@@ -4867,7 +4886,9 @@ function PerformanceGraph({
         )}
       </div>
 
-      {noData ? (
+      {admissionFilter ? (
+        <p className="py-4 text-sm text-muted-foreground">Only a period total is available for this customer type.</p>
+      ) : noData ? (
         <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
           No data available for this period
         </div>
@@ -8448,7 +8469,6 @@ function mergeDashboardData(a: DashboardSummaryData, b: DashboardSummaryData): D
   }
   merged.cashReportsDailyTotals = Array.from(crMap.values()).sort((x: any, y: any) => x.date.localeCompare(y.date));
 
-  merged.customerTypeSplit = [...(a.customerTypeSplit || []), ...(b.customerTypeSplit || [])];
 
   return merged;
 }
@@ -8757,8 +8777,12 @@ export default function FuntopiaDashboard() {
     const params = new URLSearchParams({ branch, ...range });
     const response = await fetch(`/api/figures/${path}?${params}`);
     if (!response.ok) throw new Error(`Dashboard request failed (${response.status})`);
-    const result: DashboardSummaryData | { parks: [DashboardSummaryData, DashboardSummaryData]; topProducts: DashboardSummaryData["topProducts"] } = await response.json();
-    return "parks" in result ? { ...mergeDashboardData(result.parks[0], result.parks[1]), topProducts: result.topProducts } : result;
+    type Combined = Pick<DashboardSummaryData, "topProducts" | "customerTypeSplit" | "customerTypesCoverage">;
+    const result: DashboardSummaryData | (Combined & { parks: [DashboardSummaryData, DashboardSummaryData] }) = await response.json();
+    if (!("parks" in result)) return result;
+    const { parks, ...combined } = result;
+    return { ...mergeDashboardData(parks[0], parks[1]), ...combined };
+
   }
 
   const fetchBranchToday = () => fetchDashboard("today");
@@ -9111,8 +9135,9 @@ export default function FuntopiaDashboard() {
       }
 
       const cts = compareData.customerTypeSplit;
-      let filteredCTS = cts;
-      if (cts && compareData.totalOrders > 0 && timeOrders > 0) {
+      // A full-day admission tier cannot be prorated to a partial day from unrelated order counts.
+      let filteredCTS = compareData.customerTypesCoverage ? undefined : cts;
+      if (filteredCTS && cts && compareData.totalOrders > 0 && timeOrders > 0) {
         const ratio = timeOrders / compareData.totalOrders;
         filteredCTS = cts.map((ct: any) => ({
           ...ct,
@@ -9975,6 +10000,8 @@ export default function FuntopiaDashboard() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 animate-slide-up stagger-5">
+                {!metrics.guestBreakdown && metrics.customerTypesCoverage && <RecordedCustomerTypes rows={recordedCustomerTypes(metrics.customerTypeSplit)} coverage={metrics.customerTypesCoverage}
+                  onSelect={row => setGraphFilter({ type: "customerType", key: row.tierCode, label: row.type })} />}
                 {metrics.guestBreakdown && (
                   <CollapsibleCard
                     title="Guest Overview"
@@ -9985,6 +10012,7 @@ export default function FuntopiaDashboard() {
                       data={metrics.guestBreakdown}
                       embedded={true}
                       customerTypeSplit={metrics.customerTypeSplit}
+                      customerTypesCoverage={metrics.customerTypesCoverage}
                       onGraphFilter={setGraphFilter}
                       compData={compareWith !== "none" ? effectiveCompareData?.guestBreakdown ?? null : null}
                       compCustomerTypes={compareWith !== "none" ? effectiveCompareData?.customerTypeSplit : undefined}

@@ -1,3 +1,4 @@
+import { combineAdmissionTypes, customerTypeCards, type AdmissionCustomerType, type CustomerTypesCoverage } from "../../shared/customerTypes";
 import { createHash } from "crypto";
 import { PLATFORM_SESSION_COOKIE, platformApiUrl } from "../platformSession";
 
@@ -72,6 +73,8 @@ export interface SummaryBranch {
 }
 
 interface SalesInsights {
+  customerTypes?: AdmissionCustomerType[];
+  partialCustomerTypes?: boolean;
   payments: Array<{ method: "cash" | "card" | "qr" | "voucher" | "other"; amountSatang: number }>;
   products: Array<{ name: string; category: string; quantity: number; revenueSatang: number }>;
 }
@@ -288,6 +291,10 @@ export function combineSalesInsights(parts: ReadonlyArray<SalesInsights | undefi
     }
   }
   return {
+    ...(parts.some(part => part?.customerTypes !== undefined) && {
+      customerTypes: combineAdmissionTypes(parts.map(part => part?.customerTypes)),
+      partialCustomerTypes: parts.some(part => !part?.customerTypes || part.partialCustomerTypes),
+    }),
     payments: [...payments].map(([method,amountSatang]) => ({method,amountSatang})),
     products: [...products.values()].sort((a,b) => b.revenueSatang-a.revenueSatang || a.name.localeCompare(b.name) || a.category.localeCompare(b.category)),
   };
@@ -344,13 +351,13 @@ export function categoriesOf(row: SummaryRow): Record<string, RadarCategory> {
   return out;
 }
 
-function guestBreakdownOf(row: SummaryRow) {
+function guestBreakdownOf(row: SummaryRow, types: readonly AdmissionCustomerType[]) {
   const total = row.guestsKids + row.guestsAdults;
   return {
     kidTickets: row.guestsKids,
     adultTickets: row.guestsAdults,
-    kidRevenue: 0,
-    adultRevenue: 0,
+    kidRevenue: baht(types.reduce((sum, t) => sum + t.kidRevenueSatang, 0)),
+    adultRevenue: baht(types.reduce((sum, t) => sum + t.adultRevenueSatang, 0)),
     avgStayHours: 0,
     estimatedTotalAdults: row.guestsAdults,
     totalInPark: total,
@@ -384,13 +391,20 @@ export interface FiguresProvenance {
 /**
  * One park's (or several parks') range in the dashboard's shape
  * (`DashboardSummaryData` in client/src/pages/funtopia-dashboard.tsx). What
- * the rollup does not carry — customer types,
- * order-level lists — is empty rather than invented.
+ * the rollup does not carry — order-level lists — is empty rather than invented.
  */
 export function dashboardRangeOf(summary: Summary) {
   const total = summary.group === "total" ? summary.merged[0] : sumRows(summary.merged);
   const days = summary.group === "day" ? summary.merged.filter((r) => r.businessDate !== null) : [];
   const versions = new Set(summary.merged.map((r) => r.formulaVersion).filter((v) => v !== null));
+  const types = summary.salesInsights?.customerTypes;
+  const native = summary.branches.filter(branch => branch.source === "oto_pos");
+  const recordedGuests = types?.reduce((sum, t) => sum + t.kids + t.adults, 0) ?? 0;
+  const headcount = total ? total.guestsKids + total.guestsAdults : 0;
+  const customerTypesCoverage: CustomerTypesCoverage =
+    types === undefined || !native.length || (!types.length && headcount > 0) ? "unavailable" :
+    native.length < summary.branches.length || summary.salesInsights?.partialCustomerTypes || recordedGuests < headcount ? "partial" : "complete";
+  const recorded = customerTypesCoverage === "unavailable" ? [] : types ?? [];
   const revenue = total ? baht(total.revenueSatang) : 0;
   const orders = total?.txnCount ?? 0;
   const provenance: FiguresProvenance = {
@@ -414,9 +428,10 @@ export function dashboardRangeOf(summary: Summary) {
     })),
     categoryBreakdown: total ? categoriesOf(total) : {},
     discountTotal: total ? baht(total.discountsSatang + total.compsSatang) : 0,
-    guestBreakdown: total ? guestBreakdownOf(total) : null,
+    guestBreakdown: total ? guestBreakdownOf(total, recorded) : null,
     hourlyBreakdown: hourlyOf(summary.hours),
-    customerTypeSplit: [] as never[],
+    customerTypeSplit: customerTypeCards(recorded),
+    customerTypesCoverage,
     voucherSwingAmount: 0,
     pureTicketRevenue: total ? baht(total.ticketsSatang) : 0,
     sourceBreakdown: total
@@ -461,6 +476,16 @@ export function sumRows(rows: readonly SummaryRow[]): SummaryRow | undefined {
   return out;
 }
 
+/** Combine parks on different operating dates before formatting their admission figures. */
+export function differentParkDatesDashboard(parks: Summary[]) {
+  const combined = dashboardRangeOf({
+    ...parks[0]!, group: "day", branches: parks.flatMap(p => p.branches), merged: parks.flatMap(p => p.merged),
+    salesInsights: combineSalesInsights(parks.map(p => p.salesInsights)),
+  });
+  return { parks: parks.map(dashboardRangeOf), topProducts: combined.topProducts,
+    customerTypeSplit: combined.customerTypeSplit, customerTypesCoverage: combined.customerTypesCoverage };
+}
+
 /** The calendar heatmap's slim days. */
 export function calendarDaysOf(summary: Summary): Array<{ date: string; revenue: number; orders: number }> {
   return summary.merged
@@ -473,11 +498,14 @@ export function calendarDaysOf(summary: Summary): Array<{ date: string; revenue:
  * the trends assistant and the chart builder fold over.
  */
 export function dailySummariesOf(summary: Summary): Array<{ date: string; summary: ReturnType<typeof dashboardRangeOf> }> {
+  const salesInsights = summary.from === summary.to || !summary.salesInsights
+    ? summary.salesInsights
+    : { ...summary.salesInsights, customerTypes: undefined };
   return summary.merged
     .filter((r) => r.businessDate !== null && r.rolledDays > 0)
     .map((r) => ({
       date: r.businessDate!,
-      summary: dashboardRangeOf({ ...summary, group: "total", from: r.businessDate!, to: r.businessDate!, merged: [r], hours: null }),
+      summary: dashboardRangeOf({ ...summary, salesInsights, group: "total", from: r.businessDate!, to: r.businessDate!, merged: [r], hours: null }),
     }));
 }
 

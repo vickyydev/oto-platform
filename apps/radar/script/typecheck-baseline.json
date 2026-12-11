@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "errors": 16,
-  "description": "Inherited Radar diagnostic ceilings by file and TypeScript code (S2-18). R1 lifted 50 (the export had 79); R3 deleted server/funtopia.ts with its 34 when the Pisell/Papaya sources were retired. The 16 left are the dashboard page's own. Reduce deliberately when debt is removed.",
+  "errors": 15,
+  "description": "Inherited Radar diagnostic ceilings by file and TypeScript code (S2-18). R1 lifted 50 (the export had 79); R3 deleted server/funtopia.ts with its 34 when the Pisell/Papaya sources were retired. Typing the recorded free adult count removed one dashboard diagnostic. The 15 left are the dashboard page's own. Reduce deliberately when debt is removed.",
   "counts": {
     "client/src/pages/funtopia-dashboard.tsx|TS18048": 8,
     "client/src/pages/funtopia-dashboard.tsx|TS2322": 1,
-    "client/src/pages/funtopia-dashboard.tsx|TS2339": 4,
+    "client/src/pages/funtopia-dashboard.tsx|TS2339": 3,
     "client/src/pages/funtopia-dashboard.tsx|TS2345": 2,
     "client/src/pages/funtopia-dashboard.tsx|TS2741": 1
   }

@@ -42,7 +42,7 @@ import {
   bangkokToday,
   branchToday,
   calendarDaysOf,
-  combineSalesInsights,
+  differentParkDatesDashboard,
   dailySummariesOf,
   dashboardRangeOf,
   isRadarBranchKey,
@@ -185,11 +185,7 @@ export async function registerRoutes(
         const check = await readSummary(token, keys, dates[0]!, dates[0]!, "total");
         if (check.omitted.length || check.branches.length !== keys.length) throw new PlatformReadError(403, "Access to both parks is required.");
         const parks = await Promise.all(keys.map((key,i) => readSummary(token,[key],dates[i]!,dates[i]!,"day",true)));
-        const combined = combineSalesInsights(parks.map(p => p.salesInsights));
-        res.json({
-          parks: parks.map(dashboardRangeOf),
-          topProducts: dashboardRangeOf({ ...parks[0]!, salesInsights: combined }).topProducts,
-        });
+        res.json(differentParkDatesDashboard(parks));
       }
     } catch (err) { figuresError(res, err, next); }
   });
