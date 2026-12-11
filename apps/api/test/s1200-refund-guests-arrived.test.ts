@@ -1,7 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { auditLog, band, box, branch, eventCheckin, partySettlement, refund, sale, station } from '@oto/db';
+import { auditLog, band, box, branch, eventCheckin, partyAdditionalBill, partyCharge, partyPayment, partySettlement, paymentAttempt, refund, saleLine, sale, station } from '@oto/db';
 import {
   PARTY_GUESTS_ARRIVED_REFUSAL,
   businessDate,
@@ -318,6 +318,159 @@ describe('SCRUM-1211 charge shown beside a late guest', () => {
     const discarded = await call<BandDiscardAnswer>(reception, 'POST', `/bands/${first.bandId}/discard`, { reason: 'ZZ TEST balance check' });
     expect(discarded.status, JSON.stringify(discarded.body)).toBe(200);
     expect(discarded.body.tabCharge?.takenOff).toBe(false);
+  });
+});
+
+describe('SCRUM-1211 a replacement settlement preserves separately paid guests', () => {
+  async function setup() {
+    const id = newId();
+    await appParty(id);
+    for (const kind of ['kid', 'kid', 'adult'] as const) expect((await arrive(id, kind)).status).toBe(200);
+    const original = await settleAndPay(id);
+    expect((await arrive(id, 'kid')).status).toBe(200);
+    const notice = () => call<SalePartyArrivalsAnswer>(admin, 'GET', `/sales/${original.saleId}/party-arrivals`);
+    const guest = (await notice()).body.party!.onTab[0]!;
+    const pay = async (amountSatang: number) => {
+      const paymentId = newId();
+      const res = await call(reception, 'POST', `/parties/${id}/payments`, {
+        branchId: central, stationId: till, paymentId, actionId: newId(), amountSatang, tender: { method: 'cash', kind: 'cash' },
+      });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      return paymentId;
+    };
+    const form = { branchId: central, stationId: till, ...settleForm, kids: 3 };
+    const quote = async () => {
+      const res = await call<PartySettlePreviewAnswer>(reception, 'POST', `/parties/${id}/settle/preview`, form);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      return res.body.quote;
+    };
+    const refundOriginal = async () => {
+      const res = await call(admin, 'POST', `/sales/${original.saleId}/refunds`, {
+        mode: 'whole', reason: 'ZZ TEST replacement', actionId: newId(), arrivalsAcknowledged: true,
+      });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+    };
+    const settle = (body: { saleId: string; settlementId: string; expectedTotalSatang: number }) =>
+      call<PartySettleAnswer>(reception, 'POST', `/parties/${id}/settle`, { ...form, ...body });
+    const ids = (expectedTotalSatang: number) => ({ saleId: newId(), settlementId: newId(), expectedTotalSatang });
+    return { id, original, guest, pay, quote, refundOriginal, settle, ids, notice };
+  }
+
+  it('retains a full late payment after the refund, excludes the band from the receipt and serialises competing replacements', async () => {
+    const p = await setup();
+    const paymentId = await p.pay(p.guest.priceSatang);
+    await p.refundOriginal();
+    const q = await p.quote();
+    expect(q).toMatchObject({ walkUps: 0, extraChildrenSatang: 0, extraChildren: 0,
+      paidTabGuests: { count: 1, satang: p.guest.priceSatang, packageKids: 2, packageAdults: 1 } });
+    expect((await p.notice()).body.party!.onTab[0]).toMatchObject({ unpaid: false, discardChargeState: 'paid' });
+    const requests = [p.ids(q.totalSatang), p.ids(q.totalSatang)];
+    const results = await Promise.all(requests.map(p.settle));
+    expect(results.map(r => r.status).sort()).toEqual([200, 409]);
+    const winner = results.findIndex(r => r.status === 200);
+    const saved = results[winner]!.body;
+    expect(saved.sale).toMatchObject({ grossSatang: q.totalSatang, outstandingSatang: q.totalSatang });
+    expect(saved.quote.paidTabGuests).toEqual(q.paidTabGuests);
+    const replay = await p.settle(requests[winner]!);
+    expect(replay.body).toMatchObject({ replayed: true, sale: { id: saved.sale.id } });
+    const paid = await call(reception, 'POST', `/sales/${saved.sale.id}/finalise`, { method: 'cash', tenderedSatang: q.balanceSatang });
+    expect(paid.status, JSON.stringify(paid.body)).toBe(200);
+    const [original] = await ctx.db.select().from(sale).where(eq(sale.id, p.original.saleId));
+    const [replacement] = await ctx.db.select().from(sale).where(eq(sale.id, saved.sale.id));
+    expect(replacement!.receiptNumber).toBeTruthy();
+    expect(replacement!.grossSatang).toBe(original!.grossSatang);
+    const lines = await ctx.db.select().from(saleLine).where(eq(saleLine.saleId, saved.sale.id));
+    expect(lines.reduce((n, line) => n + line.grossSatang, 0)).toBe(original!.grossSatang);
+    expect(await ctx.db.select().from(band).where(eq(band.saleId, saved.sale.id))).toHaveLength(0);
+    expect((await p.notice()).body.party).toMatchObject({ bandsActive: 4 });
+    expect(await ctx.db.select().from(partyPayment).where(eq(partyPayment.otoappEventId, p.id))).toEqual([expect.objectContaining({ id: paymentId })]);
+    expect(await ctx.db.select().from(partySettlement).where(eq(partySettlement.otoappEventId, p.id))).toHaveLength(2);
+
+    // A later, unrelated balance must never turn the guest's settled admission into an unpaid charge.
+    await ctx.db.insert(partyCharge).values({ id: newId(), operatorId: original!.operatorId, branchId: central, otoappEventId: p.id,
+      kind: 'fnb', items: [{ name: 'ZZ TEST late item', qty: 1, lineTotalSatang: p.guest.priceSatang }],
+      totalSatang: p.guest.priceSatang, chargedAt: new Date() });
+    const stopped = await call<BandDiscardAnswer>(reception, 'POST', `/bands/${p.guest.bandId}/discard`, { reason: 'ZZ TEST paid band replaced' });
+    expect(stopped.body.tabCharge).toMatchObject({ takenOff: false });
+
+  });
+
+  it('refuses a partial or reversed tab payment, then honours the completed payment and keeps its charge on discard', async () => {
+    const p = await setup();
+    await p.pay(p.guest.priceSatang - 100);
+    await p.refundOriginal();
+    const partial = await p.quote();
+    expect(partial.walkUps).toBe(1);
+    expect((await p.settle(p.ids(partial.totalSatang))).status).toBe(409);
+    const lastId = await p.pay(100);
+    const [last] = await ctx.db.select().from(partyPayment).where(eq(partyPayment.id, lastId));
+    expect((await p.quote()).paidTabGuests?.count).toBe(1);
+    await ctx.db.update(paymentAttempt).set({ status: 'inquiring' }).where(eq(paymentAttempt.id, last!.paymentAttemptId));
+    expect((await p.quote()).walkUps).toBe(1);
+    await ctx.db.update(paymentAttempt).set({ status: 'cancelled' }).where(eq(paymentAttempt.id, last!.paymentAttemptId));
+    expect((await p.quote()).walkUps).toBe(1);
+    expect((await p.settle(p.ids(partial.totalSatang))).status).toBe(409);
+    await p.pay(100);
+    const discarded = await call<BandDiscardAnswer>(reception, 'POST', `/bands/${p.guest.bandId}/discard`, { reason: 'ZZ TEST retained payment' });
+    expect(discarded.body.tabCharge).toMatchObject({ takenOff: false });
+    expect((await p.quote()).paidTabGuests).toMatchObject({ count: 1, packageKids: 2 });
+  });
+
+  it('a later unpaid guest blocks replacement without undoing the earlier guest payment', async () => {
+    const p = await setup();
+    await p.pay(p.guest.priceSatang);
+    expect((await arrive(p.id, 'adult')).status).toBe(200);
+    await p.refundOriginal();
+    expect((await p.quote()).walkUps).toBeGreaterThan(0);
+    const guests = (await p.notice()).body.party!.onTab;
+    expect(guests.map(g => g.discardChargeState)).toEqual(['paid', 'unpaid']);
+    const last = guests.find(g => g.discardChargeState === 'unpaid')!;
+    const removed = await call<BandDiscardAnswer>(reception, 'POST', `/bands/${last.bandId}/discard`, { reason: 'ZZ TEST late guest left' });
+    expect(removed.body.tabCharge?.takenOff).toBe(true);
+    expect((await p.quote()).paidTabGuests).toMatchObject({ count: 1, packageKids: 2, packageAdults: 1 });
+  });
+
+  it('does not cross-credit an additional bill or a separate package payment', async () => {
+    const p = await setup();
+    const first = await p.pay(p.guest.priceSatang);
+    await p.refundOriginal();
+    await p.pay(100);
+    const [original] = await ctx.db.select().from(sale).where(eq(sale.id, p.original.saleId));
+    const [bill] = await ctx.db.insert(partyAdditionalBill).values({ id: newId(), operatorId: original!.operatorId, branchId: central,
+      otoappEventId: p.id, mainSettlementId: p.original.settlementId }).returning();
+    await ctx.db.update(partyPayment).set({ additionalBillId: bill!.id }).where(eq(partyPayment.id, first));
+    expect((await p.quote()).walkUps).toBe(1);
+    await ctx.db.update(partyPayment).set({ additionalBillId: null }).where(eq(partyPayment.id, first));
+    await ctx.db.insert(partyCharge).values({ id: newId(), operatorId: original!.operatorId, branchId: central, otoappEventId: p.id,
+      additionalBillId: bill!.id, kind: 'fnb', items: [{ name: 'ZZ TEST other bill', qty: 1, lineTotalSatang: 2 * p.guest.priceSatang }],
+      totalSatang: 2 * p.guest.priceSatang, chargedAt: new Date() });
+    const q = await p.quote();
+    expect(q.paidTabGuests?.packagePaymentOnTab).toBe(true);
+    const blocked = await p.settle(p.ids(q.totalSatang));
+    expect(blocked.status).toBe(409);
+    expect(blocked.body).toMatchObject({ error: { code: 'PARTY_PAID_ON_TAB' } });
+  });
+
+  it('requires a full refund of the original package before replacing it', async () => {
+    const p = await setup();
+    await p.pay(p.guest.priceSatang);
+    const partial = await call(admin, 'POST', `/sales/${p.original.saleId}/refunds`, {
+      mode: 'custom', amountSatang: 100, reason: 'ZZ TEST partial refund', actionId: newId(), arrivalsAcknowledged: true,
+    });
+    expect(partial.status, JSON.stringify(partial.body)).toBe(200);
+    const q = await p.quote();
+    expect(q.paidTabGuests).toBeUndefined();
+    expect((await p.settle(p.ids(q.totalSatang))).status).toBe(409);
+  });
+
+  it('does not treat a surplus booking deposit as a separate payment for a guest', async () => {
+    const p = await setup();
+    await p.refundOriginal();
+    await ctx.db.execute(sql`update otoapp.core_events set prepayment_amount = total_value + 2000 where id = ${p.id}`);
+    const q = await p.quote();
+    expect(q.walkUps).toBe(1);
+    expect(q.paidTabGuests).toBeUndefined();
+    expect((await p.settle(p.ids(q.totalSatang))).status).toBe(409);
   });
 });
 

@@ -301,6 +301,15 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  const retained = quote?.paidTabGuests;
+  useEffect(() => {
+    if (!open || !arrived || !retained || (form.kids === retained.packageKids && form.adults === retained.packageAdults)) return;
+    setForm(f => ({
+      ...f, kids: retained.packageKids, adults: retained.packageAdults,
+      ...(!socksTouched && { socksGiven: partySocksIncludedFor(plan.package, retained.packageKids) }),
+    }));
+  }, [open, arrived, retained, form.kids, form.adults, socksTouched, plan.package]);
+
   // The figures, re-priced by the platform whenever the form changes.
   const askKey = JSON.stringify([form, requote]);
   useEffect(() => {
@@ -393,7 +402,7 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
   // Walk-ups the board already put on the tab: the platform refuses the
   // settlement (PARTY_WALK_UPS_ON_TAB), so the form says so before the press.
   const walkUpsOnTab = quote ? quote.walkUps : 0;
-  const confirmOff = !quoteFresh || confirming || !stationId || walkUpsOnTab > 0 || stockShort.length > 0;
+  const confirmOff = !quoteFresh || confirming || !stationId || walkUpsOnTab > 0 || retained?.packagePaymentOnTab || stockShort.length > 0;
   const confirm = async () => {
     if (!quote || confirmOff) return;
     const press = JSON.stringify([form, quote.totalSatang]);
@@ -565,6 +574,13 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
             <div className="rounded-xl bg-destructive/15 text-destructive p-3 text-sm" role="alert">
               {otherShort.map((s) => stockShortWords(s)).join(' ')}
             </div>
+          )}
+          {retained && (
+            <p className="rounded-xl bg-sky-500/10 p-3 text-sm" data-testid="party-paid-late-guests">
+              {retained.count} late guest{retained.count === 1 ? ' has' : 's have'} already paid {money(retained.satang)} on the tab.
+              The package counts above exclude those admissions.
+              {retained.packagePaymentOnTab && ' Part of the package was also paid on the tab. Use Take balance for the rest.'}
+            </p>
           )}
           {quote && walkUpsOnTab > 0 && (
             <div className="rounded-xl bg-amber-500/15 text-amber-300 p-3 text-sm">

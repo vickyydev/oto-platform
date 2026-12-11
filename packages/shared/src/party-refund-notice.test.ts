@@ -41,7 +41,7 @@ describe('SCRUM-1200 — the refund warning of a settled party whose guests arri
     expect(w.lines[0]).toBe('4 guest wristbands issued, 4 still active.');
     expect(w.lines[1]).toContain('not normally refunded after its guests have arrived');
     expect(w.lines[2]).toBe(
-      "1 guest is on the party's tab (฿300 unpaid). While anyone is on the tab, Settle party is refused. Discard a wristband to take its unpaid charge off.",
+      "1 guest is on the party's tab (฿300 unpaid). Guests paid separately keep their payment after a refund. An unpaid guest on the tab can block a new settlement.",
     );
     expect(partyRefundWarning(notice({ onTab: [] })).lines).toHaveLength(2);
   });

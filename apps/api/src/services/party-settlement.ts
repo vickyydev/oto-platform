@@ -44,7 +44,7 @@ import {
 } from '@oto/shared';
 import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
-import { linksOfEvents } from './event-writes';
+import { walkUpsOnTab, type WalkUpsOnTab } from './party-settlement-walkups';
 import { resolveItemTaxCategories } from './menu';
 import { eventPackagesNotGranted, type SeamEvent } from './otoapp-events';
 import { readPartyPlan } from './party-plan';
@@ -379,12 +379,18 @@ async function buildSettlement(
   body: PartySettlePreviewBody,
   settlementId: string,
   opts: PartyPricingOptions = {},
+  paidTab?: WalkUpsOnTab['paid'],
 ): Promise<BuiltSettlement> {
   const rateMode = await rateModeOf(db, branchId, plan.partyDate);
   // SCRUM-1200 (wave 2) — guests banded as they arrived ARE the party's counts: each extra one is charged at the
   // package's extra price, and none of them is banded again at the close. The till's own extras were counted from
   // its counts, so they are not compared here; the total it showed still is.
-  const fromArrivals = partySettleCountsFromArrivals(await partyArrivalCountsOf(db, event.id), plan.package);
+  const arrived = await partyArrivalCountsOf(db, event.id);
+  const fromArrivals = partySettleCountsFromArrivals(arrived, plan.package);
+  if (fromArrivals && paidTab) {
+    fromArrivals.kids = Math.max(1, plan.package.kidsIncluded, arrived.kids - paidTab.kids);
+    fromArrivals.adults = Math.max(plan.package.adultsIncluded, arrived.adults - paidTab.adults);
+  }
   if (fromArrivals) body = { ...body, ...fromArrivals, extraChildren: undefined, extraAdults: undefined };
   const banded = fromArrivals !== null;
   // SCRUM-1200 — a Custom Party's programme charges the kids who came above its limit: the plan
@@ -619,28 +625,6 @@ function cartInputOf(
 
 const partyRoleOf = (line: Pick<PricedLine, 'payload'>): PartyLineRole | null => line.payload?.party?.role ?? null;
 
-/** Walk-up guests the check-in board billed to the party's tab, and what they came to there. */
-interface WalkUpsOnTab {
-  count: number;
-  satang: number;
-}
-
-/**
- * The party's walk-ups on its tab (`billing = 'party_tab'`), counted as the
- * tab's bill counts them (`liveBill` in `parties.ts`).
- *
- * Not settled on the sale. Whether a guest the board added pays the board's
- * walk-up price or the package's extra-child price, and whether the board's
- * band and the settlement's band are the same guest's, is the owner's to rule;
- * until then a party with any walk-up is refused (`PARTY_WALK_UPS_ON_TAB`) and
- * its balance is taken on the tab, as before this ticket, so no guest is
- * charged or banded twice. The preview says how many, so the form says why.
- */
-async function walkUpsOnTab(db: Exec, branchId: string, eventId: string): Promise<WalkUpsOnTab> {
-  const walkUps = (await linksOfEvents(db, { branchId, eventIds: [eventId] })).filter((l) => l.billing === 'party_tab');
-  return { count: walkUps.length, satang: walkUps.reduce((sum, l) => sum + l.priceSnapshotSatang, 0) };
-}
-
 /** The settlement's figures, read off the engine's priced lines and nothing else. */
 function quoteOf(
   built: BuiltSettlement,
@@ -689,8 +673,12 @@ function quoteOf(
     depositSatang,
     ...(depositCarriedSatang > 0 ? { depositCarriedSatang } : {}),
     balanceSatang: grossSatang - depositSatang,
-    walkUps: walkUps.count,
-    walkUpsSatang: walkUps.satang,
+    walkUps: walkUps.paid ? 0 : walkUps.count,
+    walkUpsSatang: walkUps.paid ? 0 : walkUps.satang,
+    ...(walkUps.paid ? { paidTabGuests: {
+      count: walkUps.count, satang: walkUps.satang, packageKids: built.counts.kids, packageAdults: built.counts.adults,
+      ...(walkUps.packagePaymentOnTab ? { packagePaymentOnTab: true } : {}),
+    } } : {}),
     ...(built.extras.length > 0 ? { extras: built.extras.map(({ componentKey, cartLineId, ...extra }) => ({
       ...extra,
       totalSatang: extra.charged ? lines.filter((l) => l.cartLineId === cartLineId && l.componentKey === componentKey).reduce((n, l) => n + l.grossSatang, 0) : extra.totalSatang,
@@ -862,15 +850,14 @@ export async function quotePartySettlement(
 ): Promise<PartySettleQuote> {
   const { branchId, event, plan, body } = q;
   // A preview's ids are its own: nothing is written under them.
+  const walkUps = await walkUpsOnTab(db, branchId, event.id);
   const built = await buildSettlement(db, actor, branchId, event, plan, body, deriveId(event.id, 'party-settlement:preview'), {
     ...(opts.withoutDoorRule ? { withoutDoorRule: true } : {}),
-  });
+  }, walkUps.paid);
   const priced = await priceCart(db, { ...actor, branchId }, cartInputOf(built, event, { branchId }), now, {
     mode: 'quote',
     stationId: body.stationId ?? null,
   });
-  // Answered, not refused: the form shows the walk-ups and why Confirm is off.
-  const walkUps = await walkUpsOnTab(db, branchId, event.id);
   // SCRUM-1100 (H1): a deposit taken at the POS (or paid by link) whose write-back waits is the deposit already.
   const recordedSatang = depositWithFacts(built.plan.settlement.depositSatang, await waitingDepositFactsOf(db, event.id));
   built.plan = { ...built.plan, settlement: { ...built.plan.settlement, depositSatang: await availablePartyDeposit(db, { branchId, eventId: event.id, recordedSatang }) } };
@@ -948,7 +935,7 @@ export const PARTY_DEPOSIT_CARRIED_ACTION = 'party.deposit_carried_to_tab';
  * already settled by a sale that is open or paid (a voided or refunded one
  * releases it); counts the package cannot price (an extra child or adult it
  * names no price for); a party with walk-up guests the board already billed to
- * its tab (`walkUpsOnTab`), taken on the tab until the owner rules; a tab that
+ * its tab, unless paid separately after an earlier settlement that was refunded; a tab that
  * already took money for the package (the tab's payments beyond its own
  * charges), which settling would take again; and every refusal the sale engine
  * itself makes (stock, a station that cannot number a receipt, a total that
@@ -1021,10 +1008,9 @@ export async function settleParty(
         .set({ releasedAt: now, updatedAt: now })
         .where(eq(partySettlement.id, held.id));
     }
-    // Walk-ups the board already billed to the tab: not settled here until the
-    // owner rules how they meet the package (`walkUpsOnTab`).
-    const walkUps = await walkUpsOnTab(tx, branchId, event.id);
-    if (walkUps.count > 0) {
+    // Recheck the retained guest payments under the same lock as Take balance.
+    const walkUps = await walkUpsOnTab(tx, branchId, event.id, ledgers);
+    if (walkUps.count > 0 && !walkUps.paid) {
       throw errors.conflict(PARTY_SETTLE_REFUSALS.WALK_UPS.code, PARTY_SETTLE_REFUSALS.WALK_UPS.message, {
         walkUps: walkUps.count,
         walkUpsSatang: walkUps.satang,
@@ -1032,8 +1018,10 @@ export async function settleParty(
     }
     // Money for the package already taken on the tab — its payments beyond
     // its own charges — would be taken again by the sale.
-    const tabCharges = walkUps.satang + ledgers.charges.reduce((sum, c) => sum + c.totalSatang, 0);
-    const tabPaid = ledgers.payments.reduce((sum, p) => sum + p.amountSatang, 0);
+    const charges = walkUps.paid ? ledgers.charges.filter(c => !c.additionalBillId) : ledgers.charges;
+    const payments = walkUps.paid ? ledgers.payments.filter(p => !p.additionalBillId) : ledgers.payments;
+    const tabCharges = walkUps.satang + charges.reduce((sum, c) => sum + c.totalSatang, 0);
+    const tabPaid = payments.reduce((sum, p) => sum + p.amountSatang, 0);
     if (tabPaid > tabCharges) {
       throw errors.conflict(PARTY_SETTLE_REFUSALS.PAID_ON_TAB.code, PARTY_SETTLE_REFUSALS.PAID_ON_TAB.message, {
         paidOnTabSatang: tabPaid,
@@ -1047,7 +1035,7 @@ export async function settleParty(
     const locked = await readPartyPlan(tx, { branchId, eventId: event.id });
     if (!locked.plan) throw errors.conflict('PARTY_PLAN_CHANGED', 'Reload the party before settling it.');
     const currentPlan = locked.plan;
-    const built = await buildSettlement(tx, actor, branchId, event, currentPlan, body, body.settlementId);
+    const built = await buildSettlement(tx, actor, branchId, event, currentPlan, body, body.settlementId, {}, walkUps.paid);
     const committed = await commitSale(
       tx,
       actor,

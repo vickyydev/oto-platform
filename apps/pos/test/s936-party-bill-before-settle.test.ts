@@ -640,6 +640,14 @@ describe('SCRUM-936 — a party the platform settles on its tab reads the tab, a
     expect(partyBillShown(withWalkUp(0), WALK_UP_QUOTE).settlementOwed).toBe(0);
   });
 
+  it('a paid late admission is listed once and only the replacement package balance remains', () => {
+    const party = { ...withWalkUp(1_690_000), partyPayments: [{ ...paidOnTab(0).partyPayments[0]!, amount: 450 }] };
+    const quote = { ...QUOTE, paidTabGuests: { count: 1, satang: 45_000, packageKids: 2, packageAdults: 1 } };
+    expect(settlesOnTab(party, quote)).toBe(false);
+    expect(settlesOnTab(party, { ...quote, paidTabGuests: { ...quote.paidTabGuests, packagePaymentOnTab: true } })).toBe(true);
+    expect(partyBillShown(party, quote)).toMatchObject({ paid: 450, outstanding: 15_900, settlementOwed: 15_900 });
+  });
+
   it('money for the package already taken on the tab: the quote is set aside too', () => {
     expect(settlesOnTab(paidOnTab(1_690_000), QUOTE)).toBe(true);
     expect(partyBillShown(paidOnTab(1_690_000), QUOTE)).toEqual({

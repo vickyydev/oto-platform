@@ -1176,7 +1176,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
 
   // SCRUM-1236 — the guests' bands lead the first column, as the design page draws them (none on the F&B surface).
   const arrivalsSection = (
-    <PartyArrivals party={party} surface={surface} mayDiscardBands={can('pos:band:discard')} mayReprint={can('pos:print:reprint')} onBillMoved={onChanged} />
+    <PartyArrivals paidLateGuests={planned?.paidTabGuests?.count} party={party} surface={surface} mayDiscardBands={can('pos:band:discard')} mayReprint={can('pos:print:reprint')} onBillMoved={onChanged} />
   );
   // F&B surface leads with kitchen/bar/timeline; reception leads with bill/contact.
   const leftColumn =
@@ -1442,8 +1442,9 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
 
       {/* Body — SCRUM-1236: one scroll for both columns of cards, 10px apart. */}
       <ScrollArea className="flex-1 min-h-0 -mx-1 px-1">
-        {/* SCRUM-1200 — a refunded settlement that left guests on the tab: why Settle party is refused, and the discard. */}
+        {/* SCRUM-1200 — a refunded settlement that left guests on the tab: their retained payments and outstanding charges. */}
         <PartyTabAfterRefund
+          paidTabGuests={planned?.paidTabGuests}
           settlement={settlement}
           mayRead={can('pos:refund:create')}
           mayDiscard={can('pos:band:discard')}

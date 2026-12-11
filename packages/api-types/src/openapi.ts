@@ -9435,6 +9435,13 @@ export interface paths {
                                 balanceSatang: number;
                                 walkUps: number;
                                 walkUpsSatang: number;
+                                paidTabGuests?: {
+                                    count: number;
+                                    satang: number;
+                                    packageKids: number;
+                                    packageAdults: number;
+                                    packagePaymentOnTab?: boolean;
+                                };
                                 extras?: {
                                     name: string;
                                     productCode: string | null;
@@ -30805,6 +30812,13 @@ export interface paths {
                                     balanceSatang: number;
                                     walkUps: number;
                                     walkUpsSatang: number;
+                                    paidTabGuests?: {
+                                        count: number;
+                                        satang: number;
+                                        packageKids: number;
+                                        packageAdults: number;
+                                        packagePaymentOnTab?: boolean;
+                                    };
                                     extras?: {
                                         name: string;
                                         productCode: string | null;
@@ -32013,6 +32027,13 @@ export interface paths {
                                     balanceSatang: number;
                                     walkUps: number;
                                     walkUpsSatang: number;
+                                    paidTabGuests?: {
+                                        count: number;
+                                        satang: number;
+                                        packageKids: number;
+                                        packageAdults: number;
+                                        packagePaymentOnTab?: boolean;
+                                    };
                                     extras?: {
                                         name: string;
                                         productCode: string | null;
@@ -32142,6 +32163,13 @@ export interface paths {
                                 balanceSatang: number;
                                 walkUps: number;
                                 walkUpsSatang: number;
+                                paidTabGuests?: {
+                                    count: number;
+                                    satang: number;
+                                    packageKids: number;
+                                    packageAdults: number;
+                                    packagePaymentOnTab?: boolean;
+                                };
                                 extras?: {
                                     name: string;
                                     productCode: string | null;
@@ -32264,6 +32292,13 @@ export interface paths {
                                 balanceSatang: number;
                                 walkUps: number;
                                 walkUpsSatang: number;
+                                paidTabGuests?: {
+                                    count: number;
+                                    satang: number;
+                                    packageKids: number;
+                                    packageAdults: number;
+                                    packagePaymentOnTab?: boolean;
+                                };
                                 extras?: {
                                     name: string;
                                     productCode: string | null;

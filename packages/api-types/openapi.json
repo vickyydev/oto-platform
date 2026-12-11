@@ -19770,6 +19770,33 @@
                         "walkUpsSatang": {
                           "type": "integer"
                         },
+                        "paidTabGuests": {
+                          "type": "object",
+                          "properties": {
+                            "count": {
+                              "type": "integer"
+                            },
+                            "satang": {
+                              "type": "integer"
+                            },
+                            "packageKids": {
+                              "type": "integer"
+                            },
+                            "packageAdults": {
+                              "type": "integer"
+                            },
+                            "packagePaymentOnTab": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "count",
+                            "satang",
+                            "packageKids",
+                            "packageAdults"
+                          ],
+                          "additionalProperties": false
+                        },
                         "extras": {
                           "type": "array",
                           "items": {
@@ -78883,6 +78910,33 @@
                             "walkUpsSatang": {
                               "type": "integer"
                             },
+                            "paidTabGuests": {
+                              "type": "object",
+                              "properties": {
+                                "count": {
+                                  "type": "integer"
+                                },
+                                "satang": {
+                                  "type": "integer"
+                                },
+                                "packageKids": {
+                                  "type": "integer"
+                                },
+                                "packageAdults": {
+                                  "type": "integer"
+                                },
+                                "packagePaymentOnTab": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "count",
+                                "satang",
+                                "packageKids",
+                                "packageAdults"
+                              ],
+                              "additionalProperties": false
+                            },
                             "extras": {
                               "type": "array",
                               "items": {
@@ -84002,6 +84056,33 @@
                             "walkUpsSatang": {
                               "type": "integer"
                             },
+                            "paidTabGuests": {
+                              "type": "object",
+                              "properties": {
+                                "count": {
+                                  "type": "integer"
+                                },
+                                "satang": {
+                                  "type": "integer"
+                                },
+                                "packageKids": {
+                                  "type": "integer"
+                                },
+                                "packageAdults": {
+                                  "type": "integer"
+                                },
+                                "packagePaymentOnTab": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "count",
+                                "satang",
+                                "packageKids",
+                                "packageAdults"
+                              ],
+                              "additionalProperties": false
+                            },
                             "extras": {
                               "type": "array",
                               "items": {
@@ -84435,6 +84516,33 @@
                         "walkUpsSatang": {
                           "type": "integer"
                         },
+                        "paidTabGuests": {
+                          "type": "object",
+                          "properties": {
+                            "count": {
+                              "type": "integer"
+                            },
+                            "satang": {
+                              "type": "integer"
+                            },
+                            "packageKids": {
+                              "type": "integer"
+                            },
+                            "packageAdults": {
+                              "type": "integer"
+                            },
+                            "packagePaymentOnTab": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "count",
+                            "satang",
+                            "packageKids",
+                            "packageAdults"
+                          ],
+                          "additionalProperties": false
+                        },
                         "extras": {
                           "type": "array",
                           "items": {
@@ -84834,6 +84942,33 @@
                         },
                         "walkUpsSatang": {
                           "type": "integer"
+                        },
+                        "paidTabGuests": {
+                          "type": "object",
+                          "properties": {
+                            "count": {
+                              "type": "integer"
+                            },
+                            "satang": {
+                              "type": "integer"
+                            },
+                            "packageKids": {
+                              "type": "integer"
+                            },
+                            "packageAdults": {
+                              "type": "integer"
+                            },
+                            "packagePaymentOnTab": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "count",
+                            "satang",
+                            "packageKids",
+                            "packageAdults"
+                          ],
+                          "additionalProperties": false
                         },
                         "extras": {
                           "type": "array",

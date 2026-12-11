@@ -85,12 +85,14 @@ const settled = (err: unknown) => err instanceof ApiError && err.status < 500 &&
 export function PartyArrivals({
   party,
   surface,
+  paidLateGuests = 0,
   mayDiscardBands = false,
   mayReprint = false,
   onBillMoved,
 }: {
   party: PartyBooking;
   surface: 'till' | 'fnb';
+  paidLateGuests?: number;
   /** SCRUM-1200 — whether this account may discard a band (`pos:band:discard`). */
   mayDiscardBands?: boolean;
   /** SCRUM-1208 — whether this account may print a band again (`pos:print:reprint`). */
@@ -323,7 +325,9 @@ export function PartyArrivals({
           <span className="font-semibold">{shown.extra}</span>
           <span className="text-muted-foreground">
             {/* SCRUM-1200 — once settled, a band issued for a guest beyond the settled counts is on the tab. */}
-            {partySettlementLive(party.settlement)
+            {paidLateGuests > 0
+              ? ` · ${paidLateGuests} late guest${paidLateGuests === 1 ? ' has' : 's have'} already paid on the tab`
+              : partySettlementLive(party.settlement)
               ? " · a guest banded after the party was settled goes on the party's tab at the package's extra price"
               : " · charged at the package's extra price when the party is settled"}
           </span>

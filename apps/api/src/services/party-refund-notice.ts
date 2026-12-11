@@ -1,3 +1,4 @@
+import { walkUpsOnTab } from './party-settlement-walkups';
 import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import { band, eventAttendeeLink, eventCheckin, partySettlement } from '@oto/db';
 import { bandShortCode, type PartyRefundGuestOnTab, type PartyRefundNotice } from '@oto/shared';
@@ -77,12 +78,13 @@ export async function partyRefundNoticeOf(db: Exec, saleId: string, options: { f
       const reserved = [...waiting, ...await depositQrsWaiting(db, branchId, eventId)].reduce((sum, a) => sum + a.amountSatang, 0);
       room = charges - paid - reserved;
     }
+    const retained = options.forDisplay ? (await walkUpsOnTab(db, branchId, eventId)).paidLinkIds : undefined;
     for (const link of links) {
       const arrival = arrivals.find((a) => a.linkId === link.id) ?? null;
       const worn = arrival ? bands.filter((b) => b.checkinId === arrival.id) : [];
       // The live band first, else the newest one stopped.
       const b = worn.find((w) => w.status === 'active') ?? worn.sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime())[0] ?? null;
-      const unpaid = link.priceSnapshotSatang > 0 && room >= link.priceSnapshotSatang;
+      const unpaid = !retained?.has(link.id) && link.priceSnapshotSatang > 0 && room >= link.priceSnapshotSatang;
       if (unpaid) room -= link.priceSnapshotSatang;
       onTab.push({
         linkId: link.id,
@@ -93,7 +95,7 @@ export async function partyRefundNoticeOf(db: Exec, saleId: string, options: { f
         bandStatus: b?.status ?? null,
         priceSatang: link.priceSnapshotSatang,
         unpaid,
-        ...(options.forDisplay ? { discardChargeState: balance ? bandChargeState(link.priceSnapshotSatang, balance) : 'unavailable' } : {}),
+        ...(options.forDisplay ? { discardChargeState: retained?.has(link.id) ? 'paid' : balance ? bandChargeState(link.priceSnapshotSatang, balance) : 'unavailable' } : {}),
       });
     }
   }

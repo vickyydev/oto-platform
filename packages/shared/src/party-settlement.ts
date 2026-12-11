@@ -567,14 +567,18 @@ export const PartySettleQuoteSchema = z.object({
   depositCarriedSatang: z.number().int().optional(),
   /** What is left to take at the till. */
   balanceSatang: z.number().int(),
-  /**
-   * Walk-up guests the check-in board already put on the party's tab, at the
-   * board's walk-up price, and what they came to there. Not on this sale: a
-   * party with any is not settled as one sale (`PARTY_WALK_UPS_ON_TAB`) until
-   * the owner rules how the two meet, so its balance is taken on the tab.
-   */
+  /** Walk-ups that block settlement, and their total on the tab. */
   walkUps: z.number().int(),
   walkUpsSatang: z.number().int(),
+  /** Late guests whose separate payment survives a refund, and the counts billed on the replacement. */
+  paidTabGuests: z.object({
+    count: z.number().int(),
+    satang: z.number().int(),
+    packageKids: z.number().int(),
+    packageAdults: z.number().int(),
+    /** Main-tab tenders also paid part of the package. Its remaining balance stays on the tab. */
+    packagePaymentOnTab: z.boolean().optional(),
+  }).optional(),
   /**
    * SCRUM-950 — the kitchen plan's extras one by one: each charged one, in the
    * order the sale lists them (inside `addOnsSatang`, or at ฿0 as an included

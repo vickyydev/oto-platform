@@ -100,7 +100,7 @@ export function partySettlementLine(settlement: PartyBooking['settlement'] | nul
  * page reads the tab's bill and Take balance opens the tab's balance screen.
  */
 export function settlesOnTab(party: PartyBooking, quote: PartySettleQuote): boolean {
-  if (quote.walkUps > 0) return true;
+  if (quote.walkUps > 0 || quote.paidTabGuests?.packagePaymentOnTab) return true;
   return satang(partyPaymentsTotal(party)) > satang(partyLineItemsTotal(party) + partyExtraChargesTotal(party));
 }
 

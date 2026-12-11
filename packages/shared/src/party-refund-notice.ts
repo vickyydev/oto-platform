@@ -5,7 +5,7 @@ import { z } from 'zod';
  *
  * A guest banded after a party is settled goes on the party's tab at the
  * package's extra price. A refund of that settlement leaves the guest there,
- * and the next Settle party is refused while anyone is on the tab. A settled
+ * and separately paid late guests keep their payment on the next settlement. A settled
  * party is not normally refunded once its guests are in: the refund window of
  * a settlement says so before anything can be confirmed, with the guests on
  * the tab and a "Discard wristband" beside each (the band discard, which stops
@@ -68,7 +68,7 @@ export function partyRefundWarning(notice: PartyRefundNotice): { title: string; 
         ? [
             `${notice.onTab.length} guest${notice.onTab.length === 1 ? ' is' : 's are'} on the party's tab${
               unpaid.length > 0 ? ` (${baht(unpaid.reduce((n, g) => n + g.priceSatang, 0))} unpaid)` : ''
-            }. While anyone is on the tab, Settle party is refused. Discard a wristband to take its unpaid charge off.`,
+            }. Guests paid separately keep their payment after a refund. An unpaid guest on the tab can block a new settlement.`,
           ]
         : []),
     ],

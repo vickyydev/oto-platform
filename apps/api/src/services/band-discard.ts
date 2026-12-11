@@ -1,3 +1,4 @@
+import { walkUpsOnTab } from './party-settlement-walkups';
 import { and, eq, inArray } from 'drizzle-orm';
 import { band, bandEvent, checkin, eventAttendeeLink, eventCheckin } from '@oto/db';
 import {
@@ -162,7 +163,8 @@ async function takeTabChargeOff(
   await lockParty(tx, arrival.eventId);
   const balance = await bandDiscardBalance(tx, link.branchId, arrival.eventId);
   const price = link.priceSnapshotSatang;
-  const state = bandChargeState(price, balance);
+  const retained = (await walkUpsOnTab(tx, link.branchId, arrival.eventId)).paidLinkIds?.has(link.id);
+  const state = retained ? 'paid' : bandChargeState(price, balance);
   const takenOff = state === 'unpaid';
   const paymentWaiting = state === 'payment_waiting';
   if (takenOff) {
