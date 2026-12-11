@@ -95,3 +95,27 @@ Found on the way:
 - The HR join by Codex (`codex/hr-join-20261211`) dropped the rule that a manager keeps their own payslips (SCRUM-1128); that goes back in before release.
 
 Still to do: the three addresses at the domain host (the owner), the Pis and the booth box at the park, staff access for reception, the company's tax details on the receipt, the HR release after the morning clock-in, Radar's first sign-in.
+
+## 11 December, 09:00: since 08:30
+
+- **HR app on production: released 08:50** at the version proven on staging at
+  08:41 (the joined line). The release step applied the eight missing
+  migrations and finished; no error-level line in its log; the status address
+  answers 200. Way back: redeploy the previous production build, which was
+  rehearsed to start on the migrated data. Both services' release steps are
+  back to the normal migrate command. Not yet proven: a real sign-in and one
+  clock-in by a staff member on production. One ruling still to restore on
+  that line: a manager keeps their own payslips.
+- **Old flyer and QR discounts:** the owner's knowledge base (10 pages) was read
+  at 08:57. All twelve promotion QR codes are 16-character codes that fit the
+  till's existing fixed-code voucher types, so this is a data task. Work brief:
+  `OLD_VOUCHERS_BRIEF.md` in this folder. The codes stay in the private
+  go-live folder, never in this repository.
+- **Booth slips:** every slip prints its voucher code in text under the QR, so
+  slips already handed out are redeemable at the new till by typing the code.
+  Five booth voucher types still print the old till's QR content; to be cleared
+  when the booth box moves, so new slips carry the code the new till scans.
+- **Addresses:** pos, admin and radar are not in DNS yet at 08:58 (the owner
+  adds three CNAME records). Until then the tills use the service addresses.
+- **Still the owner's:** claim codes for Till 2, Till 1 and the booth box,
+  pairing the two customer displays, the reception role for the counter staff.
