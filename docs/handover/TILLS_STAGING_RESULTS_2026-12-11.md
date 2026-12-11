@@ -103,9 +103,11 @@ HR staging deployed `0522a6531cb6eff7da33dee6570d7b764d640d28` in `dep-dcdsjh3nc
 
 ### SCRUM-1211, A paid late guest still blocks Settle party after a refund
 
-The guest charge label and discard action now share the same balance calculation. A charge covered by Take balance or an oversized deposit reads as already paid and discarding the wristband removes no charge. A pending payment is identified separately. Eight arrival/refund cases, eight discard cases and four shared label cases passed. The existing settlement guard stays in place pending the owner's rule. The recommendation is to allow settlement once every late guest is already paid while preserving the separate payment and preventing a second charge.
+The guest charge label and discard action now share the same balance calculation. A charge covered by Take balance or an oversized deposit reads as already paid and discarding the wristband removes no charge. A pending payment is identified separately. Eight arrival/refund cases, eight discard cases and four shared label cases passed. At this first landing the settlement guard remained in place pending the owner's rule.
 
 On staging revision `5f6d26481d0afceb3a41b39ee1223013b13634c8`, job `job-dcdsiae7bikc73feqj00` passed the shared labels and the API guest-charge checks using a disposable database. It also passed all three existing till feature suites for the cancelled party, adult band and camera choice. [Paid guest label and discard result](../qa/jira-comments/attachments/SCRUM-1211/staging-paid-guest-labels.png)
+
+The owner approved a replacement settlement that keeps the late guest's existing separate payment. The API checks that the late arrival belongs to an originally refunded settlement and that a completed main-tab payment covered the guest. It excludes the already paid guest from replacement pricing, retains the band and rechecks the charge when saving the settlement. The till shows the retained guest and the replacement package amounts separately. A partial or reversed payment, a deposit by itself and payment on a separate additional bill cannot clear a guest for replacement. All 81 API, 52 POS and four shared tests passed locally. The four touched packages passed typechecks, authored files passed lint, and the generated OpenAPI contract matched the integrated API. Main-tab payments lack line-by-line allocation, so the API recognizes a guest's payment when all posted main-tab charges were covered. A later unrelated charge does not undo that proof.
 
 ### Existing till changes verified in stream E
 
@@ -140,6 +142,6 @@ The focused reconnect integration check passed all 11 cases after its polling ex
 ## Owner decisions and release gates
 
 1. **SCRUM-1253, One screen per till.** The owner approved displacing the demo screen on the designated staging station. The live walkthrough verified takeover, basket handoff and the saved ticket in Held sales. The station was released.
-2. **SCRUM-1211, Paid late guest blocks Settle party after refund.** The owner ruled that settlement can proceed while preserving the late guest's existing payment. The guest must never be charged twice. The remainder of the fix is in progress.
+2. **SCRUM-1211, Paid late guest blocks Settle party after refund.** The owner ruled that settlement can proceed while preserving the late guest's existing payment. The guest must never be charged twice. The replacement settlement rule is implemented; see SCRUM-1211 above.
 
 G1 covers a production API or till release after closing. Verify the production API revision before release and maintain the floor `c4c8598a7`. G2 separately covers production database writes, including migrations 0160 and 0161. G3 covers the Pi package after closing, Till 2 first and Till 1 after a clean day. Physical printer, camera and network behavior still need park verification under the applicable gates.
