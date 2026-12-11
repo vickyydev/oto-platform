@@ -118,5 +118,6 @@ attached. Never Done.
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
 | A | SCRUM-1253, 1254, 1255, streams D, E | as in the tills work order | 15:10 |
-| A | SCRUM-1265 | `apps/pos/src/components/fnb/PickupCodeModal.tsx`, `apps/pos/src/lib/fnb.ts`, `apps/pos/src/lib/printRouting.tsx`, `apps/api/src/services/sale.ts` (pick-up code path), `sale-printing.ts`, `prep-slips.ts`, `packages/print/src/templates/prep.ts`, `data.ts`, receipt template | when it starts |
+| A | SCRUM-1265 | POS F&B pick-up, order, History and mobile paths and tests; API sales route, `sale.ts`, `sale-printing.ts`, `prep-slips.ts`, `payments/offline.ts`; `packages/print/src` templates and data; `packages/box-agent` offline sale/print path; `packages/shared/src/{sale-print,station-bridge,display-fnb,print,prep-slips}.ts`; generated API contract (coordinated with 1267) | 17:50 |
+| A | SCRUM-1267 | `apps/api/src/routes/analytics.ts`, analytics summary/rollup services and tests; `packages/shared/src/analytics.ts`; `apps/radar` OTO POS source, dashboard, routes and tests; `packages/api-types/{openapi.json,src/openapi.ts}` (regenerate one ticket at a time) | 17:50 |
 | B | (Agent B adds its rows) | | |
