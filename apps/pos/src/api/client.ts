@@ -60,6 +60,84 @@ export interface ApiRequestOptions {
   idempotencyKey?: string;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  /**
+   * SCRUM-1247 — how long this request may go unanswered before the till
+   * stops waiting for it (`REQUEST_LIMITS`). Left out: a read gets
+   * `REQUEST_LIMITS.read` and a write gets no limit of the till's own, as
+   * before. `null`: no limit of the till's own, for a read that legitimately
+   * waits (a card terminal, a report).
+   */
+  limitMs?: number | null;
+}
+
+/**
+ * SCRUM-1247 — THE TILL'S OWN TIME LIMITS ON A REQUEST.
+ *
+ * A request that never answers never settled before, so whatever awaited it
+ * waited for good: a poll that waits for one read before it asks again
+ * stopped, and the display froze on a number the family had typed. Past its
+ * limit a request is given up as one that reached nothing (`NetworkError`),
+ * which every caller already handles as "no answer": the offline lane, the
+ * retry under the same key, the line on screen. A limit only ends the wait;
+ * nothing is sent again because of it.
+ *
+ *   - `quick`: the station's own short calls (the box's display lease, renew
+ *     and publish, the link read, the heartbeat), answered in well under a
+ *     second when anything is there.
+ *   - `read`: every other read from the platform, unless it says otherwise.
+ *
+ * A write gets no limit of the till's own unless it asks for one: it may have
+ * reached the platform, and only a write that copes with that (its own id or
+ * key, or a read again) is given one.
+ */
+export const REQUEST_LIMITS = { quick: 10_000, read: 15_000 } as const;
+
+/**
+ * One request's limit, joined to the caller's own signal. The caller's abort
+ * stays the caller's (`expired()` is false for it); only the limit running out
+ * makes `expired()` true. `done()` must be called once the answer is read.
+ */
+export function requestDeadline(signal: AbortSignal | undefined, limitMs: number | null | undefined): {
+  signal: AbortSignal | undefined;
+  expired: () => boolean;
+  done: () => void;
+} {
+  if (!limitMs || limitMs <= 0) return { signal, expired: () => false, done: () => undefined };
+  const controller = new AbortController();
+  let expired = false;
+  const follow = () => controller.abort(signal?.reason);
+  if (signal?.aborted) controller.abort(signal.reason);
+  else signal?.addEventListener('abort', follow, { once: true });
+  const timer = setTimeout(() => {
+    if (controller.signal.aborted) return;
+    expired = true;
+    controller.abort();
+  }, limitMs);
+  return {
+    signal: controller.signal,
+    expired: () => expired,
+    done: () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', follow);
+    },
+  };
+}
+
+/** What a request given up at its limit says: the same words as one that reached nothing. */
+export const NO_ANSWER_IN_TIME = 'No answer in time';
+
+/**
+ * SCRUM-1247 — the platform refused an action for a permission this session
+ * does not hold (`403 FORBIDDEN`): the till reads its permissions again, at
+ * most once a minute (`OperatorContext`), so a role granted during the shift
+ * takes effect without a reload.
+ */
+export const PERMISSION_REFUSED_EVENT = 'oto:permission-refused';
+
+function tellPermissionRefused(status: number, code: string | undefined): void {
+  if (status !== 403 || code !== 'FORBIDDEN' || typeof window === 'undefined') return;
+  if (typeof window.dispatchEvent !== 'function') return;
+  window.dispatchEvent(new CustomEvent(PERMISSION_REFUSED_EVENT));
 }
 
 async function request<T>(
@@ -73,28 +151,36 @@ async function request<T>(
   // SCRUM-878 — when it was sent: a refusal of a request sent before the
   // latest sign-in is about the session before it.
   const sentAt = Date.now();
+  // SCRUM-1247 — a read is given up at its limit; a write only when it asks.
+  const deadline = requestDeadline(opts.signal,
+    opts.limitMs !== undefined ? opts.limitMs : method === 'GET' ? REQUEST_LIMITS.read : null);
+  let data: { error?: { code: string; message: string; details?: unknown } } | null;
   try {
-    res = await fetch(`/api${path}`, {
-      method,
-      credentials: 'same-origin',
-      headers: {
-        ...(binary ? { 'content-type': body.type } : body !== undefined ? { 'content-type': 'application/json' } : {}),
-        ...(opts.idempotencyKey ? { 'idempotency-key': opts.idempotencyKey } : {}),
-        // Route-specific correlation headers — `x-oto-action-id` on a sale, so
-        // one press of Pay carries one action id however many times the request
-        // is retried.
-        ...(opts.headers ?? {}),
-      },
-      body: binary ? body : body !== undefined ? JSON.stringify(body) : undefined,
-      signal: opts.signal,
-    });
-  } catch (err) {
-    throw new NetworkError(err);
+    try {
+      res = await fetch(`/api${path}`, {
+        method,
+        credentials: 'same-origin',
+        headers: {
+          ...(binary ? { 'content-type': body.type } : body !== undefined ? { 'content-type': 'application/json' } : {}),
+          ...(opts.idempotencyKey ? { 'idempotency-key': opts.idempotencyKey } : {}),
+          // Route-specific correlation headers — `x-oto-action-id` on a sale, so
+          // one press of Pay carries one action id however many times the request
+          // is retried.
+          ...(opts.headers ?? {}),
+        },
+        body: binary ? body : body !== undefined ? JSON.stringify(body) : undefined,
+        signal: deadline.signal,
+      });
+    } catch (err) {
+      throw new NetworkError(err);
+    }
+    if (res.status === 204) return undefined as T;
+    data = (await res.json().catch(() => null)) as typeof data;
+    // The limit ran out while the answer was still arriving: no answer.
+    if (deadline.expired()) throw new NetworkError(new Error(NO_ANSWER_IN_TIME));
+  } finally {
+    deadline.done();
   }
-  if (res.status === 204) return undefined as T;
-  const data = (await res.json().catch(() => null)) as
-    | { error?: { code: string; message: string; details?: unknown } }
-    | null;
   if (!res.ok) {
     const err = data?.error;
     // Session died mid-use (expiry, deactivation, reset elsewhere): tell the
@@ -107,6 +193,7 @@ async function request<T>(
     if (res.status === 423) {
       window.dispatchEvent(new CustomEvent('oto:session-locked'));
     }
+    tellPermissionRefused(res.status, err?.code);
     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? res.statusText, err?.details);
   }
   return data as T;
