@@ -2,6 +2,7 @@ import * as React from 'react';
 import { createElement, type ReactElement } from 'react';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import ts from 'typescript';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -725,8 +726,22 @@ describe('the words themselves', () => {
       'components/display/BirthdayCustomerDisplay.tsx',
     ];
     const jsxWord = /(?<=[>}])\s*([A-Z]?[a-z]{2,}(?: [a-z']+)*)\s*(?=[<{])/g;
-    // A word inside a template literal, once class lists and the expressions it holds are set aside.
-    const templateWords = (source: string): string[] => [...source.replace(/className=\{`[^`]*`\}/g, '').matchAll(/`([^`]*)`/g)]
+    // Class names are not customer copy, including conditional template literals.
+    const withoutClasses = (source: string) => {
+      const tree = ts.createSourceFile('screen.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+      const ranges: [number, number][] = [];
+      function visit(node: ts.Node): void {
+        if (ts.isJsxAttribute(node) && node.name.getText(tree) === 'className') {
+          ranges.push([node.getStart(tree), node.end]);
+        } else {
+          ts.forEachChild(node, visit);
+        }
+      }
+      visit(tree);
+      for (const [start, end] of ranges.reverse()) source = source.slice(0, start) + source.slice(end);
+      return source;
+    };
+    const templateWords = (source: string): string[] => [...withoutClasses(source).matchAll(/`([^`]*)`/g)]
       .flatMap((match) => match[1]!.replace(/\$\{[^}]*\}/g, ' ').match(/(?<![-\w])[A-Za-z]{3,}(?![-\w])/g) ?? []);
     // It would have found what this ticket fixed.
     expect([...'<div>฿{price} each</div>'.matchAll(jsxWord)].map((match) => match[1])).toEqual(['each']);

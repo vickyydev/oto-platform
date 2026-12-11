@@ -136,8 +136,8 @@ const HAZARDS: Record<string, Named[]> = {
     ['sharedCheckout', 'where the row’s money sits (H14)'],
   ],
   H15: [
-    ['r3', 'after the order’s own manual discount the cascade caps the benefit, and the row records the cap (H15)'],
-    ['r3Review', 'H15 with a promo too: a manual discount that leaves less than the relief caps the row, and the application stores the cap'],
+    ['r3', 'SCRUM-1205 — the order’s own manual discount and the benefit together are refused: an order takes one discount'],
+    ['r3Review', 'SCRUM-1205 — a manual discount, the benefit and a promo code on one order are refused: an order takes one discount'],
   ],
   H16: [
     ['posCheckout', 'finds the imports it is looking for, and none of them is a benefit'],
