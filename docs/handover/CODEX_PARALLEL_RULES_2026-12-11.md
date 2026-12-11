@@ -122,4 +122,3 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
-| B | SCRUM-1268 | staging walk from 19:07 Bangkok, Central Floresta dedicated test station, disposable wallet and box verification. Also checking apps/api/src/services/sync-wallet.ts and apps/api/test/offline-wallet.test.ts for mixed meal and play-credit replay. Staging payment wording in apps/pos/src/components/fnb/FnbPayment.tsx. | 19:07 |

@@ -133,8 +133,18 @@ offline sale and print path, `packages/shared/src/station-bridge.ts`.
 
 ## 6. Implementation and checks, 11 December 2026
 
+Stage 1 was claimed at `00b503085`. Stage 2 was rebased onto the landed SCRUM-1265 changes and claimed at `b34905637` before the shared F&B, sales and box edits.
+
 The first scan keeps the order's guest and allergy details. The cashier can add or remove paying bands on the payment screen. Each row shows the holder, short code and available credit. Two ฿350 bands cover a ฿700 purchase. When an order costs less, the second band keeps the unused amount. A refund credits each original band.
 
 The receipt and customer display show the split. The API checks every selected band before recording a spend, including bands beyond the amount needed. The box uses each band's offline allowance and saves the spends together for replay. A retry uses the original ledger entries. Guest tab and party guest orders use the same payment controls. The change uses the existing database.
 
 An additional offline check put ฿120 of prepaid food on the order guest's band. After reconnecting, the two bands each had a ฿300 payment and only the guest's payment recorded the ฿120 meal portion. For the park rollout, bring the API up first so it can read the new box records, then update tills and boxes after closing with the owner's approval.
+
+## 7. Staging verification, 11 December 2026
+
+The staging API, POS and web till ran `e98b8e26eed3f253fa7681599a16d5c4d3539025`. Render job `job-dcdum2l6e07s73aedu0g` passed all 60 checks in seven suites using a disposable PostgreSQL database and simulated devices. It covered exact and partial payments, rejected bands, concurrent tills, retries, individual refunds, Shop, tabs, party orders, offline caps, reconnects and receipts. The corrected mixed purchase assigned the guest's ฿120 meal portion to that band alone. [Staging test results](../../../qa/jira-comments/attachments/SCRUM-1268/staging-credit-verification.png)
+
+At the dedicated Central staging station, the till displayed two synthetic ฿350 bands and their ฿700 balance. The cashier removed the second band and verified its row disappeared. The desktop and phone tab screens showed ฿200 due, the phone F&B order showed ฿210 and the Shop example showed ฿700. The screen stated the exact amount of credit to be used. Shared-station testing stopped before confirmation and the session signed out. Wallet responses, the example tab and the unfinished Shop sale were isolated in the browser. [Desktop tab](../../../qa/jira-comments/attachments/SCRUM-1268/staging-tab-wristbands.png) · [Phone tab](../../../qa/jira-comments/attachments/SCRUM-1268/staging-phone-wristbands.png) · [Phone F&B](../../../qa/jira-comments/attachments/SCRUM-1268/staging-phone-fnb-payment.png) · [Shop](../../../qa/jira-comments/attachments/SCRUM-1268/staging-shop-wristbands.png)
+
+The 446-file till suite passed 5,526 tests with 14 skipped. All 1,125 box tests passed. The extracted box package identified the same build. The day's checkpoint records the archive digest, separate feature branches and production approval gates. [Release checkpoint](../../../handover/POS_SESSION_CHECKPOINT_2026-12-11.md)
