@@ -256,7 +256,8 @@ describe('SCRUM-1203 — sell and enter now', () => {
 
     beforeAll(async () => {
       manager = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
-      const picked = await ctx.app.inject({ method: 'PUT', url: '/me/session/station', headers: { cookie: manager }, payload: { stationId } });
+      const [desk] = await ctx.db.select().from(station).where(and(eq(station.branchId, branchId), eq(station.codePrefix, 'T2')));
+      const picked = await ctx.app.inject({ method: 'PUT', url: '/me/session/station', headers: { cookie: manager }, payload: { stationId: desk!.id } });
       expect(picked.statusCode, picked.body).toBe(200);
     });
 

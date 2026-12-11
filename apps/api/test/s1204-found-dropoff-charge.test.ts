@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auditLog, band, bandEvent, branch, checkin, fileObject, registration, sale, saleSupervisionAddition, station, ticketPackage } from '@oto/db';
 import { newId } from '@oto/shared';
 import { startStayOnEntry } from '../src/services/gate-checkin';
-import { ADMIN, RECEPTION, createTestContext, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
+import { ADMIN, RECEPTION, createTestContext, leaveTestStation, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
 
 /**
  * SCRUM-1204 — AN ADD DROP-OFF CHARGE FOUND AGAIN AFTER A RELOAD IS PAID ON
@@ -230,6 +230,7 @@ describe('a found Add Drop-Off charge', () => {
     const { form: f, chargeId } = await leftBehindCharge({ entered: new Date(Date.now() - 10 * 60_000) });
     const [rungUp] = await ctx.db.select({ by: sale.createdByAccountId }).from(sale).where(eq(sale.id, chargeId));
     const colleague = await signInAs(ctx.app, ADMIN.phone, ADMIN.password);
+    await leaveTestStation(ctx.app, cookie);
     await takeStation(ctx.app, colleague, stationId);
     const read = await ctx.app.inject({ method: 'GET', url: `/sales/${chargeId}`, headers: { cookie: colleague } });
     expect(read.json().supervisionAddition).toMatchObject({ resumable: true, payable: true });
@@ -255,6 +256,8 @@ describe('a found Add Drop-Off charge', () => {
     expect(resumes.map((row) => [row.actorAccountId, (row.after as { rungUpByAccountId: string }).rungUpByAccountId])).toEqual([[colleagueId, rungUp!.by]]);
     const applied = await ctx.db.select().from(auditLog).where(and(eq(auditLog.action, 'sale.supervision_addition.apply'), eq(auditLog.entityId, addition!.id)));
     expect(applied.map((row) => row.actorAccountId)).toEqual([colleagueId]);
+    await leaveTestStation(ctx.app, colleague);
+    await takeStation(ctx.app, cookie, stationId);
     expect((await ctx.db.select().from(checkin).where(eq(checkin.id, f.checkinId)))[0]).toMatchObject({ status: 'in_park', saleId: chargeId });
   });
 

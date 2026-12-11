@@ -42,7 +42,8 @@ beforeAll(async () => {
   reception = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
   await takeStation(ctx.app, reception, stationId);
   manager = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
-  await takeStation(ctx.app, manager, stationId);
+  const [managerTill] = await ctx.db.select().from(station).where(and(eq(station.branchId, branchId), eq(station.codePrefix, 'T2')));
+  await takeStation(ctx.app, manager, managerTill!.id);
   const rows = await ctx.db
     .select()
     .from(product)

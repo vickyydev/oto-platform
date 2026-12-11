@@ -4,7 +4,7 @@ import { auditLog, box, boxCommand, branch, member, partySettlement, printJob, p
 import { formatTHB, newId, refundReceiptDocument, refundSliceLabel } from '@oto/shared';
 import { REFUND_RECEIPT_NO_PRINTER, refundGivesCash } from '../src/services/refund-receipt';
 import { buildPrintDocument } from '../src/services/sale-printing';
-import { BRANCH_MANAGER, RECEPTION, createTestContext, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
+import { BRANCH_MANAGER, RECEPTION, createTestContext, leaveTestStation, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
 
 /**
  * SCRUM-1209 — A REFUND PRINTS ITS OWN RECEIPT AT THE TILL THAT MADE IT.
@@ -166,6 +166,7 @@ describe('SCRUM-1209 — the refund receipt is queued with the refund', () => {
     const jobs = await receiptJobsOf(res.json().refund.id);
     expect(jobs).toHaveLength(1);
     expect(jobs[0]!.stationId).toBe(counterTwoId);
+    await leaveTestStation(ctx.app, elsewhere);
   });
 
   it('a refund from a session at no till records the refund and queues no paper anywhere', async () => {

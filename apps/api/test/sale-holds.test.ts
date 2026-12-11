@@ -166,7 +166,10 @@ beforeAll(async () => {
   till2Cookie = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
   await takeStation(ctx.app, till2Cookie, till2);
   managerCookie = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
-  await takeStation(ctx.app, managerCookie, till1);
+  const [managerTill] = await ctx.db.insert(station).values({ id: newId(), operatorId, branchId,
+    boxId: tills.find(row => row.id === till1)!.boxId, kind: 'till', codePrefix: 'ZHM', name: 'ZZ TEST Refund desk',
+    paymentRouting: { card: 'manual', qr: 'none' } }).returning();
+  await takeStation(ctx.app, managerCookie, managerTill!.id);
 }, 300_000);
 
 afterAll(async () => {

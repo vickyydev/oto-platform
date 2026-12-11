@@ -11,6 +11,7 @@ import {
   branchIdByCode,
   createTestContext,
   operatorIdByName,
+  leaveTestStation,
   signInAs,
   takeStation,
   teardownAll,
@@ -90,7 +91,6 @@ beforeAll(async () => {
   receptionCookie = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
   managerCookie = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
   await takeStation(ctx.app, receptionCookie, till1.id);
-  await takeStation(ctx.app, managerCookie, till1.id);
 }, 300_000);
 
 afterAll(async () => {
@@ -210,6 +210,8 @@ describe('eod-r2-gate close: counter, override and receipt request shapes', () =
   });
 
   it('an override reason with nobody inside records no override and no override audit', async () => {
+    await leaveTestStation(ctx.app, receptionCookie);
+    await takeStation(ctx.app, managerCookie, till1.id);
     const res = await close(managerCookie, { date: day(2), stationId: till1.id, override: { reason: 'just in case' } });
     expect(res.statusCode, res.body).toBe(200);
     const rec = res.json() as EndOfDayRecord;
@@ -236,7 +238,7 @@ describe('eod-r2-gate close: counter, override and receipt request shapes', () =
   it('two closes racing with different keys lock one day, one number, one print', async () => {
     const [a, b] = await Promise.all([
       close(managerCookie, { date: day(3), stationId: till1.id }),
-      close(receptionCookie, { date: day(3), stationId: till1.id }),
+      close(managerCookie, { date: day(3), stationId: till1.id }),
     ]);
     expect([a.statusCode, b.statusCode].sort()).toEqual([200, 409]);
     const rows = await ctx.db.select().from(schema.endOfDay).where(eq(schema.endOfDay.businessDate, day(3)));
@@ -246,6 +248,8 @@ describe('eod-r2-gate close: counter, override and receipt request shapes', () =
   });
 
   it('a close defaults to the counter this session took and queues its receipt', async () => {
+    await leaveTestStation(ctx.app, managerCookie);
+    await takeStation(ctx.app, receptionCookie, till1.id);
     const res = await close(receptionCookie, { date: day(4) });
     expect(res.statusCode, res.body).toBe(200);
     const rec = res.json() as EndOfDayRecord;
@@ -427,7 +431,7 @@ describe('eod-r2-gate review: a waiting receipt is numbered and printed exactly 
     // Two first prints pressed at once from the same counter: one number, one original, one copy.
     const [a, b] = await Promise.all([
       reprint(receptionCookie, { date: day(8), stationId: till1.id }),
-      reprint(managerCookie, { date: day(8), stationId: till1.id }),
+      reprint(receptionCookie, { date: day(8), stationId: till1.id }),
     ]);
     expect(a.statusCode, a.body).toBe(200);
     expect(b.statusCode, b.body).toBe(200);

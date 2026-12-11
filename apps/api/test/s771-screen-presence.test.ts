@@ -326,13 +326,14 @@ describe('SCRUM-771 — displays and till screens against the api and the watchd
   });
 
   it('keeps reporting from a locked till, which may still do no business', async () => {
-    const cookie = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
-    await takeStation(ctx.app, cookie, tillId);
+    const cookie = receptionCookie;
     expect((await ctx.app.inject({ method: 'POST', url: '/auth/lock', headers: { cookie } })).statusCode).toBe(200);
     expect((await ctx.app.inject({ method: 'GET', url: '/me/station/link', headers: { cookie } })).statusCode).toBe(423);
     const res = await heartbeat(cookie, { lastScanSecondsAgo: null });
     expect(res.statusCode).toBe(200);
     expect(res.json().stationId).toBe(tillId);
+    expect((await ctx.app.inject({ method: 'POST', url: '/auth/unlock', headers: { cookie },
+      payload: { password: RECEPTION.password } })).statusCode).toBe(200);
   });
 
   it('reads a till quiet past the threshold as offline, and raises nothing about it', async () => {

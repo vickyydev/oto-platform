@@ -34,7 +34,7 @@ import {
   type StationLease,
 } from '@oto/box-agent';
 import { newId } from '@oto/shared';
-import { ADMIN, CHALONG_MANAGER, RECEPTION, SECOND_OPERATOR_ADMIN, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
+import { ADMIN, CHALONG_MANAGER, RECEPTION, SECOND_OPERATOR_ADMIN, createTestContext, leaveTestStation, signInAs, teardownAll, type TestContext } from './helpers';
 import { provisionVirtualBox } from '../src/services/box';
 import { forcedOfflineStation } from '../src/services/station-offline';
 import { managerForStation } from '../src/services/station-session';
@@ -496,8 +496,8 @@ async function call(
 }
 
 /** Stand at a station, which is what the picker does at the start of a shift. */
-async function pick(cookie: string, stationId: string): Promise<void> {
-  const res = await call('PUT', '/me/session/station', { cookie, payload: { stationId } });
+async function pick(cookie: string, stationId: string, takeover = false): Promise<void> {
+  const res = await call('PUT', '/me/session/station', { cookie, payload: { stationId, takeover } });
   if (res.statusCode !== 200) {
     throw new Error(`could not take station ${stationId}: ${JSON.stringify(res.body)}`);
   }
@@ -797,7 +797,7 @@ describe('taking a live station needs a manager, and says who (S2-05)', () => {
   it('lets a manager standing at the station take it, and audits who did', async () => {
     // The manager walks to the counter: their session takes the station, which
     // is what makes them a holder rather than an observer.
-    await pick(adminCookie, tillId);
+    await pick(adminCookie, tillId, true);
 
     const before = await call('GET', `/stations/${tillId}/session`, { cookie: adminCookie });
     const displaced = document(before).lease as StationLease;
@@ -824,7 +824,7 @@ describe('taking a live station needs a manager, and says who (S2-05)', () => {
     expect((recorded!.after as { accountId?: string }).accountId).toBe(adminAccountId);
   });
 
-  it('tells the displaced till that the session moved, with the current document', async () => {
+  it('refuses a write from the screen displaced by the manager', async () => {
     const res = await call('POST', `/stations/${tillId}/intents`, {
       cookie: receptionCookie,
       payload: {
@@ -834,9 +834,8 @@ describe('taking a live station needs a manager, and says who (S2-05)', () => {
         payload: {},
       },
     });
-    expect(res.statusCode).toBe(409);
-    expect(errorCode(res)).toBe('STATION_STALE');
-    expect((res.body.error as { message: string }).message).toMatch(/moved to another till/);
+    expect(res.statusCode).toBe(403);
+    expect(errorCode(res)).toBe('FORBIDDEN');
   });
 });
 
@@ -869,10 +868,9 @@ describe('standing at a station is not holding it (S2-05)', () => {
   const leaseOf = (res: Injected): StationLease => document(res).lease as StationLease;
 
   beforeAll(async () => {
-    // Both sessions take the station: A and B are two screens at one counter,
-    // which is the position the picker's visibility rule actually allows.
+    // A holds the display lease. B can take the seat after A leaves the counter,
+    // but this alone cannot confer A's publisher lease.
     await pick(adminCookie, tillId);
-    await pick(receptionCookie, tillId);
     const claimed = await call('POST', `/stations/${tillId}/lease`, {
       cookie: adminCookie,
       payload: { holder: 'ipad-A2', takeover: true },
@@ -881,6 +879,8 @@ describe('standing at a station is not holding it (S2-05)', () => {
       throw new Error(`A could not take the station: ${JSON.stringify(claimed.body)}`);
     }
     held = claimed.body.lease as StationLease;
+    await leaveTestStation(ctx.app, adminCookie);
+    await pick(receptionCookie, tillId);
   });
 
   it('refuses B the lease, and refuses B the takeover that would earn it', async () => {
@@ -981,6 +981,8 @@ describe('standing at a station is not holding it (S2-05)', () => {
   });
 
   it('lets A carry on, from a reloaded tab as well as the one that claimed it', async () => {
+    await leaveTestStation(ctx.app, receptionCookie);
+    await pick(adminCookie, tillId);
     const renewed = await call('POST', `/stations/${tillId}/lease/renew`, {
       cookie: adminCookie,
       payload: { leaseId: held.leaseId },
@@ -1021,6 +1023,8 @@ describe('standing at a station is not holding it (S2-05)', () => {
   });
 
   it('lets B have the station once A has given it up, with no manager needed', async () => {
+    await leaveTestStation(ctx.app, adminCookie);
+    await pick(receptionCookie, tillId);
     const claim = await call('POST', `/stations/${tillId}/lease`, {
       cookie: receptionCookie,
       payload: { holder: 'ipad-B1' },
@@ -1031,6 +1035,8 @@ describe('standing at a station is not holding it (S2-05)', () => {
 
     // And now it is A that may not reach in: the rule is about the lease, not
     // about which of the two accounts is the more senior.
+    await leaveTestStation(ctx.app, receptionCookie);
+    await pick(adminCookie, tillId);
     const seq = document(
       await call('GET', `/stations/${tillId}/session`, { cookie: adminCookie }),
     ).sequence as number;
@@ -1047,6 +1053,8 @@ describe('standing at a station is not holding it (S2-05)', () => {
     expect(attempt.statusCode).toBe(403);
     expect(errorCode(attempt)).toBe('STATION_NOT_PERMITTED');
 
+    await leaveTestStation(ctx.app, adminCookie);
+    await pick(receptionCookie, tillId);
     await call('POST', `/stations/${tillId}/lease/release`, {
       cookie: receptionCookie,
       payload: { leaseId },

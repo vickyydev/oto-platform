@@ -1503,7 +1503,7 @@ describe('a cart of one voucher’s free item', () => {
   let definitionId: string;
 
   beforeAll(async () => {
-    till = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
+    till = cookie;
     const picked = await ctx.app.inject({
       method: 'PUT',
       url: '/me/session/station',
@@ -1696,7 +1696,7 @@ describe('a cart of one hand-over prize', () => {
   let definitionId: string;
 
   beforeAll(async () => {
-    till = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
+    till = cookie;
     const picked = await ctx.app.inject({
       method: 'PUT',
       url: '/me/session/station',

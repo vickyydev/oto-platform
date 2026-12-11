@@ -530,7 +530,7 @@ describe('SCRUM-284 — sign-in, sign-out, lock and profile are one write each',
   });
 
   it('a sign-out that cannot be recorded leaves the session working', async () => {
-    const cookie = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
+    const cookie = centralManager.cookie;
     const jti = (await pickStation(cookie, await centralTill())).jti;
 
     await whileFailing('auth.sign_out', async () => {

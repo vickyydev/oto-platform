@@ -42,6 +42,7 @@ import {
   ADMIN,
   SECOND_OPERATOR_ADMIN,
   createTestContext,
+  leaveTestStation,
   signInAs,
   teardownAll,
   type TestContext,
@@ -199,12 +200,25 @@ async function issue(
   return { id, code };
 }
 
+async function atVoucherCounter<T>(cookie: string, action: () => PromiseLike<T>): Promise<T> {
+  const reception = cookie === managerAtA ? tillA : cookie === managerAtB ? tillB : null;
+  if (!reception) return action();
+  const counter = cookie === managerAtA ? t1.id : t2.id;
+  await leaveTestStation(ctx.app, reception);
+  await pick(cookie, counter);
+  try {
+    return await action();
+  } finally {
+    await leaveTestStation(ctx.app, cookie);
+    await pick(reception, counter);
+  }
+}
 const lookup = (cookie: string, code: string) =>
-  ctx.app.inject({
+  atVoucherCounter(cookie, () => ctx.app.inject({
     method: 'GET',
     url: `/vouchers/lookup?code=${encodeURIComponent(code)}`,
     headers: { cookie },
-  });
+  }));
 
 const hold = (cookie: string, saleId: string, code: string) =>
   ctx.app.inject({
@@ -535,9 +549,7 @@ beforeAll(async () => {
   await pick(chalongTill, t3.id);
   seatless = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
   managerAtA = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
-  await pick(managerAtA, t1.id);
   managerAtB = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
-  await pick(managerAtB, t2.id);
 
   // The registered families every kids-only cart below rides on (SCRUM-478).
   stayPool.hkt = await registerStays(tillA, { branchId: hktId, stationId: t1.id }, 100);
@@ -3220,7 +3232,7 @@ describe("the till's cancel: POST /sales/:id/void", () => {
     const saleId = await holdAndCommit(tillA, v.code, kids(1));
     expect((await finalise(tillA, saleId, { amountSatang: b(100) })).statusCode).toBe(200);
     const refundOf = (cookie: string, payload: Record<string, unknown>) =>
-      ctx.app.inject({ method: 'POST', url: `/sales/${saleId}/refunds`, headers: { cookie }, payload });
+      atVoucherCounter(cookie, () => ctx.app.inject({ method: 'POST', url: `/sales/${saleId}/refunds`, headers: { cookie }, payload }));
 
     const byItem = await refundOf(managerAtA, { mode: 'custom', amountSatang: b(50), reason: 'Guest left' });
     expect(`${byItem.statusCode} ${byItem.json().error?.code}`).toBe('409 PART_PAID_REFUND_WHOLE_ONLY');

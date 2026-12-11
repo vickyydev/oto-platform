@@ -122,11 +122,12 @@ describe('SCRUM-619 independent review of the shared admin lift', () => {
       else signal?.addEventListener('abort', () => reject(aborted), { once: true });
     });
     const pending = transport.postBlob('/print-templates/fixture/preview.png', { sample: 'standard' }, controller.signal);
+    expect(calls.at(-1)?.signal?.aborted).toBe(false);
     controller.abort();
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
-    expect(calls.at(-1)?.signal).toBe(controller.signal);
+    expect(calls.at(-1)?.signal?.aborted).toBe(true);
     expect(calls.at(-1)?.method).toBe('POST');
     await expect(transport.delete('/members/fixture-member', { signal: controller.signal })).rejects.toMatchObject({ name: 'NetworkError', cause: aborted });
-    expect(calls.at(-1)?.signal).toBe(controller.signal);
+    expect(calls.at(-1)?.signal?.aborted).toBe(true);
   });
 });

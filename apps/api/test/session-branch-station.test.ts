@@ -63,7 +63,7 @@ let chalongTillId: string;
 let chalongTillAccessScope: string;
 
 const call = async (
-  method: 'GET' | 'POST' | 'PUT',
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   url: string,
   opts: { cookie?: string; payload?: unknown } = {},
 ): Promise<{ statusCode: number; body: Record<string, unknown> }> => {
@@ -410,6 +410,8 @@ describe('SCRUM-264 — the chain that took the other park’s till', () => {
     expect((hers.body.staffToken as { token?: string } | null)?.token).toBeTruthy();
     // And the document behind it opens for the person standing there.
     expect((await call('GET', `/stations/${chalongTillId}/session`, { cookie: dao })).statusCode).toBe(200);
+    expect((await call('DELETE', '/me/session/station', { cookie: dao })).statusCode).toBe(200);
+    expect((await call('DELETE', '/me/session/station', { cookie: som })).statusCode).toBe(200);
   });
 
   it('lets the operator administrator switch branch and work a station at either park', async () => {
@@ -421,6 +423,7 @@ describe('SCRUM-264 — the chain that took the other park’s till', () => {
       (await call('PUT', '/me/session/station', { cookie, payload: { stationId: chalongTillId } }))
         .statusCode,
     ).toBe(200);
+    expect((await call('DELETE', '/me/session/station', { cookie })).statusCode).toBe(200);
   });
 
   it('takes the station away from a holder whose grant is withdrawn mid-shift', async () => {
