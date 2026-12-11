@@ -21,6 +21,8 @@
  */
 
 import {
+  DEFAULT_BAND_ROWS,
+  ESCPOS,
   decodeLabelStatus,
   decodeStatus,
   drawerKick,
@@ -196,7 +198,14 @@ export interface StatusMemory {
   heard(): void;
 }
 
+/** Shared by successive adapters for the same physical receipt printer. */
+export interface ReceiptRecovery {
+  resetPending: boolean;
+  misses: number;
+}
+
 export interface AdapterDeps {
+  receiptRecovery?: ReceiptRecovery;
   deviceId: string;
   label: string;
   target: ChannelTarget;
@@ -582,11 +591,27 @@ function escposBlocker(health: PrinterHealth): PrinterError | null {
 }
 
 export function escposAdapter(deps: AdapterDeps): PrinterAdapter {
-  const { deviceId, label, target, open, now, memory } = deps;
+  const { deviceId, label, target, open, now, memory, receiptRecovery } = deps;
 
   async function withChannel<T>(fn: (channel: PrinterChannel) => Promise<T>): Promise<T> {
     const channel = await open(target);
     try {
+      if (receiptRecovery?.resetPending) {
+        // A broken raster consumes commands as pixels. Finish at most one
+        // raster slice with white pixels before asking the printer to reset.
+        // Devices support 512 or 576 dots. The larger slice is safe on either
+        // width, including when the box restarted with a different config.
+        const padBytes = 8 + (576 / 8) * DEFAULT_BAND_ROWS;
+        const clear = new Uint8Array(padBytes + ESCPOS.initialise.length);
+        clear.set(ESCPOS.initialise, padBytes);
+        try {
+          await channel.write(clear);
+          receiptRecovery.resetPending = false;
+        } catch {
+          // No bytes of the new job were sent. Keep the reset armed.
+          throw new PrinterError('PRINTER_UNREACHABLE', 'The printer disconnected during recovery', { retryable: true });
+        }
+      }
       return await fn(channel);
     } finally {
       await channel.close().catch(() => {
@@ -594,6 +619,18 @@ export function escposAdapter(deps: AdapterDeps): PrinterAdapter {
         // tidily must not turn a printed receipt into a failure.
       });
     }
+  }
+
+  function recordAnswer(status: PrinterStatus | null): boolean {
+    if (status !== null) {
+      memory?.heard();
+      if (receiptRecovery) {
+        receiptRecovery.misses = 0;
+      }
+    } else if (receiptRecovery && memory?.answered()) {
+      receiptRecovery.misses += 1;
+    }
+    return (receiptRecovery?.misses ?? 0) >= 3;
   }
 
   return {
@@ -606,8 +643,8 @@ export function escposAdapter(deps: AdapterDeps): PrinterAdapter {
         return await withChannel(async (channel) => {
           const status = await readEscposStatus(channel);
           // The heartbeat's answer is remembered as a job's is (SCRUM-431).
-          if (status !== null) memory?.heard();
-          return healthFromEscpos(status, at);
+          const powerCycle = recordAnswer(status);
+          return healthFromEscpos(status, at, powerCycle ? 'PRINTER_POWER_CYCLE' : null);
         });
       } catch (err) {
         return {
@@ -622,9 +659,8 @@ export function escposAdapter(deps: AdapterDeps): PrinterAdapter {
       const copies = Math.max(1, attempt.copies ?? 1);
       return withChannel(async (channel) => {
         const beforeStatus = await readEscposStatus(channel);
-        if (beforeStatus !== null) {
-          memory?.heard();
-        } else if (memory?.answered()) {
+        recordAnswer(beforeStatus);
+        if (beforeStatus === null && memory?.answered()) {
           /**
            * Silent, from a unit that has answered before: it has stopped, and
            * the slip is not sent into it. It waits, and the queue's retry
@@ -655,6 +691,10 @@ export function escposAdapter(deps: AdapterDeps): PrinterAdapter {
              * afterwards which is real. A person pressing reprint is a
              * different act and mints its own job.
              */
+            if (receiptRecovery && (!(err instanceof PrinterError) || err.partial)) {
+              receiptRecovery.resetPending = true;
+              receiptRecovery.misses = 0;
+            }
             if (err instanceof PrinterError) throw err;
             throw new PrinterError('PRINTER_WRITE_FAILED', `${label} closed mid-job`, {
               partial: true,

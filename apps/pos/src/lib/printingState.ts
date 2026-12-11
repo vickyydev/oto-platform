@@ -90,6 +90,8 @@ export function printerFaultOf(p: PrinterLike): PrinterFault | null {
       return physical('Jammed', 'Open the cover, clear the jammed paper and close it.');
     case 'PRINTER_OFFLINE':
       return physical('Off-line', 'Press the printer’s feed or pause button until its light is green.');
+    case 'PRINTER_POWER_CYCLE':
+      return physical('Stopped answering', 'Switch the printer off and on.');
     case 'PRINTER_SILENT_BEFORE_JOB':
       return physical('Stopped answering', 'Check the printer is on, has paper and its light is green.');
     case 'PRINTER_SILENT_AFTER_JOB':
@@ -131,6 +133,7 @@ const ERROR_WORDS: Record<string, string> = {
   PRINTER_OFFLINE: 'printer off-line',
   PRINTER_UNREACHABLE: 'printer not reachable',
   PRINTER_SILENT_BEFORE_JOB: 'printer stopped answering',
+  PRINTER_POWER_CYCLE: 'switch the printer off and on',
   PRINTER_NOT_ANSWERING: 'printer not answering',
   PRINTER_WRITE_FAILED: 'the printer closed during the job — part of it may have come out',
   DEVICE_GONE: 'the printer was removed from this station',

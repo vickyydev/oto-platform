@@ -86,6 +86,7 @@ export type PrinterErrorCode =
    * again.
    */
   | 'PRINTER_SILENT_BEFORE_JOB'
+  | 'PRINTER_POWER_CYCLE'
   /**
    * The printer took the job but did not confirm it: it answered the status
    * read before the job and nothing after it, however often it was asked

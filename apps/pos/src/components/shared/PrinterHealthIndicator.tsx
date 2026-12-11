@@ -54,6 +54,7 @@ const BLOCKING_ERRORS: Record<string, string> = {
   // confirmed, and a printer that answered once and has stopped answering.
   PRINTER_SILENT_AFTER_JOB: 'did not confirm the last print',
   PRINTER_SILENT_BEFORE_JOB: 'stopped answering',
+  PRINTER_POWER_CYCLE: 'switch the printer off and on',
   // SCRUM-1208 — a network band printer silent to the box's question.
   PRINTER_NOT_ANSWERING: 'not answering — check the bands, cover and light',
   // SCRUM-899 — saved without the address the box prints to, so every job

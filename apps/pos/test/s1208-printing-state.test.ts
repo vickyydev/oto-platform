@@ -228,3 +228,7 @@ describe('SCRUM-1208 — the reprint window asks first', () => {
     expect(reprintCautions([band({ paperStatus: 'out' })], [], ['receipt'], NOW)).toEqual([]);
   });
 });
+it('shows the power-cycle instruction after repeated silence at the receipt printer', () => {
+  expect(printerFaultOf(receipt({ lastError: 'PRINTER_POWER_CYCLE' }))?.check)
+    .toContain('Switch the printer off and on.');
+});

@@ -765,3 +765,105 @@ test('a receipt gets three early reconnect retries then the normal delay and att
   }
   assert.deepEqual(waiting.map(outcome => outcome.status), ['queued', 'failed']);
 });
+
+
+test('an interrupted receipt clears only its own raster and never reprints the interrupted sale', async () => {
+  const bundle = tillBundle();
+  const receiptDevice = deviceIn(bundle, TILL_RECEIPT_PRINTER);
+  receiptDevice.address = 'receipt.invalid:9100';
+  const kitchenDevice = deviceIn(bundle, TILL_KITCHEN_PRINTER);
+  kitchenDevice.address = 'kitchen.invalid:9100';
+  let broken = false;
+  let clearAttempts = 0;
+  let receiptWrites = 0;
+  let kitchenWrites = 0;
+  let jammed = false;
+  const queue = createPrintSubsystem({
+    bundle: () => bundle, templates: () => [], retryDelayMs: 0,
+    open: async (target) => ({
+      async query() { return jammed && target.host === 'receipt.invalid' ? new Uint8Array() : Uint8Array.of(0x12); },
+      async write(bytes) {
+        if (target.host === 'kitchen.invalid') { kitchenWrites++; return; }
+        assert.equal(target.host, 'receipt.invalid');
+        if (bytes[0] === 0) {
+          clearAttempts++;
+          assert.equal(bytes.length, 8 + 72 * 128 + 2);
+          assert.ok(bytes.subarray(0, -2).every(b => b === 0));
+          assert.deepEqual([...bytes.subarray(-2)], [0x1b, 0x40]);
+          if (clearAttempts === 1) throw new Error('lost the connection during the empty pixels');
+          jammed = false;
+          return;
+        }
+        receiptWrites++;
+        if (!broken) {
+          broken = true; jammed = true;
+          throw new PrinterError('PRINTER_WRITE_FAILED', 'interrupted inside the raster', { partial: true });
+        }
+        assert.equal(jammed, false);
+      },
+      async close() {},
+    }),
+  });
+  const receipt: PrintRequest = { ...request(RECEIPT_JOB), kind: 'receipt', job: SALE_RECEIPT };
+  assert.equal((await queue.submit(receipt)).status, 'failed');
+  assert.equal((await queue.submit({ ...request(KITCHEN_JOB), kind: 'kitchen_ticket', job: KITCHEN_TICKET })).status, 'printed');
+  assert.equal(kitchenWrites, 1);
+  assert.equal(clearAttempts, 0);
+  assert.equal((await queue.submit({ ...receipt, id: 'zz-next-receipt' })).status, 'queued');
+  assert.equal(receiptWrites, 1, 'a failed recovery sent no part of the next receipt');
+  const recovered = await queue.tick();
+  assert.deepEqual(recovered.map(x => [x.id, x.status]), [['zz-next-receipt', 'printed']]);
+  assert.equal(receiptWrites, 2);
+  assert.equal(clearAttempts, 2);
+  assert.deepEqual(await queue.tick(), []);
+});
+
+test('three confirmed silences tell the counter to power cycle, then an answer clears that fault', async () => {
+  const device = countingPrinter();
+  let silent = false;
+  const queue = createPrintSubsystem({
+    bundle: () => BUNDLE, templates: () => [], retryDelayMs: 0,
+    open: async target => {
+      const channel = await device.open(target);
+      const query = channel.query;
+      channel.query = (...args) => silent ? Promise.resolve(new Uint8Array()) : query(...args);
+      return channel;
+    },
+  });
+  await queue.probeAll();
+  silent = true;
+  assert.equal((await queue.submit(request('zz-waiting'))).errorCode, 'PRINTER_SILENT_BEFORE_JOB');
+  assert.equal((await queue.tick())[0]?.errorCode, 'PRINTER_SILENT_BEFORE_JOB');
+  assert.equal((await queue.probeAll())[DEVICE_ID]?.lastError, 'PRINTER_POWER_CYCLE');
+  assert.equal((await queue.tick())[0]?.errorCode, 'PRINTER_SILENT_BEFORE_JOB');
+  assert.equal(device.slips(), 0);
+  silent = false;
+  assert.equal((await queue.tick())[0]?.status, 'printed');
+  assert.equal((await queue.probeAll())[DEVICE_ID]?.lastError, null);
+  assert.equal(device.slips(), 1);
+});
+
+
+test('a durable interrupted receipt arms recovery after restart, including on a write-only printer', async () => {
+  const box = openTestStore();
+  try {
+    await box.store.init(BOX_ID);
+    await box.store.putPrintJob({ ...writtenBySpin('zz-interrupted'), state: 'interrupted', deviceId: DEVICE_ID });
+    const writes: Uint8Array[] = [];
+    const queue = createPrintSubsystem({
+      bundle: () => BUNDLE, templates: () => [], durable: () => ({ jobs: box.store, boxId: BOX_ID }),
+      open: async () => ({
+        async query() { return new Uint8Array(); },
+        async write(bytes) { writes.push(bytes); },
+        async close() {},
+      }),
+    });
+    const recovered = await queue.resume();
+    assert.deepEqual(recovered.map(r => [r.id, r.status]), [['zz-interrupted', 'failed']]);
+    assert.equal((await queue.submit(request('zz-new'))).status, 'printed');
+    assert.equal(writes.length, 2);
+    assert.ok(writes[0]!.subarray(0,-2).every(byte => byte === 0));
+    assert.deepEqual([...writes[0]!.subarray(-2)], [0x1b, 0x40]);
+    assert.deepEqual(await queue.tick(), []);
+  } finally { box.close(); }
+});

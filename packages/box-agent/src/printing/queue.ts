@@ -114,6 +114,7 @@ import {
 } from './channel';
 import {
   escposAdapter,
+  type ReceiptRecovery,
   livenessFor,
   tsplAdapter,
   unansweredHealth,
@@ -535,6 +536,7 @@ function prepRole(p: PendingJob): 'kitchen' | 'bar' | null {
  */
 const PRINTER_NOT_ANSWERING: readonly PrinterErrorCode[] = [
   'PRINTER_SILENT_BEFORE_JOB',
+  'PRINTER_POWER_CYCLE',
   'PRINTER_UNREACHABLE',
   // SCRUM-1208: a network band printer silent to its liveness question.
   'PRINTER_NOT_ANSWERING',
@@ -677,6 +679,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
    * nothing takes one out but a restart.
    */
   const answered = new Set<string>();
+  const receiptRecovery = new Map<string, ReceiptRecovery>();
   /** One promise per device id: the tail of the chain of jobs for that printer. */
   const locks = new Map<string, Promise<unknown>>();
   /**
@@ -806,6 +809,9 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
     const reported: PrintJobOutcome[] = [];
 
     for (const record of await durable.loadInterruptedPrintJobs(boxId)) {
+      // Sending at power loss: the physical device may still hold half a
+      // raster. Only its ESC/POS adapter consumes this flag. The old job stays failed.
+      if (record.deviceId) receiptRecovery.set(record.deviceId, { resetPending: true, misses: 0 });
       const outcome: PrintJobOutcome = {
         id: record.id,
         status: 'failed',
@@ -901,7 +907,14 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
         },
       },
     };
-    if (!(device.protocol === 'tspl2' || device.kind === 'band_printer')) return escposAdapter(deps);
+    if (!(device.protocol === 'tspl2' || device.kind === 'band_printer')) {
+      let recovery = receiptRecovery.get(device.id);
+      if (!recovery) {
+        recovery = { resetPending: false, misses: 0 };
+        receiptRecovery.set(device.id, recovery);
+      }
+      return escposAdapter({ ...deps, receiptRecovery: recovery });
+    }
     // SCRUM-1208: asked on a network band printer, not behind the USB link.
     const liveness = livenessFor(target, ((device.settings ?? {}) as DeviceSettings).label, device.transport);
     const silentAt = silentWindowAt.get(device.id);
@@ -955,6 +968,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
     if (
       error.code === 'PRINTER_SILENT_AFTER_JOB' ||
       error.code === 'PRINTER_SILENT_BEFORE_JOB' ||
+      error.code === 'PRINTER_POWER_CYCLE' ||
       error.code === 'PRINTER_NOT_ANSWERING'
     ) {
       /**
@@ -963,7 +977,8 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
        * before is known to hold any more. It is there — it took the
        * connection, and in case 1 the job — and cannot be seen into.
        */
-      health[deviceId] = unansweredHealth(now().toISOString(), error.code);
+      const powerCycle = error.code === 'PRINTER_SILENT_BEFORE_JOB' && (receiptRecovery.get(deviceId)?.misses ?? 0) >= 3;
+      health[deviceId] = unansweredHealth(now().toISOString(), powerCycle ? 'PRINTER_POWER_CYCLE' : error.code);
     }
     // SCRUM-1208: silent through the whole question before a band (`silentWindowAt`).
     if (error.code === 'PRINTER_NOT_ANSWERING' && !error.partial) silentWindowAt.set(deviceId, now().getTime());
@@ -981,6 +996,9 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
         (read.lastError as PrinterErrorCode | null) ?? 'PRINTER_UNREACHABLE',
         'The printer did not answer',
       );
+    }
+    if (read.lastError === 'PRINTER_POWER_CYCLE') {
+      return new PrinterError('PRINTER_POWER_CYCLE', 'Switch the printer off and on.', { retryable: true });
     }
     if (read.lastError === 'PRINTER_NOT_ANSWERING') {
       // SCRUM-1208: a network band printer silent to its liveness question.
