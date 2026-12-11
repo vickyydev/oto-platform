@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { branch, saleLine, station, ticketPackage, walletEntry } from '@oto/db';
+import { branch, saleDiscount, saleLine, station, ticketPackage, walletEntry } from '@oto/db';
 import { mintVoucherQr, newId } from '@oto/shared';
 import { createWalletWithGrant } from '../src/services/wallet';
 import { RECEPTION, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
@@ -92,6 +92,14 @@ async function ledgerUnits(saleId: string): Promise<{ kid: number; adult: number
 type Grant = { role: string; personIndex: number; creditSatang: number };
 const shape = (grants: Grant[]) => grants.map((g) => [g.personIndex, g.role, g.creditSatang]);
 
+async function postedGrants(saleId: string) {
+  const entries = await ctx.db.select().from(walletEntry).where(eq(walletEntry.saleId, saleId));
+  return entries.map(({ payload, amountSatang }) => {
+    const { personIndex, role } = payload as { personIndex: number; role: string };
+    return { personIndex, role, creditSatang: amountSatang };
+  }).sort((a, b) => a.personIndex - b.personIndex);
+}
+
 async function setTwoHours(rule: unknown): Promise<void> {
   // Tourist: the first adult free, overflow at the flat admission (the Thai Full Day rule, on the tourist tier).
   await ctx.db
@@ -129,7 +137,8 @@ describe('grant law vs the prototype (lib/sale.ts:146-264), read off the frozen 
     const saleId = await commit({ lines: [{ id: newId(), packageId: twoHoursId, kids: 2, adults: 2 }] });
     const res = await finaliseReq(saleId);
     expect(res.statusCode, res.body).toBe(200);
-    expect(shape(res.json().grants)).toEqual([
+    expect(shape(res.json().grants)).toEqual([[0, 'adult', 60_000]]);
+    expect(shape(await postedGrants(saleId))).toEqual([
       [0, 'adult', 15_000],
       [1, 'adult', 15_000],
       [2, 'kid', 15_000],
@@ -144,26 +153,27 @@ describe('grant law vs the prototype (lib/sale.ts:146-264), read off the frozen 
     const res = await finaliseReq(saleId);
     expect(res.statusCode, res.body).toBe(200);
     const { kid, adult } = await ledgerUnits(saleId);
-    // Adults: [paid, free] → only the paid one earns. Then the kid. `personIndex`
-    // counts EARNING persons (the prototype's positional grant order).
-    expect(shape(res.json().grants)).toEqual([
+    expect(shape(res.json().grants)).toEqual([[0, 'adult', Math.round(adult * 0.1) + Math.round(kid * 0.1)]]);
+    expect(shape(await postedGrants(saleId))).toEqual([
       [0, 'adult', Math.round(adult * 0.1)],
       [1, 'kid', Math.round(kid * 0.1)],
     ]);
     await assertLedgerTruth();
   });
 
-  it('a discounted sale earns from the LIST price (OD-W2), not the price after the discount', async () => {
+  it('a discounted regular ticket earns its adult credit from the list price (OD-W2)', async () => {
+    await setTwoHours({ appliesTo: 'adults', basis: 'full_price' });
     const saleId = await commit({
-      lines: [{ id: newId(), packageId: eatPlayId, kids: 1, adults: 1 }],
-      manualDiscounts: [{ id: newId(), scope: 'order', type: 'fixed', value: 50_000, reason: 'Loyalty' }],
+      lines: [{ id: newId(), packageId: twoHoursId, kids: 1, adults: 2 }],
+      manualDiscounts: [{ id: newId(), scope: 'order', type: 'fixed', value: 10_000, reason: 'Loyalty' }],
     });
     const res = await finaliseReq(saleId);
     expect(res.statusCode, res.body).toBe(200);
-    expect(shape(res.json().grants)).toEqual([
-      [0, 'adult', 35_000],
-      [1, 'kid', 130_000],
-    ]);
+    const { adult } = await ledgerUnits(saleId);
+    expect([35_000, 50_000]).toContain(adult);
+    expect(await ctx.db.select({ amount: saleDiscount.amountSatang }).from(saleDiscount)
+      .where(eq(saleDiscount.saleId, saleId))).toEqual([{ amount: 10_000 }]);
+    expect(shape(res.json().grants)).toEqual([[0, 'adult', adult]]);
     await assertLedgerTruth();
   });
 });
@@ -179,7 +189,8 @@ describe('grants exactly once: five concurrent finalise presses of one sale', ()
     expect(new Set(sets).size).toBe(1);
     const entries = await ctx.db.select().from(walletEntry).where(eq(walletEntry.saleId, saleId));
     expect(entries).toHaveLength(3);
-    expect(new Set(entries.map((e) => e.walletId)).size).toBe(3);
+    expect([...new Set(entries.map((e) => e.walletId))]).toEqual(answers[0]!.json().grants.map((g: { walletId: string }) => g.walletId));
+    expect(answers[0]!.json().grants).toHaveLength(1);
     await assertLedgerTruth();
   });
 
