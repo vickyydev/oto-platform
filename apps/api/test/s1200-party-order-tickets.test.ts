@@ -5,6 +5,7 @@ import {
   band,
   boxCommand,
   branch,
+  device,
   eventCheckin,
   partyCharge,
   prepSlipPrint,
@@ -385,5 +386,58 @@ describe('SCRUM-1200 — a normal food sale prints as before', () => {
     expect(ticket).not.toHaveProperty('heading');
     // The party orders' own tickets only: two, one at a station with no box, two at a station with no bar printer.
     expect(await ctx.db.select().from(prepSlipPrint).where(isNotNull(prepSlipPrint.partyChargeId))).toHaveLength(5);
+  });
+});
+
+describe('SCRUM-1246 — a party guest order is copied to the staff check printer of the till that has one', () => {
+  it('one copy per ticket on the check printer, the same paper, and the order’s own record is unchanged', async () => {
+    const checkPrinterId = newId();
+    await ctx.db.insert(device).values({
+      id: checkPrinterId,
+      operatorId,
+      branchId: central,
+      boxId: t1.boxId!,
+      kind: 'receipt_printer',
+      label: 'ZZ TEST staff check printer',
+      transport: 'lan',
+      address: '192.0.2.10:9100',
+    });
+    const assignment = newId();
+    await ctx.db.insert(stationDevice).values({ id: assignment, stationId: t1.id, role: 'order_check', deviceId: checkPrinterId });
+    try {
+      const chargeId = newId();
+      const res = await charge({ stationId: t1.id, chargeId, actionId: newId(), items: GUEST_ORDER, totalSatang: 32_000, bandId: kidBand.id });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(res.body.receiptNotes).toBeUndefined();
+
+      const tickets = (await ticketsOf(chargeId)).sort((a, b) => (a.station === 'kitchen' ? -1 : 1) - (b.station === 'kitchen' ? -1 : 1));
+      expect(tickets.map((t) => [t.station, t.status])).toEqual([
+        ['kitchen', 'printed'],
+        ['bar', 'printed'],
+      ]);
+      const jobs = await ctx.db
+        .select()
+        .from(printJob)
+        .where(and(eq(printJob.subjectType, 'prep_slip'), inArray(printJob.subjectId, tickets.map((t) => t.id))));
+      expect(jobs.map((j) => [j.kind, j.role]).sort()).toEqual([
+        ['bar_ticket', 'bar'],
+        ['bar_ticket', 'order_check'],
+        ['kitchen_ticket', 'kitchen'],
+        ['kitchen_ticket', 'order_check'],
+      ]);
+      // The ticket's record names the ticket's own job, never the copy.
+      const copies = jobs.filter((j) => j.role === 'order_check');
+      expect(tickets.some((t) => copies.some((c) => c.id === t.printJobId))).toBe(false);
+      expect(copies.every((c) => c.deviceId === checkPrinterId && c.status === 'queued')).toBe(true);
+      const kitchenCopy = copies.find((c) => c.kind === 'kitchen_ticket')!;
+      expect(await documentOf(kitchenCopy.id)).toEqual(await documentOf(tickets[0]!.printJobId!));
+      const commands = (await ctx.db.select().from(boxCommand).where(eq(boxCommand.boxId, t1.boxId!))).filter((c) =>
+        copies.some((j) => (c.payload as { printJobId?: string }).printJobId === j.id),
+      );
+      expect(commands).toHaveLength(2);
+      for (const c of commands) expect(c.payload).toMatchObject({ role: 'order_check', deviceId: checkPrinterId, subjectType: 'prep_slip' });
+    } finally {
+      await ctx.db.delete(stationDevice).where(eq(stationDevice.id, assignment));
+    }
   });
 });

@@ -88,6 +88,8 @@ export const STATION_DEVICE_ROLES = [
   'dropoff_band',
   'kitchen',
   'bar',
+  // SCRUM-1246 — the staff check printer: a copy of every kitchen and bar slip.
+  'order_check',
   'scanner',
   'card_terminal',
   'qr_terminal',

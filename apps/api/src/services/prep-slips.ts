@@ -22,7 +22,7 @@ import {
 import { AppError } from '../lib/errors';
 import { audit } from './audit';
 import { boxCompletedSale } from './band-food';
-import { salePrintSnapshotOf, writeJob, type JobScope, type SalePrintJobView } from './sale-printing';
+import { notOrderCheckCopy, salePrintSnapshotOf, writeJob, type JobScope, type SalePrintJobView } from './sale-printing';
 import type { Exec, Tx } from './tx';
 
 /**
@@ -173,6 +173,7 @@ async function ticketJobOf(db: Exec, saleId: string, station: PrintingPrepStatio
         eq(printJob.subjectId, saleId),
         eq(printJob.kind, KIND_OF_STATION[station]),
         ne(printJob.status, 'skipped'),
+        notOrderCheckCopy,
       ),
     )
     .orderBy(desc(printJob.queuedAt), desc(printJob.id))

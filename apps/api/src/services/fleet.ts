@@ -318,6 +318,8 @@ const ROLE_ACCEPTS: Record<StationDeviceRole, DeviceKind[]> = {
   dropoff_band: ['band_printer'],
   kitchen: ['kitchen_printer', 'receipt_printer'],
   bar: ['bar_printer', 'receipt_printer'],
+  // SCRUM-1246 - any slip printer: it prints the kitchen's and the bar's slips alike.
+  order_check: ['receipt_printer', 'kitchen_printer', 'bar_printer'],
   scanner: ['scanner'],
   card_terminal: ['terminal'],
   qr_terminal: ['terminal'],

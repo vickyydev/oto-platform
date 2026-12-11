@@ -132,6 +132,7 @@ const DEVICE_ROLE_WORDS: Record<StationDeviceRole, string> = {
   dropoff_band: 'Drop-off band printer',
   kitchen: 'Kitchen printer',
   bar: 'Bar printer',
+  order_check: 'Order check printer',
   scanner: 'Scanner',
   card_terminal: 'Card terminal',
   qr_terminal: 'QR terminal',
@@ -332,6 +333,8 @@ const ROLE_ACCEPTS: Record<StationDeviceRole, DeviceKind[]> = {
   dropoff_band: ['band_printer'],
   kitchen: ['kitchen_printer', 'receipt_printer'],
   bar: ['bar_printer', 'receipt_printer'],
+  // SCRUM-1246 — any slip printer can be the staff check printer.
+  order_check: ['receipt_printer', 'kitchen_printer', 'bar_printer'],
   scanner: ['scanner'],
   card_terminal: ['terminal'],
   qr_terminal: ['terminal'],
@@ -362,6 +365,9 @@ const KIND_ROLES: Record<StationKind, StationDeviceRole[]> = {
     'cash_drawer',
     'kitchen',
     'bar',
+    // SCRUM-1246 — optional: where a copy of every kitchen and bar slip of
+    // this till prints, so staff can tick orders off as they go out.
+    'order_check',
   ],
   kiosk: ['receipt', 'kids_band', 'adult_band', 'scanner'],
   gate: ['gate', 'scanner'],

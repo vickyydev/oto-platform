@@ -632,6 +632,11 @@ export const device = core.table(
  * band printer exactly as before (`writeJob` in `sale-printing.ts`), so the
  * role can be assigned the day the second printer is plugged in and no band
  * is lost until then.
+ *
+ * `order_check` (SCRUM-1246) is the staff's check printer: a station that
+ * carries one prints a second copy of every kitchen and bar slip there, so
+ * staff can tick orders off as they go out (`writeJob` in `sale-printing.ts`).
+ * A station with none prints exactly what it printed before.
  */
 export const STATION_DEVICE_ROLES = [
   'receipt',
@@ -640,6 +645,7 @@ export const STATION_DEVICE_ROLES = [
   'dropoff_band',
   'kitchen',
   'bar',
+  'order_check',
   'scanner',
   'card_terminal',
   'qr_terminal',
@@ -672,7 +678,7 @@ export const stationDevice = core.table(
     index('station_device_device_idx').on(t.deviceId),
     check(
       'station_device_role_check',
-      sql`${t.role} in ('receipt','kids_band','adult_band','dropoff_band','kitchen','bar','scanner','card_terminal','qr_terminal','gate','cash_drawer')`,
+      sql`${t.role} in ('receipt','kids_band','adult_band','dropoff_band','kitchen','bar','order_check','scanner','card_terminal','qr_terminal','gate','cash_drawer')`,
     ),
   ],
 );

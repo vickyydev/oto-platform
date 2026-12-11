@@ -1,6 +1,6 @@
 import { firstBandEntries } from './band-entry-times';
 import { assertPartyDepositHistory, partyRefundBalanceOf } from './party-deposit-balance';
-import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm';
 import {
   account,
   band,
@@ -293,6 +293,23 @@ export interface JobScope {
 export const DROPOFF_BAND_ROLE = 'dropoff_band';
 
 /**
+ * SCRUM-1246 - THE STAFF'S CHECK PRINTER. A station that carries a printer in
+ * this role gets a second copy of every kitchen and bar slip on it, whichever
+ * printer the slip itself belongs to, so staff can tick orders off as they are
+ * taken out or collected (`writeOrderCheckCopy` below).
+ */
+export const ORDER_CHECK_ROLE = 'order_check';
+
+/**
+ * A job that is NOT a check copy. The till's own reads of a sale's paper keep
+ * to this: a check copy is nobody's kitchen ticket, so it never counts as the
+ * original a reprint is chained to, never as the copy that makes a missed
+ * ticket whole, and never as a ticket that was missed. Its fate is on the
+ * check printer's own row of the Printing panel.
+ */
+export const notOrderCheckCopy = or(isNull(printJob.role), ne(printJob.role, ORDER_CHECK_ROLE));
+
+/**
  * SCRUM-861 — WHICH PRINTER A JOB GOES TO, and the role the row records.
  *
  * Every kind prints on `ROLE_OF`'s role, as before, except a dropped-off
@@ -449,7 +466,90 @@ export async function writeJob(tx: Tx, scope: JobScope, request: JobRequest, off
       updatedAt: at,
     });
   }
+  if (request.kind === 'kitchen_ticket' || request.kind === 'bar_ticket') {
+    await writeOrderCheckCopy(tx, scope, request, { boxId, at, template: template ?? null });
+  }
   return jobViewOf(row);
+}
+
+/**
+ * SCRUM-1246 - the check printer's copy of one kitchen or bar slip.
+ *
+ * Written beside every such job `writeJob` writes - a sale's tickets, a
+ * reprint from History, a re-send of a missed ticket, a refund's void slips,
+ * a party's slips and its guest orders - because they all pass through that
+ * one function. Four things are deliberate:
+ *
+ *   - ONLY WHERE THE PRINTER IS. A station with no `order_check` assignment
+ *     gets no row and no command: nothing is "skipped", so no till is told
+ *     about a printer it never had.
+ *   - WHETHER OR NOT THE SLIP ITSELF PRINTS. The copy is what staff check an
+ *     order against; a kitchen printer that is missing or out of paper is the
+ *     till's note about the slip, not a reason to keep the order off the check
+ *     printer too.
+ *   - THE SAME PAPER. The job names the same kind and the same subject, so the
+ *     box is handed the document the kitchen's or the bar's slip is built from
+ *     (`buildPrintDocument`), and prints it on the printer the command names.
+ *     The box is told nothing new: `role` and `deviceId` are strings to it and
+ *     it routes by the role against its bundle (`routeTo`).
+ *   - NEVER THE TILL'S BUSINESS. The copy's fate is its own row; every read
+ *     the till makes of a sale's tickets leaves it out (`notOrderCheckCopy`),
+ *     so a check printer out of paper can never ask anybody to send an order
+ *     to the kitchen a second time.
+ */
+async function writeOrderCheckCopy(
+  tx: Tx,
+  scope: JobScope,
+  request: JobRequest,
+  written: { boxId: string; at: Date; template: { id: string; version: number } | null },
+): Promise<void> {
+  const routed = await routeOnBox(tx, written.boxId, ORDER_CHECK_ROLE, scope.stationRow.id);
+  if (!routed) return;
+  const id = newId();
+  await tx.insert(printJob).values({
+    id,
+    operatorId: scope.operatorId,
+    branchId: scope.branchId,
+    boxId: written.boxId,
+    stationId: scope.stationRow.id,
+    deviceId: routed.deviceId,
+    role: ORDER_CHECK_ROLE,
+    kind: request.kind,
+    templateId: written.template?.id ?? null,
+    templateVersion: written.template?.version ?? null,
+    copies: 1,
+    status: 'queued',
+    subjectType: request.subjectType,
+    subjectId: request.subjectId,
+    reprintOf: request.reprintOf ?? null,
+    reprintReason: request.reprintReason ?? null,
+    requestedByAccountId: scope.actorAccountId,
+    actionId: scope.actionId,
+    queuedAt: written.at,
+  });
+  await tx.insert(boxCommand).values({
+    id: newId(),
+    boxId: written.boxId,
+    kind: 'test_print',
+    payload: {
+      printJobId: id,
+      kind: request.kind,
+      role: ORDER_CHECK_ROLE,
+      stationId: scope.stationRow.id,
+      deviceId: routed.deviceId,
+      copies: 1,
+      document: 'platform',
+      subjectType: request.subjectType,
+      ...(scope.saleId ? { saleId: scope.saleId } : {}),
+      ...(request.reprintOf ? { reprintOf: request.reprintOf } : {}),
+      ...(request.reprintReason ? { reprint: true } : {}),
+    } as never,
+    requestedByAccountId: scope.actorAccountId,
+    actionId: scope.actionId,
+    expiresAt: new Date(written.at.getTime() + boxSettings().commandTtlS * 1000),
+    createdAt: written.at,
+    updatedAt: written.at,
+  });
 }
 
 function noteFor(job: SalePrintJobView): string | null {
@@ -1004,6 +1104,7 @@ async function latestJob(
         eq(printJob.subjectType, subjectType),
         eq(printJob.subjectId, subjectId),
         inArray(printJob.kind, [...kinds]),
+        notOrderCheckCopy,
       ),
     )
     .orderBy(desc(printJob.queuedAt))
@@ -1082,7 +1183,7 @@ export async function reprintSale(
     // Serialize repeat taps and recovery from another cashier. Re-read the queued copies under this lock.
     await tx.select({ id: sale.id }).from(sale).where(eq(sale.id, saleRow.id)).for('update');
     const prep = await tx.select().from(printJob).where(and(eq(printJob.subjectType, 'sale'),
-      eq(printJob.subjectId, saleRow.id), inArray(printJob.kind, ['kitchen_ticket', 'bar_ticket'])));
+      eq(printJob.subjectId, saleRow.id), inArray(printJob.kind, ['kitchen_ticket', 'bar_ticket']), notOrderCheckCopy));
     const missing = missedPrepJobs(prep);
     if (!missing.length) throw new AppError(409, 'NOTHING_TO_REPRINT', 'No missed kitchen or bar ticket remains. Refresh the receipt.');
     for (const job of missing) requests.push({ request: { kind: job.kind, subjectType: 'sale', subjectId: saleRow.id,
@@ -1235,7 +1336,8 @@ export async function printJobsOfSale(db: Exec, saleId: string): Promise<SalePri
     .select({ job: printJob, deviceLabel: device.label })
     .from(printJob)
     .leftJoin(device, eq(device.id, printJob.deviceId))
-    .where(or(...subjects))
+    // SCRUM-1246 - the check printer's copies are not the sale's tickets (`notOrderCheckCopy`).
+    .where(and(or(...subjects), notOrderCheckCopy))
     .orderBy(desc(printJob.queuedAt));
   // Attribution: reprints carry the account that asked for them. Resolve those
   // to display names in one lookup rather than per row.
