@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { releaseLocalTill } from './release-local-till';
 import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -23,6 +24,7 @@ const DATABASE_URL = process.env.POS_E2E_DATABASE_URL ?? '';
 const root = resolve(import.meta.dirname, '../../..');
 const PROOF = resolve(root, 'docs/qa/proof-2026-11-06/SCRUM-790/local');
 
+test.afterEach(releaseLocalTill);
 test.use({
   trace: 'off',
   video: 'off',
