@@ -87,18 +87,24 @@ export function CollectedTick({ label, checked, onChange }: { label: string; che
  * `compact` (SCRUM-1213): the group sale's header, a size down, so its number
  * pad and its adults choice share an iPad mini's height with Confirm.
  */
-const ScreenHeader = ({ title, text, onBack, backLabel, compact = false }: { title: string; text: string; onBack: () => void; backLabel: string; compact?: boolean }) => (
-  <div className={`${compact ? 'mb-4' : 'mb-6'} shrink-0 flex items-start justify-between gap-4`}>
+const ScreenHeader = ({ title, text, onBack, backLabel, compact = false }: { title: string; text?: string; onBack: () => void; backLabel: string; compact?: boolean }) => (
+  // SCRUM-1236 — the redesign's step header: a 22px title, one small line under it where a screen
+  // has one, and the way back as an outlined button on the right.
+  <div className={`${compact ? 'mb-3' : 'mb-4'} shrink-0 flex items-start justify-between gap-3`}>
     <div className="min-w-0">
-      <h2 className="text-3xl font-bold tracking-tight">{title}</h2>
-      <p className={compact ? 'text-muted-foreground mt-1 text-base' : 'text-muted-foreground mt-2 text-lg'}>{text}</p>
+      <h2 className="text-[22px] font-extrabold leading-tight">{title}</h2>
+      {text && <p className="text-muted-foreground mt-0.5 text-[13px]">{text}</p>}
     </div>
-    <Button variant="ghost" className="gap-2 shrink-0" onClick={onBack} data-testid="campaign-back">
+    <Button variant="outline" className="h-10 shrink-0 gap-2 rounded-[10px] bg-card px-3 text-[13px] font-semibold" onClick={onBack} data-testid="campaign-back">
       <ArrowLeft className="w-4 h-4" />
       {backLabel}
     </Button>
   </div>
 );
+
+/** SCRUM-1236 — the group sale's section label and card, as the redesign's Configure step draws them. */
+const GROUP_LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-foreground';
+const GROUP_CARD = 'rounded-[14px] border bg-card p-3.5';
 
 /** The campaigns on sale today, one card each. */
 function CampaignList({ campaigns, onBack, onPick, goldenGift, onPickGift }: {
@@ -125,13 +131,13 @@ function CampaignList({ campaigns, onBack, onPick, goldenGift, onPickGift }: {
             {campaigns.map((group) => (
               <Card key={group.name} role="button" tabIndex={0} onClick={() => onPick(group)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(group); } }}
-                className="p-6 cursor-pointer transition-all active:scale-[0.98] hover:border-primary/50" data-testid="campaign-card">
+                className="p-4 rounded-[14px] shadow-none cursor-pointer transition-all active:scale-[0.98] hover:border-primary/50" data-testid="campaign-card">
                 <div className="flex items-start gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-[12px] bg-primary/10 text-primary flex items-center justify-center shrink-0">
                     {group.golden ? <Gift className="w-6 h-6" /> : group.mode === 'group' ? <Users className="w-6 h-6" /> : <Megaphone className="w-6 h-6" />}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-bold text-xl leading-tight">{group.name}</h3>
+                    <h3 className="font-bold text-[16px] leading-tight">{group.name}</h3>
                     <div className="text-sm text-muted-foreground mt-1">
                       {group.tickets.map((t) => t.durationLabel || t.name).join(' · ')}
                     </div>
@@ -150,13 +156,13 @@ function CampaignList({ campaigns, onBack, onPick, goldenGift, onPickGift }: {
             {giftOnly && goldenGift && (
               <Card role="button" tabIndex={0} onClick={onPickGift}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPickGift(); } }}
-                className="p-6 cursor-pointer transition-all active:scale-[0.98] hover:border-primary/50" data-testid="campaign-card">
+                className="p-4 rounded-[14px] shadow-none cursor-pointer transition-all active:scale-[0.98] hover:border-primary/50" data-testid="campaign-card">
                 <div className="flex items-start gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-[12px] bg-primary/10 text-primary flex items-center justify-center shrink-0">
                     <Gift className="w-6 h-6" />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-bold text-xl leading-tight">{goldenGift.item.name}</h3>
+                    <h3 className="font-bold text-[16px] leading-tight">{goldenGift.item.name}</h3>
                     <div className="text-sm text-muted-foreground mt-1">Sell a Golden Ticket {bahtLabel(goldenGift.unitTHB)}</div>
                   </div>
                 </div>
@@ -198,41 +204,42 @@ export function GroupSale({ group, onBack, onConfirm, offline = false }: {
   const ready = ticket !== null && kids > 0 && unit !== null && canAddCampaignTicket(ticket, ticked);
   return (
     <div className="@container/step flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300" data-testid="campaign-group-sale">
-      <ScreenHeader title={group.name} text="Group admission: the number of children and the adults who bring them. No phone number, no child forms. Everyone gets a wristband."
-        onBack={onBack} backLabel="Back to campaigns" compact />
+      {/* The owner, 11 Dec: no description under the group sale's title. */}
+      <ScreenHeader title={group.name} onBack={onBack} backLabel="Back to campaigns" compact />
       {/* SCRUM-1213 — one scroll for the step, and from 576px of step two columns:
           the number of children with its pad on the left, the adults, the voucher
           tick and the price to confirm on the right, so on an iPad mini the pad
-          and the adults choice are both in view with Confirm below them. */}
-      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-5 pr-1 pb-1" data-testid="group-sale-body">
+          and the adults choice are both in view with Confirm below them.
+          SCRUM-1236 — each part is a white card under a small label, as on the Configure step. */}
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 pr-1 pb-1" data-testid="group-sale-body">
         {group.tickets.length > 1 && (
           <div>
-            <h3 className="text-xl font-semibold mb-3">Ticket</h3>
-            <div className="grid grid-cols-2 gap-4 md:@max-sm/step:grid-cols-1">
+            <h3 className={`${GROUP_LABEL} mb-2`}>Ticket</h3>
+            <div className="grid grid-cols-2 gap-3 md:@max-sm/step:grid-cols-1">
               {group.tickets.map((t) => (
                 <TicketCard key={t.id} ticket={t} tier={lineTierFor(t, GROUP_SALE_TIER)} selected={t.id === ticketId} onClick={() => setTicketId(t.id)} />
               ))}
             </div>
           </div>
         )}
-        <div className="grid grid-cols-1 items-start gap-5 @xl/step:grid-cols-2">
-          <div data-testid="group-children">
-            <h3 className="text-xl font-semibold mb-3">Number of children</h3>
+        <div className="grid grid-cols-1 items-start gap-3 @xl/step:grid-cols-2">
+          <div data-testid="group-children" className={GROUP_CARD}>
+            <h3 className={`${GROUP_LABEL} mb-2.5`}>Number of children</h3>
             <div className="flex flex-col items-center gap-3">
               <QuantityStepper value={kids} max={GROUP_MAX_KIDS}
                 onChange={(next) => setKidsText(next > 0 ? String(next) : '')} ariaLabel="Number of children" />
-              <NumberKeypad value={kidsText} onChange={(next) => setKidsText(next.replace(/^0+/, ''))} maxLength={3} size="md" />
+              <NumberKeypad value={kidsText} onChange={(next) => setKidsText(next.replace(/^0+/, ''))} maxLength={3} size="md" tone="card" />
             </div>
           </div>
-          <div className="flex min-w-0 flex-col gap-5">
-            <div data-testid="group-adults">
-              <h3 className="text-xl font-semibold mb-1">Accompanying adults</h3>
-              <p className="text-sm text-muted-foreground mb-3">
+          <div className="flex min-w-0 flex-col gap-3">
+            <div data-testid="group-adults" className={GROUP_CARD}>
+              <h3 className={`${GROUP_LABEL} mb-1`}>Accompanying adults</h3>
+              <p className="text-[13px] text-muted-foreground mb-3">
                 {adultsPay ? `The teachers or staff who bring the group. Each pays ฿${adultUnit}, the adult price on this ticket.` : 'The teachers or staff who bring the group. Included, no charge.'}
               </p>
-              <div className="flex flex-wrap items-center justify-center gap-4">
+              <div className="flex flex-col items-center gap-3">
                 <QuantityStepper value={adults} max={GROUP_MAX_ADULTS} onChange={setAdults} ariaLabel="Accompanying adults" />
-                <div className="flex items-center gap-2" role="radiogroup" aria-label="Accompanying adults pay or not" data-testid="group-adults-choice">
+                <div className="grid w-full grid-cols-2 gap-2" role="radiogroup" aria-label="Accompanying adults pay or not" data-testid="group-adults-choice">
                   {([
                     { pay: false, label: 'Adults free', testId: 'group-adults-free' },
                     { pay: true, label: ticket && adultUnit > 0 ? `Adults pay · ฿${adultUnit} each` : 'Adults pay', testId: 'group-adults-pay' },
@@ -242,8 +249,8 @@ export function GroupSale({ group, onBack, onConfirm, offline = false }: {
                     return (
                       <button key={o.testId} type="button" role="radio" aria-checked={checked} disabled={disabled}
                         onClick={() => setAdultsPayChosen(o.pay)} data-testid={o.testId}
-                        className={`min-h-11 rounded-lg border px-4 py-2.5 text-base font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                          checked ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/20 bg-background hover:bg-foreground/5'}`}>
+                        className={`min-h-11 rounded-[12px] px-3 py-2 text-[14px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                          checked ? 'border-[1.5px] border-primary bg-primary/10 font-bold text-foreground' : 'border bg-card font-semibold hover:bg-foreground/5'}`}>
                         {o.label}
                       </button>
                     );
@@ -253,7 +260,7 @@ export function GroupSale({ group, onBack, onConfirm, offline = false }: {
               {/* SCRUM-1203 — a locked "Adults pay" says what to do, as a warning, not a faint note. */}
               {payBlocked && (
                 <div role="status" data-testid="group-adults-pay-warning"
-                  className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-base text-amber-900 dark:text-amber-200">
+                  className="mt-3 flex items-start gap-2 rounded-[12px] border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-[14px] text-amber-900 dark:text-amber-200">
                   <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                   <p data-testid="group-adults-pay-blocked">{payBlocked}</p>
                 </div>
@@ -261,12 +268,12 @@ export function GroupSale({ group, onBack, onConfirm, offline = false }: {
             </div>
             {ticket && voucherTickNeeded(ticket) && <CollectedTick label="Voucher collected" checked={ticked} onChange={setTicked} />}
             {ticket && (
-              <Card className="p-5" data-testid="group-price-confirmation">
-                <h3 className="text-lg font-semibold mb-2">Confirm the price</h3>
+              <div className={GROUP_CARD} data-testid="group-price-confirmation">
+                <h3 className={`${GROUP_LABEL} mb-2`}>Confirm the price</h3>
                 {unit === null ? (
                   <p className="text-sm text-amber-500">{ticket.name} has no price at this rate. Set it in Admin → Tickets.</p>
                 ) : (
-                  <div className="space-y-1 text-lg">
+                  <div className="space-y-1 text-[14px]">
                     <div className="flex justify-between"><span>{ticket.name}</span><span>{kids} {kids === 1 ? 'child' : 'children'}</span></div>
                     <div className="flex justify-between text-muted-foreground"><span>Price per child</span><span>฿{unit}</span></div>
                     {adults > 0 && !adultsPay && (
@@ -279,16 +286,16 @@ export function GroupSale({ group, onBack, onConfirm, offline = false }: {
                         <span>{adults} accompanying {adults === 1 ? 'adult' : 'adults'} × ฿{adultUnit}</span><span>฿{adultsTotal}</span>
                       </div>
                     )}
-                    <div className="flex justify-between font-bold text-2xl border-t pt-2 mt-2"><span>Total</span><span data-testid="group-total">฿{unit * kids + adultsTotal}</span></div>
+                    <div className="flex items-baseline justify-between border-t pt-2 mt-2"><span className="text-[15px] font-bold">Total</span><span className="text-[22px] font-extrabold text-primary" data-testid="group-total">฿{unit * kids + adultsTotal}</span></div>
                   </div>
                 )}
-              </Card>
+              </div>
             )}
           </div>
         </div>
       </div>
-      <div className="shrink-0 mt-4 pt-4 border-t">
-        <Button size="lg" className="h-14 w-full text-xl font-bold" disabled={!ready}
+      <div className="shrink-0 mt-3 pt-3 border-t">
+        <Button size="lg" className="h-14 w-full rounded-[14px] text-[16px] font-bold" disabled={!ready}
           onClick={() => { if (ticket && ready) onConfirm(ticket, kids, ticked, adults, adultsPay); }} data-testid="group-sale-confirm">
           Confirm and take payment
         </Button>
@@ -429,12 +436,12 @@ export function GoldenChoice({ title, gift, entry, onBack, onSell, onEntry, onSe
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(); } }}
       className="p-6 [@media(max-height:760px)]:p-4 cursor-pointer transition-all active:scale-[0.98] hover:border-primary/50" data-testid={testId}>
       <div className="flex items-start gap-3">
-        <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+        <div className="w-11 h-11 rounded-[12px] bg-primary/10 text-primary flex items-center justify-center shrink-0">
           <Icon className="w-6 h-6" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
-            <h3 className="font-bold text-xl leading-tight">{heading}</h3>
+            <h3 className="font-bold text-[16px] leading-tight">{heading}</h3>
             <span className="font-bold text-xl shrink-0">{price}</span>
           </div>
           <div className="text-sm text-muted-foreground mt-1">{text}</div>

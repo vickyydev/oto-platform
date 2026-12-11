@@ -219,8 +219,8 @@ describe('a group sale (School, International)', () => {
     expect(html).toContain('Number of children');
     expect(html).toContain('Confirm the price');
     expect(html).toContain('Price per child');
-    // SCRUM-1203 — nobody passes the gates without a band.
-    expect(html).toContain('No phone number, no child forms. Everyone gets a wristband.');
+    // The owner, 11 Dec: no description under the group sale's title.
+    expect(html).not.toContain('No phone number, no child forms.');
     expect(html).toContain('Accompanying adults');
     expect(html).not.toMatch(/Enter phone/i);
   });

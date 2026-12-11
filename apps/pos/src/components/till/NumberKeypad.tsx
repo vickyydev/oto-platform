@@ -14,9 +14,11 @@ interface NumberKeypadProps {
    * till's payment step, keys that stretch to fill their column (54px at least).
    */
   size?: 'lg' | 'md' | 'fill';
+  /** SCRUM-1236 — 'card': the payment step's white keys at any size (the group sale's pad). */
+  tone?: 'card';
 }
 
-export function NumberKeypad({ value, onChange, maxLength = 10, clearLabel = 'Clear', backspaceLabel = 'Backspace', size = 'lg' }: NumberKeypadProps) {
+export function NumberKeypad({ value, onChange, maxLength = 10, clearLabel = 'Clear', backspaceLabel = 'Backspace', size = 'lg', tone }: NumberKeypadProps) {
   const press = (digit: string) => {
     if (value.length >= maxLength) return;
     onChange(value + digit);
@@ -26,11 +28,12 @@ export function NumberKeypad({ value, onChange, maxLength = 10, clearLabel = 'Cl
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
   const fill = size === 'fill';
   const md = size === 'md' || fill;
-  const key = fill ? 'h-full min-h-[54px] compact:min-h-10 rounded-xl' : md ? 'h-14 rounded-xl' : 'h-20 rounded-2xl';
-  const digit = fill ? 'text-[22px]' : md ? 'text-3xl' : 'text-4xl';
+  const key = fill ? 'h-full min-h-[54px] compact:min-h-10 rounded-[12px]' : md ? 'h-14 rounded-[12px]' : 'h-20 rounded-2xl';
+  const white = fill || tone === 'card';
+  const digit = fill ? 'text-[22px]' : md ? (white ? 'text-2xl' : 'text-3xl') : 'text-4xl';
   // The till's payment step: white keys on the card, Clear and Backspace on the page's tint.
-  const face = fill ? 'bg-card border border-border' : 'bg-foreground/5 border border-foreground/10';
-  const side = fill ? 'bg-background border border-border' : face;
+  const face = white ? 'bg-card border border-border' : 'bg-foreground/5 border border-foreground/10';
+  const side = white ? 'bg-background border border-border' : face;
 
   return (
     <div className={fill ? 'grid h-full w-full grid-cols-3 grid-rows-4 gap-2' : `grid grid-cols-3 w-full max-w-md mx-auto ${md ? 'gap-2' : 'gap-3'}`}>
