@@ -66,3 +66,10 @@ The box keeps a per-printer recovery marker before retiring a receipt that broke
 ### Earlier box CI
 
 The [CI run on the initial box landing](https://github.com/vickyydev/oto-platform/actions/runs/48747159823) failed. It ran at `97eac6feef4e1a30cc27d9c3a69a3cf83880bb55`. The box integration check still expected a second manual poll after reconnect. Its other failing jobs include generated API types, POS layout checks and API checks in sales, benefits and drop-off. The generated API type check passes locally at stream D's deployed source. Stream A and B CI runs were cancelled.
+
+
+### SCRUM-1235, Counter printers fall back to Wi-Fi on cable loss
+
+The installer includes a three-second timer for a box with the existing printer-link profile. The watcher reads its host routes and checks whether any printer answers over the cable. After three misses it can remove the matching wired routes. It verifies that each printer's ordinary traffic would use connected Wi-Fi and rolls back if another path wins. It reinstates its recorded routes after one minute of successful wired probes. It checks for an established print connection before each route change, preserves foreign routes and records partial changes for recovery. NetworkManager can briefly re-add a route before the next timer tick, and the watcher defers changes during an active print.
+
+Lead source review covered profile ownership, gateway and directly attached routes, actual loss of carrier, a wrong fallback path, the installer and rollback. Nine simulations forbade all real subprocesses and passed independently. Seven neighboring installer and watchdog checks and shell syntax passed. The park's profile, routes, equipment and physical failover require the separate G3 walkthrough on Till 2 after closing. Till 1 follows a clean day.

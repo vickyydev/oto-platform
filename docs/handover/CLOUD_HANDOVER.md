@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**11 December 2026, SCRUM-1235, Counter printers fall back to Wi-Fi when the cable is pulled.** The installer includes the printer route watcher. The lead review and nine isolated simulations covered three missed checks, one minute of wired recovery, an active print, a competing network path and a restart during a change. The watcher reads the existing printer-link profile. A physical install and cable test require G3 after closing. [Verification report](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)
+
 **11 December 2026, SCRUM-1234, Receipt printer goes silent after an interrupted receipt.** The box now remembers which printer needs to be cleared across a restart. It keeps the interrupted receipt failed, clears the printer before its next job and asks staff to switch it off and on after repeated silence. The box and till passed focused local checks. Next are the staging API and both till services, with simulated printers. A physical box install requires G3. [Verification report](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)
 
 **11 December 2026, SCRUM-1255, Box prints with one line per printer.** The CI run on 97eac6fee failed. Its reconnect test expected the operator to wait for a second poll after going online. The revised check verifies that only the reconnect command runs offline, the next automatic poll completes the queued job once, and the next manual tick finds nothing. All 11 API integration tests in that file, API typecheck and lint passed. Other failures in the earlier CI run are recorded separately. [CI run](https://github.com/vickyydev/oto-platform/actions/runs/48747159823)
