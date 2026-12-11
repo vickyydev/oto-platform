@@ -20,6 +20,8 @@
  *
  * Usage: npm run db:migrate   (DATABASE_URL in the environment)
  */
+import { createHash } from "node:crypto";
+import { readMigrationLedger, verifyMigrationLedger } from "./migration-ledger.mjs";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -53,7 +55,7 @@ const tags = journal.entries.map((entry) => entry.tag);
  * before it is committed, and this refuses to apply one where that was
  * forgotten.
  */
-for (const tag of tags) {
+const expected = tags.map(tag => {
   const sql = readFileSync(join(MIGRATIONS_DIR, `${tag}.sql`), "utf8");
   if (sql.includes('"public".')) {
     fail(
@@ -62,8 +64,10 @@ for (const tag of tags) {
         `then run this again.`,
     );
   }
-}
+  return { tag, hash: createHash("sha256").update(sql).digest("hex") };
+});
 
+const verifyOnly = process.argv.includes("--verify-only");
 const client = new pg.Client({ connectionString: url, application_name: "oto-app-migrate" });
 // A migration that decides something from the data says so with RAISE NOTICE in
 // a DO block — 0008's offboarding census when it leaves its unique index
@@ -93,26 +97,19 @@ try {
     fail(`search_path is "${active}" after setting it to "${SCHEMA}"; refusing to apply anything.`);
   }
 
-  const db = drizzle(client);
-  const applied = () =>
-    client
-      .query(`select created_at from "${SCHEMA}"."__drizzle_migrations" order by created_at`)
-      .then((r) => r.rows.map((row) => Number(row.created_at)))
-      .catch(() => []);
-
-  const before = await applied();
-  await migrate(db, { migrationsFolder: MIGRATIONS_DIR, migrationsSchema: SCHEMA });
-  const after = await applied();
-
-  const ran = journal.entries.filter(
-    (entry) => after.includes(entry.when) && !before.includes(entry.when),
-  );
-  if (ran.length === 0) {
-    console.log(`migrate: ${SCHEMA} is up to date — ${after.length} migration(s) already applied.`);
+  if (verifyOnly) {
+    await client.query("begin read only");
+    verifyMigrationLedger(expected, await readMigrationLedger(client));
+    await client.query("commit");
   } else {
-    for (const entry of ran) console.log(`migrate: applied ${entry.tag}`);
-    console.log(`migrate: ${SCHEMA} now at ${after.length} of ${tags.length} migration(s).`);
+    const before = new Set(await readMigrationLedger(client, true));
+    await migrate(drizzle(client), { migrationsFolder: MIGRATIONS_DIR, migrationsSchema: SCHEMA });
+    verifyMigrationLedger(expected, await readMigrationLedger(client));
+    for (const { hash, tag } of expected) {
+      if (!before.has(hash)) console.log(`migrate: applied ${tag}`);
+    }
   }
+  console.log(`migrate: verified ${expected.length} of ${expected.length} migration(s) by SQL content.`);
 } finally {
   await client.end();
 }

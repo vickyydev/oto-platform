@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { EventsListError } from "@/components/events-list-error";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { StudioLayout } from "@/components/layout/studio-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -491,7 +492,7 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
 
   const [showArchived, setShowArchived] = useState(false);
 
-  const { data: events, isLoading } = useQuery<Event[]>({
+  const { data: events, isLoading, isError, isFetching, refetch } = useQuery<Event[]>({
     queryKey: ["/api/admin/events", { range: "all", branchId: queryBranchId, includeArchived: showArchived }],
     queryFn: async () => {
       const archiveParam = showArchived ? "&includeArchived=true" : "";
@@ -1450,6 +1451,17 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
     return (
       <LayoutWrapper>
         <LoadingScreen />
+      </LayoutWrapper>
+    );
+  }
+
+  if (isError) {
+    return (
+      <LayoutWrapper>
+        <section className="mx-auto max-w-lg space-y-3 p-4">
+          <h1 className="text-xl font-bold">Events</h1>
+          <EventsListError retry={() => void refetch()} loading={isFetching} />
+        </section>
       </LayoutWrapper>
     );
   }

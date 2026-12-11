@@ -81,7 +81,7 @@ COPY --from=builder /app/dist ./dist
 # is plain JavaScript needing only pg and drizzle-orm for exactly this reason:
 # the runtime install is --omit=dev, so there is no tsx and no drizzle-kit here.
 COPY migrations/ ./migrations/
-COPY script/migrate.mjs ./script/migrate.mjs
+COPY script/migrate.mjs script/migration-ledger.mjs ./script/
 # Issues and revokes the directory API's tenant-bound keys; plain JavaScript
 # needing only pg, for the same reason as the migrator.
 COPY script/directory-client.mjs ./script/directory-client.mjs

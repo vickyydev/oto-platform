@@ -31,6 +31,15 @@ Its tables live in schema `otoapp` of the platform database. The app emits
 unqualified table names, so the schema is selected by `search_path` on its
 database role rather than by qualifying 184 table definitions.
 
+## Release verification
+
+Run `npm run db:migrate` in the HR pre-deploy step. If a release needs a
+one-off preparation step, run the ordinary migrator after that step. Before
+marking the release complete, run `npm run db:verify-migrations` from the
+deployed HR image against its own database. Record the verified count.
+The read-only check matches the SQL content of every journal entry to one
+ledger row and exits unsuccessfully on an incomplete or unreadable ledger.
+
 ## Toolchain
 
 It keeps npm and its own `package-lock.json`, and is excluded from the pnpm

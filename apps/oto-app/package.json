@@ -12,6 +12,7 @@
     "check:telemetry": "node server/lib/telemetry/check-sync.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node script/migrate.mjs",
+    "db:verify-migrations": "node script/migrate.mjs --verify-only",
     "directory:client": "node script/directory-client.mjs",
     "tenant:readback": "node script/tenant-ownership-readback.mjs",
     "offboarding:census": "node script/offboarding-census.mjs",

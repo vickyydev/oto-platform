@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EventsListError } from "@/components/events-list-error";
 import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/app-layout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -260,7 +261,7 @@ export default function EventsPage() {
   const [activeTab, setActiveTab] = useState<TabType>("today");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const { data: todayEvents, isLoading: loadingToday } = useQuery<Event[]>({
+  const today = useQuery<Event[]>({
     queryKey: ["/api/admin/events", { range: "today" }],
     queryFn: async () => {
       const res = await fetch(`/api/admin/events?range=today`, { credentials: "include" });
@@ -270,7 +271,7 @@ export default function EventsPage() {
     enabled: !!user,
   });
 
-  const { data: upcomingEvents, isLoading: loadingUpcoming } = useQuery<Event[]>({
+  const upcoming = useQuery<Event[]>({
     queryKey: ["/api/admin/events", { range: "upcoming" }],
     queryFn: async () => {
       const res = await fetch(`/api/admin/events?range=upcoming`, { credentials: "include" });
@@ -280,7 +281,7 @@ export default function EventsPage() {
     enabled: !!user,
   });
 
-  const { data: completedEvents, isLoading: loadingCompleted } = useQuery<Event[]>({
+  const completed = useQuery<Event[]>({
     queryKey: ["/api/admin/events", { range: "past" }],
     queryFn: async () => {
       const res = await fetch(`/api/admin/events?range=past`, { credentials: "include" });
@@ -290,7 +291,12 @@ export default function EventsPage() {
     enabled: !!user,
   });
 
-  const isLoading = loadingToday || loadingUpcoming || loadingCompleted;
+  const ranges = { today, upcoming, completed };
+  const failed = (viewMode === "calendar" ? Object.values(ranges) : [ranges[activeTab]]).filter(range => range.isError);
+  const listError = failed.length > 0 && <EventsListError
+    retry={() => { for (const range of failed) void range.refetch(); }}
+    loading={failed.some(range => range.isFetching)} />;
+  const isLoading = today.isLoading || upcoming.isLoading || completed.isLoading;
 
   const filterEvents = (events: Event[] | undefined) => {
     if (!events) return [];
@@ -305,9 +311,9 @@ export default function EventsPage() {
     );
   };
 
-  const filteredToday = filterEvents(todayEvents);
-  const filteredUpcoming = filterEvents(upcomingEvents);
-  const filteredCompleted = filterEvents(completedEvents)?.slice(0, 20) || [];
+  const filteredToday = filterEvents(today.data);
+  const filteredUpcoming = filterEvents(upcoming.data);
+  const filteredCompleted = filterEvents(completed.data)?.slice(0, 20) || [];
   const allFilteredEvents = [...filteredToday, ...filteredUpcoming, ...filteredCompleted];
 
   const tabCounts = {
@@ -410,7 +416,7 @@ export default function EventsPage() {
               </Button>
             </div>
 
-            {currentEvents.length === 0 ? (
+            {listError || (currentEvents.length === 0 ? (
               <Card className="p-6">
                 <p className="text-sm text-muted-foreground text-center">
                   {activeTab === "today" && t.events.noEvents}
@@ -424,10 +430,10 @@ export default function EventsPage() {
                   <EventCard key={event.id} event={event} compact />
                 ))}
               </div>
-            )}
+            ))}
           </>
         ) : (
-          <CalendarView events={allFilteredEvents} searchQuery={searchQuery} branchId={activeBranchId} />
+          listError || <CalendarView events={allFilteredEvents} searchQuery={searchQuery} branchId={activeBranchId} />
         )}
       </div>
     </AppLayout>

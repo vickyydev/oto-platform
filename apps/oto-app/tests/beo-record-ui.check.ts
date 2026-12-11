@@ -121,6 +121,7 @@ const event = (id: string, branchId: string, title: string, over: Record<string,
   specialRequests: "", totalValue: null, prepaymentAmount: 3000, prepaymentDate: "2099-11-23", prepaymentMethod: null, status: "upcoming", isArchived: false,
   createdAt: "2099-11-22T03:00:00.000Z", updatedAt: "2099-12-01T08:42:00.000Z", ...over,
 });
+let eventsUnavailable = false;
 const EVENTS = [
   event(MILA, PARK, "ZZ TEST Mila turns 6"),
   event(LINA, OTHER_PARK, "ZZ TEST Lina turns 7"),
@@ -163,7 +164,7 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   if (path === "/api/user") return json(USER);
   if (path === "/api/branches") return json([{ id: PARK, name: "ZZ TEST park", timezone: "Asia/Bangkok", operatorId: null, isActive: true }, { id: OTHER_PARK, name: "ZZ TEST other park", timezone: "Asia/Bangkok", operatorId: null, isActive: true }]);
   if (path === "/api/beo/record-view") return json({ parks: recordParks });
-  if (path === "/api/admin/events") return json(EVENTS);
+  if (path === "/api/admin/events") return eventsUnavailable ? json({}, 500) : json(EVENTS);
   if (path === "/api/admin/event-statuses") return json([{ id: "s1", name: "Upcoming", value: "upcoming", color: "blue", sortOrder: 0, isDefault: true }]);
   if (path === "/api/events/activities/recent") {
     return json([{ id: MILA, title: "ZZ TEST Mila turns 6", eventType: "birthday", eventDate: "2099-12-12", status: "upcoming", branchId: PARK, description: "ZZ TEST BEO created", userName: "ZZ TEST", employeeNickname: null, updatedAt: "2099-12-01T08:42:00.000Z" }]);
@@ -253,6 +254,17 @@ const closeSideSheet = async () => {
   await act(async () => { doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
   await settle();
 };
+
+await check("a failed events request replaces the empty board and retry reads the party again", async () => {
+  eventsUnavailable = true;
+  await mount("/studio/events/kanban", [], "events-list-error");
+  assert.match(textOf(host)!, /The events list could not be read/);
+  assert.doesNotMatch(textOf(host)!, /No events/);
+  eventsUnavailable = false;
+  await act(async () => { byTestId("events-list-error")!.querySelector("button")!.click(); });
+  await waitFor("the recovered list", () => !!byTestId(`card-event-${MILA}`));
+  assert.equal(byTestId("events-list-error"), null);
+});
 
 await check("the switch off: the card opens today's side sheet exactly as before, the address unchanged, never the record", async () => {
   await mount("/studio/events/kanban", []);
@@ -703,4 +715,4 @@ await check("the leave question: a window's unsaved draft reads 'Changed'; ×, E
 
 if (root) await act(async () => { root!.unmount(); });
 console.log(`beo-record-ui.check: ${checks} checks passed`);
-process.exit(checks === 15 ? 0 : 1);
+process.exit(checks === 16 ? 0 : 1);
