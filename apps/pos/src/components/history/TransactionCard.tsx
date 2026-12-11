@@ -56,7 +56,7 @@ export function TransactionCard({
       {/* SCRUM-1236 — the owner's History row: a 56px white row, a round kind
           icon, the reference and the customer over the time and who sold it,
           then the badge, the figure and the chevron. */}
-      <Card className="@container min-h-14 px-3.5 py-2 rounded-xl shadow-none flex items-center gap-3 bg-card hover:border-primary/40 transition-colors">
+      <Card className="@container min-h-14 px-3.5 py-2 rounded-[12px] shadow-none flex items-center gap-3 bg-card hover:border-primary/40 transition-colors">
         <div
           className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
             kind === 'ticket'

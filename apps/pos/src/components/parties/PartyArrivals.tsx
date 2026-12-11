@@ -291,12 +291,12 @@ export function PartyArrivals({
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {(['kid', 'adult'] as const).map((kind) => (
-          <div key={kind} className={`rounded-xl p-3 flex flex-col gap-2 ${kind === 'kid' ? 'bg-sky-500/10' : 'bg-emerald-500/10'}`}>
+          <div key={kind} className={`rounded-[12px] p-3 flex flex-col gap-2 ${kind === 'kid' ? 'bg-sky-500/10' : 'bg-emerald-500/10'}`}>
             <div className="text-lg font-extrabold tabular-nums" data-testid={`party-arrivals-${kind}`}>
               {shown ? (kind === 'kid' ? shown.kids : shown.adults) : kind === 'kid' ? 'Kids —' : 'Adults —'}
             </div>
             <Button
-              className="w-full gap-2 h-11 min-h-11 rounded-xl text-[13px] font-bold"
+              className="w-full gap-2 h-11 min-h-11 rounded-[12px] text-[13px] font-bold"
               disabled={closed || busy !== null}
               onClick={() => void issue(kind)}
               data-testid={`party-arrivals-issue-${kind}`}

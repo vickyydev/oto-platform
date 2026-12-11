@@ -23,7 +23,7 @@ export function CustomPartyCategoryList({
           type="button"
           onClick={() => onChoose(c)}
           aria-current={chosen === c ? 'true' : undefined}
-          className={`w-full h-11 text-left rounded-xl px-3 text-sm flex items-center justify-between gap-2 transition-colors ${
+          className={`w-full h-11 text-left rounded-[12px] px-3 text-sm flex items-center justify-between gap-2 transition-colors ${
             chosen === c ? 'bg-primary text-primary-foreground font-bold' : 'font-semibold hover:bg-muted/60'
           }`}
           data-testid={`custom-category-${c}`}

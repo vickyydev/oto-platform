@@ -296,7 +296,7 @@ export function PartyTicketModal({
 
   // SCRUM-1236 — who the order is charged to, as the design page's tinted line over the tiles.
   const chargingTo = (
-    <div className="shrink-0 flex items-center gap-2 rounded-xl bg-primary/10 border border-primary/30 px-3 py-2 text-[13px] font-semibold">
+    <div className="shrink-0 flex items-center gap-2 rounded-[12px] bg-primary/10 border border-primary/30 px-3 py-2 text-[13px] font-semibold">
       <PartyPopper className="w-4 h-4 text-primary shrink-0" />
       <span className="min-w-0">
         Charging to: {party.title}
@@ -307,7 +307,7 @@ export function PartyTicketModal({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>      {/* SCRUM-1236 — the dialog's own close (X) drawn as the design page's 40px header button. */}
-      <DialogContent className="max-w-none w-screen h-[100dvh] p-0 gap-0 border-0 rounded-none overflow-hidden flex flex-col bg-background [&>button:last-child]:top-3 [&>button:last-child]:right-4 [&>button:last-child]:h-10 [&>button:last-child]:w-10 [&>button:last-child]:rounded-xl [&>button:last-child]:border [&>button:last-child]:bg-card [&>button:last-child]:opacity-100 [&>button:last-child]:flex [&>button:last-child]:items-center [&>button:last-child]:justify-center">
+      <DialogContent className="max-w-none w-screen h-[100dvh] p-0 gap-0 border-0 rounded-none overflow-hidden flex flex-col bg-background [&>button:last-child]:top-3 [&>button:last-child]:right-4 [&>button:last-child]:h-10 [&>button:last-child]:w-10 [&>button:last-child]:rounded-[12px] [&>button:last-child]:border [&>button:last-child]:bg-card [&>button:last-child]:opacity-100 [&>button:last-child]:flex [&>button:last-child]:items-center [&>button:last-child]:justify-center">
         <DialogTitle className="sr-only">Add tickets to {party.title}</DialogTitle>
         <DialogDescription className="sr-only">
           Build a ticket order on the staff station; the customer display mirrors it live. The order
@@ -318,7 +318,7 @@ export function PartyTicketModal({
             the customer display's switch at the right (the dialog's close beside it). */}
         <div className="shrink-0 h-16 flex items-center justify-between gap-3 pl-5 pr-[4.5rem] bg-card border-b">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-[12px] bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <Ticket className="w-5 h-5" />
             </span>
             <span className="flex flex-col min-w-0">

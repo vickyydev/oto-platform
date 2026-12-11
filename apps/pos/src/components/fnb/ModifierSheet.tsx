@@ -170,7 +170,7 @@ export function ModifierSheet({
                           type="button"
                           onClick={() => toggleOption(group, opt.id)}
                           className={cn(
-                            'w-full flex items-center justify-between gap-2 rounded-xl border px-3.5 py-1.5 min-h-12 text-left transition-all active:scale-[0.98]',
+                            'w-full flex items-center justify-between gap-2 rounded-[12px] border px-3.5 py-1.5 min-h-12 text-left transition-all active:scale-[0.98]',
                             selected
                               ? 'border-primary border-[1.5px] bg-primary/10'
                               : 'bg-card hover:border-primary/50'
@@ -225,7 +225,7 @@ export function ModifierSheet({
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="e.g. no pickles, extra crispy"
                 rows={2}
-                className="resize-none text-base bg-card rounded-xl"
+                className="resize-none text-base bg-card rounded-[12px]"
               />
             </div>
           </div>

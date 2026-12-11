@@ -303,7 +303,7 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
             </p>
           )}
           <ConfirmCloseDay key={`${branch}:${date}:${operator?.id}`} branch={branch} date={date} expected={record.totalExpectedTHB}
-            disabled={!operator || closing || closeBlocked} className="h-12 px-5 gap-2 rounded-xl text-[15px] font-bold" recheck={recheck} close={close} />
+            disabled={!operator || closing || closeBlocked} className="h-12 px-5 gap-2 rounded-[12px] text-[15px] font-bold" recheck={recheck} close={close} />
         </div>
       )}
     </div>

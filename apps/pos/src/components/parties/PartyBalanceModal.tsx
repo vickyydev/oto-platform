@@ -227,7 +227,7 @@ export function PartyBalanceModal({
     selectedBill && selectedBillName ? (
       <AdditionalBillSummary bill={selectedBill} name={selectedBillName} />
     ) : (
-      <div className="rounded-xl border bg-background px-3 py-2.5 space-y-1.5 text-[13px]">
+      <div className="rounded-[12px] border bg-background px-3 py-2.5 space-y-1.5 text-[13px]">
         <div className="flex items-center justify-between gap-2">
           <span className="text-muted-foreground">Package total</span>
           <span className="tabular-nums font-semibold">฿{bahtText(total - extras)}</span>
@@ -270,7 +270,7 @@ export function PartyBalanceModal({
   return (
     <Dialog open={open} onOpenChange={(next) => { if (next || !collecting) onOpenChange(next); }}>
       {/* SCRUM-1236 — the dialog's own close (X) drawn as the design page's 40px header button. */}
-      <DialogContent className="max-w-none w-screen h-[100dvh] p-0 gap-0 border-0 rounded-none overflow-hidden flex flex-col bg-background [&>button:last-child]:top-3 [&>button:last-child]:right-4 [&>button:last-child]:h-10 [&>button:last-child]:w-10 [&>button:last-child]:rounded-xl [&>button:last-child]:border [&>button:last-child]:bg-card [&>button:last-child]:opacity-100 [&>button:last-child]:flex [&>button:last-child]:items-center [&>button:last-child]:justify-center">
+      <DialogContent className="max-w-none w-screen h-[100dvh] p-0 gap-0 border-0 rounded-none overflow-hidden flex flex-col bg-background [&>button:last-child]:top-3 [&>button:last-child]:right-4 [&>button:last-child]:h-10 [&>button:last-child]:w-10 [&>button:last-child]:rounded-[12px] [&>button:last-child]:border [&>button:last-child]:bg-card [&>button:last-child]:opacity-100 [&>button:last-child]:flex [&>button:last-child]:items-center [&>button:last-child]:justify-center">
         <DialogTitle className="sr-only">Take balance payment for {party.title}</DialogTitle>
         <DialogDescription className="sr-only">
           Staff settlement controls on the left and the customer-facing bill / payment display on
@@ -281,7 +281,7 @@ export function PartyBalanceModal({
             the customer display's switch at the right (the dialog's close beside it). */}
         <div className="shrink-0 h-16 flex items-center justify-between gap-3 pl-5 pr-[4.5rem] bg-card border-b">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-[12px] bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <Wallet className="w-5 h-5" />
             </span>
             <span className="flex flex-col min-w-0">
@@ -437,7 +437,7 @@ export function PartyBalanceModal({
                     </div>
                     <h2 className="text-2xl font-bold">Payment recorded</h2>
                     <p className="text-muted-foreground">{party.title}</p>
-                    <div className="rounded-xl border bg-background p-4 w-full max-w-sm space-y-2 text-sm mt-2">
+                    <div className="rounded-[12px] border bg-background p-4 w-full max-w-sm space-y-2 text-sm mt-2">
                       <div className="flex items-center justify-between">
                         <span className="text-muted-foreground">Collected now</span>
                         <span className="tabular-nums font-semibold text-emerald-500">

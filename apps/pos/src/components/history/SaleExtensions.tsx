@@ -247,7 +247,7 @@ export function useSaleExtensions({
     <Button
       variant="outline"
       // SCRUM-1236 — the design's 44px action, white, in the sale's two-by-two grid.
-      className={compact ? 'h-12 gap-2' : 'h-11 rounded-xl bg-card text-sm font-semibold gap-2'}
+      className={compact ? 'h-12 gap-2' : 'h-11 rounded-[12px] bg-card text-sm font-semibold gap-2'}
       disabled={!eligible || !allowed || !data || data.eligibleBands.length === 0 || pending}
       title={offline ? LEDGER_ONLY_NOTICE : undefined}
       onClick={() => {
@@ -568,7 +568,7 @@ export function ExtensionPayment({
                 Records the time on this many bracelets. No individual bracelet is selected or
                 changed.
               </p>
-              <div className="flex items-center justify-between rounded-xl border bg-card p-3">
+              <div className="flex items-center justify-between rounded-[12px] border bg-card p-3">
                 <div className="flex items-center gap-3">
                   <QuantityStepper
                     value={count}
@@ -663,7 +663,7 @@ export function ExtensionPayment({
                   onClick={() => setOptionId(item.id)}
                   aria-pressed={optionId === item.id}
                   // The words read label, sum, price (as before); the grid puts the price beside the label.
-                  className={`w-full min-h-16 grid grid-cols-[minmax(0,1fr)_auto] content-center gap-x-2 gap-y-0.5 rounded-xl border bg-card px-3.5 py-2 text-left transition-colors ${
+                  className={`w-full min-h-16 grid grid-cols-[minmax(0,1fr)_auto] content-center gap-x-2 gap-y-0.5 rounded-[12px] border bg-card px-3.5 py-2 text-left transition-colors ${
                     optionId === item.id
                       ? 'border-primary ring-1 ring-primary bg-primary/5'
                       : 'hover:bg-muted'
@@ -693,7 +693,7 @@ export function ExtensionPayment({
                   <Button
                     key={method.id}
                     variant={stage.state.method === method.id ? 'default' : 'outline'}
-                    className="h-14 flex-col gap-1 rounded-xl"
+                    className="h-14 flex-col gap-1 rounded-[12px]"
                     disabled={stage.locked || stage.busy}
                     onClick={() => stage.selectMethod(method.id)}
                   >
@@ -710,7 +710,7 @@ export function ExtensionPayment({
                 <div className="space-y-1">
                   <Button
                     variant="outline"
-                    className="w-full h-12 rounded-xl bg-card font-semibold"
+                    className="w-full h-12 rounded-[12px] bg-card font-semibold"
                     disabled={payLaterBusy || stage.busy || stage.locked || operatorLocked || Boolean(offlineUnlock)}
                     onClick={() => void givePayLater()}
                   >

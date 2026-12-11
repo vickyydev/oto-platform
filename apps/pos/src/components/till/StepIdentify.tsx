@@ -47,7 +47,7 @@ interface StepIdentifyProps {
  * SCRUM-1236 — drawn as the owner's design draws them: a soft tile, the icon in a round well.
  */
 const IDENTIFY_CARD =
-  'rounded-2xl bg-background shadow-none px-4 py-3.5 flex items-center gap-3.5 text-left md:@max-xl/identify:p-3 md:@max-xl/identify:gap-3 compact:rounded-xl compact:px-3 compact:py-2 compact:gap-2.5 md:@max-xl/identify:compact:px-3 md:@max-xl/identify:compact:py-2';
+  'rounded-2xl bg-background shadow-none px-4 py-3.5 flex items-center gap-3.5 text-left md:@max-xl/identify:p-3 md:@max-xl/identify:gap-3 compact:rounded-[12px] compact:px-3 compact:py-2 compact:gap-2.5 md:@max-xl/identify:compact:px-3 md:@max-xl/identify:compact:py-2';
 /** SCRUM-1236 — on a small screen (the owner's responsive note) the icon well is 36px. */
 const IDENTIFY_ICON =
   'w-11 h-11 rounded-full border bg-card flex items-center justify-center text-foreground shrink-0 md:@max-xl/identify:w-10 md:@max-xl/identify:h-10 compact:w-9 compact:h-9 md:@max-xl/identify:compact:w-9 md:@max-xl/identify:compact:h-9';
@@ -63,7 +63,7 @@ const IDENTIFY_VALUE = 'text-lg font-bold truncate compact:text-[15px]';
 const DOORS =
   'grid grid-flow-col auto-cols-fr gap-3 [&>button]:h-14 [&>button]:w-full [&>button]:min-w-0 [&>button]:px-3 [&>button]:justify-center [&>button]:rounded-[14px] [&>button]:border-[1.5px] [&>button]:border-primary [&>button]:bg-card [&>button]:text-[15px] [&>button]:font-semibold [&>button]:text-primary ' +
   // SCRUM-1236 — on a small screen (the owner's responsive note) the doors are 44px, still one row.
-  'compact:[&>button]:h-11 compact:[&>button]:rounded-xl ' +
+  'compact:[&>button]:h-11 compact:[&>button]:rounded-[12px] ' +
   'md:@max-xl/identify:flex md:@max-xl/identify:flex-wrap md:@max-xl/identify:[&>button]:w-auto md:@max-xl/identify:[&>button]:px-6';
 const DOOR = 'flex items-center gap-2 hover:bg-primary/5 hover:text-primary';
 
@@ -103,7 +103,7 @@ export function StepIdentify({
           {member ? (
             /* Recognised member — identity + tier + saved children shown in place. */
             <div className="flex flex-col items-center text-center py-6 compact:py-2">
-              <div className="flex items-center gap-4 rounded-xl border bg-card p-4 w-full max-w-xl text-left">
+              <div className="flex items-center gap-4 rounded-[12px] border bg-card p-4 w-full max-w-xl text-left">
                 <div className="w-14 h-14 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold text-xl shrink-0">
                   {member.nickname.charAt(0).toUpperCase()}
                 </div>
@@ -220,7 +220,7 @@ export function StepIdentify({
               </span>
             </div>
             {eventPasses.length === 0 || !onSellEventPass ? (
-              <Card className="px-4 py-5 rounded-2xl text-center bg-transparent shadow-none border-[1.5px] border-dashed compact:min-h-[60px] compact:px-3 compact:py-2.5 compact:rounded-xl compact:flex compact:flex-col compact:justify-center">
+              <Card className="px-4 py-5 rounded-2xl text-center bg-transparent shadow-none border-[1.5px] border-dashed compact:min-h-[60px] compact:px-3 compact:py-2.5 compact:rounded-[12px] compact:flex compact:flex-col compact:justify-center">
                 <p className="text-[15px] font-semibold text-foreground">No active events</p>
                 <p className="text-[13px] mt-1 text-muted-foreground compact:mt-0.5 [@media(max-height:540px)]:hidden">
                   Today's camp sessions and upcoming events appear here.

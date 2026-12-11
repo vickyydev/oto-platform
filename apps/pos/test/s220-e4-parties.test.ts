@@ -331,7 +331,7 @@ describe("the party screens keep the prototype's words and write to the platform
     expect(detail).toMatch(/payPartyOnPlatform/);
     expect(detail).toMatch(/chargePartyOnPlatform/);
     expect(detail).toMatch(/updatePartyOnPlatform/);
-    for (const words of ['Edit party', 'Add tickets', 'Add F&amp;B to party', 'Take balance ฿', 'Fully paid', 'Party bill', 'Deposit paid', 'Payments taken', 'Outstanding', 'POS activity', 'Extra tickets', 'Extra F&B', 'Last edited by']) {
+    for (const words of ['Edit party', 'Add tickets', 'Add F&amp;B<span className="sr-only"> to party</span>', 'Take balance ฿', 'Fully paid', 'Party bill', 'Deposit paid', 'Payments taken', 'Outstanding', 'POS activity', 'Extra tickets', 'Extra F&B', 'Last edited by']) {
       expect(detail).toContain(words);
     }
   });

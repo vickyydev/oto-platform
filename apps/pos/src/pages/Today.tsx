@@ -93,7 +93,7 @@ export default function Today({ initialTab = 'performance' }: { initialTab?: Tod
                 max={todayKey()}
                 onChange={(next) => setDate(next || todayKey())}
                 ariaLabel="Date"
-                className="h-11 w-44 rounded-xl bg-card border border-border px-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className="h-11 w-44 rounded-[12px] bg-card border border-border px-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
               />
             </label>
           </div>

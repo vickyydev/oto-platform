@@ -106,7 +106,7 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
   /** SCRUM-1236 — on the till a PromptPay sale's QR, its status and its Cancel live in one card. */
   const qrCard = till && kind === 'qr' && state.phase !== 'manual'
     && ((!stage.locked && state.outstandingSatang > 0) || hasQr || Boolean(state.attempt));
-  const attemptStatus = state.attempt && <div className={till ? 'rounded-xl border bg-background px-3 py-2.5' : 'rounded-xl border p-4'} data-testid="payment-attempt-status">
+  const attemptStatus = state.attempt && <div className={till ? 'rounded-[12px] border bg-background px-3 py-2.5' : 'rounded-[12px] border p-4'} data-testid="payment-attempt-status">
     {/* SCRUM-979 — a card the terminal was never asked for is not "declined". */}
     <p className="font-bold">{label(state.notStarted ? 'status.notStarted' : `status.${state.attempt.status}`)}</p>
     <p className="text-sm text-muted-foreground">{state.attempt.provider} · ฿{format(state.attempt.amountSatang)}</p>
@@ -123,7 +123,7 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
           </AlertDialogFooter></AlertDialogContent></AlertDialog>;
   const cancelQr = stage.canCancel && <Button variant="outline" data-testid="payment-cancel-qr" onClick={() => { void stage.cancel(); }}>{label('cancelQr')}</Button>;
   if (till) return <div className="mt-3 space-y-3 @xl:flex @xl:flex-1 @xl:flex-col" data-testid="payment-stage">
-    {!stage.online && <p role="alert" className="rounded-xl border border-amber-500/40 p-4">{label('reconnect')}</p>}
+    {!stage.online && <p role="alert" className="rounded-[12px] border border-amber-500/40 p-4">{label('reconnect')}</p>}
     {state.settlements.length > 0 && <div className="rounded-2xl border border-emerald-600/30 bg-emerald-500/10 px-4 py-3">
       <p className="font-semibold">{label('recorded')}</p>
       {state.settlements.map((part) => <p key={part.attemptId} className="text-sm">{part.partyDeposit ? PARTY_DEPOSIT_LABEL : isCreditSettlement(part) ? 'Credit' : findPaymentMethod(part.method)?.label ?? part.method} · ฿{format(part.amountSatang)}</p>)}
@@ -139,7 +139,7 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
               onClick={() => choosePartial(false)}>{label('fullAmount')}</Button>
           </div>
           <Input id="payment-part-amount" inputMode="decimal" value={shown('amount', state.amountSatang)}
-            className="h-12 rounded-xl bg-card text-right text-xl font-bold md:text-xl @xl:h-[52px]"
+            className="h-12 rounded-[12px] bg-card text-right text-xl font-bold md:text-xl @xl:h-[52px]"
             onFocus={(event) => { chooseField('amount'); event.currentTarget.select(); }} onChange={(event) => enter(event.target.value)} />
         </div>}
         {kind === 'cash' ? <div className="flex flex-col gap-1.5">
@@ -163,7 +163,7 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
       </div>
       {padInto && <div className={field ? 'flex flex-col gap-2' : 'hidden @xl:flex @xl:flex-col @xl:gap-2'}>
         <div className="min-h-0 flex-1"><NumberKeypad size="fill" value={text ?? ''} onChange={(next) => enter(next, padInto)} maxLength={10} /></div>
-        <Button type="button" variant="outline" className="h-10 compact:h-9 w-full rounded-xl bg-background" disabled={(text ?? '').includes('.')} onClick={() => enter(`${text || '0'}.`, padInto)}>{label('decimalPoint')}</Button>
+        <Button type="button" variant="outline" className="h-10 compact:h-9 w-full rounded-[12px] bg-background" disabled={(text ?? '').includes('.')} onClick={() => enter(`${text || '0'}.`, padInto)}>{label('decimalPoint')}</Button>
       </div>}
     </div>}
     {qrCard && <section aria-label="PromptPay QR" className="flex flex-col items-center gap-4 rounded-2xl border bg-card p-4 @xl:flex-1 @xl:flex-row @xl:gap-6 @xl:px-6 @xl:py-5">
@@ -192,14 +192,14 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
       <p className="font-bold">{label('manualTitle')}</p>
       <p className="text-sm text-muted-foreground">{label('manualHint')}</p>
       <Label htmlFor="payment-card-reference">{label('cardReference')}</Label>
-      <Input id="payment-card-reference" data-testid="payment-card-reference" value={cardReference} autoComplete="off" className="h-12 rounded-xl bg-card text-lg md:text-lg"
+      <Input id="payment-card-reference" data-testid="payment-card-reference" value={cardReference} autoComplete="off" className="h-12 rounded-[12px] bg-card text-lg md:text-lg"
         maxLength={CARD_REFERENCE_MAX_LENGTH} onChange={(event) => setCardReference(event.target.value)} />
       <Button className="h-(--btn) w-full rounded-[14px] text-base font-bold" disabled={stage.busy || !stage.online || !referenceReady} data-testid="payment-manual-confirm"
         onClick={() => { void stage.manual(cardReference); }}>{label('manualRecord')}</Button>
       {!referenceReady && <p className="text-sm text-amber-600 dark:text-amber-400" data-testid="payment-card-reference-needed">{label('cardReferenceNeeded')}</p>}
     </div>}
-    {state.error && !errorShownElsewhere && <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" role="alert">{state.error}</div>}
-    {state.cancelRefusal && <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" role="alert" data-testid="payment-cancel-refusal">{state.cancelRefusal}</div>}
+    {state.error && !errorShownElsewhere && <div className="rounded-[12px] border border-amber-500/40 bg-amber-500/5 p-4" role="alert">{state.error}</div>}
+    {state.cancelRefusal && <div className="rounded-[12px] border border-amber-500/40 bg-amber-500/5 p-4" role="alert" data-testid="payment-cancel-refusal">{state.cancelRefusal}</div>}
     {(state.retryable || (stage.canCancel && !qrCard) || stage.canInquire || stage.canConfirm) && <div className="flex flex-wrap gap-3">
       {state.retryable && <Button variant="outline" disabled={stage.busy || !stage.online} onClick={() => { void stage.retry(); }}>{label('checkAgain')}</Button>}
       {!qrCard && cancelQr}
@@ -209,7 +209,7 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
     {showSubmit && <Button ref={submitRef} className="w-full h-(--btn) rounded-[14px] text-base font-bold @xl:text-lg" disabled={!stage.canSubmit} onClick={() => { void stage.submit(); }}>{paymentSubmitLabel(stage)}</Button>}
   </div>;
   return <div className="mt-6 space-y-4" data-testid="payment-stage">
-    {!stage.online && <p role="alert" className="rounded-xl border border-amber-500/40 p-4">{label('reconnect')}</p>}
+    {!stage.online && <p role="alert" className="rounded-[12px] border border-amber-500/40 p-4">{label('reconnect')}</p>}
     {state.settlements.length > 0 && <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
       <p className="font-semibold">{label('recorded')}</p>
       {state.settlements.map((part) => <p key={part.attemptId} className="text-sm">{part.partyDeposit ? PARTY_DEPOSIT_LABEL : isCreditSettlement(part) ? 'Credit' : findPaymentMethod(part.method)?.label ?? part.method} · ฿{format(part.amountSatang)}</p>)}
@@ -263,8 +263,8 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
         onClick={() => { void stage.manual(cardReference); }}>{label('manualRecord')}</Button>
       {!referenceReady && <p className="text-sm text-amber-600 dark:text-amber-400" data-testid="payment-card-reference-needed">{label('cardReferenceNeeded')}</p>}
     </div>}
-    {state.error && !errorShownElsewhere && <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" role="alert">{state.error}</div>}
-    {state.cancelRefusal && <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" role="alert" data-testid="payment-cancel-refusal">{state.cancelRefusal}</div>}
+    {state.error && !errorShownElsewhere && <div className="rounded-[12px] border border-amber-500/40 bg-amber-500/5 p-4" role="alert">{state.error}</div>}
+    {state.cancelRefusal && <div className="rounded-[12px] border border-amber-500/40 bg-amber-500/5 p-4" role="alert" data-testid="payment-cancel-refusal">{state.cancelRefusal}</div>}
     <div className="flex flex-wrap gap-3">
       {state.retryable && <Button variant="outline" disabled={stage.busy || !stage.online} onClick={() => { void stage.retry(); }}>{label('checkAgain')}</Button>}
       {stage.canCancel && <Button variant="outline" data-testid="payment-cancel-qr" onClick={() => { void stage.cancel(); }}>{label('cancelQr')}</Button>}

@@ -27,14 +27,14 @@ export function itemSearchBox({ value, onChange, placeholder }: {
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-11 rounded-xl bg-card pl-10 pr-11 text-[15px] md:text-[15px]"
+        className="h-11 rounded-[12px] bg-card pl-10 pr-11 text-[15px] md:text-[15px]"
       />
       {value.length > 0 && (
         <button
           type="button"
           onClick={() => onChange('')}
           aria-label="Clear search"
-          className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground"
+          className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground"
         >
           <X className="h-4 w-4" />
         </button>
@@ -48,7 +48,7 @@ export function noSearchMatch({ what, query, onClear }: { what: string; query: s
   return (
     <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 px-2 py-10 text-center text-sm text-muted-foreground">
       <span className="min-w-0 break-words">No {what} match “{query}”</span>
-      <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={onClear}>
+      <Button type="button" variant="outline" className="h-11 rounded-[12px]" onClick={onClear}>
         Clear search
       </Button>
     </div>

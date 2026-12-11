@@ -352,7 +352,7 @@ export function FnbPayment({ total, wristband, pickupCode, stage, onBack, credit
                 className={cn('relative p-5 select-none transition-all rounded-[14px] shadow-none @xl:flex @xl:min-h-16 @xl:items-center @xl:px-3.5 @xl:py-2', stage.locked ? 'cursor-default' : 'cursor-pointer active:scale-[0.99]', selected ? 'border-[1.5px] border-primary bg-primary/10' : 'hover:border-primary/50')}
               >
                 <div className="flex w-full items-center gap-4 @xl:gap-2.5">
-                  <div className={cn('w-12 h-12 rounded-xl bg-muted flex items-center justify-center shrink-0 @xl:h-auto @xl:w-auto @xl:bg-transparent', selected ? 'text-primary' : 'text-muted-foreground')}><Icon className="w-6 h-6 @xl:h-[22px] @xl:w-[22px]" /></div>
+                  <div className={cn('w-12 h-12 rounded-[12px] bg-muted flex items-center justify-center shrink-0 @xl:h-auto @xl:w-auto @xl:bg-transparent', selected ? 'text-primary' : 'text-muted-foreground')}><Icon className="w-6 h-6 @xl:h-[22px] @xl:w-[22px]" /></div>
                   <div className="min-w-0 flex-1">
                     <div className="font-bold text-lg @xl:text-[15px] @xl:leading-tight">{method.label}</div>
                     <div className="text-sm text-muted-foreground @xl:text-xs @xl:leading-snug">

@@ -227,7 +227,7 @@ export function useOrderEdit({
     <Button
       variant="outline"
       // SCRUM-1236 — the design's 44px action, white, in the sale's two-by-two grid.
-      className={compact ? 'h-12 gap-2' : 'h-11 rounded-xl bg-card text-sm font-semibold gap-2'}
+      className={compact ? 'h-12 gap-2' : 'h-11 rounded-[12px] bg-card text-sm font-semibold gap-2'}
       disabled={!closed || !detail}
       title={!closed ? 'Only a paid order can be edited.' : undefined}
       onClick={() => { setError(null); setStep('menu'); }}
@@ -242,7 +242,7 @@ export function useOrderEdit({
   const choice = (props: { icon: ReactNode; title: string; note: string; blocked: string | null; onClick: () => void; testId: string; danger?: boolean }) => (
     <button
       type="button"
-      className="w-full min-h-[70px] flex items-center gap-3.5 rounded-xl border bg-card px-4 py-3 text-left hover:border-primary/40 disabled:opacity-50 disabled:cursor-not-allowed"
+      className="w-full min-h-[70px] flex items-center gap-3.5 rounded-[12px] border bg-card px-4 py-3 text-left hover:border-primary/40 disabled:opacity-50 disabled:cursor-not-allowed"
       disabled={Boolean(props.blocked) || busy}
       onClick={props.onClick}
       data-testid={props.testId}

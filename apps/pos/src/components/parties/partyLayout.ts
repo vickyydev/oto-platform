@@ -6,13 +6,13 @@
  * SCRUM-1236 — as the design page draws it: its own full-width row under the
  * title, the buttons sharing the width, 8px apart.
  */
-export const PARTY_ACTIONS_ROW = 'flex flex-wrap items-center gap-2 shrink-0 w-full max-w-full';
+export const PARTY_ACTIONS_ROW = 'flex flex-wrap items-center gap-1.5 shrink-0 w-full max-w-full';
 
 /**
  * SCRUM-1236 — one button of that row: 44px, 12px corners, 13px words, growing
  * to share the row (the main action a little more, `PARTY_MAIN_ACTION`).
  */
-const ACTION_BASE = 'h-11 min-h-11 basis-auto rounded-xl px-3 gap-2 text-[13px]';
+const ACTION_BASE = 'h-11 min-h-11 basis-auto rounded-[12px] px-3 gap-1.5 text-[13px]';
 export const PARTY_ACTION = `${ACTION_BASE} grow font-semibold bg-card`;
 export const PARTY_MAIN_ACTION = `${ACTION_BASE} grow-[1.45] font-bold`;
 

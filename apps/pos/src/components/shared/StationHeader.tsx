@@ -82,7 +82,7 @@ const idleBtn = `${baseBtn} text-muted-foreground hover:text-foreground hover:bg
  * under 1000px wide 36px, as the owner's responsive note draws them (`--icon`).
  */
 const iconBtn =
-  'relative shrink-0 h-(--icon) w-(--icon) rounded-xl border bg-card/60 flex items-center justify-center text-foreground hover:bg-muted transition-colors narrow:rounded-[10px]';
+  'relative shrink-0 h-(--icon) w-(--icon) rounded-[12px] border bg-card/60 flex items-center justify-center text-foreground hover:bg-muted transition-colors narrow:rounded-[10px]';
 
 /** One tab of the band. */
 interface TabSpec {
@@ -250,7 +250,7 @@ export function CustomerScreenButton({
 
   if (!control.onToggle) return null;
   // SCRUM-1236 — on the row, a square like its neighbours (`--icon`: 44px, 36px under 1000px wide).
-  const className = `shrink-0 flex items-center gap-2 rounded-xl border text-sm font-semibold transition-colors ${
+  const className = `shrink-0 flex items-center gap-2 rounded-[12px] border text-sm font-semibold transition-colors ${
     iconOnly ? 'h-(--icon) w-(--icon) justify-center narrow:rounded-[10px]' : 'h-11 px-3'
   } ${control.shown || showNotice ? 'bg-muted text-foreground' : 'bg-card/60 hover:bg-muted'}`;
   const label = iconOnly ? null : <span className={compact ? undefined : 'hidden min-[1100px]:inline'}>Customer screen</span>;

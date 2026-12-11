@@ -560,7 +560,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
           key={line.id}
           // SCRUM-1236 — the owner's design: a cream card on the white column,
           // its remove an always-visible × at the top right.
-          className={`px-3 py-2.5 rounded-xl bg-background border group relative transition-all ${
+          className={`px-3 py-2.5 rounded-[12px] bg-background border group relative transition-all ${
             line.id === activeLineId ? 'border-primary ring-1 ring-primary shadow-md' : ''
           }`}
         >
@@ -1042,11 +1042,11 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
       </div>
 
       <div className="grid grid-cols-3 gap-2.5">
-        <Button variant="outline" className="col-span-1 h-(--btn) rounded-[14px] compact:rounded-xl bg-card text-[15px] font-semibold" onClick={onCancel}>
+        <Button variant="outline" className="col-span-1 h-(--btn) rounded-[14px] compact:rounded-[12px] bg-card text-[15px] font-semibold" onClick={onCancel}>
           Cancel
         </Button>
         <Button
-          className="col-span-2 h-(--btn) rounded-[14px] compact:rounded-xl gap-2 text-base font-bold"
+          className="col-span-2 h-(--btn) rounded-[14px] compact:rounded-[12px] gap-2 text-base font-bold"
           onClick={onPay}
           disabled={!canPay || unquotable}
           title={payBlockedReason ?? undefined}

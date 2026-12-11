@@ -39,7 +39,7 @@ export function SaleBandDiscards({
   const mayDiscard = can('pos:band:discard');
   return (
     // SCRUM-1236 — the owner's Bands card: each band on a cream row, Discard at its end.
-    <Card className="px-3.5 pt-2 pb-2.5 shrink-0 bg-card shadow-none rounded-xl" data-testid="sale-band-discards">
+    <Card className="px-3.5 pt-2 pb-2.5 shrink-0 bg-card shadow-none rounded-[12px]" data-testid="sale-band-discards">
       <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground mb-1">Bands</div>
       <div className="space-y-1">
         {bands.map((b) => {

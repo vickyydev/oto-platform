@@ -1212,8 +1212,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
   return (
     <div className="h-full flex flex-col min-h-0 gap-2.5">
       {/* Header — SCRUM-1236: back link, title and its labels, one line of facts; the confirmation at the right. */}
-      <div className="shrink-0 flex items-center justify-between gap-3 flex-wrap">
-        <div className="min-w-0 flex flex-col gap-1">
+      <div className="shrink-0 flex items-start justify-between gap-3 flex-wrap">
+        <div className="min-w-[min(100%,26rem)] basis-0 grow flex flex-col gap-1">
           <button
             type="button"
             onClick={onBack}
@@ -1302,7 +1302,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                   className={PARTY_ACTION}
                   onClick={() => setShowMessage(true)}
                 >
-                  <MessageCircle className="w-5 h-5" />
+                  <MessageCircle className="w-4 h-4" />
                   Message parent
                 </Button>
                 <Button
@@ -1310,7 +1310,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                   className={PARTY_ACTION}
                   onClick={() => openUnlessBlocked(() => setEditing(true))}
                 >
-                  <Pencil className="w-5 h-5" />
+                  <Pencil className="w-4 h-4" />
                   Edit party
                 </Button>
               </>
@@ -1323,7 +1323,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                 disabled={settlement?.state === 'settled'}
                 onClick={() => openUnlessBlocked(() => setShowSettle(true), true)}
               >
-                <Sparkles className="w-5 h-5" />
+                <Sparkles className="w-4 h-4" />
                 {settlement?.state === 'settled'
                   ? `Settled, receipt ${settlement.receiptNumber ?? '—'}`
                   : settlement?.state === 'open'
@@ -1336,7 +1336,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                 className={PARTY_ACTION}
                 onClick={() => openUnlessBlocked(() => setShowTickets(true))}
               >
-                <Ticket className="w-5 h-5" />
+                <Ticket className="w-4 h-4" />
                 Add tickets
               </Button>
             )}
@@ -1348,7 +1348,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                 title={!mayCancelSettlement ? 'Cancelling a settlement needs the till’s void permission.' : undefined}
                 onClick={() => openUnlessBlocked(() => setCancelling({ reason: '', busy: false }))}
               >
-                <Ban className="w-5 h-5" />
+                <Ban className="w-4 h-4" />
                 Cancel settlement
               </Button>
             )}
@@ -1360,7 +1360,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                 data-testid="party-cancel-booking-open"
                 onClick={() => openUnlessBlocked(() => setCancelBooking({ busy: false, error: null }), true)}
               >
-                <Ban className="w-5 h-5" />
+                <Ban className="w-4 h-4" />
                 {partyCancelled ? 'Decide on the deposit' : 'Cancel booking'}
               </Button>
             )}
@@ -1371,7 +1371,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                 onClick={() => openUnlessBlocked(() => setShowCustomLines(true))}
                 data-testid="party-change-lines"
               >
-                <ListPlus className="w-5 h-5" />
+                <ListPlus className="w-4 h-4" />
                 Change lines
               </Button>
             )}
@@ -1384,8 +1384,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
               onClick={() => openUnlessBlocked(() => setShowFnb(true))}
               data-testid="party-add-fnb"
             >
-              <GlassWater className="w-5 h-5" />
-              Add F&amp;B to party
+              <GlassWater className="w-4 h-4" />
+              Add F&amp;B<span className="sr-only"> to party</span>
             </Button>
             {/* SCRUM-1100 (H1, D32 A) — a deposit in cash or by bank transfer, taken
                 here before the party is settled; after that, money is taken on its bill. */}
@@ -1397,7 +1397,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                 title={depositNeedsPrice ? PARTY_DEPOSIT_NEEDS_PRICE : readingBill ? READING_BILL : undefined}
                 onClick={() => openUnlessBlocked(() => setShowDeposit(true), true)}
               >
-                <PiggyBank className="w-5 h-5" />
+                <PiggyBank className="w-4 h-4" />
                 Take a deposit
               </Button>
             )}
@@ -1408,7 +1408,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
             {partyCancelled ? (
               <>
                 <Button className={PARTY_MAIN_ACTION} disabled data-testid="party-cancelled-no-balance">
-                  <Wallet className="w-5 h-5" />
+                  <Wallet className="w-4 h-4" />
                   Party cancelled
                 </Button>
                 <p className="basis-full text-right text-xs text-muted-foreground">{PARTY_CANCELLED_NOTE}</p>
@@ -1424,7 +1424,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                   : openUnlessBlocked(() => setShowBalance(true), true)
               }
             >
-              <Wallet className="w-5 h-5" />
+              <Wallet className="w-4 h-4" />
               {cannotSettle
                 ? PARTY_CANNOT_SETTLE_YET
                 : readingBill

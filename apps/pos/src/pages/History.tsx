@@ -602,7 +602,7 @@ export default function History() {
                     <Button
                       type="submit"
                       size="lg"
-                      className="h-14 px-5 text-base font-bold gap-2 shrink-0 rounded-xl"
+                      className="h-14 px-5 text-base font-bold gap-2 shrink-0 rounded-[12px]"
                       disabled={!phoneInput.trim()}
                     >
                       Find
@@ -654,7 +654,7 @@ export default function History() {
                     placeholder={HISTORY_SEARCH_PLACEHOLDER}
                     // SCRUM-959 — the right-hand room is the clear button's, which shows
                     // only with a query: while the placeholder shows, it has that room.
-                    className="w-full h-11 pl-11 pr-12 placeholder-shown:pr-4 rounded-xl bg-card border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    className="w-full h-11 pl-11 pr-12 placeholder-shown:pr-4 rounded-[12px] bg-card border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
                   />
                   {query && (
                     <button
@@ -676,18 +676,18 @@ export default function History() {
                     value={date}
                     onChange={setDate}
                     icon={false}
-                    className="h-11 pl-10 pr-3 rounded-xl bg-card border border-input text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 w-44"
+                    className="h-11 pl-10 pr-3 rounded-[12px] bg-card border border-input text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 w-44"
                   />
                 </div>
                 <Button
                   variant="outline"
-                  className="h-11 px-3.5 gap-2 shrink-0 rounded-xl bg-card border-input text-sm font-semibold"
+                  className="h-11 px-3.5 gap-2 shrink-0 rounded-[12px] bg-card border-input text-sm font-semibold"
                   onClick={() => setView('phone')}
                 >
                   <Phone className="w-4 h-4" />
                   Find by phone
                 </Button>
-                <Button className="h-11 px-4 gap-2 shrink-0 rounded-xl text-sm font-bold" onClick={() => setView('scan')}>
+                <Button className="h-11 px-4 gap-2 shrink-0 rounded-[12px] text-sm font-bold" onClick={() => setView('scan')}>
                   <ScanLine className="w-4 h-4" />
                   Scan bracelet
                 </Button>

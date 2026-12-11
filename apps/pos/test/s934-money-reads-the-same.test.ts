@@ -345,7 +345,7 @@ describe('SCRUM-902 — History’s card names a part-paid sale’s balance, wit
 
   it('SCRUM-917 — on the phone the badge sits over the figure; from @md the row is as before', () => {
     const html = card(listRow({ id: 'sale-part', status: 'tendering', partPaid: { paidSatang: 5_000, balanceSatang: 12_500 } }, 17_500));
-    expect(html).toContain('@container min-h-14 px-3.5 py-2 rounded-xl shadow-none flex items-center gap-3');
+    expect(html).toContain('@container min-h-14 px-3.5 py-2 rounded-[12px] shadow-none flex items-center gap-3');
     expect(html).toContain('flex flex-col items-end gap-1 @md:flex-row @md:items-center @md:gap-3');
     // The date never breaks word by word.
     expect(html).toContain('flex items-center gap-1 whitespace-nowrap');

@@ -202,10 +202,10 @@ export function FnbCart({
 
   // SCRUM-1236 — in the column the tab is the design's compact card: a 34px
   // round mark, the name in 13px, the line under it in 11px, on the page's tint.
-  const tabCard = column ? 'rounded-xl border bg-background px-2.5 py-1.5 mb-2.5 shrink-0' : 'rounded-xl border bg-card p-4 mb-4 shrink-0';
+  const tabCard = column ? 'rounded-[12px] border bg-background px-2.5 py-1.5 mb-2.5 shrink-0' : 'rounded-[12px] border bg-card p-4 mb-4 shrink-0';
   const tabMark = column
     ? 'w-[34px] h-[34px] rounded-full border bg-card flex items-center justify-center shrink-0'
-    : 'w-11 h-11 rounded-xl flex items-center justify-center shrink-0';
+    : 'w-11 h-11 rounded-[12px] flex items-center justify-center shrink-0';
   const tabMarkIcon = column ? 'w-4 h-4' : 'w-6 h-6';
   const tabName = column ? 'text-[13px] font-bold leading-tight' : 'font-bold leading-tight';
   const tabLine = column ? 'text-[11px] text-muted-foreground' : 'text-xs text-muted-foreground';
@@ -331,7 +331,7 @@ export function FnbCart({
         type="button"
         variant="outline"
         size="icon"
-        className="h-11 w-11 shrink-0 rounded-xl"
+        className="h-11 w-11 shrink-0 rounded-[12px]"
         aria-label="Fold the order panel"
         aria-expanded
         data-testid="order-fold"
@@ -372,7 +372,7 @@ export function FnbCart({
         return (
           <div
             key={line.id}
-            className={`rounded-xl border ${column ? 'px-3 py-2.5' : 'p-2.5'} ${isPrepaid ? 'bg-violet-500/10 border-violet-500/40' : column ? 'bg-card' : 'bg-background'}`}
+            className={`rounded-[12px] border ${column ? 'px-3 py-2.5' : 'p-2.5'} ${isPrepaid ? 'bg-violet-500/10 border-violet-500/40' : column ? 'bg-card' : 'bg-background'}`}
           >
             <div className="flex items-center gap-2">
               {isPrepaid ? (
@@ -570,7 +570,7 @@ export function FnbCart({
       <Button
         size="lg"
         // SCRUM-1236 — in the column the design's 56px Charge.
-        className={column ? 'w-full h-(--btn) rounded-[14px] compact:rounded-xl text-[17px] font-bold mt-3' : 'w-full h-16 text-xl font-bold mt-3'}
+        className={column ? 'w-full h-(--btn) rounded-[14px] compact:rounded-[12px] text-[17px] font-bold mt-3' : 'w-full h-16 text-xl font-bold mt-3'}
         disabled={isEmpty || chargeBlocked}
         title={chargeBlockedReason ?? undefined}
         onClick={onCheckout}

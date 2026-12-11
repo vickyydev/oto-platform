@@ -63,7 +63,7 @@ export function PartySlipsBlock({
           {PARTY_SLIPS_WAITING}
         </p>
       )}
-      <Button variant="outline" className="gap-2 h-11 min-h-11 w-full mt-2.5 rounded-xl text-[13px] font-semibold" disabled={busy || cancelled} onClick={onPrint} data-testid="party-slips-print">
+      <Button variant="outline" className="gap-2 h-11 min-h-11 w-full mt-2.5 rounded-[12px] text-[13px] font-semibold" disabled={busy || cancelled} onClick={onPrint} data-testid="party-slips-print">
         <Printer className="w-5 h-5" />
         Print party slips now
       </Button>

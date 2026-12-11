@@ -1649,7 +1649,7 @@ export function SaleDetail(props: SaleDetailProps) {
         const groupTotal = linesShownSatang(lines);
         return (
           // SCRUM-1236 — each item group as its own white card, as the owner's page draws it.
-          <div key={cartLineId} className="rounded-xl border bg-card px-3.5 py-2.5">
+          <div key={cartLineId} className="rounded-[12px] border bg-card px-3.5 py-2.5">
             <div className="flex items-baseline justify-between gap-3 font-bold text-[15px]">
               <span>
                 {name}
@@ -1684,7 +1684,7 @@ export function SaleDetail(props: SaleDetailProps) {
    */
   const issued =
     bands.length > 0 ? (
-      <div className="shrink-0 rounded-xl border bg-card px-3.5 py-2.5 flex flex-col gap-1.5" data-testid="bracelets-printed">
+      <div className="shrink-0 rounded-[12px] border bg-card px-3.5 py-2.5 flex flex-col gap-1.5" data-testid="bracelets-printed">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
             <Users className="w-3.5 h-3.5" />
@@ -1712,7 +1712,7 @@ export function SaleDetail(props: SaleDetailProps) {
         </div>
       </div>
     ) : detail?.pickupCode && txn.kind === 'fnb' ? (
-      <div className="shrink-0 rounded-xl border bg-card px-3.5 py-3 flex items-center gap-3 flex-wrap">
+      <div className="shrink-0 rounded-[12px] border bg-card px-3.5 py-3 flex items-center gap-3 flex-wrap">
         <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
           <Hash className="w-4 h-4 text-primary" />
           Pickup ticket
@@ -1748,7 +1748,7 @@ export function SaleDetail(props: SaleDetailProps) {
         <div className={`flex flex-col gap-2 ${stacked ? 'shrink-0' : 'min-h-0 overflow-y-auto pb-1'}`}>
           <div className="flex items-start gap-3.5 shrink-0 rounded-2xl border bg-card px-4 py-3.5">
             <div
-              className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
+              className={`w-12 h-12 rounded-[12px] flex items-center justify-center shrink-0 ${
                 kind === 'fnb' ? 'bg-sky-500/15 text-sky-700 dark:text-sky-400' : 'bg-primary/15 text-primary'
               }`}
             >
@@ -1824,7 +1824,7 @@ export function SaleDetail(props: SaleDetailProps) {
             stay in view; the stacked layout still scrolls as a whole. */}
         <div className="flex flex-col min-h-0 gap-1.5">
         <div className={`flex flex-col gap-1.5 ${stacked ? '' : 'flex-1 min-h-0 overflow-y-auto pr-1 pb-1'}`}>
-          <Card className="px-3.5 py-3 shrink-0 bg-card shadow-none rounded-xl space-y-1">
+          <Card className="px-3.5 py-3 shrink-0 bg-card shadow-none rounded-[12px] space-y-1">
             <div className="pb-1 border-b text-[13px]">
               <div className="flex items-center justify-between min-h-[26px] text-muted-foreground">
                 <span>Subtotal</span>
@@ -1889,7 +1889,7 @@ export function SaleDetail(props: SaleDetailProps) {
               column, so the card follows the totals on the counter and on the
               handheld alike. */}
           {attempts.length > 0 && (
-            <Card className="px-3.5 py-2 shrink-0 bg-card shadow-none rounded-xl space-y-1">
+            <Card className="px-3.5 py-2 shrink-0 bg-card shadow-none rounded-[12px] space-y-1">
               <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                 {attempts.length === 1 ? 'Payment' : 'Payments'}
               </div>
@@ -2023,7 +2023,7 @@ export function SaleDetail(props: SaleDetailProps) {
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   variant="outline"
-                  className="h-11 rounded-xl bg-card text-sm font-semibold gap-2"
+                  className="h-11 rounded-[12px] bg-card text-sm font-semibold gap-2"
                   disabled={!closed || !mayReprint || reprintBusy || reprintItems.length === 0}
                   title={!mayReprint ? 'Reprinting needs the till’s reprint permission.' : undefined}
                   onClick={openReprint}
@@ -2038,7 +2038,7 @@ export function SaleDetail(props: SaleDetailProps) {
               </div>
               {issueKinds.length > 0 && (
                 <Button
-                  className="w-full h-12 rounded-xl text-[15px] font-bold gap-2"
+                  className="w-full h-12 rounded-[12px] text-[15px] font-bold gap-2"
                   disabled={!mayReprint || reprintBusy}
                   title={!mayReprint ? 'Printing wristbands needs the till’s reprint permission.' : undefined}
                   onClick={() =>
@@ -2061,7 +2061,7 @@ export function SaleDetail(props: SaleDetailProps) {
               {tookNoMoney ? (
                 <>
                   <Button
-                    className="w-full h-12 rounded-xl text-[15px] font-bold gap-2 bg-rose-500 hover:bg-rose-600 text-white"
+                    className="w-full h-12 rounded-[12px] text-[15px] font-bold gap-2 bg-rose-500 hover:bg-rose-600 text-white"
                     disabled={!mayVoid}
                     onClick={() => setShowVoid(true)}
                     data-testid="void-sale"
@@ -2087,7 +2087,7 @@ export function SaleDetail(props: SaleDetailProps) {
               ) : (
                 <>
                   <Button
-                    className={`w-full h-12 rounded-xl text-[15px] font-bold gap-2 text-white ${
+                    className={`w-full h-12 rounded-[12px] text-[15px] font-bold gap-2 text-white ${
                       offline ? 'bg-amber-600 hover:bg-amber-700' : 'bg-rose-500 hover:bg-rose-600'
                     }`}
                     disabled={!refundable || !mayRefund}

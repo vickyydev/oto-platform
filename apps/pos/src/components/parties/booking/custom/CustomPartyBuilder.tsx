@@ -440,7 +440,7 @@ export function CustomPartyBuilder({
                   enterKeyHint="search"
                   autoComplete="off"
                   maxLength={100}
-                  className="h-11 rounded-xl bg-card pl-10 pr-10 text-[15px]"
+                  className="h-11 rounded-[12px] bg-card pl-10 pr-10 text-[15px]"
                   data-testid="custom-search"
                 />
                 {searching && (
@@ -578,19 +578,19 @@ export function CustomPartyBuilder({
                 <div className={`rounded-2xl border bg-card p-3.5 grid gap-3 items-end ${fill ? 'grid-cols-[minmax(0,1fr)_120px_96px]' : 'grid-cols-2 xl:grid-cols-[minmax(0,1fr)_120px_96px]'}`}>
                   <div className={`space-y-1.5 min-w-0 ${fill ? '' : 'col-span-2 xl:col-span-1'}`}>
                     <Label htmlFor="custom-typed-name" className="text-[13px] font-semibold">Item</Label>
-                    <Input id="custom-typed-name" value={typed.name} maxLength={200} onChange={(e) => setTyped({ ...typed, name: e.target.value })} className="h-12 rounded-xl text-[15px]" />
+                    <Input id="custom-typed-name" value={typed.name} maxLength={200} onChange={(e) => setTyped({ ...typed, name: e.target.value })} className="h-12 rounded-[12px] text-[15px]" />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="custom-typed-price" className="text-[13px] font-semibold">Price ฿ each</Label>
-                    <Input id="custom-typed-price" type="number" min={0} value={typed.price} onChange={(e) => setTyped({ ...typed, price: e.target.value })} className="h-12 rounded-xl text-[15px] font-semibold tabular-nums" />
+                    <Input id="custom-typed-price" type="number" min={0} value={typed.price} onChange={(e) => setTyped({ ...typed, price: e.target.value })} className="h-12 rounded-[12px] text-[15px] font-semibold tabular-nums" />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="custom-typed-qty" className="text-[13px] font-semibold">Quantity</Label>
-                    <Input id="custom-typed-qty" type="number" min={1} value={typed.qty} onChange={(e) => setTyped({ ...typed, qty: Math.max(1, Number(e.target.value) || 1) })} className="h-12 rounded-xl text-[15px] font-semibold tabular-nums" />
+                    <Input id="custom-typed-qty" type="number" min={1} value={typed.qty} onChange={(e) => setTyped({ ...typed, qty: Math.max(1, Number(e.target.value) || 1) })} className="h-12 rounded-[12px] text-[15px] font-semibold tabular-nums" />
                   </div>
                   <Button
                     type="button"
-                    className="col-span-full h-12 rounded-xl gap-2 text-[15px] font-bold"
+                    className="col-span-full h-12 rounded-[12px] gap-2 text-[15px] font-bold"
                     disabled={!typed.name.trim() || typed.price.trim() === '' || !!typedPriceProblem}
                     onClick={() => {
                       onChange(withTypedLine(d, typed.name, typed.qty, Number(typed.price)));

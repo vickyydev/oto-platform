@@ -112,7 +112,7 @@ export function StrandedList({
             className={
               till
                 ? 'rounded-[10px] bg-background px-3 py-2.5 flex flex-col gap-2 @2xl/stranded:flex-row @2xl/stranded:items-center @2xl/stranded:justify-between'
-                : 'rounded-xl bg-muted/40 p-3 space-y-2'
+                : 'rounded-[12px] bg-muted/40 p-3 space-y-2'
             }
           >
             <RowDetail row={row} />

@@ -578,7 +578,7 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
         </div>
         <ul className="flex max-h-40 min-h-0 flex-col gap-2 overflow-y-auto @3xl/paid:max-h-none @3xl/paid:flex-1">
           {sale.lines.map((line) => (
-            <li key={line.id} className="list-none rounded-xl border bg-background px-3 py-2.5">
+            <li key={line.id} className="list-none rounded-[12px] border bg-background px-3 py-2.5">
               <div className="truncate text-sm font-bold" title={line.ticketType.name}>{line.ticketType.name}</div>
               {line.kids > 0 && <div className="flex justify-between text-[13px]"><span className="font-semibold">Kids</span><span className="font-semibold">× {line.kids}</span></div>}
               {line.adults > 0 && <div className="flex justify-between text-[13px]"><span className="font-semibold">Adults</span><span className="font-semibold">× {line.adults}</span></div>}

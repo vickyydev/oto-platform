@@ -118,7 +118,7 @@ const MAIN_BUTTON =
   'h-(--btn) px-3 rounded-[14px] gap-2 text-base font-bold whitespace-normal leading-tight compact:px-2.5 compact:gap-1.5 compact:text-sm compact:whitespace-nowrap';
 const FOOT_GRID = 'grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2.5 compact:grid-cols-[auto_minmax(0,1fr)] compact:gap-2';
 /** SCRUM-1236 — the Host and guests fields as the counter iPad draws them. */
-const FIELD = 'h-14 rounded-xl bg-card text-base';
+const FIELD = 'h-14 rounded-[12px] bg-card text-base';
 
 const fmtDate = (iso: string) => dayHeadingOf(iso, true);
 
@@ -682,7 +682,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                       placeholder={BOOKING_NOTE_HINT}
                       value={draft.note}
                       onChange={(e) => set('note', e.target.value)}
-                      className="min-h-14 rounded-xl bg-card text-base"
+                      className="min-h-14 rounded-[12px] bg-card text-base"
                     />
                   </div>
                 </div>
@@ -721,7 +721,7 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                   />
                   <SummaryCell label="Note" value={draft.note.trim() || null} />
                 </SummaryCard>
-                <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-[13px] flex items-start gap-2.5">
+                <div className="rounded-[12px] border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-[13px] flex items-start gap-2.5">
                   <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
                   <span>
                     Saved without a deposit, the booking reads{' '}
@@ -732,12 +732,12 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                 {approvalRefusal && <ApprovalRefusedNote note={approvalRefusal.note} />}
                 {slotFull && !approvalAsk && !approvedRequestId && !approvalRefusal && <SlotWarning />}
                 {approvedRequestId && (
-                  <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-sm" data-testid="booking-approved">
+                  <div className="rounded-[12px] border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-sm" data-testid="booking-approved">
                     <p className="font-semibold flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> A manager approved this booking</p>
                   </div>
                 )}
                 {approvalAsk && !approvedRequestId && (
-                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-sm space-y-1" data-testid="booking-needs-approval">
+                  <div className="rounded-[12px] border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-sm space-y-1" data-testid="booking-needs-approval">
                     <p className="font-semibold flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-amber-600" /> A manager must approve this booking</p>
                     <p className="text-muted-foreground">{approvalAsk.explanation}</p>
                     <p className="text-muted-foreground">{approvalAsk.subjectLabel}</p>
@@ -977,7 +977,7 @@ function SummaryCell({ label, value }: { label: string; value: string | null }) 
 
 function ApprovalRefusedNote({ note }: { note: string | null }) {
   return (
-    <div className="h-full rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-[13px] leading-snug flex gap-2.5" data-testid="booking-approval-refused">
+    <div className="h-full rounded-[12px] border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-[13px] leading-snug flex gap-2.5" data-testid="booking-approval-refused">
       <ShieldAlert className="w-[18px] h-[18px] text-red-600 shrink-0 mt-px" />
       <div className="min-w-0 space-y-0.5">
         <p className="font-bold text-red-700 dark:text-red-400">A manager refused a fourth party at this time</p>
@@ -990,7 +990,7 @@ function ApprovalRefusedNote({ note }: { note: string | null }) {
 
 function SlotWarning() {
   return (
-    <div className="h-full rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-[13px] leading-snug flex items-start gap-2.5" data-testid="booking-slot-warning">
+    <div className="h-full rounded-[12px] border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-[13px] leading-snug flex items-start gap-2.5" data-testid="booking-slot-warning">
       <AlertTriangle className="w-[18px] h-[18px] text-amber-600 mt-px shrink-0" />
       <span>{SLOT_WARNING}</span>
     </div>
@@ -1000,7 +1000,7 @@ function SlotWarning() {
 /** SCRUM-1236 — a step's check that stops Next, as a card in the alerts rail. */
 function ProblemCard({ text }: { text: string }) {
   return (
-    <div className="h-full rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-[13px] leading-snug flex items-start gap-2.5">
+    <div className="h-full rounded-[12px] border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-[13px] leading-snug flex items-start gap-2.5">
       <AlertTriangle className="w-[18px] h-[18px] text-destructive mt-px shrink-0" />
       <span>{text}</span>
     </div>

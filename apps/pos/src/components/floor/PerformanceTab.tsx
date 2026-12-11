@@ -178,7 +178,7 @@ function PerformanceFigures({
                 { label: '2 hours', value: ticketMix.twoHour },
                 { label: 'Full day', value: ticketMix.fullDay },
               ].map((m) => (
-                <div key={m.label} className="rounded-xl bg-background px-2 py-3.5 text-center">
+                <div key={m.label} className="rounded-[12px] bg-background px-2 py-3.5 text-center">
                   <div className="text-3xl font-extrabold tabular-nums">{m.value}</div>
                   <div className="text-xs text-muted-foreground mt-1">{m.label}</div>
                 </div>

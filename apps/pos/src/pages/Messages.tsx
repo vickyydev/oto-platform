@@ -105,7 +105,7 @@ function GuestRow({ guest, active, onSelect, look }: { guest: PosGuest; active: 
       className={
         till
           ? cn(
-              'w-full shrink-0 text-left px-3.5 py-2.5 rounded-xl flex flex-col gap-0.5 transition-colors',
+              'w-full shrink-0 text-left px-3.5 py-2.5 rounded-[12px] flex flex-col gap-0.5 transition-colors',
               active ? 'border-[1.5px] border-primary bg-primary/10' : 'border bg-card hover:bg-muted/50',
             )
           : `w-full text-left px-4 py-3 border-b flex flex-col gap-0.5 transition-colors ${active ? 'bg-primary/10' : 'hover:bg-muted/50'}`
@@ -321,7 +321,7 @@ function FindGuest({
   const till = look === 'till';
   /** A row to pick: a finger-high card on the iPad, a divided row on the phone. */
   const pickRow = till
-    ? 'w-full min-h-14 text-left px-3.5 py-2 rounded-xl border bg-card hover:bg-muted/50 flex items-center justify-between gap-2.5'
+    ? 'w-full min-h-14 text-left px-3.5 py-2 rounded-[12px] border bg-card hover:bg-muted/50 flex items-center justify-between gap-2.5'
     : 'w-full text-left px-3 py-2 hover:bg-muted/50';
   const rowList = till ? 'flex flex-col gap-1.5' : 'rounded-lg border divide-y';
   const [term, setTerm] = useState('');
@@ -492,7 +492,7 @@ function FindGuest({
                     <div
                       key={f.key}
                       aria-disabled="true"
-                      className={cn('flex flex-col gap-0.5 opacity-50', till ? 'px-3.5 py-2 rounded-xl border bg-card' : 'px-3 py-2')}
+                      className={cn('flex flex-col gap-0.5 opacity-50', till ? 'px-3.5 py-2 rounded-[12px] border bg-card' : 'px-3 py-2')}
                     >
                       <span className="font-semibold truncate">{f.name}</span>
                       <span className="text-xs text-muted-foreground">
@@ -639,7 +639,7 @@ export function PosMessagesView({ look }: { look?: MessagesLook } = {}) {
             <label className="relative block">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
-                className={till ? 'pl-9 h-11 rounded-xl bg-card' : 'pl-9 h-10'}
+                className={till ? 'pl-9 h-11 rounded-[12px] bg-card' : 'pl-9 h-10'}
                 placeholder="Search by name or phone"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -724,13 +724,13 @@ export function PosMessagesView({ look }: { look?: MessagesLook } = {}) {
                   )}
                   <div className="flex items-end gap-2">
                     <Textarea
-                      className={cn('resize-none min-h-[48px] max-h-32', till && 'rounded-xl')}
+                      className={cn('resize-none min-h-[48px] max-h-32', till && 'rounded-[12px]')}
                       placeholder={`Text message to ${recipient.name}`}
                       value={draft}
                       maxLength={POS_MESSAGE_MAX}
                       onChange={(e) => setDraft(e.target.value)}
                     />
-                    <Button type="button" className={cn('h-12 px-4 shrink-0 gap-2', till && 'rounded-xl font-bold')} disabled={!draft.trim()} onClick={() => setChecking(true)}>
+                    <Button type="button" className={cn('h-12 px-4 shrink-0 gap-2', till && 'rounded-[12px] font-bold')} disabled={!draft.trim()} onClick={() => setChecking(true)}>
                       <Send className="w-4 h-4" />
                       <span className="hidden sm:inline">Check and send</span>
                     </Button>
