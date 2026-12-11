@@ -10,6 +10,8 @@ For a displaced screen, an eligible saved ticket sale uses Held sales. Ticket dr
 
 The ten API review cases cover competing screens, revocation, expiry, same-screen sign-in, sale submission after displacement, and rehearsal of the migration with two sessions at one till. Combined station and network POS tests passed 239 checks.
 
+The code on staging is `45103987a0cf1475f9b95bb9db2cd31a6410a65d` on the API and both till services. The focused totals after integrating A, B and C were 80 API tests, 239 POS tests and 69 box tests, plus six package typechecks and changed-file lint. At the designated virtual station a reception session was refused, and the manager saw the holder named in the confirmation dialog. Cancel kept that holder's seat. An existing staging demo session was still sending heartbeats. The confirmed takeover, same-screen sale handoff and eligible ticket hold were pending when these two pictures were captured. [Occupied test station](../qa/jira-comments/attachments/SCRUM-1253/staging-station-occupied.png) · [Manager confirmation](../qa/jira-comments/attachments/SCRUM-1253/staging-manager-confirm.png)
+
 ## SCRUM-1254, Till never freezes on a network stall
 
 | Calls | Deadline and behavior |
@@ -35,3 +37,5 @@ An invented unpaid-sale response showed Resume disabled with its reason. A simul
 Five wristbands on one simulated printer kept their order while a sixth command reached a second printer. The kitchen slip finished while the first band was still waiting. The five waiting or in-flight jobs had the expected disk states. The box fetched the next batch immediately and reported each result once. Terminal commands stayed serial. Receipts with a safe pre-write connection failure get their first three retries three seconds apart. The existing 20-attempt cap still applies.
 
 The box package passed 146 focused tests, both package typechecks and touched-file lint. The archive extracted on a Windows bench completed six simulated jobs in two polls with outbound sockets blocked. The staging API embeds the virtual box agent. On revision `97eac6feef4e1a30cc27d9c3a69a3cf83880bb55`, Render job `job-dcdrh9tg1s2s73f6f75g` passed the three independent-printer, terminal and receipt checks using simulated devices. A physical Pi and paper were outside these checks. [Staging job results](../qa/jira-comments/attachments/SCRUM-1255/box-printer-staging-checks.png)
+
+The combined A–C archive `oto-box-0.1.0-20261211-45103987a.tgz` is 2,110,851 bytes. SHA-256 is `8dd06ac43aaeaa95d1e4db33f8d5436b4e88368518f0b74dea40d48d63db1245`. The freshly extracted executable matched the manifest and passed the same six-job bench. The owner subsequently approved D and E. E1, E2 and E9 add box work for the final G3 candidate. Physical installation awaits separate approval after closing, Till 2 first.
