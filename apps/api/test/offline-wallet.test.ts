@@ -31,7 +31,7 @@ import { boxStoreFor } from '../src/lib/box-store';
 import { currentBandKey } from '../src/services/bands';
 import { attachInProcessBox, detachInProcessBox, issueClaimCode } from '../src/services/box';
 import { overdraftAlertKey } from '../src/services/sync-wallet';
-import { createWalletWithGrant } from '../src/services/wallet';
+import { createWalletWithGrant, loadWallet } from '../src/services/wallet';
 import { injectedTransport, type CuttableLink } from './box-link';
 
 /**
@@ -465,16 +465,22 @@ const presses: { box2?: string } = {};
 
 it('takes several bands within each offline cap, rolls back a refused group, and replays a held group once', async () => {
   const keys: string[] = [];
+  const ids: string[] = [];
   for (let i = 0; i < 3; i++) {
     const key = mintVoucherQr();
-    await ctx.db.transaction(tx => createWalletWithGrant(tx, { operatorId, accountId: null }, {
+    const { wallet: granted } = await ctx.db.transaction(tx => createWalletWithGrant(tx, { operatorId, accountId: null }, {
       actionId: newId(), branchId, source: i === 2 ? 'prepaid_food' : 'ticket_sale', amountSatang: 50_000,
       keys: [{ kind: 'voucher_qr', value: key }],
     }));
     keys.push(key);
+    ids.push(granted.id);
   }
+  await ctx.db.transaction(tx => loadWallet(tx, { operatorId, accountId: null }, {
+    actionId: newId(), branchId, walletId: ids[0]!, amountSatang: 12_000, source: 'prepaid_food',
+  }));
   await agent1.syncWallets();
-  const order = await foodOrder(cookies.till1, till1, Math.floor(60_000 / unitSatang) + 1);
+  const draft = await foodOrder(cookies.till1, till1, Math.floor(60_000 / unitSatang) + 1);
+  const order = { ...draft, cart: { ...draft.cart, creditGuestWalletId: ids[0]! } };
   const ask = (keys: string[]) => keys.map(key => ({ key, useCredit: true, actionId: newId() }));
   const wallets = ask(keys.slice(0, 2));
   await agent1.setOffline(true, { reason: 'ZZ TEST grouped offline credit' });
@@ -502,5 +508,10 @@ it('takes several bands within each offline cap, rolls back a refused group, and
   await drain(agent1);
   const recorded = await ctx.db.select().from(paymentAttempt).where(and(eq(paymentAttempt.saleId, order.saleId), eq(paymentAttempt.methodCode, 'wallet_credit')));
   expect(recorded.map(p => p.amountSatang)).toEqual([30_000, 30_000]);
+  const foodByWallet = new Map(recorded.map(p => {
+    const info = p.payload as { walletId: string; foodSpentSatang?: number };
+    return [info.walletId, info.foodSpentSatang ?? 0];
+  }));
+  expect([foodByWallet.get(ids[0]!), foodByWallet.get(ids[1]!)]).toEqual([12_000, 0]);
   expect(await ctx.db.select().from(walletEntry).where(and(eq(walletEntry.saleId, order.saleId), eq(walletEntry.kind, 'spend')))).toHaveLength(2);
 });

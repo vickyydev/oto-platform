@@ -333,8 +333,10 @@ export function FnbPayment({ total, wristband, pickupCode, stage, onBack, credit
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-xl bg-primary/20 text-primary flex items-center justify-center shrink-0"><CheckCircle2 className="w-6 h-6" /></div>
                 <div className="min-w-0 flex-1">
-                  <div className="font-bold text-lg">No payment needed</div>
-                  <div className="text-sm text-muted-foreground">This order is fully covered — nothing to collect. Tap below to send it to the kitchen.</div>
+                  <div className="font-bold text-lg">{creditCoversAll ? 'Pay with wristband credit' : 'No payment needed'}</div>
+                  {creditCoversAll && <div className="text-sm text-muted-foreground">
+                    Confirm to use ฿{groupedSatangText(creditPending)} in wristband credit.
+                  </div>}
                 </div>
               </div>
               <Button className="mt-4 w-full" size="lg" disabled={!stage.canSubmit} onClick={() => void stage.submit()}>Complete Order</Button>

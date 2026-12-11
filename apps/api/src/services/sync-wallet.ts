@@ -844,7 +844,11 @@ async function applyWalletSpent(
 
 async function applyWalletGroup(tx: Tx, scope: BatchScope, event: PreparedEvent, payload: OfflineWalletSpent): Promise<ApplyResult> {
   if (!payload.additionalSpends?.length) return applyWalletSpent(tx, scope, event, payload);
-  const parts = [payload, ...payload.additionalSpends.map(part => ({ ...payload, ...part, playCreditOnly: true }))];
+  const { saleId, source, businessDate, receipt, staffTokenJti, offlineFresh } = payload;
+  const order = { saleId, source, businessDate, receipt, staffTokenJti, offlineFresh };
+  const parts = [payload, ...payload.additionalSpends.map(part => ({
+    ...order, ...part, playCreditOnly: true, foodSpentSatang: 0,
+  }))];
   if (new Set(parts.map(p => p.walletId)).size !== parts.length || new Set(parts.map(p => p.actionId)).size !== parts.length) {
     throw conflict('WALLET_DUPLICATE', 'The same wristband or credit press appears twice in the offline order.', {});
   }

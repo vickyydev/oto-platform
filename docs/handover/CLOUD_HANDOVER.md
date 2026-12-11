@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**11 December 2026, 19:14 Bangkok, SCRUM-1268.** A mixed offline purchase now records the order guest's prepaid food on the correct wristband after reconnecting. The regression reproduced a duplicated ฿120 meal classification on the second band. The corrected replay records ฿120 on the first band and zero on the second, with ฿300 spent from each. Staging verification is in progress. The park release awaits approval after closing.
+
 **11 December 2026, 19:07 Bangkok, SCRUM-1268.** A cashier can scan additional wristbands at payment on F&B, Shop, phone, guest tabs and party guest orders. Credit is used in scan order. A child's prepaid meal money stays with the child. Local checks covered two ฿350 bands on one ฿700 sale, its refund, two tills using the same band, offline limits and reconnecting. Staging verification uses a dedicated test till and a disposable API database. The park tills and boxes await the owner's go after closing.
 
 **11 December 2026, SCRUM-1267, Radar Sales Insights and Customer Types verified on staging.** The API and Radar ran `feb61dbdd`. Floresta and Combined showed 105 guests and ฿37,942.52 in recorded admission revenue for 7–11 December. Guest counts, paid/free breakdowns, revenue shares and Sales Insights matched the staging reads. Thai rates and refunds passed the disposable receipt checks. The staging slot is free. SCRUM-1265, Takeaway and No Serve, remains Deployed. The G3 archive is rebuilt at `feb61dbdd`. All park releases await the owner's after-closing go and a green release commit. Full results, archive digest and screenshot links are in `docs/handover/TILLS_STAGING_RESULTS_2026-12-11.md`.

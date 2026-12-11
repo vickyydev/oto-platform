@@ -136,3 +136,5 @@ offline sale and print path, `packages/shared/src/station-bridge.ts`.
 The first scan keeps the order's guest and allergy details. The cashier can add or remove paying bands on the payment screen. Each row shows the holder, short code and available credit. Two ฿350 bands cover a ฿700 purchase. When an order costs less, the second band keeps the unused amount. A refund credits each original band.
 
 The receipt and customer display show the split. The API checks every selected band before recording a spend, including bands beyond the amount needed. The box uses each band's offline allowance and saves the spends together for replay. A retry uses the original ledger entries. Guest tab and party guest orders use the same payment controls. The change uses the existing database.
+
+An additional offline check put ฿120 of prepaid food on the order guest's band. After reconnecting, the two bands each had a ฿300 payment and only the guest's payment recorded the ฿120 meal portion. For the park rollout, bring the API up first so it can read the new box records, then update tills and boxes after closing with the owner's approval.
