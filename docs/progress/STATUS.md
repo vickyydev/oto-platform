@@ -1,3 +1,5 @@
+**11 December 2026, 15:42 Bangkok, SCRUM-1201.** The package titles on the admission screen are headings again. The four full-width browser checks expected the old span tags. The exact GitHub revision reproduced all four failures locally. After updating only those element names in the stored layout, all 87 checks passed with the same coordinates, labels and line counts.
+
 **11 December 2026, 15:24 Bangkok, SCRUM-1201.** The browser tests found the ticket grid had lost its package headings. The headings are back. The customer-display tests now wait until the family sees the photo staff took and use the shutter the guest sees. The lock test uses the configured one-hour timeout, checks the park in Settings, and passes at both screen widths. The phone payment layout and the zero-baht gift sale also passed locally. GitHub's workspace unit tests and build passed on the preceding repair candidate. Production till releases are on hold.
 
 **11 December 2026, 14:55 Bangkok, SCRUM-1201.** Both till-header browser suites now check that every tab and the More button fit. All 168 header tests passed locally after the full GitHub run identified six failing width checks.
