@@ -256,7 +256,8 @@ function cartLineOf(
       lineTotal: toBaht(gross),
       ...(stay && service ? { dropOff: {
         registrationId: stay.registrationId, checkInId: stay.id, childName: stay.childName, childAge: stay.childAge,
-        service, serviceFeeTHB: toBaht(fee?.baseSatang ?? 0), hours: childRow?.stayHours ?? ticketType.hours,
+        service, serviceFeeTHB: toBaht(fee?.baseSatang ?? 0), hours: childRow?.doorChoice?.nannyHours ?? childRow?.stayHours ?? ticketType.hours,
+        nannyHours: childRow?.doorChoice?.nannyHours,
         lengthChosen: true, arrival: childRow?.doorChoice?.arrival,
         nannyId: service === 'nanny' ? childRow?.doorChoice?.nannyId ?? stay.nannyId ?? undefined : undefined,
       } } : {}),

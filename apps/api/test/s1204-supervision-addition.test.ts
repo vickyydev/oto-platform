@@ -1,7 +1,7 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auditLog, band, bandEvent, branch, checkin, sale, saleLine, saleSupervisionAddition, station, ticketPackage } from '@oto/db';
-import { childPickupReference, newId, saleReceiptDocument } from '@oto/shared';
+import { childPickupReference, newId, saleBandDocument, saleReceiptDocument } from '@oto/shared';
 import { startStayOnEntry } from '../src/services/gate-checkin';
 import { salePrintSnapshotOf } from '../src/services/sale-printing';
 import { countAt } from '../src/services/occupancy';
@@ -23,6 +23,7 @@ let stationId: string;
 let branchId: string;
 let operatorId: string;
 let twoHoursId: string;
+let fullDayId: string;
 
 beforeAll(async () => {
   ctx = await createTestContext();
@@ -34,6 +35,7 @@ beforeAll(async () => {
   stationId = (tills.find((s) => s.codePrefix === 'T1') ?? tills[0]!).id;
   const packages = await ctx.db.select().from(ticketPackage).where(eq(ticketPackage.branchId, branchId));
   twoHoursId = packages.find((p) => p.name === '2 Hours Play')!.id;
+  fullDayId = packages.find((p) => p.name === 'Full Day Pass')!.id;
 }, 180_000);
 
 afterAll(async () => {
@@ -42,10 +44,10 @@ afterAll(async () => {
 });
 
 /** A family's admission paid at the till: one child and one adult on 2 Hours Play. */
-async function admission() {
+async function admission(packageId = twoHoursId) {
   await takeStation(ctx.app, cookie, stationId);
   const made = await ctx.app.inject({ method: 'POST', url: '/sales', headers: { cookie },
-    payload: { stationId, id: newId(), lines: [{ id: newId(), packageId: twoHoursId, kids: 1, adults: 1 }] } });
+    payload: { stationId, id: newId(), lines: [{ id: newId(), packageId, kids: 1, adults: 1 }] } });
   expect(made.statusCode, made.body).toBe(200);
   const id = made.json().sale.id as string;
   const closed = await ctx.app.inject({ method: 'POST', url: `/sales/${id}/finalise`, headers: { cookie }, payload: { actionId: newId() } });
@@ -82,9 +84,9 @@ function read(sourceId: string) {
   return ctx.app.inject({ method: 'GET', url: `/sales/${sourceId}/supervision-additions`, headers: { cookie } });
 }
 
-function add(sourceId: string, bandId: string, f: { checkinId: string; registrationId: string }, actionId = newId()) {
+function add(sourceId: string, bandId: string, f: { checkinId: string; registrationId: string }, actionId = newId(), nannyHours?: number) {
   return ctx.app.inject({ method: 'POST', url: `/sales/${sourceId}/supervision-additions`, headers: { cookie },
-    payload: { actionId, stationId, bandId, registrationId: f.registrationId, checkinId: f.checkinId } });
+    payload: { actionId, stationId, bandId, registrationId: f.registrationId, checkinId: f.checkinId, nannyHours } });
 }
 
 function finalise(chargeId: string) {
@@ -97,6 +99,85 @@ async function stayOf(checkinId: string) {
 }
 
 describe('adding Drop-Off to a child already inside', () => {
+  it('books four nanny hours on a full-day pass, keeps admission and prices one care booking on retry', async () => {
+    const source = await admission(fullDayId);
+    const f = await form({ service: 'nanny', ageYears: 2 });
+    const action = newId();
+    const made = await add(source.id, source.kid.id, f, action, 4);
+    expect(made.statusCode, made.body).toBe(200);
+    expect(made.json().addition).toMatchObject({ hours: 4, feeSatang: 132_000, amountSatang: 132_000 });
+    const chargeId = made.json().sale.id as string;
+    const duplicate = await add(source.id, source.kid.id, f, action, 4);
+    expect(duplicate.json()).toMatchObject({ replay: true, sale: { id: chargeId } });
+    expect((await add(source.id, source.kid.id, f, action, 3)).statusCode).toBe(409);
+    const result = await finalise(chargeId);
+    expect(result.statusCode, result.body).toBe(200);
+    expect(await stayOf(f.checkinId)).toMatchObject({ bandId: source.kid.id, bookedMinutes: 240 });
+    const [admissionLine] = await ctx.db.select().from(saleLine).where(eq(saleLine.id, source.kid.saleLineId!));
+    expect(admissionLine).toMatchObject({ ticketPackageId: fullDayId, stayHours: 8 });
+    const [originalSale] = await ctx.db.select().from(sale).where(eq(sale.id, source.id));
+    const snapshot = await salePrintSnapshotOf(ctx.db, originalSale!);
+    expect(snapshot.bands).toHaveLength(2);
+    for (const band of snapshot.bands) {
+      expect(saleBandDocument(snapshot, band, new Date()).ticketTiming?.stayHours).toBe(8);
+    }
+  });
+
+  it('rejects three nanny hours on a two-hour ticket and allows one', async () => {
+    const source = await admission();
+    const f = await form({ service: 'nanny', ageYears: 2 });
+    const tooLong = await add(source.id, source.kid.id, f, newId(), 3);
+    expect(tooLong.statusCode, tooLong.body).toBe(400);
+    expect(await ctx.db.select().from(saleSupervisionAddition).where(eq(saleSupervisionAddition.checkinId, f.checkinId))).toEqual([]);
+    const shorter = await add(source.id, source.kid.id, f, newId(), 1);
+    expect(shorter.statusCode, shorter.body).toBe(200);
+    expect(shorter.json().addition).toMatchObject({ hours: 1, feeSatang: 33_000 });
+  });
+
+  it('saves three hours of care with a full-day admission and restores them for a later check-in', async () => {
+    const f = await form({ service: 'nanny', ageYears: 2 });
+    const saleId = newId();
+    const made = await ctx.app.inject({ method: 'POST', url: '/sales', headers: { cookie }, payload: {
+      id: saleId, stationId, lines: [{ id: f.checkinId, packageId: fullDayId, kids: 1, adults: 0,
+        doorChoice: { service: 'nanny', nannyHours: 3, arrival: 'later' },
+        serviceFee: { label: 'Nanny (3h)', amountSatang: 99_000 } }],
+    } });
+    expect(made.statusCode, made.body).toBe(200);
+    const waiting = await ctx.app.inject({ method: 'GET', url: `/sales/${saleId}`, headers: { cookie } });
+    expect(waiting.statusCode, waiting.body).toBe(200);
+    expect(waiting.json().lines).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: 'kids', stayHours: 8,
+        doorChoice: expect.objectContaining({ service: 'nanny', nannyHours: 3 }) }),
+    ]));
+    const paid = await finalise(saleId);
+    expect(paid.statusCode, paid.body).toBe(200);
+    const left = await ctx.app.inject({ method: 'POST', url: '/checkin/leave-as-booked', headers: { cookie },
+      payload: { saleId, entries: [{ checkinId: f.checkinId }] } });
+    expect(left.statusCode, left.body).toBe(200);
+    expect(await stayOf(f.checkinId)).toMatchObject({ status: 'registered', bookedMinutes: 180 });
+    const detail = await ctx.app.inject({ method: 'GET', url: `/sales/${saleId}`, headers: { cookie } });
+    expect(detail.statusCode, detail.body).toBe(200);
+    expect(detail.json().lines).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: 'kids', ticketPackageId: fullDayId, stayHours: 8,
+        pickupStay: expect.objectContaining({ service: 'nanny', bookedMinutes: 180 }) }),
+      expect.objectContaining({ kind: 'service_fee', label: 'Nanny (3h)', grossSatang: 99_000 }),
+    ]));
+  });
+
+  it('quotes the chosen hours on a new sale and rejects an incorrect fee or duration', async () => {
+    const quote = (packageId: string, hours: number, amountSatang: number) =>
+      ctx.app.inject({ method: 'POST', url: '/sales/quote', headers: { cookie }, payload: {
+        stationId, lines: [{ id: newId(), packageId, kids: 1, adults: 0,
+          doorChoice: { service: 'nanny', nannyHours: hours }, serviceFee: { label: `Nanny (${hours}h)`, amountSatang } }],
+      } });
+    const correct = await quote(fullDayId, 3, 99_000);
+    expect(correct.statusCode, correct.body).toBe(200);
+    const wrongPrice = await quote(fullDayId, 3, 33_000);
+    expect(wrongPrice.statusCode, wrongPrice.body).toBe(409);
+    expect(wrongPrice.json().error.code).toBe('NANNY_PRICE_CHANGED');
+    expect((await quote(twoHoursId, 3, 99_000)).statusCode).toBe(400);
+  });
+
   it('charges the fee only, makes no band, and ties the stay to the existing band at once', async () => {
     const source = await admission();
     const entered = new Date(Date.now() - 30 * 60_000);

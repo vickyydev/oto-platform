@@ -353,6 +353,12 @@ describe('the cart, rebuilt from the platform’s read of the sale', () => {
     expect(rebuildResumedSale(known, catalogue)!.lines[1]!.dropOff).toMatchObject({
       registrationId: 'reg-1', checkInId: 'stay-1', service: 'nanny', nannyId: 'nanny-1', childAge: 6, hours: 2, serviceFeeTHB: 100,
     });
+    const shorter = { ...known, lines: known.lines.map(line => line.doorChoice
+      ? { ...line, doorChoice: { ...line.doorChoice, nannyHours: 1 } } : line) };
+    const resumed = rebuildResumedSale(shorter, catalogue)!.lines[1]!;
+    expect(resumed.dropOff).toMatchObject({ nannyHours: 1, hours: 1 });
+    expect(resumed.ticketType.hours).toBe(2);
+
 
     const food = detail({ lines: [row({ kind: 'fnb_item', cartLineId: 'f-1', quantity: 1, unitSatang: 12_000, grossSatang: 12_000 })] });
     expect(rebuildResumedSale(food, catalogue)).toBeNull();

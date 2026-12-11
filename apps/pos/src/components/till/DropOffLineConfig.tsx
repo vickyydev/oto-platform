@@ -13,6 +13,7 @@ import { resolveRateToday } from '@/lib/pricingMode';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { TicketCard } from './TicketCard';
+import { NannyHoursSelect } from './NannyHoursSelect';
 import { AddOnsGrid } from './AddOnsGrid';
 import { QuantityStepper } from '@/components/shared/QuantityStepper';
 import { ArrowLeft, Baby, UserCheck, AlertTriangle, Users, Footprints } from 'lucide-react';
@@ -25,6 +26,7 @@ export interface DropOffLineUpdate {
   arrival?: 'now' | 'later';
   ticketType?: TicketType;
   service?: DropOffServiceType;
+  nannyHours?: number;
   nannyId?: string;
   nannyName?: string;
 }
@@ -172,8 +174,8 @@ export function DropOffLineConfig({
           <h3 className="text-xl font-semibold mb-1">Play ticket length</h3>
           <p className="text-sm text-muted-foreground mb-3">
             {lengthChosen
-              ? 'Sets both the play time and the nanny supervision hours.'
-              : 'Choose a length to price this child (also sets nanny hours).'}
+              ? 'Sets the admission time and the longest nanny booking.'
+              : 'Choose the play length to price admission.'}
           </p>
           <div className="grid grid-cols-2 gap-4">
             {tickets.map((t) => (
@@ -214,6 +216,10 @@ export function DropOffLineConfig({
         </div>
 
         {/* Nanny picker (relaxed ratio — one nanny may cover several kids). */}
+        {lengthChosen && d.service === 'nanny' && (
+          <NannyHoursSelect ticketHours={line.ticketType.hours} fullDayHours={pricing.fullDayHours}
+            value={d.hours} onChange={nannyHours => onUpdate(line.id, { nannyHours })} />
+        )}
         {d.service === 'nanny' && (
           <div className="space-y-2">
             <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5 uppercase tracking-wide">

@@ -1202,6 +1202,7 @@ export default function MobileTill() {
               arrival: update.arrival ?? l.dropOff.arrival,
               service,
               hours: ticketType.hours,
+              nannyHours: service === 'nanny' ? update.nannyHours ?? l.dropOff.nannyHours : undefined,
               lengthChosen,
               nannyId,
               nannyName,

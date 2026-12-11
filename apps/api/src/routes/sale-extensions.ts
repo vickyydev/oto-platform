@@ -107,7 +107,7 @@ export async function saleExtensionRoutes(app: App) {
     params: Params,
     body: z.object({
       actionId: z.string().min(1).max(160), stationId: z.string().uuid(), bandId: z.string().uuid(),
-      registrationId: z.string().uuid(), checkinId: z.string().uuid(),
+      registrationId: z.string().uuid(), checkinId: z.string().uuid(), nannyHours: z.number().int().min(1).max(8).optional(),
     }).strict() } }, async (req) => {
     const auth = req.requireAuth();
     if (auth.stationId !== req.body.stationId) throw errors.conflict('SUPERVISION_ADDITION_COUNTER_REQUIRED', 'Choose this counter before taking a Drop-Off payment.');

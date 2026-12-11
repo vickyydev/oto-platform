@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   additionServiceHours,
+  bookedCareMinutes,
+  maxNannyCareHours,
+  nannyHoursAllowed,
   additionServiceRefusal,
   additionStayClock,
   supervisionAdditionCharge,
@@ -28,6 +31,18 @@ describe('the charge is the fresh flow’s service fee, with no second ticket', 
 
   it('a nanny is the hourly rate × the child’s ticket hours', () => {
     expect(supervisionAdditionCharge({ service: 'nanny', stayHours: 2, pricing }).feeSatang).toBe(66_000);
+  });
+
+  it('limits the nanny choice to the admission and keeps the care clock separate from play', () => {
+    expect(maxNannyCareHours(null, 8)).toBe(8);
+    expect(nannyHoursAllowed('nanny', 3, 2)).toBe(false);
+    expect(nannyHoursAllowed('nanny', 3, 8)).toBe(true);
+    expect(nannyHoursAllowed('drop_off', 2, 8)).toBe(false);
+    for (const invalid of [0, 1.5, 9]) expect(nannyHoursAllowed('nanny', invalid, 8)).toBe(false);
+    expect(supervisionAdditionCharge({ service: 'nanny', stayHours: 8, nannyHours: 3, pricing }).feeSatang).toBe(99_000);
+    expect(bookedCareMinutes({ service: 'nanny', nannyHours: 3 }, 8, null)).toBe(180);
+    expect(bookedCareMinutes({ service: 'drop_off' }, 8, null)).toBe(480);
+    expect(bookedCareMinutes(undefined, null, null)).toBeNull();
   });
 
   it('a Full Day ticket charges a nanny for the park’s full-day hours', () => {

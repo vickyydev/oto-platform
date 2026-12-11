@@ -58,7 +58,14 @@ export async function applySupervisionAddition(tx: Tx, charge: typeof sale.$infe
   // Money taken is never refused here: a band whose time ran out while the
   // family paid still gets its stay, booked for the minute it has left.
   const startNow = clock.ok ? clock.startNow : true;
-  const bookedMinutes = clock.ok ? clock.bookedMinutes : 1;
+  const remaining = clock.ok ? clock.bookedMinutes : 1;
+  let bookedMinutes = remaining;
+  if (addition.service === 'nanny') {
+    const [chargeLine] = await tx.select({ payload: saleLine.payload }).from(saleLine)
+      .where(eq(saleLine.saleId, charge.id)).limit(1);
+    const hours = (chargeLine?.payload as { nannyHours?: number } | null)?.nannyHours;
+    if (hours !== undefined) bookedMinutes = Math.min(hours * 60, remaining ?? hours * 60);
+  }
   const patch = {
     status: startNow ? 'in_park' as const : 'registered' as const,
     checkedInAt: startNow ? now : null,

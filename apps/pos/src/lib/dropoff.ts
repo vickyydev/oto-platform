@@ -2,6 +2,7 @@ import { CheckIn, CartLine, TicketType, CustomerTier, DropOffServiceType, ChildF
 import {
   bahtFromSatang,
   dropOffFees,
+  maxNannyCareHours,
   satangFromBaht,
   type DropOffFeeLine,
   type DropOffPricing as SharedDropOffPricing,
@@ -171,7 +172,7 @@ export function dropOffServiceFee(
  * Build a drop-off cart line from a registered child: a single kid (kids:1,
  * adults:0, socks:0, addOns:[]) whose play time is priced by the chosen ticket
  * and whose drop-off/nanny fee rides in lineTotal via the `dropOff` metadata.
- * Supervised hours always follow the chosen play ticket. Staff must explicitly
+ * Care initially follows the play ticket. Staff can shorten nanny care and must explicitly
  * pick the length: until `lengthChosen` is true the line is unpriced (the caller
  * passes a placeholder ticket only to satisfy the type). buildCreditGrants mints
  * nothing extra for it but still counts the child toward the printed bracelets.
@@ -247,11 +248,18 @@ function pricingInSatang(pricing: DropOffPricing): SharedDropOffPricing {
   };
 }
 
+function bookedCareHours(line: CartLine, pricing: DropOffPricing): number {
+  const d = line.dropOff!;
+  const ticketHours = line.ticketType.hours || pricing.fullDayHours;
+  if (d.service !== 'nanny' || d.nannyHours === undefined) return ticketHours;
+  return Math.min(d.nannyHours, maxNannyCareHours(ticketHours, pricing.fullDayHours));
+}
+
 /**
  * Re-derive every drop-off line's fee + lineTotal across the whole cart so the
  * nanny fee is charged ONCE per nanny (shared by the siblings she covers), while
  * plain drop-off kids each keep their own one-time fee. For each assigned nanny
- * the fee = rate × the LONGEST play-ticket length among her covered length-chosen
+ * the fee = rate × the LONGEST booked care-ticket length among her covered length-chosen
  * kids, placed on the group's "owner" line (the longest-hours one; first wins
  * ties) and 0 on her other covered lines — so summing lineTotals counts it once.
  * Unassigned nanny lines carry a provisional own fee; unconfigured lines are 0.
@@ -279,7 +287,7 @@ export function normalizeDropOffFees(
     feeLines.push({
       id: l.id,
       service: d.service,
-      hours: l.ticketType.hours,
+      hours: bookedCareHours(l, pricing),
       lengthChosen: d.lengthChosen,
       nannyId: d.nannyId ?? null,
     });
@@ -289,7 +297,7 @@ export function normalizeDropOffFees(
   return lines.map((l) => {
     const d = l.dropOff;
     if (!d) return l;
-    const hours = l.ticketType.hours;
+    const hours = bookedCareHours(l, pricing);
     if (!d.lengthChosen) {
       return { ...l, lineTotal: 0, dropOff: { ...d, hours, serviceFeeTHB: 0 } };
     }
@@ -303,7 +311,7 @@ export function normalizeDropOffFees(
       ...l,
       // Price the child's ticket + socks + add-ons + service fee + food provision.
       lineTotal: computeLineTotal({ ...l, serviceFeeTHB }) + foodTHB,
-      dropOff: { ...d, hours, serviceFeeTHB },
+      dropOff: { ...d, hours, nannyHours: d.service === 'nanny' && d.nannyHours !== undefined ? hours : undefined, serviceFeeTHB },
     };
   });
 }
@@ -335,7 +343,7 @@ export function computeNannyGroups(
   for (const l of lines) {
     const d = l.dropOff;
     if (!d || !d.lengthChosen || d.service !== 'nanny') continue;
-    const h = l.ticketType.hours;
+    const h = bookedCareHours(l, pricing);
     if (d.nannyId) {
       const g = assigned.get(d.nannyId);
       if (g) {
