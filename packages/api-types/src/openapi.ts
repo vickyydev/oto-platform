@@ -4498,6 +4498,8 @@ export interface paths {
                             } | null;
                         }[];
                         pickupCode?: string;
+                        takeaway?: boolean;
+                        noServe?: boolean;
                         /** Format: uuid */
                         pickupClaimId?: string;
                         /** @default [] */
@@ -4742,6 +4744,8 @@ export interface paths {
                             } | null;
                         }[];
                         pickupCode?: string;
+                        takeaway?: boolean;
+                        noServe?: boolean;
                         /** Format: uuid */
                         pickupClaimId?: string;
                         /** @default [] */
@@ -4920,6 +4924,8 @@ export interface paths {
                                 } | null;
                             }[];
                             pickupCode?: string;
+                            takeaway?: boolean;
+                            noServe?: boolean;
                             /** Format: uuid */
                             pickupClaimId?: string;
                             /** @default [] */
@@ -5051,6 +5057,8 @@ export interface paths {
                         };
                         actionId?: string;
                         pickupCode?: string;
+                        takeaway?: boolean;
+                        noServe?: boolean;
                         wallet?: {
                             key: string;
                             useCredit?: boolean;
@@ -5437,6 +5445,8 @@ export interface paths {
                             } | null;
                         }[];
                         pickupCode?: string;
+                        takeaway?: boolean;
+                        noServe?: boolean;
                         /** Format: uuid */
                         pickupClaimId?: string;
                         /** @default [] */

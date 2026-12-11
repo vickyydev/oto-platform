@@ -8480,6 +8480,12 @@
                     "type": "string",
                     "maxLength": 12
                   },
+                  "takeaway": {
+                    "type": "boolean"
+                  },
+                  "noServe": {
+                    "type": "boolean"
+                  },
                   "pickupClaimId": {
                     "type": "string",
                     "format": "uuid"
@@ -9219,6 +9225,12 @@
                     "type": "string",
                     "maxLength": 12
                   },
+                  "takeaway": {
+                    "type": "boolean"
+                  },
+                  "noServe": {
+                    "type": "boolean"
+                  },
                   "pickupClaimId": {
                     "type": "string",
                     "format": "uuid"
@@ -9947,6 +9959,12 @@
                         "type": "string",
                         "maxLength": 12
                       },
+                      "takeaway": {
+                        "type": "boolean"
+                      },
+                      "noServe": {
+                        "type": "boolean"
+                      },
                       "pickupClaimId": {
                         "type": "string",
                         "format": "uuid"
@@ -10467,6 +10485,12 @@
                       "pickupCode": {
                         "type": "string",
                         "maxLength": 12
+                      },
+                      "takeaway": {
+                        "type": "boolean"
+                      },
+                      "noServe": {
+                        "type": "boolean"
                       },
                       "wallet": {
                         "type": "object",
@@ -11365,6 +11389,12 @@
                   "pickupCode": {
                     "type": "string",
                     "maxLength": 12
+                  },
+                  "takeaway": {
+                    "type": "boolean"
+                  },
+                  "noServe": {
+                    "type": "boolean"
                   },
                   "pickupClaimId": {
                     "type": "string",
