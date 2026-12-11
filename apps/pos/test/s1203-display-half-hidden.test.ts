@@ -118,6 +118,13 @@ describe('every staff surface', () => {
       const calls = page.split('\n').filter((line) => line.includes('setShowCustomerDisplay('));
       expect(calls.length).toBeGreaterThan(0);
       for (const line of calls) {
+        if (line.includes('onEnterNumber:')) {
+          expect(file).toBe('pages/Till.tsx');
+          expect(line.trim()).toBe('{...(!inlineDisplay ? { onEnterNumber: () => setShowCustomerDisplay(true) } : {})}');
+          expect(src('components/shared/CustomerDisplayNotice.tsx')).toContain(
+            '{numberStep && onEnterNumber && <Button variant="link" onClick={onEnterNumber}>Enter number here</Button>}');
+          continue;
+        }
         // A Show/Hide button's onClick, the header's toggle, or the waiting step's own Show button.
         expect(line).toMatch(/onClick=\{\(\) => setShowCustomerDisplay\(\(?v\)? => !v\)\}|onToggle: \(\) => setShowCustomerDisplay\(\(?v\)? => !v\)|\? \(\) => setShowCustomerDisplay\(true\) : undefined\}|onClick=\{\(\) => setShowCustomerDisplay\(true\)\}><Monitor className="w-4 h-4" \/>Show customer display<\/Button>/);
       }
