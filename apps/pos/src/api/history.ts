@@ -183,6 +183,8 @@ export interface ApiSaleListItem extends ApiSale {
 }
 
 export interface ApiSaleLine {
+  /** Present when the API supports correcting this complimentary add-on independently. */
+  removableFreeSocks?: boolean;
   id: string;
   lineNo: number;
   /** The till's cart line this unit came from — what the detail groups by. */
@@ -1419,6 +1421,11 @@ export interface SaleAdditionsRead {
 }
 export const readSaleAdditions = (saleId: string) =>
   api.get<SaleAdditionsRead>(`/sales/${encodeURIComponent(saleId)}/additions`);
+export const removeFreeSocks = (saleId: string, lineId: string, returnToStock: boolean) =>
+  api.post<{ saleLineId: string; quantityRemoved: number; stockUnitsRestored: number; replay: boolean }>(
+    `/sales/${encodeURIComponent(saleId)}/lines/${encodeURIComponent(lineId)}/remove-free-socks`,
+    { returnToStock }, { idempotencyKey: `remove-free-socks:${saleId}:${lineId}:${returnToStock}` },
+  );
 export const linkSaleAddition = (sourceSaleId: string, body: { actionId: string; addedSaleId: string }) =>
   api.post<{ addition: { id: string; sourceSaleId: string; addedSaleId: string; createdAt: string }; replay: boolean }>(
     `/sales/${encodeURIComponent(sourceSaleId)}/additions`, body,

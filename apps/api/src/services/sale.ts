@@ -106,6 +106,7 @@ import {
 } from '@oto/shared';
 import { errors } from '../lib/errors';
 import { audit } from './audit';
+import { effectiveSaleLines, isFreeSocksAddOn } from './sale-free-socks';
 import {
   assertCampaignLine,
   assertGroupAdultsPay,
@@ -6346,11 +6347,7 @@ export async function getSaleDetail(
   const [row] = await db.select().from(sale).where(eq(sale.id, saleId)).limit(1);
   if (!row || row.operatorId !== operatorId) throw errors.notFound('Sale not found');
   const additionalBillReceipt = await isAdditionalBillReceipt(db, operatorId, saleId);
-  const lines = await db
-    .select()
-    .from(saleLine)
-    .where(eq(saleLine.saleId, saleId))
-    .orderBy(asc(saleLine.lineNo));
+  const lines = await effectiveSaleLines(db, saleId);
   const discounts = await db
     .select()
     .from(saleDiscount)
@@ -6402,6 +6399,8 @@ export async function getSaleDetail(
   // so a till that lost it to a reload pays it on the same charge.
   const supervisionAddition = row.status === 'tendering' || row.status === 'paid'
     ? await foundSupervisionAdditionCharge(db, saleId) : null;
+  const refunds = await refundsOfSale(db, saleId);
+  const refundedLines = new Set(refunds.flatMap(entry => entry.lines.map(line => line.saleLineId)));
   return {
     timeExtension: timeExtension ?? null,
     supervisionAddition,
@@ -6429,7 +6428,7 @@ export async function getSaleDetail(
     partyDepositReviewRequired: partyRefund?.reviewRequired ?? false,
     partyDepositRetainableSatang: row.status === 'finalised' && !partyRefund?.reviewRequired ? partyRefund?.retainableSatang ?? 0 : 0,
     canCloseWithRetainedDeposit: row.status === 'finalised' && !!partyRefund && !partyRefund.reviewRequired && !partyRefund.inFlight && partyRefund.remainingSatang === 0 && partyRefund.retainableSatang > 0,
-    refunds: await refundsOfSale(db, saleId),
+    refunds,
     printJobs: await printJobsOfSale(db, saleId),
     bands: await bandsOfSale(db, saleId),
     /** S2-14a — the wallets this sale granted, each with the ONE QR its voucher printed. */
@@ -6447,6 +6446,7 @@ export async function getSaleDetail(
     taxBreakdown: row.taxBreakdown,
     taxConfig: row.taxConfig,
     lines: lines.map((line) => ({
+      ...(row.status === 'finalised' && isFreeSocksAddOn(line) && !refundedLines.has(line.id) ? { removableFreeSocks: true } : {}),
       id: line.id,
       lineNo: line.lineNo,
       cartLineId: line.cartLineId,

@@ -1628,6 +1628,7 @@ export function SaleDetail(props: SaleDetailProps) {
     openRefund,
     refundOpen,
     justRefundedId: justRefunded?.id ?? null,
+    onCorrected: refresh,
     fmt,
     scannedBand: props.scannedBand ?? null,
   });

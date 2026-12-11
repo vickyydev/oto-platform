@@ -3,6 +3,7 @@ import { sale, saleAddition, saleLine } from '@oto/db';
 import { newId } from '@oto/shared';
 import { errors } from '../lib/errors';
 import { audit } from './audit';
+import { withoutRemovedSocks } from './sale-free-socks';
 import type { ActorContext } from './sale';
 import type { Exec, Tx } from './tx';
 
@@ -95,8 +96,8 @@ export async function linkAddedSale(tx: Tx, actor: ActorContext, sourceSaleId: s
 /** Lines of the sales named, as History lists them: what was bought and how many. */
 async function itemsOf(db: Exec, saleIds: string[]) {
   if (!saleIds.length) return new Map<string, { label: string; quantity: number }[]>();
-  const rows = await db.select({ saleId: saleLine.saleId, label: saleLine.label, quantity: saleLine.quantity, kind: saleLine.kind })
-    .from(saleLine).where(inArray(saleLine.saleId, saleIds)).orderBy(asc(saleLine.lineNo));
+  const rows = await withoutRemovedSocks(db, await db.select().from(saleLine)
+    .where(inArray(saleLine.saleId, saleIds)).orderBy(asc(saleLine.lineNo)));
   const out = new Map<string, { label: string; quantity: number }[]>();
   for (const row of rows) {
     const list = out.get(row.saleId) ?? [];

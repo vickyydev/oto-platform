@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { assertPartyDepositHistory, partyRefundBalanceOf } from './party-deposit-balance';
 import { assertNoPendingExtensions, assertExtensionRefund, cancelSaleExtension } from './sale-extension-lifecycle';
 import { branch, device, paymentAttempt, refund, sale, saleLine, station } from '@oto/db';
@@ -50,6 +50,7 @@ import {
   walletTenderOf,
 } from './wallet';
 import { restockForRefund } from './stock';
+import { effectiveSaleLines } from './sale-free-socks';
 import { releaseOpenHold } from './sale-hold-release';
 import { releaseEventPassHold } from './event-pass-hold';
 import { queueRefundPrepSlips, refundPrepSlipNotes } from './prep-slips';
@@ -360,11 +361,7 @@ export async function refundSale(
     }
   }
 
-  const lines = await tx
-    .select()
-    .from(saleLine)
-    .where(eq(saleLine.saleId, saleId))
-    .orderBy(asc(saleLine.lineNo));
+  const lines = await effectiveSaleLines(tx, saleId);
   const earlier = await tx.select().from(refund).where(eq(refund.saleId, saleId));
   const refundedUnits = new Map<string, number>();
   const returnedUnits = new Map<string, number>();

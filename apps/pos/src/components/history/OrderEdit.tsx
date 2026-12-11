@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight, ListPlus, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { useLocation } from 'wouter';
-import { readSaleAdditions, type ApiSaleDetail, type SaleAdditionsRead } from '@/api/history';
+import { readSaleAdditions, removeFreeSocks, type ApiSaleDetail, type SaleAdditionsRead } from '@/api/history';
 import { membersApi } from '@/api/platform';
 import { apiMemberToMember } from '@/api/mappers';
 import { scanBand } from '@/api/wallet';
@@ -37,7 +37,7 @@ interface EditableItem {
   units?: { sold: number; returned: number };
 }
 
-type Step = 'menu' | 'remove' | 'replace' | 'add';
+type Step = 'menu' | 'remove' | 'replace' | 'add' | 'socks';
 
 /** SCRUM-1222 — the bracelet's credit could not be read: nothing opened, and the press may go again. */
 export const ADDITION_BAND_UNREAD =
@@ -69,6 +69,7 @@ export function useOrderEdit({
   openRefund,
   refundOpen,
   justRefundedId,
+  onCorrected,
   fmt,
   compact = false,
   scannedBand = null,
@@ -84,6 +85,7 @@ export function useOrderEdit({
   openRefund: (lineId?: string) => void;
   refundOpen: boolean;
   justRefundedId: string | null;
+  onCorrected: () => void;
   fmt: (iso: string) => string;
   compact?: boolean;
   /**
@@ -98,6 +100,8 @@ export function useOrderEdit({
   const [step, setStep] = useState<Step | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [socksLineId, setSocksLineId] = useState<string | null>(null);
+  const [returnToStock, setReturnToStock] = useState(false);
   /** Replace: the refund this screen opened, and the refund already on screen when it did. */
   const replacing = useRef<{ before: string | null } | null>(null);
   const activeSale = useRef(saleId);
@@ -107,6 +111,8 @@ export function useOrderEdit({
     activeSale.current = saleId;
     setRead(null);
     setStep(null);
+    setSocksLineId(null);
+    setReturnToStock(false);
     setError(null);
     replacing.current = null;
     if (!enabled) return;
@@ -130,6 +136,21 @@ export function useOrderEdit({
   }, [refundOpen, justRefundedId]);
 
   if (!enabled) return { card: null, button: null, dialogs: null };
+
+  const socksLines = detail?.lines.filter(line => line.removableFreeSocks) ?? [];
+  const selectedSocks = socksLines.find(line => line.id === socksLineId);
+  const canCorrectSocks = detail?.sale.status === 'finalised' && !offline && mayRefund && socksLines.length > 0;
+  const correctSocks = async () => {
+    if (!canCorrectSocks || !selectedSocks || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await removeFreeSocks(saleId, selectedSocks.id, returnToStock);
+      if (activeSale.current === saleId) { setStep(null); onCorrected(); }
+    } catch (err) {
+      if (activeSale.current === saleId) setError(err instanceof Error ? err.message : 'Could not remove the free socks. Refresh the order and try again.');
+    } finally { setBusy(false); }
+  };
 
   const mayAdd = can('pos:sale:create');
   const addBlocked = !closed
@@ -259,14 +280,21 @@ export function useOrderEdit({
   );
 
   const titles: Record<Step, { title: string; description: string }> = {
-    menu: { title: 'Edit order', description: `Order ${detail?.sale.receiptNumber ?? ''}. The paid sale itself is not changed: an item comes off by a refund, and anything added is a new sale linked to this order.` },
-    remove: { title: 'Remove an item', description: 'Choose the item. The refund opens on it, with the usual refund rules.' },
+    menu: { title: 'Edit order', description: `Order ${detail?.sale.receiptNumber ?? ''}. Choose what to change.` },
+    remove: { title: 'Remove an item', description: 'Choose the item. Paid items open the refund form.' },
+    socks: { title: 'Remove free socks', description: `Remove ${selectedSocks?.quantity ?? 0} × Free Socks from this order and future receipt reprints. The payment stays the same.` },
     replace: { title: 'Replace an item', description: 'Choose the item to take off. Once its refund is recorded, you go straight on to add the replacement.' },
     add: { title: 'Add to this order', description: 'Choose what to add. The customer and rate of this order are carried over; you take payment as usual.' },
   };
 
   const itemList = (replace: boolean) => (
     <div className="space-y-2">
+      {!replace && canCorrectSocks && socksLines.map(line => choice({
+        icon: <Trash2 className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0" />,
+        danger: true, title: `${line.quantity} × ${line.label}`, note: 'Remove this complimentary add-on · ฿0',
+        blocked: null, testId: `edit-order-free-socks-${line.id}`,
+        onClick: () => { setSocksLineId(line.id); setReturnToStock(false); setError(null); setStep('socks'); },
+      }))}
       {items.map((item) => choice({
         icon: replace ? <Repeat className="w-5 h-5 text-primary shrink-0" /> : <Trash2 className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0" />,
         danger: !replace,
@@ -308,8 +336,9 @@ export function useOrderEdit({
         <div className="flex-1 min-h-0 overflow-y-auto px-[22px] py-3.5 space-y-2">
         {step === 'menu' && (
           <div className="space-y-2">
-            {choice({ icon: <Trash2 className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0" />, danger: true, title: 'Remove an item', note: 'Refund one item of this order',
-              blocked: refundBlocked, onClick: () => setStep('remove'), testId: 'edit-order-remove' })}
+            {choice({ icon: <Trash2 className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0" />, danger: true, title: 'Remove an item',
+              note: canCorrectSocks ? 'Choose an item to refund or remove the free socks' : 'Refund one item of this order',
+              blocked: canCorrectSocks ? null : refundBlocked, onClick: () => setStep('remove'), testId: 'edit-order-remove' })}
             {choice({ icon: <ListPlus className="w-5 h-5 text-primary shrink-0" />, title: 'Add to this order', note: 'Tickets, people, services, food or shop items',
               blocked: addBlocked, onClick: () => setStep('add'), testId: 'edit-order-add' })}
             {choice({ icon: <Repeat className="w-5 h-5 text-primary shrink-0" />, title: 'Replace an item', note: 'Refund one item, then add what replaces it',
@@ -317,6 +346,18 @@ export function useOrderEdit({
           </div>
         )}
         {step === 'remove' && itemList(false)}
+        {step === 'socks' && selectedSocks && (
+          <div className="space-y-4">
+            <label className="flex items-center gap-3 text-sm">
+              <input type="checkbox" checked={returnToStock} disabled={busy}
+                onChange={event => setReturnToStock(event.target.checked)} />
+              Restore stock for these pairs. Select only if they stayed at the counter or were returned.
+            </label>
+            <Button disabled={busy} onClick={() => void correctSocks()} data-testid="confirm-remove-free-socks">
+              {busy ? 'Removing…' : 'Remove free socks'}
+            </Button>
+          </div>
+        )}
         {step === 'replace' && itemList(true)}
         {step === 'add' && (
           <div className="space-y-2">
