@@ -37,3 +37,13 @@ Start with a connected, branch-enabled staging pilot. A switch can stop new tab 
 
 - **Q1. Customer eligibility.** Anyone can use Pay later. Staff start the order in the normal way. A walk-in can use a tab number without a membership, park admission, wristband or phone number.
 - **Q2. Unpaid departure.** Show the balance to staff at departure, keep the balance outstanding and flag it for manager review at day close.
+
+## Staging verification, 11 December 2026
+
+Central Floresta's staging cashier can open **F&B tabs** at the counter. The staging API and both staging tills ran `fe17416cf8a4e6e5907d9d850456a8770eb254eb`. The branch's tab setting was enabled and read back. The dedicated test till opened the tab list and signed out after the walkthrough.
+
+The deployed API's disposable test database passed all 15 cases in Render job `job-dcdtva6gekts73bmuu8g`. A 120-baht croissant went to the simulated bar printer. A later 80-baht kids' waffle went to the simulated kitchen printer. The till collected 200 baht once and produced one itemised receipt. The cases also covered card, QR, a declined payment, a duplicate request, a failed printer, two tills, a refund to the original food stations, stock, VAT, a family leaving with money due and collection on the next trading day.
+
+The deployed desktop and phone screens displayed the two-order response from that disposable database. The shared cashier screen was checked through guest-tab lookup. Payment was exercised in the simulator. Production release requires the owner's go after closing.
+
+[Staging check results](../../../qa/jira-comments/attachments/SCRUM-1266/staging-fnb-tab-verification.png) · [Cashier lookup](../../../qa/jira-comments/attachments/SCRUM-1266/staging-fnb-tabs.png) · [Two orders on the till](../../../qa/jira-comments/attachments/SCRUM-1266/staging-combined-tab.png) · [The same bill on a phone](../../../qa/jira-comments/attachments/SCRUM-1266/staging-combined-tab-mobile.png)
