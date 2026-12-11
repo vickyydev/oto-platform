@@ -1121,6 +1121,13 @@
       "when": 1796968096987,
       "tag": "0159_order_check_printer_role",
       "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1796974897933,
+      "tag": "0160_station_seat",
+      "breakpoints": true
     }
   ]
 }

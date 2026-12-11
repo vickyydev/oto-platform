@@ -12,7 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { archivedAt, core, idPk, timestamps } from './helpers';
-import { account, branch, operator } from './tenancy';
+import { account, branch, operator, session } from './tenancy';
 
 // --- The fleet: boxes, stations, devices and credentials (schema `core`) ----
 //
@@ -478,6 +478,71 @@ export const stationStaff = core.table(
      */
     index('station_staff_account_idx').on(t.accountId),
     index('station_staff_added_by_idx').on(t.addedBy),
+  ],
+);
+
+/**
+ * SCRUM-1247 — WHO IS WORKING A STATION: one person at a time.
+ *
+ * Any number of sessions may stand at a station (`session.station_id`); this
+ * row says which one of them holds it. `pickStation` refuses anybody else's
+ * pick while the holder is still there, and only `pos:station:takeover` moves
+ * it from a person who is.
+ *
+ * Its own table, and never a column on `station`: a station row that changes
+ * moves its settings version, and every box would read its settings again
+ * each time somebody picked a till.
+ *
+ * Nothing ever clears it. The holder is gone, and the station free, when the
+ * row's session is revoked, has expired or no longer stands at this station
+ * (`services/station-seat.ts` asks exactly that), so sign-out, the end of a
+ * session and picking another station all free it with no job and no write.
+ *
+ * `ON DELETE` is `cascade` on the session and its account, unlike the rest of
+ * this file: a seat is not a record of anything (the audit rows
+ * `session.station_pick` and `station.takeover` are), and a session row that
+ * went would leave nothing standing at the station anyway. The take-over
+ * columns set null for the same reason.
+ */
+export const stationSeat = core.table(
+  'station_seat',
+  {
+    stationId: uuid('station_id')
+      .primaryKey()
+      .references(() => station.id, { onDelete: 'restrict' }),
+    operatorId: uuid('operator_id')
+      .notNull()
+      .references(() => operator.id, { onDelete: 'restrict' }),
+    branchId: uuid('branch_id')
+      .notNull()
+      .references(() => branch.id, { onDelete: 'restrict' }),
+    /** The session holding the station. */
+    sessionId: uuid('session_id')
+      .notNull()
+      .references(() => session.id, { onDelete: 'cascade' }),
+    /** Its account: the same person on a second session is the same holder. */
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => account.id, { onDelete: 'cascade' }),
+    /** Since when this person has held it; kept while the same person moves sessions. */
+    since: timestamp('since', { withTimezone: true, mode: 'date' }).notNull(),
+    /** The last take-over: when, and whom it displaced, so their screen can be told. */
+    takenOverAt: timestamp('taken_over_at', { withTimezone: true, mode: 'date' }),
+    takenOverFromAccountId: uuid('taken_over_from_account_id').references(() => account.id, {
+      onDelete: 'set null',
+    }),
+    takenOverFromSessionId: uuid('taken_over_from_session_id').references(() => session.id, {
+      onDelete: 'set null',
+    }),
+    ...timestamps,
+  },
+  (t) => [
+    index('station_seat_operator_idx').on(t.operatorId),
+    index('station_seat_branch_idx').on(t.branchId),
+    index('station_seat_session_idx').on(t.sessionId),
+    index('station_seat_account_idx').on(t.accountId),
+    index('station_seat_taken_over_from_account_idx').on(t.takenOverFromAccountId),
+    index('station_seat_taken_over_from_session_idx').on(t.takenOverFromSessionId),
   ],
 );
 
