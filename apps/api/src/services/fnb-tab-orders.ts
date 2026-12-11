@@ -63,9 +63,6 @@ export async function addFnbTabOrder(tx: Tx, actor: TabActor, input: FnbTabOrder
   await assertNoTabPayment(tx, source.id);
   await assertDayTakesPayments(tx, actor.operatorId, actor.branchId, source.businessDate);
   const heldBand = input.band ? await tabBand(tx, actor, input.band) : null;
-  if (source.memberId && heldBand?.memberId && source.memberId !== heldBand.memberId) {
-    throw errors.conflict('FNB_TAB_OTHER_CUSTOMER', 'The selected customer and wristband belong to different accounts.');
-  }
   const memberId = source.memberId ?? heldBand?.memberId ?? null;
   if (input.create) {
     const [created] = await tx.insert(fnbGuestTab).values({ id: input.tabId, operatorId: actor.operatorId, branchId: actor.branchId,
@@ -78,7 +75,8 @@ export async function addFnbTabOrder(tx: Tx, actor: TabActor, input: FnbTabOrder
   if (heldBand?.saleId && tab.admissionSaleId && heldBand.saleId !== tab.admissionSaleId) {
     throw errors.conflict('FNB_TAB_OTHER_FAMILY', 'The wristband belongs to a different admission.');
   }
-  if (memberId && tab.memberId && memberId !== tab.memberId) {
+  const sameAdmission = Boolean(heldBand?.saleId && heldBand.saleId === tab.admissionSaleId);
+  if (memberId && tab.memberId && memberId !== tab.memberId && !sameAdmission) {
     throw errors.conflict('FNB_TAB_OTHER_CUSTOMER', 'The order and tab belong to different customers.');
   }
   if ((!tab.memberId && memberId) || (!tab.admissionSaleId && heldBand?.saleId)) {
@@ -87,8 +85,12 @@ export async function addFnbTabOrder(tx: Tx, actor: TabActor, input: FnbTabOrder
   }
   const lines = await tx.select().from(saleLine).where(eq(saleLine.saleId, source.id)).orderBy(asc(saleLine.lineNo));
   if (!lines.length || lines.some(l => l.kind !== 'fnb_item')) throw errors.conflict('FNB_TAB_CONTENTS', 'Only F&B items can go on this tab.');
-  const [previous] = await tx.select({ number: sql<number>`coalesce(max(${fnbTabOrder.number}), 0)`.mapWith(Number) })
+  const [previous] = await tx.select({ number: sql<number>`coalesce(max(${fnbTabOrder.number}), 0)`.mapWith(Number),
+    active: sql<number>`count(*) filter (where ${fnbTabOrder.cancelledAt} is null)`.mapWith(Number) })
     .from(fnbTabOrder).where(eq(fnbTabOrder.tabId, tab.id));
+  if (!input.create && previous?.number && !previous.active) {
+    throw errors.conflict('FNB_TAB_CLOSED', 'All orders on this tab were cancelled. Start a new tab.');
+  }
   const number = (previous?.number ?? 0) + 1;
   const first = lines[0]!.payload as { pickupCode?: string } | null;
   const pickupCode = first?.pickupCode ?? input.pickupCode ?? `T${tab.reference}-${number}`;

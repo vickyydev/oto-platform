@@ -42,6 +42,7 @@ export function walletBalanceAfter(settlements: readonly PaymentSettlement[]): n
 }
 
 interface FnbPaymentProps {
+  payLaterAction?: React.ReactNode;
   total: number;
   wristband: Wristband | null;
   pickupCode: string;
@@ -126,7 +127,7 @@ function SavePartPaid({ stage, saleWriting, onSave, saleWord }: {
   );
 }
 
-export function FnbPayment({ total, wristband, pickupCode, stage, onBack, creditLabel = 'Credit', creditBalanceOverride, useCredit = false, onUseCreditChange, onSavePartPaid, saleWriting = false, saleWord = 'order' }: FnbPaymentProps) {
+export function FnbPayment({ total, wristband, pickupCode, stage, onBack, creditLabel = 'Credit', creditBalanceOverride, useCredit = false, onUseCreditChange, onSavePartPaid, saleWriting = false, saleWord = 'order', payLaterAction }: FnbPaymentProps) {
   const methods = getEnabledPaymentMethods().filter((method) => ['cash', 'card', 'qr'].includes(method.kind));
   const balance = creditBalanceOverride ?? wristband?.creditBalanceTHB ?? 0;
   const outstandingSatang = stage.state.outstandingSatang;
@@ -374,6 +375,7 @@ export function FnbPayment({ total, wristband, pickupCode, stage, onBack, credit
         </div>
 
         <div className="mt-1"><PaymentTenderPanel stage={stage} showSubmit={!free && !creditCoversAll} look="till" /></div>
+        {payLaterAction}
         {onSavePartPaid && <SavePartPaid stage={stage} saleWriting={saleWriting} onSave={onSavePartPaid} saleWord={saleWord} />}
         <div className="mt-4">
           <Button variant="outline" size="lg" className="h-14 px-6 gap-2 rounded-[14px] font-semibold" disabled={!stage.canBack && !stage.canCancel}

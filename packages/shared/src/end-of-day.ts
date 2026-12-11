@@ -5,6 +5,7 @@ import { isoDateInTz } from './dates';
 import { formatTHB, type Satang } from './money';
 import { EodOpenSalesSchema } from './sale-hold';
 import { PayLaterOwedSchema } from './pay-later';
+import { FnbTabsAtClose } from './fnb-guest-tabs';
 
 /**
  * S2-15a round 1 — THE END OF DAY, the prototype's rules in satang.
@@ -260,6 +261,8 @@ export const EndOfDayRecordSchema = z.object({
    * manager marks it not collected with a reason.
    */
   payLater: PayLaterOwedSchema.optional(),
+  /** Frozen outstanding balances when the day was signed. New sales in the following shift cannot change it. */
+  fnbTabsAtClose: FnbTabsAtClose.optional(),
   /** Closed day only: the manager's override, when the day closed over stranded rows. */
   override: EodOverrideSchema.nullable().optional(),
   /** Closed day only: the End of Day receipt. */

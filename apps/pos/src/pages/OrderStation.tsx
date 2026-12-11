@@ -68,6 +68,7 @@ import {
 import { ORDER_RAIL_FRAME, useOrderPanelFold } from '@/lib/orderPanelFold';
 import { type ApiSalePrintJob } from '@/api/history';
 import { apiBranchIdForSlug } from '@/api/catalogBridge';
+import { GuestTabs } from '@/components/fnb/GuestTabs';
 import { useBranch } from '@/branch/BranchContext';
 import { useCatalogStore } from '@/store/CatalogStoreContext';
 import { getDefaultTier } from '@/store/catalogStore';
@@ -1674,6 +1675,7 @@ export default function OrderStation() {
               scanned={tabScan.scanned}
               onScannedTaken={tabScan.taken}
             />
+            <GuestTabs park={partyBranchId} />
           </div>
         )}
 
@@ -1904,6 +1906,9 @@ export default function OrderStation() {
               onUseCreditChange={setUseCredit}
               // SCRUM-960 — the order stays part-paid on the platform; the station starts afresh.
               onSavePartPaid={resetOrder}
+              payLaterAction={<GuestTabs park={partyBranchId} order={{ saleId: saleWriter.committed?.id ?? paymentStage.state.saleId,
+                band: wristband?.code, pickup: pickupCode, amount: Math.round(total * 100), onSent: resetOrder,
+                disabled: !paymentStage.online || paymentStage.busy || !paymentStage.canBack || !!paymentStage.state.settlements.length || (Boolean(partyOrder.party) && partyOrder.payer === 'host') }} />}
               saleWriting={saleWriter.state.kind === 'writing' || saleWriter.state.kind === 'finalising'}
             />
             {/*

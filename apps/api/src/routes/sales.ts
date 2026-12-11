@@ -526,6 +526,7 @@ export async function saleRoutes(app: App): Promise<void> {
   });
   const foodParams = z.object({ id: z.string().uuid() });
   const collectionResult = z.object({ collectedAt: z.string().datetime().nullable() });
+  const sentToPrep = (status: string | undefined) => status === 'finalised' || status === 'on_tab';
   async function pickupFor(req: FastifyRequest, id: string, permission: Permission) {
     const auth = req.requireAuth();
     const [row] = await app.db.select({ id: foodPickup.id, branchId: foodPickup.branchId,
@@ -538,16 +539,16 @@ export async function saleRoutes(app: App): Promise<void> {
     params: foodParams, response: { 200: collectionResult.extend({ available: z.boolean() }) },
   } }, async req => {
     const row = await pickupFor(req, req.params.id, 'pos:sale:read');
-    return { available: row?.status === 'finalised', collectedAt: row?.collectedAt?.toISOString() ?? null };
+    return { available: sentToPrep(row?.status), collectedAt: row?.collectedAt?.toISOString() ?? null };
   });
   app.post('/:id/food-pickup/collect', { config: { permission: 'pos:sale:update' }, schema: {
     params: foodParams, response: { 200: collectionResult },
   } }, async req => {
     const row = await pickupFor(req, req.params.id, 'pos:sale:update');
-    if (!row || row.status !== 'finalised') throw errors.conflict('PICKUP_NOT_READY', 'This order cannot be marked collected.');
+    if (!row || !sentToPrep(row.status)) throw errors.conflict('PICKUP_NOT_READY', 'This order cannot be marked collected.');
     return withTx(app.db, opCtx(req), 'food_pickup.collect', async tx => {
       const [order] = await tx.select({ status: sale.status }).from(sale).where(eq(sale.id, req.params.id)).for('update');
-      if (order?.status !== 'finalised') throw errors.conflict('PICKUP_NOT_READY', 'This order cannot be marked collected.');
+      if (!sentToPrep(order?.status)) throw errors.conflict('PICKUP_NOT_READY', 'This order cannot be marked collected.');
       const [changed] = await tx.update(foodPickup).set({ collectedAt: new Date(), collectedBy: req.requireAuth().accountId })
         .where(and(eq(foodPickup.id, row.id), isNull(foodPickup.collectedAt))).returning({ collectedAt: foodPickup.collectedAt });
       if (changed) return { collectedAt: changed.collectedAt?.toISOString() ?? null };
@@ -1117,7 +1118,7 @@ export async function saleRoutes(app: App): Promise<void> {
           waitingFoodPickup: z.literal('true').optional(),
           pickupSearch: z.string().trim().max(80).optional(),
           memberId: z.string().uuid().optional(),
-          status: z.enum(['tendering', 'paid', 'finalised', 'voided', 'refunded']).optional(),
+          status: z.enum(['tendering', 'on_tab', 'paid', 'finalised', 'voided', 'refunded']).optional(),
           /** One trading day — the till's own list. Same thing as from = to. */
           businessDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
           from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),

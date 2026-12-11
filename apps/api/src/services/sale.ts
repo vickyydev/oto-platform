@@ -10,6 +10,7 @@ import {
   deviceCredential,
   employee,
   foodPickup,
+  fnbGuestTab,
   member,
   modifierGroup,
   modifierOption,
@@ -5112,6 +5113,7 @@ export async function finaliseSale(
   }
   await assertSaleExtensionCollectable(tx, row.id);
   if (input.heldGate === 'refuse') await assertSaleNotHeld(tx, row.id);
+  if (row.status === 'on_tab') throw errors.conflict('FNB_ORDER_ON_TAB', 'Collect this order from its F&B tab.');
   // S2-21 round 3 — a sale whose staff benefit was taken off, voided or moved
   // to the order rung up again is not closed with its relief and no claim.
   await assertSaleBenefitsLive(tx, row.id);
@@ -5654,6 +5656,15 @@ export async function finaliseSale(
     },
   });
 
+  if (row.fnbTabBill) {
+    const [tab] = await tx.select({ id: fnbGuestTab.id }).from(fnbGuestTab).where(eq(fnbGuestTab.settlementSaleId, saleId));
+    if (tab) await audit.record(tx, {
+      actorAccountId: actor.accountId, operatorId: row.operatorId, branchId: row.branchId, requestId: actor.requestId,
+      action: 'fnb_tab.settled', entityType: 'fnb_guest_tab', entityId: tab.id,
+      after: { saleId, receiptNumber: receipt.number, stationId: row.stationId, amountSatang: row.grossSatang },
+    });
+  }
+
   /**
    * S2-14a — THE CREDIT, in this transaction, after the number and before the
    * paper (plan §2.2): one wallet per person the tickets' credit rules pay,
@@ -5813,6 +5824,7 @@ export async function voidSale(
     voidedByAccountId: r.voidedByAccountId,
     reason: r.voidReason,
   });
+  if (row.status === 'on_tab') throw errors.conflict('FNB_ORDER_ON_TAB', 'Cancel this order from its F&B tab.');
   if (row.status === 'voided') {
     return {
       replay: true,
@@ -5895,6 +5907,7 @@ export async function voidSale(
     .where(eq(sale.id, saleId))
     .returning();
   if (!after) throw new Error('the sale was not voided');
+  if (row.fnbTabBill) await tx.update(fnbGuestTab).set({ settlementSaleId: null }).where(eq(fnbGuestTab.settlementSaleId, row.id));
   // SCRUM-804 — the deposit's record goes with the sale; the deposit stays the party's.
   for (const deposit of deposits) {
     await failAttempt(tx, deposit.id, {
@@ -6088,7 +6101,7 @@ export async function listSales(
   if (filters.branchId) where.push(eq(sale.branchId, filters.branchId));
   if (filters.branchIds) where.push(inArray(sale.branchId, filters.branchIds));
   if (filters.waitingFoodPickup) {
-    where.push(eq(sale.status, 'finalised'), sql`${foodPickup.saleId} is not null`, isNull(foodPickup.collectedAt));
+    where.push(inArray(sale.status, ['finalised', 'on_tab']), sql`${foodPickup.saleId} is not null`, isNull(foodPickup.collectedAt));
     const search = filters.pickupSearch?.trim();
     if (search) where.push(or(eq(foodPickup.code, search.replace(/^#/, '')), eq(sale.receiptNumber, search.toUpperCase()))!);
   }

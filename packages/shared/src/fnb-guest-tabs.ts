@@ -14,6 +14,7 @@ export const FnbTabSearch = z.object({
   search: z.string().trim().max(160).optional(),
   band: z.string().trim().max(160).optional(),
   admissionSaleId: id.optional(),
+  draftSaleId: id.optional(),
   saleId: id.optional(),
 });
 export const FnbTabSummary = z.object({

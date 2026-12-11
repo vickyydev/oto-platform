@@ -1,4 +1,5 @@
 import type { ApiResponse } from '@oto/api-types';
+import { GuestTabs } from '@/components/fnb/GuestTabs';
 import { useEffect, useState } from 'react';
 import { api, ApiError, idemKey } from '@/api/client';
 import { useOperator } from '@/auth/OperatorContext';
@@ -147,6 +148,7 @@ export function WristbandLookup({ scan, branchId, onClose, onOpen, offline = fal
           preselectBandId={holder.kind === 'kid' ? holder.bandId : null}
           offline={offline} onClose={() => setAddingDropOff(false)} {...(onAddDropOff ? { onHandoff: onAddDropOff } : {})} />}
         {/* SCRUM-1200 — a discarded band offers no exit pass. */}
+        {!offline && holder.saleId && <GuestTabs park={branchId} admission={holder.saleId} />}
         {!holder.discarded && holder.kind === 'adult' && can('pos:gate:allow_exit') && <AllowExit band={scan.code || scan.key} branchId={branchId} />}
         <BandScanDiscard holder={holder} onDone={onClose} />
       </>}

@@ -26,6 +26,7 @@ import { type PrepaidFoodReconciliation } from '@/lib/dropoff';
 import { BandCreditRemaining, FoodReconciliationSummary } from '@/components/shared/FoodReconciliationSummary';
 import { CameraCapture } from '@/components/shared/CameraCapture';
 import { PayLaterOwedPanel } from '@/components/dropoff/PayLaterOwedPanel';
+import { GuestTabs } from '@/components/fnb/GuestTabs';
 import { useOperator } from '@/auth/OperatorContext';
 import { getBranchTimezone } from '@/lib/pricingMode';
 import type { DisplayPhotoOffer } from '@/lib/displayPhoto';
@@ -658,6 +659,7 @@ export function CheckOutModal({
               {!hasFood && (bandCreditTHB ?? 0) > 0 && <BandCreditRemaining remainingTHB={bandCreditTHB!} />}
 
               {/* SCRUM-1223 — Pay later still owed: take it here, or a manager releases with a reason. */}
+              {checkIn.paidAtTill && context && <GuestTabs park={context.branchId} admission={checkIn.paidAtTill.saleId} />}
               {owedSales.map((saleId) => (
                 <PayLaterOwedPanel key={saleId} saleId={saleId} timezone={getBranchTimezone()}
                   onChanged={() => setContextRevision((value) => value + 1)} />

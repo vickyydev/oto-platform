@@ -46,7 +46,7 @@ import type { TxnKind, TxnStatus, TxnSummary } from '@/types';
 export type { PaymentAttemptView };
 
 /** The ledger's own words for where a sale has got to. */
-export type LedgerStatus = 'tendering' | 'paid' | 'finalised' | 'voided' | 'refunded';
+export type LedgerStatus = 'tendering' | 'on_tab' | 'paid' | 'finalised' | 'voided' | 'refunded';
 
 /**
  * What the card's badge shows. The prototype knows three states, all of which
@@ -54,7 +54,7 @@ export type LedgerStatus = 'tendering' | 'paid' | 'finalised' | 'voided' | 'refu
  * never paid for, and one that was voided — and calling either of those "Paid"
  * would be the same kind of lie as the sample data this ticket removes.
  */
-export type BadgeStatus = TxnStatus | 'unpaid' | 'part_paid' | 'voided';
+export type BadgeStatus = TxnStatus | 'unpaid' | 'on_tab' | 'part_paid' | 'voided';
 
 export interface ApiSaleTotals {
   subtotalSatang: number;
@@ -485,6 +485,7 @@ export function isDropOff(sale: ApiSaleListItem): boolean {
 /** What the badge says, refunds included. */
 export function badgeOf(sale: ApiSaleListItem): BadgeStatus {
   if (sale.status === 'voided') return 'voided';
+  if (sale.status === 'on_tab') return 'on_tab';
   if (sale.status === 'refunded') return 'refunded';
   // SCRUM-890 — open with money taken on it: partly paid, not unpaid.
   if (sale.status === 'tendering') return sale.partPaid ? 'part_paid' : 'unpaid';
@@ -524,6 +525,7 @@ export function balanceDueSatang(grossSatang: number, attempts: readonly Payment
 /** The words over the sale's figure in the detail, for its badge. */
 export function amountLabelOf(badge: BadgeStatus): string {
   if (badge === 'unpaid') return 'Amount due';
+  if (badge === 'on_tab') return 'Order on tab';
   if (badge === 'part_paid') return 'Balance due';
   if (badge === 'voided') return 'Total (voided)';
   return 'Total paid';
@@ -601,7 +603,7 @@ export function toTxn(sale: ApiSaleListItem, branch: { id?: string; name?: strin
     total: baht(sale.totals.grossSatang),
     // `TxnSummary.status` only has words for a sale that was paid for; `badge`
     // above carries the two the ledger adds, and is what the card renders.
-    status: badge === 'unpaid' || badge === 'part_paid' || badge === 'voided' ? 'paid' : badge,
+    status: badge === 'unpaid' || badge === 'on_tab' || badge === 'part_paid' || badge === 'voided' ? 'paid' : badge,
     badge,
     operatorName: sale.soldBy?.name ?? 'Unknown',
     ...(guest ? { customerLabel: guest } : {}),

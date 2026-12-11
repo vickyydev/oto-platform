@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**11 December 2026, SCRUM-1266.** A walk-in ordered twice and paid once in the local cashier walkthrough. Thirteen isolated API tests covered separate bar and kitchen slips, duplicate requests, cash, card and QR, refunds, remaining stock, same-name customers, the staffed exit and collection on the next trading day. Day Close retained the originally signed balance. The shared pickup and Radar files have been released. The owner asked for immediate staging verification with simulated devices and a separate production decision.
+
 **11 December 2026, pickup options and Radar Sales Insights ready for staging.** SCRUM-1265, Pick-up code screen: Takeaway and No Serve options, passed 262 focused tests with online and offline sales. The number remains required, the price stays the same and No Serve suppresses kitchen, bar and staff slips. The Pi archive requires G3. SCRUM-1267, Radar Sales Insights, passed 31 focused checks for payment methods and ranked products after refunds. Neither ticket needs a database migration. The owner approved staging before full CI completes. Production remains gated. The dedicated staging walk covers both tickets.
 
 **11 December 2026, SCRUM-1201.** The combined repair now hands the disposable till back between both paid Drop-Off and wristband field-scan visits. The previous GitHub run passed the two-screen till cases. All six affected booking and wristband cases passed locally on the combined source. Hosted CI will verify the landing. The owner authorised independent staging verification for F&B tabs while CI runs. Production release still requires the owner's go.

@@ -10,9 +10,10 @@ import { cn } from '@/lib/utils';
  * "Paid" would put a figure in front of staff that nobody collected, so they get
  * their own words in the same badge.
  */
-type BadgeStatus = TxnStatus | 'unpaid' | 'part_paid' | 'voided';
+type BadgeStatus = TxnStatus | 'unpaid' | 'on_tab' | 'part_paid' | 'voided';
 
 const CONFIG: Record<BadgeStatus, { label: string; className: string }> = {
+  on_tab: { label: 'On F&B tab', className: 'bg-amber-500/15 text-amber-800 dark:text-amber-400 border-amber-500/30' },
   paid: { label: 'Paid', className: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border-emerald-500/30' },
   partially_refunded: {
     label: 'Partial refund',

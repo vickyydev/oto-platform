@@ -2,6 +2,7 @@ import { useBandHandoff } from '@/lib/bandHandoff';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearch } from 'wouter';
 import { StationHeader } from '@/components/shared/StationHeader';
+import { GuestTabs } from '@/components/fnb/GuestTabs';
 import { TxnKind, MemberActivity as MemberActivityData, type Wristband } from '@/types';
 import { scanWallet } from '@/api/wallet';
 import {
@@ -465,6 +466,7 @@ export default function History() {
     <div className="h-[100dvh] w-full flex flex-col bg-background text-foreground overflow-hidden">
       {/* Header */}
       <StationHeader active="history" />
+      <GuestTabs park={branchApiId} />
 
       {/* Body */}
       {/* SCRUM-1236 — the owner's History page: 14px over, 20px each side. */}

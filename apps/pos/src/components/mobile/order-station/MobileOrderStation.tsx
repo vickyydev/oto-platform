@@ -34,6 +34,7 @@ import { useBranch } from '@/branch/BranchContext';
 import { useCatalogStore } from '@/store/CatalogStoreContext';
 import { getDefaultTier } from '@/store/catalogStore';
 import { apiBranchIdForSlug } from '@/api/catalogBridge';
+import { GuestTabs } from '@/components/fnb/GuestTabs';
 import { buildItemCartPayload, offLedgerOnly, type ApiSale, type ItemCartIdentity } from '@/api/sales';
 import { useItemCartQuote } from '@/lib/cartQuote';
 import { useSaleWriter, type SaleWriteOutcome } from '@/lib/saleWriter';
@@ -555,6 +556,7 @@ export function MobileOrderStation() {
         <div className="flex-1 min-h-0 overflow-y-auto">
           <div className="min-h-full">
             <ScanWristband onLoadTab={loadBand} onGuest={() => loadBand(null)} />
+            <GuestTabs park={apiBranchIdForSlug(branch.id)} />
           </div>
         </div>
       )}
@@ -708,6 +710,9 @@ export function MobileOrderStation() {
             onUseCreditChange={setUseCredit}
             // SCRUM-960 — the order stays part-paid on the platform; the phone starts afresh.
             onSavePartPaid={resetOrder}
+            payLaterAction={<GuestTabs park={apiBranchIdForSlug(branch.id)} order={{ saleId: saleWriter.committed?.id ?? paymentStage.state.saleId,
+              band: wristband?.code, pickup: pickupCode, amount: Math.round(total * 100), onSent: resetOrder,
+              disabled: !paymentStage.online || paymentStage.busy || !paymentStage.canBack || !!paymentStage.state.settlements.length }} />}
             saleWriting={saleWriter.state.kind === 'writing' || saleWriter.state.kind === 'finalising'}
           />
           </div>

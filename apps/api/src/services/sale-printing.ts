@@ -662,7 +662,8 @@ export async function routeSalePrinting(
       // each wallet was granted is not a job of its own: it prints on the
       // receipt (`SalePrintSnapshot.credits`), so the guest gets one slip with
       // one cut where the prototype cut a credit voucher per wallet after it.
-      const requests: JobRequest[] = salePrintRequests(await salePrintSnapshotOf(sp, saleRow));
+      const requests: JobRequest[] = salePrintRequests(await salePrintSnapshotOf(sp, saleRow))
+        .filter(request => !saleRow.fnbTabBill || request.kind === 'receipt');
       // S2-14a — each grant wallet goes on its person's band, now the band
       // exists. Under its own savepoint: a pairing that cannot be written
       // leaves the wallet on its voucher QR and the bands as minted.
@@ -1138,6 +1139,9 @@ export async function reprintSale(
 ): Promise<ReprintSaleResult> {
   if (!saleRow.receiptNumber || (saleRow.status !== 'finalised' && saleRow.status !== 'refunded')) {
     throw new AppError(409, 'SALE_NOT_FINALISED', 'Only a finalised sale has anything to reprint');
+  }
+  if (saleRow.fnbTabBill && (input.kind === 'prep' || input.kind === 'missed_prep')) {
+    throw new AppError(409, 'FNB_TAB_PREP_ON_ORDER', 'Reprint the individual order from F&B tabs.');
   }
   const stationId = input.kind === 'missed_prep' ? saleRow.stationId : input.stationId ?? actor.stationId ?? saleRow.stationId;
   const [stationRow] = await tx
@@ -1680,10 +1684,11 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
     lines: lines.map((l) => {
       const voucherCodes = voucherCodesOf(l);
       const creditBand = creditBandOf(l);
+      const round = (l.payload as { fnbTabOrderNumber?: number } | null)?.fnbTabOrderNumber;
       return {
         id: l.id,
         kind: l.kind,
-        label: l.label,
+        label: saleRow.fnbTabBill && round ? `Order ${round} · ${l.label}` : l.label,
         quantity: l.quantity,
         grossSatang: l.grossSatang,
         // SCRUM-804 — a party's admission lines print as a ticket line's do.
@@ -1923,7 +1928,7 @@ export async function buildPrintDocument(
       .where(and(eq(prepSlipPrint.id, row.subjectId), eq(prepSlipPrint.operatorId, row.operatorId)))
       .limit(1);
     if (!slip?.document) throw noDocument();
-    return { ...base, job: { kind: row.kind, data: slip.document } as RenderJob };
+    return { ...base, job: { kind: row.kind, data: copy ? { ...slip.document, copy: true } : slip.document } as RenderJob };
   }
   /**
    * SCRUM-805 — a party's kitchen or bar slip prints the slip its record keeps:

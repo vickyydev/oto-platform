@@ -12,6 +12,8 @@ import { ProvisionalBanner } from '@/components/eod/ProvisionalBanner';
 import { StrandedList } from '@/components/eod/StrandedList';
 import { OpenSalesCard } from '@/components/eod/OpenSalesCard';
 import { PayLaterOwedCard } from '@/components/eod/PayLaterOwedCard';
+import { GuestTabs } from '@/components/fnb/GuestTabs';
+import { FnbTabsAtClose } from './FnbTabsAtClose';
 import { SettlementPanel } from '@/components/eod/SettlementPanel';
 import { useEndOfDay } from '@/components/eod/useEndOfDay';
 import {
@@ -164,6 +166,7 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
         </div>
 
         {/* SCRUM-1223 — Owed, Pay later */}
+        {readOnly ? <FnbTabsAtClose tabs={apiRecord.fnbTabsAtClose} /> : <GuestTabs park={apiRecord.branchId} dayClose />}
         {!readOnly && (
           <PayLaterOwedCard payLater={apiRecord.payLater} branchApiId={apiRecord.branchId} canMark={canOverride}
             onChanged={() => void recheck()} />

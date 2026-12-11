@@ -575,7 +575,7 @@ export interface QuotedVoucher {
 
 export interface ApiSale {
   id: string;
-  status: 'tendering' | 'paid' | 'finalised' | 'voided' | 'refunded';
+  status: 'tendering' | 'on_tab' | 'paid' | 'finalised' | 'voided' | 'refunded';
   businessDate: string;
   occurredAt: string;
   receiptNumber?: string | null;

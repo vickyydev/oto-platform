@@ -28,6 +28,12 @@ async function summaries(db: Exec, scope: TabScope, query: FnbTabLookup, id?: st
   const predicates = [tabScope(scope)];
   if (id) predicates.push(eq(fnbGuestTab.id, id));
   if (query.admissionSaleId) predicates.push(eq(fnbGuestTab.admissionSaleId, query.admissionSaleId));
+  if (query.draftSaleId) {
+    const [draft] = await db.select({ memberId: sale.memberId }).from(sale)
+      .where(and(eq(sale.id, query.draftSaleId), eq(sale.operatorId, scope.operatorId), eq(sale.branchId, scope.branchId)));
+    if (!draft) throw errors.notFound('F&B order not found at this park');
+    if (draft.memberId) predicates.push(eq(fnbGuestTab.memberId, draft.memberId));
+  }
   if (query.band) {
     const held = await tabBand(db, scope, query.band);
     predicates.push(or(held.saleId ? eq(fnbGuestTab.admissionSaleId, held.saleId) : undefined,
@@ -84,7 +90,8 @@ export async function listGuestTabs(db: Exec, scope: TabScope, query: FnbTabLook
 export async function readGuestTab(db: Exec, scope: TabScope, id: string): Promise<FnbTabRead> {
   const [tab] = await summaries(db, scope, {}, id);
   if (!tab) throw errors.notFound('F&B tab not found at this park');
-  const rows = await db.select({ order: fnbTabOrder, amount: sale.grossSatang, till: station.name, cashier: employee.nickname })
+  const rows = await db.select({ order: fnbTabOrder, amount: sale.grossSatang, till: station.name,
+    cashier: sql<string | null>`coalesce(${employee.nickname}, ${employee.name})` })
     .from(fnbTabOrder).innerJoin(sale, eq(sale.id, fnbTabOrder.saleId)).innerJoin(station, eq(station.id, sale.stationId))
     .innerJoin(account, eq(account.id, fnbTabOrder.addedBy)).leftJoin(employee, eq(employee.id, account.employeeId))
     .where(eq(fnbTabOrder.tabId, id)).orderBy(asc(fnbTabOrder.number));

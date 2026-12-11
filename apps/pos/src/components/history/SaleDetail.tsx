@@ -6,6 +6,7 @@ import { useOrderEdit } from '@/components/history/OrderEdit';
 import type { BandScanSlot } from '@/lib/tabScan';
 import type { StationDisplayHandoff } from '@/lib/displaySession';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { GuestTabs } from '@/components/fnb/GuestTabs';
 import { useLocation } from 'wouter';
 import {
   PAID_ONLINE_TENDER_METHOD,
@@ -1053,7 +1054,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
       ? 'voided'
       : status === 'refunded'
         ? 'refunded'
-      : status === 'tendering'
+      : status === 'on_tab' ? 'on_tab' : status === 'tendering'
         // SCRUM-890 — money taken on it and still open: partly paid, not unpaid
         // (the list row's word until the detail's tenders are read).
         ? detail ? openSaleBadgeOf(attempts) : sale.partPaid ? 'part_paid' : 'unpaid'
@@ -1925,6 +1926,7 @@ export function SaleDetail(props: SaleDetailProps) {
             {...(mayReprint ? { onPrintAgain: printRefundReceiptAgain } : {})}
             printingRefundId={refundReprinting}
           />
+          {status === 'on_tab' && <GuestTabs park={sale.branchId} saleId={sale.id} />}
           <MissedPrepNotice key={sale.id} saleId={sale.id} jobs={detail?.printJobs ?? []} mayReprint={mayReprint} onChange={refresh} />
           <ReprintHistory
             jobs={detail?.printJobs ?? []}

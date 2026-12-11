@@ -1,9 +1,12 @@
+import { randomBytes } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { band, bandEvent, paymentAttempt, prepSlipPrint, printJob, product, sale, saleLine, station, stockMovement, ticketPackage } from '@oto/db';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { band, bandEvent, paymentAttempt, prepSlipPrint, printJob, product, sale, saleLine, station, stationDevice, stockMovement, ticketPackage } from '@oto/db';
 import { newId, type FnbTabRead } from '@oto/shared';
+import { prepareTabSettlement } from '../src/services/fnb-tab-settlement';
+import { finaliseSale } from '../src/services/sale';
 import { buildPrintDocument } from '../src/services/sale-printing';
-import { BRANCH_MANAGER, CENTRAL_BRANCH_CODE, CHALONG_BRANCH_CODE, RECEPTION, branchIdByCode, createTestContext,
+import { ADMIN, BRANCH_MANAGER, CENTRAL_BRANCH_CODE, CHALONG_BRANCH_CODE, RECEPTION, branchIdByCode, createTestContext,
   signInAs, takeStation, teardownAll, type TestContext } from './helpers';
 
 let ctx: TestContext;
@@ -42,7 +45,8 @@ async function add(cookie: string, tabId: string, saleId: string, create: boolea
 }
 
 beforeAll(async () => {
-  ctx = await createTestContext();
+  ctx = await createTestContext({ env: { PGW_PROVIDER: 'simulator', PGW_MERCHANT_ID: 'ZZTEST',
+    PGW_SECRET_KEY: randomBytes(32).toString('hex'), PGW_WEBHOOK_SECRET: randomBytes(32).toString('hex') } });
   park = await branchIdByCode(ctx.db, CENTRAL_BRANCH_CODE);
   otherPark = await branchIdByCode(ctx.db, CHALONG_BRANCH_CODE);
   const counters = await ctx.db.select().from(station).where(eq(station.branchId, park));
@@ -52,6 +56,11 @@ beforeAll(async () => {
   secondCashier = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
   await takeStation(ctx.app, firstCashier, barTill.id);
   await takeStation(ctx.app, secondCashier, secondTill.id);
+  // Each simulated counter sends prep through its own receipt device. No hardware is connected.
+  for (const [counter, role] of [[barTill, 'bar'], [secondTill, 'kitchen']] as const) {
+    const [receipt] = await ctx.db.select().from(stationDevice).where(and(eq(stationDevice.stationId, counter.id), eq(stationDevice.role, 'receipt')));
+    await ctx.db.insert(stationDevice).values({ id: newId(), stationId: counter.id, role, deviceId: receipt!.deviceId }).onConflictDoNothing();
+  }
   // Use the already tracked unit for the croissant, so the test can detect a second stock take.
   const fixture = async (code: string, name: string, priceSatang: number, prepStationOverride: 'bar' | 'kitchen') => {
     const [row] = await ctx.db.update(product).set({ name, priceSatang, prepStationOverride })
@@ -92,6 +101,7 @@ describe('an F&B tab is collected once', () => {
     expect(updated.orders[1]!.slips.map(s => s.kind)).toEqual(['kitchen_ticket']);
     const slips = await ctx.db.select().from(prepSlipPrint).where(inArray(prepSlipPrint.saleId, [croissant, waffle]));
     expect(slips).toHaveLength(2);
+    expect(slips.every(s => s.printJobId)).toBe(true);
     expect(JSON.stringify(slips.find(s => s.saleId === waffle)!.document)).toContain('Kids');
     const ready = await post(secondCashier, '/sales/' + waffle + '/food-pickup/collect');
     expect(ready.statusCode, ready.body).toBe(200);
@@ -238,5 +248,124 @@ describe('an F&B tab is collected once', () => {
     expect(slips.map(s => s.variant).sort()).toEqual(['order', 'void']);
     const moves = await ctx.db.select().from(stockMovement).where(eq(stockMovement.saleId, orderId));
     expect(moves.map(m => m.quantity).sort()).toEqual(stock === 'returned' ? [-1, 1] : [-1]);
+  });
+
+  it('recovers a missing bar printer and labels a later operator copy after a paper failure', async () => {
+    const [assigned] = await ctx.db.select().from(stationDevice).where(and(eq(stationDevice.stationId, barTill.id), eq(stationDevice.role, 'bar')));
+    await ctx.db.delete(stationDevice).where(eq(stationDevice.id, assigned!.id));
+    const tabId = newId();
+    const saleId = await draft(firstCashier, barTill.id, bar);
+    let slip: FnbTabRead['orders'][number]['slips'][number];
+    try {
+      const order = await add(firstCashier, tabId, saleId, true);
+      slip = order.orders[0]!.slips[0]!;
+      expect(slip.status).toBe('no_printer');
+    } finally {
+      await ctx.db.insert(stationDevice).values(assigned!);
+    }
+    const url = base() + '/' + tabId + '/orders/' + saleId + '/slips/' + slip.id + '/reprint';
+    expect((await post(secondCashier, url)).statusCode).toBe(200);
+    const [original] = await ctx.db.select().from(printJob).where(and(eq(printJob.subjectId, slip.id), eq(printJob.status, 'queued')));
+    await ctx.db.update(printJob).set({ status: 'failed', errorCode: 'PAPER_OUT', finishedAt: new Date() }).where(eq(printJob.id, original!.id));
+    expect((await read(tabId)).orders[0]!.slips[0]!.status).toBe('failed');
+    const key = newId();
+    await post(secondCashier, url, {}, key);
+    await post(secondCashier, url, {}, key);
+    const copies = await ctx.db.select().from(printJob).where(eq(printJob.reprintOf, original!.id));
+    expect(copies.map(j => j.role)).toEqual(['bar']);
+    const printed = await buildPrintDocument(ctx.db, { operatorId: barTill.operatorId, boxId: barTill.boxId! }, copies[0]!.id);
+    expect(printed.job.data).toMatchObject({ copy: true });
+    expect((await read(tabId)).tab.balanceSatang).toBe(12000);
+  });
+
+  it('collects a combined card slip at the receiving till once', async () => {
+    const tabId = newId();
+    await add(firstCashier, tabId, await draft(firstCashier, barTill.id, bar), true);
+    await add(secondCashier, tabId, await draft(secondCashier, secondTill.id, kitchen), false);
+    const bill = (await post(secondCashier, base() + '/' + tabId + '/settlement', { expectedTotalSatang: 20000 })).json().saleId;
+    const action = newId();
+    const take = () => post(secondCashier, '/payments/manual', { saleId: bill, approvalCode: 'ZZ1234', reference: 'ZZTEST', actionId: action }, action);
+    const taken = await take();
+    expect(taken.statusCode, taken.body).toBe(200);
+    expect((await take()).statusCode).toBe(200);
+    const finish = await post(secondCashier, '/sales/' + bill + '/finalise');
+    expect(finish.statusCode, finish.body).toBe(200);
+    const attempts = await ctx.db.select().from(paymentAttempt).where(eq(paymentAttempt.saleId, bill));
+    expect(attempts.map(a => [a.method, a.amountSatang, a.stationId])).toEqual([['card', 20000, secondTill.id]]);
+    expect((await read(tabId)).tab.state).toBe('settled');
+  });
+
+  it('keeps a declined QR collectible and a repeated simulated payment settles once', async () => {
+    const tabId = newId();
+    await add(firstCashier, tabId, await draft(firstCashier, barTill.id, bar), true);
+    const bill = (await post(secondCashier, base() + '/' + tabId + '/settlement', { expectedTotalSatang: 12000 })).json().saleId;
+    const admin = await signInAs(ctx.app, ADMIN.phone, ADMIN.password);
+    await ctx.db.update(station).set({ paymentRouting: { card: 'manual', qr: 'gateway' } }).where(eq(station.id, secondTill.id));
+    try {
+      const start = () => post(secondCashier, '/payments/attempts', { saleId: bill, tender: 'qr', methodCode: 'promptpay', actionId: newId() });
+      const declined = await start();
+      expect(declined.statusCode, declined.body).toBe(200);
+      const notify = (attemptId: string, event: string) => post(admin, '/webhooks/2c2p/simulator', { attemptId, event });
+      expect((await notify(declined.json().attempt.id, 'decline')).statusCode).toBe(200);
+      expect((await read(tabId)).tab.balanceSatang).toBe(12000);
+      const pending = await start();
+      expect(pending.statusCode).toBe(200);
+      expect((await post(secondCashier, base() + '/' + tabId + '/release-collection')).json().error.code).toBe('FNB_TAB_PAYMENT_STARTED');
+      expect((await notify(pending.json().attempt.id, 'paid')).statusCode).toBe(200);
+      expect((await notify(pending.json().attempt.id, 'paid')).statusCode).toBe(200);
+      expect((await read(tabId)).tab).toMatchObject({ state: 'settled', balanceSatang: 0 });
+      const approved = await ctx.db.select().from(paymentAttempt).where(and(eq(paymentAttempt.saleId, bill), eq(paymentAttempt.status, 'approved')));
+      expect(approved.map(a => a.amountSatang)).toEqual([12000]);
+    } finally {
+      await ctx.db.update(station).set({ paymentRouting: secondTill.paymentRouting }).where(eq(station.id, secondTill.id));
+    }
+  });
+
+  it('keeps two walk-ins with the same name on separate tabs until staff choose a reference', async () => {
+    const label = 'ZZ TEST Sam';
+    const tabIds = [newId(), newId()];
+    for (const tabId of tabIds) {
+      const saleId = await draft(firstCashier, barTill.id, kitchen);
+      const opened = await post(firstCashier, base() + '/orders', { tabId, saleId, create: true, label });
+      expect(opened.statusCode, opened.body).toBe(200);
+    }
+    const match = await post(firstCashier, base() + '/lookup', { search: label });
+    expect(match.json().tabs.map((row: { id: string }) => row.id).sort()).toEqual([...tabIds].sort());
+    await add(firstCashier, tabIds[0]!, await draft(firstCashier, barTill.id, bar), false);
+    expect((await read(tabIds[0]!)).tab.balanceSatang).toBe(20000);
+    expect((await read(tabIds[1]!)).tab.balanceSatang).toBe(8000);
+  });
+
+  it('collects a carried tab the next trading day and preserves the signed unpaid balance', async () => {
+    const tabId = newId();
+    const saleId = await draft(firstCashier, barTill.id, kitchen);
+    const opened = await add(firstCashier, tabId, saleId, true);
+    const left = await post(firstCashier, base() + '/' + tabId + '/left-unpaid');
+    expect(left.statusCode).toBe(200);
+    const [source] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    const date = source!.businessDate;
+    const root = '/branches/' + park + '/end-of-day';
+    const close = await post(secondCashier, root + '/close', { date, stationId: secondTill.id, actuals: [], vouchers: { handedOut: 0, redeemed: 0 },
+      countedSatang: 0, floatLeftSatang: 0, override: { reason: 'ZZ TEST simulated family departure review' } });
+    expect(close.statusCode, close.body).toBe(200);
+    const expected = { reference: opened.tab.reference, balanceSatang: 8000, departureSource: 'staff', leftAt: left.json().tab.leftAt };
+    expect(close.json().fnbTabsAtClose).toContainEqual(expected);
+    const nextDay = new Date(source!.occurredAt.getTime() + 24 * 60 * 60 * 1000);
+    const me = await ctx.app.inject({ method: 'GET', url: '/me', headers: { cookie: secondCashier } });
+    const actor = { operatorId: secondTill.operatorId, accountId: me.json().account.id, branchId: park, stationId: secondTill.id, requestId: newId() };
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(nextDay);
+      const { saleId: billId } = await ctx.db.transaction(tx => prepareTabSettlement(tx, actor, tabId, 8000));
+      await ctx.db.transaction(tx => finaliseSale(tx, actor, billId, { tender: { method: 'cash', amountSatang: 8000 } }));
+      const [bill] = await ctx.db.select().from(sale).where(eq(sale.id, billId));
+      expect(bill!.businessDate).toBe(new Date(Date.parse(date) + 86_400_000).toISOString().slice(0, 10));
+      expect(bill).toMatchObject({ stationId: secondTill.id, grossSatang: 8000, status: 'finalised' });
+    } finally {
+      vi.useRealTimers();
+    }
+    const signed = await ctx.app.inject({ method: 'GET', url: root + '?date=' + date, headers: { cookie: secondCashier } });
+    expect(signed.json().fnbTabsAtClose).toContainEqual(expected);
+    expect((await read(tabId)).tab.balanceSatang).toBe(0);
   });
 });

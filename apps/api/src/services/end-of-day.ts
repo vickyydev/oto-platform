@@ -2,6 +2,7 @@ import { awaitingCounterStop, changeCounterStop, stopOf, waitingCounters } from 
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import {
   account,
+  auditLog,
   box,
   branch,
   cashMovement,
@@ -20,6 +21,7 @@ import {
 } from '@oto/db';
 import {
   DEFAULT_FLOAT,
+  FnbTabsAtClose,
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
   applyEndOfDayEntries,
   businessDate,
@@ -50,6 +52,7 @@ import {
 } from '@oto/shared';
 import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
+import { listGuestTabs } from './fnb-tab-read';
 import { payLaterOwedMessage, payLaterOwedOfDay } from './pay-later';
 import { holdsGrantAt } from './access-control';
 import { strandedOf } from './occupancy';
@@ -615,6 +618,9 @@ async function receiptOf(db: Exec, row: typeof endOfDay.$inferSelect): Promise<E
 /** A CLOSED day, exactly as it was saved. */
 async function closedRecordOf(db: Exec, row: typeof endOfDay.$inferSelect): Promise<EndOfDayRecord> {
   const nameOf = await accountNames(db, [row.closedByAccountId, row.overrideByAccountId].filter((id): id is string => !!id));
+  const [record] = await db.select({ after: auditLog.after }).from(auditLog)
+    .where(and(eq(auditLog.operatorId, row.operatorId), eq(auditLog.entityId, row.id), eq(auditLog.action, 'end_of_day.close'))).limit(1);
+  const captured = (record?.after as { fnbTabsAtClose?: unknown } | null)?.fnbTabsAtClose;
   const override: EodOverride | null =
     row.overrideByAccountId && row.overrideReason
       ? {
@@ -648,6 +654,7 @@ async function closedRecordOf(db: Exec, row: typeof endOfDay.$inferSelect): Prom
     cashMovements: await movementsOf(db, row.branchId, row.businessDate),
     override,
     receipt: await receiptOf(db, row),
+    ...(captured ? { fnbTabsAtClose: FnbTabsAtClose.parse(captured) } : {}),
   };
 }
 
@@ -1197,6 +1204,9 @@ export async function closeEndOfDay(
       })
     : null;
 
+  const guestTabs = await listGuestTabs(tx, { operatorId: actor.operatorId, branchId }, {});
+  const outstandingTabs = guestTabs.tabs.filter(tab => tab.balanceSatang > 0)
+    .map(({ reference, balanceSatang, leftAt, departureSource }) => ({ reference, balanceSatang, leftAt, departureSource }));
   await audit.record(tx, {
     actorAccountId: actor.accountId,
     operatorId: actor.operatorId,
@@ -1208,6 +1218,7 @@ export async function closeEndOfDay(
     before: null,
     after: {
       businessDate: input.date,
+      ...(outstandingTabs.length ? { fnbTabsAtClose: outstandingTabs } : {}),
       lines: filled.lines,
       countedSatang: filled.cashCount.countedSatang,
       floatSatang: filled.cashCount.floatSatang,

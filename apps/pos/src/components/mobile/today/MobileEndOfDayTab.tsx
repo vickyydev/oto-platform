@@ -1,4 +1,6 @@
 import { Card } from '@/components/ui/card';
+import { GuestTabs } from '@/components/fnb/GuestTabs';
+import { FnbTabsAtClose } from '@/components/eod/FnbTabsAtClose';
 import { ConfirmCloseDay } from '@/components/eod/ConfirmCloseDay';
 import { Textarea } from '@/components/ui/textarea';
 import { ReconSummary } from '@/components/eod/ReconSummary';
@@ -146,6 +148,7 @@ export function MobileEndOfDayTab({ date, branch }: { date: string; branch: stri
 
       {/* Summary verdict */}
       <ReconSummary record={record} />
+      {readOnly ? <FnbTabsAtClose tabs={apiRecord.fnbTabsAtClose} /> : <GuestTabs park={apiRecord.branchId} dayClose />}
 
       <SettlementPanel key={`${apiRecord.branchId}:${date}`} branchId={apiRecord.branchId} date={date} canSettle={can('pos:payment:settle')} />
 

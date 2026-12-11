@@ -34,6 +34,7 @@ export function GuestTabs({ park, order, admission, saleId, dayClose }: Props) {
   const scoped = Boolean(admission || saleId || dayClose);
   const addingOrder = Boolean(order);
   const currentBand = order?.band;
+  const draftSaleId = order?.saleId;
   useEffect(() => {
     if (!park || locked) return;
     let active = true;
@@ -47,7 +48,7 @@ export function GuestTabs({ park, order, admission, saleId, dayClose }: Props) {
           const typedBand = parseBandCode(query) || parseBandShortCode(query);
           const result = await findFnbTabs(park, { ...(admission ? { admissionSaleId: admission } : {}),
             ...(saleId ? { saleId } : {}), ...(query ? typedBand ? { band: query } : { search: query }
-              : currentBand ? { band: currentBand } : {}) });
+              : currentBand ? { band: currentBand } : draftSaleId ? { draftSaleId } : {}) });
           if (active) { setEnabled(result.enabled); setList(result.tabs); setError(''); }
         }
       } catch (e) { if (active && (open || scoped)) setError(e instanceof Error ? e.message : 'Could not load F&B tabs.'); }
@@ -55,7 +56,7 @@ export function GuestTabs({ park, order, admission, saleId, dayClose }: Props) {
     const timer = window.setTimeout(() => void refresh(), search ? 200 : 0);
     const interval = scoped || open ? window.setInterval(() => void refresh(), 15_000) : null;
     return () => { active = false; window.clearTimeout(timer); if (interval) window.clearInterval(interval); };
-  }, [park, open, scoped, admission, saleId, search, currentBand, addingOrder, locked]);
+  }, [park, open, scoped, admission, saleId, search, currentBand, draftSaleId, addingOrder, locked]);
 
   const reset = () => { setOpen(false); setDetail(null); setPay(null); setError(''); setSearch(''); setName(''); setCreating(false); setCorrection(null); setReason(''); };
   const act = async (operation: () => Promise<void>) => {

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { parsePrinterAddress } from '@oto/shared';
-import { and, eq, gt, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
 import { device, foodPickup, sale, station } from '@oto/db';
 import { errors } from '../lib/errors';
 import { routeOnBox } from './print';
@@ -44,7 +44,7 @@ export async function claimFoodNumber(tx: Tx, counter: Counter, staffId: string,
       eq(foodPickup.kitchenScope, kitchen), eq(foodPickup.code, claim.code), ne(foodPickup.id, claim.id),
       isNull(foodPickup.collectedAt), or(
         and(isNull(foodPickup.saleId), gt(foodPickup.expiresAt, new Date())),
-        and(notInArray(sale.status, ['voided', 'refunded']), or(eq(sale.status, 'finalised'), gt(foodPickup.expiresAt, new Date())))
+        and(notInArray(sale.status, ['voided', 'refunded']), or(inArray(sale.status, ['finalised', 'on_tab']), gt(foodPickup.expiresAt, new Date())))
       ))).limit(1);
   if (other && !useAnyway) return { reserved: false, other };
   const values = { kitchenScope: kitchen, code: claim.code, expiresAt: new Date(Date.now() + 20 * 60_000) };
