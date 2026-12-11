@@ -119,3 +119,36 @@ Still to do: the three addresses at the domain host (the owner), the Pis and the
   adds three CNAME records). Until then the tills use the service addresses.
 - **Still the owner's:** claim codes for Till 2, Till 1 and the booth box,
   pairing the two customer displays, the reception role for the counter staff.
+
+## 11 December, 10:45: the park is selling on production
+
+- 09:12: the three park addresses (till, admin, radar) answer on their own
+  names with certificates; the launcher points at them.
+- 10:01 and 10:02: Till 2, then Till 1, moved to production with
+  `move-to-production.sh`. Each registered with a fresh claim code, kept its
+  printer and gate set-up, store ok, nothing waiting to send. The way back is
+  `back-to-staging.sh` with the stamp printed by the move. Both customer
+  displays were paired from Admin (Devices, "Paired screens"). The booth box
+  is still switched off and has not moved.
+- Printers, checked by connection only: every station printer answers from
+  its box in a few milliseconds. Counter 2's receipt printer reported no
+  paper at 10:08.
+- Staff accounts could not sell at first: only managers held the counter
+  permissions. At 10:27 the reception bundle was given at the branch to every
+  active account with a staff record (49 accounts, audit request ids
+  `tool:grant-reception` and `tool:grant-reception-all`). The HR app does not
+  read this role; its only link to platform roles is manager and admin
+  (`roleFor`). Open question for the owner: a separately named selling role
+  for people who are not reception.
+- Stock: Regular Socks and Grip Socks received as 30 each at the front shelf
+  through the server's own receive function (audit request id
+  `tool:stock-receive`). The other four stock items have no count yet.
+- Today's figures: `90d318ddb` adds the day up when somebody opens the
+  summary (`ANALYTICS_READ_REFRESH_S`, 20 seconds on Render). Staging first,
+  then production.
+- F&B: both F&B stations already exist on production as on staging (own
+  receipt printer each, kitchen and bar slips), all printers reachable; they
+  only need opening on the F&B tablets.
+- Not done, waiting for the owner: which of the morning's sales are tests to
+  clear (eight sales by one account, one of them paid by QR), the test
+  accounts found by the audit, the receipt heading, the old flyer codes.
