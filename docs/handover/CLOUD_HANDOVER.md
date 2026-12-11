@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**11 December 2026, four launch fixes verified on staging.** SCRUM-1243, Receipt-number note refused after a sale, and SCRUM-1258, F&B receipt reprint sends a kitchen ticket, passed an isolated staging job with simulated printers. SCRUM-1244, Customer display looks frozen, recovered from a simulated restart and kept the guest input. SCRUM-1259, Staff shown Admin and Inbox doors they cannot open, explained the refusal in the deployed till and launcher. All four named services are live at eb6d52c62. [Walkthroughs and pictures](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)
+
 **11 December 2026, till launch defects.** SCRUM-1243, Receipt-number note refused after an online sale, skips the note when a Pi lacks a reachable direct connection. SCRUM-1244, Customer display looks frozen, explains the wait after 15 seconds. SCRUM-1258, Reprinting an F&B receipt also sends a kitchen ticket, makes the extra slip an explicit choice. SCRUM-1259, Staff offered Admin and Inbox doors they cannot open, checks access in the active park. Scoped checks passed for each change. Next are the staging API, both till services and launcher at this landing, then a walkthrough and picture for each ticket.
 
 **11 December 2026, SCRUM-1253, One screen per till.** Ten station and migration checks passed in an isolated job on the staging API at revision 45103987a. The shared test station is occupied. Reception was refused there and the manager cancelled the takeover. The remaining live browser steps await the seat. [Staging results](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)

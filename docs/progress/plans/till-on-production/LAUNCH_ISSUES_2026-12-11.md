@@ -33,10 +33,10 @@ Deployed with a picture.
 | 11 | A till re-checks its station and drops the sale; two screens fight over one station (65 refusals today) | SCRUM-1253 (from SCRUM-1247) | A | main and staging at 45103987a. Staff refusal and manager Cancel checked. Full walkthrough pending at the occupied test station. |
 | 12 | The till freezes on a network stall; the display state is not shown; Void and Resume vanish | SCRUM-1254 (from SCRUM-1247) | B | on main and staging, verified on staging |
 | 13 | Wristbands hold kitchen slips; receipts retried slowly | SCRUM-1255 (from SCRUM-1249) | C | Staging simulation and extracted A-C package passed. E adds further box changes before G3. |
-| 14 | The box-lane note after every online sale is refused (86 times today) | SCRUM-1243 | D | Focused checks passed. Staging verification pending. |
-| 15 | A customer display looks frozen and says nothing (touch off, no till behind it, out of step) | SCRUM-1244 | D | Focused checks passed. Staging verification pending. |
-| 16 | Reprinting an F&B receipt also sent the kitchen a second ticket (12:24) | SCRUM-1258 | D | Focused checks passed. Staging verification pending. |
-| 17 | Staff are shown Admin and Inbox doors they cannot open; the refusal is silent (7 today) | SCRUM-1259 | D | Focused checks passed. Staging verification pending. |
+| 14 | The box-lane note after every online sale is refused (86 times today) | SCRUM-1243 | D | Staging verified at eb6d52c62. See the till and box verification report. |
+| 15 | A customer display looks frozen and says nothing (touch off, no till behind it, out of step) | SCRUM-1244 | D | Staging verified at eb6d52c62. See the till and box verification report. |
+| 16 | Reprinting an F&B receipt also sent the kitchen a second ticket (12:24) | SCRUM-1258 | D | Staging verified at eb6d52c62. See the till and box verification report. |
+| 17 | Staff are shown Admin and Inbox doors they cannot open; the refusal is silent (7 today) | SCRUM-1259 | D | Staging verified at eb6d52c62. See the till and box verification report. |
 | 18 | A receipt printer goes silent after a receipt is cut off; the box should clear it | SCRUM-1234 | E | planned |
 | 19 | Printers on the cable do not fall back to Wi-Fi if the cable is pulled (now nine printers) | SCRUM-1235 | E | planned |
 | 20 | The receipt's legal name, branch number and tax ID need their own fields | SCRUM-1261 | E | planned |
