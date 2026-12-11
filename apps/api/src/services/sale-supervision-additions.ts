@@ -6,7 +6,7 @@ import {
 import {
   additionStayClock, bandShortCode, computeTaxBreakdown, newId, PAYMENT_ATTEMPT_TAKEN_STATUSES, PRICING_ENGINE_VERSION,
   requirementLabel, resolveDropOffPricing, resolveRequirement, SERVICE_FEE_ROW_KEY, SUPERVISION_ADDITION_REFUSALS,
-  supervisionAdditionCharge, type TaxableCategory,
+  nannyHoursAllowed, supervisionAdditionCharge, type TaxableCategory,
 } from '@oto/shared';
 import { errors } from '../lib/errors';
 import { audit } from './audit';
@@ -166,6 +166,7 @@ export async function readSupervisionAdditions(db: Exec, actor: ActorContext, so
 }
 
 export interface CreateSupervisionAdditionInput {
+  nannyHours?: number;
   actionId: string;
   stationId: string;
   bandId: string;
@@ -184,7 +185,8 @@ export async function createSupervisionAddition(tx: Tx, actor: ActorContext, sou
   if (already) {
     const [charge] = await tx.select().from(sale).where(eq(sale.id, already.chargeSaleId)).limit(1);
     if (!charge || already.sourceSaleId !== source.id || already.bandId !== input.bandId || already.checkinId !== input.checkinId
-      || already.registrationId !== input.registrationId || charge.stationId !== input.stationId) {
+      || already.registrationId !== input.registrationId || charge.stationId !== input.stationId
+      || (input.nannyHours !== undefined && input.nannyHours !== already.hours)) {
       throw errors.conflict('ACTION_ID_REUSED', 'That action already recorded a different Drop-Off charge.');
     }
     return { addition: supervisionAdditionView(already), sale: await saleViewOf(tx, charge), replay: true };
@@ -243,7 +245,10 @@ export async function createSupervisionAddition(tx: Tx, actor: ActorContext, sou
   const scope = await resolvePricingScope(tx, source.branchId, actor.operatorId, now);
   const pricing = resolveDropOffPricing(config.pricing, scope.pricingMode);
   const food = stay.foodProvision && stay.foodProvision.mode !== 'none' ? stay.foodProvision : null;
-  const money = supervisionAdditionCharge({ service: stay.service, stayHours: line!.stayHours, pricing, foodPaidSatang: food?.paidSatang ?? 0 });
+  if (input.nannyHours !== undefined && !nannyHoursAllowed(stay.service, input.nannyHours, line!.stayHours, pricing.fullDayHours)) {
+    throw errors.badRequest('Nanny hours must fit within the play ticket, up to eight hours.');
+  }
+  const money = supervisionAdditionCharge({ service: stay.service, stayHours: line!.stayHours, nannyHours: input.nannyHours, pricing, foodPaidSatang: food?.paidSatang ?? 0 });
   if (money.totalSatang <= 0) {
     throw errors.conflict('SUPERVISION_ADDITION_NOTHING_TO_CHARGE', 'This park charges nothing for this service, so there is no payment to take.');
   }
@@ -256,7 +261,7 @@ export async function createSupervisionAddition(tx: Tx, actor: ActorContext, sou
   const net = tax.grandTotal - tax.serviceChargeTotal - tax.inclusiveTaxTotal - tax.exclusiveTaxTotal;
   const chargeId = newId();
   const additionId = newId();
-  const label = stay.service === 'nanny' ? 'Nanny' : 'Drop-off';
+  const label = stay.service === 'nanny' ? (input.nannyHours !== undefined ? `Nanny (${input.nannyHours}h)` : 'Nanny') : 'Drop-off';
   const [charge] = await tx.insert(sale).values({
     id: chargeId, operatorId: actor.operatorId, branchId: source.branchId,
     stationId: counter.id, boxId: counter.boxId, businessDate: scope.businessDate,
@@ -288,7 +293,8 @@ export async function createSupervisionAddition(tx: Tx, actor: ActorContext, sou
       serviceChargeSatang: category.serviceCharge, taxSatang,
       taxMode: category.taxMode, taxRateBp: Math.round(category.taxPercent * 100), taxRateId: category.taxRateId ?? null,
       taxName: category.taxName ?? null, grossSatang: category.gross, customerTier: source.customerTier,
-      payload: { supervisionAdditionId: additionId, sourceSaleId: source.id, bandId: target.id, service: stay.service, hours: money.hours } });
+      payload: { supervisionAdditionId: additionId, sourceSaleId: source.id, bandId: target.id, service: stay.service, hours: money.hours,
+        ...(input.nannyHours !== undefined ? { nannyHours: input.nannyHours } : {}) } });
   }
   const [person] = await tx.select({ name: employee.name }).from(account).leftJoin(employee, eq(employee.id, account.employeeId)).where(eq(account.id, actor.accountId)).limit(1);
   const [addition] = await tx.insert(saleSupervisionAddition).values({ id: additionId, operatorId: actor.operatorId,

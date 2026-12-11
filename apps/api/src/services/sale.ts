@@ -219,7 +219,8 @@ import {
 } from './vouchers';
 import { issueSaleVouchers, issuedVouchersOfSale, type IssuedSaleVoucher } from './voucher-sale-issue';
 import { assertEatAndPlayUndiscounted, assertOneDiscount, assertOrderTakesDiscount } from './one-discount';
-import { voucherEffectIsDiscount } from '@oto/shared';
+import { dropOffFees, nannyHoursAllowed, resolveDropOffPricing, voucherEffectIsDiscount } from '@oto/shared';
+import { supervisionConfigOf } from './checkin';
 import { releaseOpenHold } from './sale-hold-release';
 
 /**
@@ -285,7 +286,7 @@ export interface CartLineInput {
   socks?: number;
   addOns?: CartAddOnInput[];
   /** Drop-off / nanny fee (S2-13 owns where the number comes from). */
-  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string; arrival?: 'now' | 'later' };
+  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string; nannyHours?: number; arrival?: 'now' | 'later' };
   serviceFee?: { label: string; amountSatang: number } | null;
   foodProvision?: { mode: 'prepaid_items' | 'prepaid_credit'; paidSatang: number } | null;
   promoItem?: { itemId: string; itemKind: 'menu' | 'merch'; name: string; priceSatang: number } | null;
@@ -941,7 +942,7 @@ export interface SaleLinePayload {
   /** SCRUM-1203 — the campaign this ticket unit was sold under (`services/campaigns.ts`). */
   campaign?: SaleLineCampaign;
   /** The service and assigned nanny selected before holding this supervised counter sale. */
-  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string; arrival?: 'now' | 'later' };
+  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string; nannyHours?: number; arrival?: 'now' | 'later' };
   /** Non-null when this unit's price came from the till rather than the catalogue. */
   priceSource?: 'till_snapshot';
   /** The chosen options, in the order the item asks its groups, with the per-unit delta each added. */
@@ -1910,6 +1911,31 @@ export async function priceCart(
 
   // SCRUM-1048 — an extra food credit line names a child on a ticket line of this cart.
   const extraCredits = await extraCreditLinesOf(db, actor.operatorId, input.lines ?? []);
+  if (input.lines?.some(line => line.doorChoice?.nannyHours !== undefined)) {
+    const config = await supervisionConfigOf(db, branchId);
+    const pricing = resolveDropOffPricing(config.pricing, scope.pricingMode);
+    const careLines = input.lines.flatMap(line => {
+      const door = line.doorChoice;
+      const pkg = catalogue.packages.get(line.packageId);
+      if (!door || !pkg) return [];
+      if (door.nannyHours !== undefined && !nannyHoursAllowed(door.service, door.nannyHours, pkg.hours, pricing.fullDayHours)) {
+        throw errors.badRequest('Nanny hours must fit within the play ticket, up to eight hours.');
+      }
+      if (door.service !== 'nanny' || readCampaign(pkg.campaign)?.goldenOption === 'child_dropoff') return [];
+      return [{ id: line.id, service: door.service, hours: door.nannyHours ?? (pkg.hours || pricing.fullDayHours),
+        lengthChosen: true, nannyId: door.nannyId ?? null }];
+    });
+    // A filed offline sale retains the price collected at the counter.
+    if (sizes !== 'file') {
+      const fees = dropOffFees(careLines, pricing);
+      for (const line of input.lines) {
+        const fee = fees.get(line.id);
+        if (fee !== undefined && fee !== (line.serviceFee?.amountSatang ?? 0)) {
+          throw errors.conflict('NANNY_PRICE_CHANGED', 'Nanny care pricing has changed. Review the hours and the fee before payment.');
+        }
+      }
+    }
+  }
 
   const cartLines: TicketCartLine[] = [];
   /** SCRUM-1203 — what each campaign line records on its sale lines, by cart line id. */

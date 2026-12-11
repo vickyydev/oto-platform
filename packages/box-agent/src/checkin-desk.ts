@@ -1,4 +1,5 @@
 import {
+  bookedCareMinutes,
   BAND_FOOD_REFUSALS,
   BOX_CHECKIN_REFUSALS,
   BRIDGE_CHECKIN_INTENTS,
@@ -223,6 +224,7 @@ export interface DeferredBand extends OfflineBandPlan {
 }
 
 export interface PaidArrival {
+  nannyHours?: number;
   child: BridgeCheckinChild;
   registrationId: string;
   plan: CheckinBandPlan;
@@ -798,6 +800,7 @@ export class CheckinDesk {
     if (door.service === 'nanny' && !nanny) return null;
     return {
       registrationId: stay.family.registrationId,
+      nannyHours: door.nannyHours,
       child: { ...child, service: door.service, nannyId, nannyName: nanny?.name ?? null },
       plan: { ...line, entryStartedAt: null, childId: child.childId, childName: child.childName, allergies: child.allergies,
         dietary: child.foodRestrictions, supervisionBadge: supervisionBadgeOf(door.service), nannyName: nanny?.name ?? null },
@@ -807,13 +810,13 @@ export class CheckinDesk {
   /** Bind each printed band and its stay in the same transaction that records the money. */
   async recordPaidArrivals(tx: BoxStore, station: DeskStation, caller: DeskCaller, saleId: string, at: string,
     actionId: string | null, arrivals: readonly PaidArrival[], bands: readonly OfflineAnswerBand[]): Promise<void> {
-    for (const { child, plan, registrationId } of arrivals) {
+    for (const { child, plan, registrationId, nannyHours } of arrivals) {
       const band = bands.find(b => b.kind === 'kid' && b.saleLineId === plan.saleLineId);
       if (!band) continue; // The sale queue reports a missing band key. Reception can issue after recovery.
       const held = await tx.readOverlay(this.host.boxId, 'checkin', child.id);
       if (held?.record.bandId || (held?.record.saleId && held.record.saleId !== saleId) ||
         (held?.record.status && held.record.status !== 'registered')) throw issuedBandRefusal(child);
-      const bookedMinutes = plan.stayHours ? Math.round(plan.stayHours * 60) : child.bookedMinutes;
+      const bookedMinutes = bookedCareMinutes({ service: child.service, nannyHours }, plan.stayHours, child.bookedMinutes);
       const fact: OfflineCheckinUpdated = {
         event: 'check_in_now', awaitEntrance: true, checkinId: child.id, at, saleId, bookedMinutes,
         scheduledFor: null, nannyId: child.nannyId, service: child.service,
@@ -1651,8 +1654,9 @@ export class CheckinDesk {
             const band = minted[i]!;
             const plan = plans[i]!;
             const nanny = nannyOf.get(s.child.id) ?? null;
-            const bookedMinutes = plan.stayHours ? Math.round(plan.stayHours * 60) : s.child.bookedMinutes;
-            const awaitEntrance = !!deferred.bands.find(line => line.cartLineId === s.child.id)?.doorChoice?.arrival;
+            const door = deferred.bands.find(line => line.cartLineId === s.child.id)?.doorChoice;
+            const bookedMinutes = bookedCareMinutes(door, plan.stayHours, s.child.bookedMinutes);
+            const awaitEntrance = !!door?.arrival;
             const next: BridgeCheckinChild = {
               ...s.child,
               status: awaitEntrance ? 'registered' : 'in_park',
@@ -1774,7 +1778,7 @@ export class CheckinDesk {
       caller,
       stays.map((s) => {
         const plan = deferred.bands.find((b) => b.cartLineId === s.child.id);
-        const bookedMinutes = plan?.stayHours ? Math.round(plan.stayHours * 60) : s.child.bookedMinutes;
+        const bookedMinutes = bookedCareMinutes(plan?.doorChoice, plan?.stayHours, s.child.bookedMinutes);
         const fact: OfflineCheckinUpdated = {
           checkinId: s.child.id,
           event: 'leave_as_booked',

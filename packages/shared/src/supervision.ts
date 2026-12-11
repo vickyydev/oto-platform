@@ -288,6 +288,26 @@ export function resolveDropOffPricing(config: DropOffPricingConfig, mode: RateMo
   };
 }
 
+/** A child can book up to eight whole hours of nanny care within their admission. */
+export function maxNannyCareHours(ticketHours: number | null | undefined, fullDayHours = 8): number {
+  const admissionHours = ticketHours && ticketHours > 0 ? ticketHours : fullDayHours;
+  return Math.max(0, Math.min(8, Math.floor(admissionHours)));
+}
+
+export function nannyHoursAllowed(service: string, hours: number, ticketHours: number | null, fullDayHours = 8): boolean {
+  return service === 'nanny' && Number.isInteger(hours) && hours >= 1 && hours <= maxNannyCareHours(ticketHours, fullDayHours);
+}
+
+/** Care ends at the selected time. Admission retains the hours on its own sale line. */
+export function bookedCareMinutes(
+  door: { service?: string; nannyHours?: number } | undefined,
+  ticketHours: number | null | undefined,
+  fallback: number | null,
+): number | null {
+  const hours = door?.service === 'nanny' ? (door.nannyHours ?? ticketHours) : ticketHours;
+  return hours && hours > 0 ? Math.round(hours * 60) : fallback;
+}
+
 /** Rate × hours, in whole satang (hours may be fractional: 1.5 h). */
 function hourly(rate: Satang, hours: number): Satang {
   return Math.round(rate * Math.max(0, hours));

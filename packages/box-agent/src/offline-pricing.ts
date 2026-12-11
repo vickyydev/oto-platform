@@ -1,4 +1,5 @@
 import {
+  nannyHoursAllowed,
   addOnUnitPrice,
   applyStaffBenefits,
   BENEFIT_CHECKOUT_REFUSALS,
@@ -685,6 +686,9 @@ export function priceOfflineSale(
       refuse('A selected ticket is no longer available', { cartLineId: line.id });
     }
     const found = pkg!;
+    if (line.doorChoice?.nannyHours !== undefined && !nannyHoursAllowed(line.doorChoice.service, line.doorChoice.nannyHours, found.hours)) {
+      refuse('Nanny hours must fit within the play ticket, up to eight hours.', { cartLineId: line.id });
+    }
     // SCRUM-1203 — a campaign ticket with a fixed rate is priced at that rate,
     // whoever buys it, as the platform's `priceCart` prices it.
     const lineTier = found.campaign?.fixedTier ?? tierCode;

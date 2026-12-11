@@ -582,7 +582,8 @@ export interface DropOffLine {
   // the parent / guardian; carried into the CheckIn for pickup verification.
   childPhotoUrl?: string;
   service: DropOffServiceType;
-  hours: number; // supervised/play hours — always the chosen play ticket's hours
+  hours: number; // booked supervision hours
+  nannyHours?: number; // the shorter or full nanny duration explicitly chosen at the till
   // Staff must explicitly pick the play-ticket length per child (no auto-default).
   // Until they do, the line is unpriced (serviceFeeTHB/lineTotal 0) and not payable.
   lengthChosen: boolean;

@@ -26,6 +26,7 @@ import {
   type CheckinStatus,
 } from '@oto/db';
 import {
+  bookedCareMinutes,
   DEFAULT_DROP_OFF_PRICING,
   DEFAULT_SUPERVISION_POLICY,
   buildAcknowledgedConfirmations,
@@ -1474,14 +1475,15 @@ export async function checkInNow(
     const service = serviceOf(s);
     // Plain drop-off has no nanny: the table holds one on nanny-service stays only.
     const nannyId = service === 'nanny' ? (nannyByEntry.get(s.id) ?? s.nannyId) : null;
-    const arrival = (line.payload as { doorChoice?: { arrival?: string } } | null)?.doorChoice?.arrival;
+    const door = (line.payload as { doorChoice?: { service: string; arrival?: string; nannyHours?: number } } | null)?.doorChoice;
+    const arrival = door?.arrival;
     const waitForEntry = opts.issueForEntrance || arrival === 'now' || arrival === 'later';
     const patch = {
       status: waitForEntry ? 'registered' as const : 'in_park' as const,
       checkedInAt: waitForEntry ? null : now,
       checkedInByAccountId: waitForEntry ? null : actor.accountId,
       scheduledFor: null,
-      bookedMinutes: line.stayHours && line.stayHours > 0 ? line.stayHours * 60 : s.bookedMinutes,
+      bookedMinutes: bookedCareMinutes(door, line.stayHours, s.bookedMinutes),
       service,
       nannyId,
       saleId: saleRow.id,
@@ -1609,7 +1611,8 @@ export async function leaveAsBooked(
   const scheduledFor = input.scheduledFor ? new Date(input.scheduledFor) : now;
   for (const s of stays) {
     const line = lineOf.get(s.id)!;
-    const bookedMinutes = line.stayHours && line.stayHours > 0 ? line.stayHours * 60 : s.bookedMinutes;
+    const door = (line.payload as { doorChoice?: { service: string; nannyHours?: number } } | null)?.doorChoice;
+    const bookedMinutes = bookedCareMinutes(door, line.stayHours, s.bookedMinutes);
     await tx
       .update(checkin)
       .set({ scheduledFor, bookedMinutes, saleId: saleRow.id, updatedAt: now })

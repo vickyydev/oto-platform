@@ -959,7 +959,7 @@ export default function Till() {
    */
   const additionRef = useRef<SupervisionAdditionHandoff | null>(null);
   const [additionCharge, setAdditionCharge] = useState<{
-    handoff: SupervisionAdditionHandoff; registrationId: string; checkinId: string; childName: string;
+    handoff: SupervisionAdditionHandoff; registrationId: string; checkinId: string; childName: string; nannyCare?: boolean;
     /** Its action id and the charge rung up: kept here so a lock never strands the charge. */
     progress?: AdditionChargeProgress;
   } | null>(null);
@@ -2518,6 +2518,7 @@ export default function Till() {
               arrival: update.arrival ?? l.dropOff.arrival,
               service,
               hours: ticketType.hours,
+              nannyHours: service === 'nanny' ? update.nannyHours ?? l.dropOff.nannyHours : undefined,
               lengthChosen,
               nannyId,
               nannyName,
@@ -3454,7 +3455,7 @@ export default function Till() {
         return { ok: false, message: 'The Drop-Off form did not register the child. Press Continue again.' };
       }
       additionRef.current = null;
-      setAdditionCharge({ handoff, registrationId, checkinId: stay.id, childName: stay.childName });
+      setAdditionCharge({ handoff, registrationId, checkinId: stay.id, childName: stay.childName, nannyCare: stay.serviceType === 'nanny' });
       resetSale();
       return { ok: true };
     }
@@ -4149,7 +4150,7 @@ export default function Till() {
       for (const l of dropOffLines) {
         const d = l.dropOff!;
         // Supervised span always follows the chosen play ticket length.
-        const durationHours = l.ticketType.hours;
+        const durationHours = d.hours;
         const input: CheckInPaymentInput = {
           ticketTypeId: l.ticketType.id,
           ticketName: l.ticketType.name,
@@ -5771,7 +5772,7 @@ export default function Till() {
       {/* SCRUM-1204 — the Drop-Off fee for a child already inside, after the form. */}
       {additionCharge && station?.stationId && <SupervisionAdditionPayment key={additionCharge.checkinId}
         handoff={additionCharge.handoff} registrationId={additionCharge.registrationId} checkinId={additionCharge.checkinId}
-        childName={additionCharge.childName} stationId={station.stationId} onClose={() => setAdditionCharge(null)}
+        childName={additionCharge.childName} nannyCare={additionCharge.nannyCare} stationId={station.stationId} onClose={() => setAdditionCharge(null)}
         displayHandoff={linkedDisplay.handover} progress={additionCharge.progress}
         onProgress={(patch) => setAdditionCharge((prev) => prev && prev.checkinId === additionCharge.checkinId
           ? { ...prev, progress: { ...prev.progress, ...patch } } : prev)} />}

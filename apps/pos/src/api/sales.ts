@@ -113,7 +113,7 @@ export interface SaleCartLinePayload {
   adults: number;
   socks: number;
   addOns: SaleCartAddOnPayload[];
-  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string; arrival?: 'now' | 'later' };
+  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string; nannyHours?: number; arrival?: 'now' | 'later' };
   serviceFee?: { label: string; amountSatang: number } | null;
   foodProvision?: { mode: 'prepaid_items' | 'prepaid_credit'; paidSatang: number } | null;
   promoItem?: {
@@ -1020,6 +1020,7 @@ export function buildCartPayload(
           ...(addOn.variantBreakdown ? { variantBreakdown: addOn.variantBreakdown } : {}),
         })),
         ...(source?.dropOff ? { doorChoice: { service: source.dropOff.service,
+          ...(source.dropOff.service === 'nanny' && source.dropOff.nannyHours !== undefined ? { nannyHours: source.dropOff.nannyHours } : {}),
           ...(source.dropOff.arrival ? { arrival: source.dropOff.arrival } : {}),
           ...(source.dropOff.service === 'nanny' && source.dropOff.nannyId ? { nannyId: source.dropOff.nannyId } : {}) } } : {}),
         serviceFee: line.serviceFee

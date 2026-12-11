@@ -30,9 +30,8 @@ export function additionServiceRefusal(service: SupervisionRequirement): string 
 }
 
 /**
- * The hours a nanny is charged for: the child's ticket length, as the fresh
- * flow charges (supervised hours follow the play ticket). A ticket with no
- * length of its own (Full Day) is charged for the park's full-day hours.
+ * The default service duration is the admission length, or the park's full-day
+ * hours for an open day pass. Staff can book a shorter nanny service.
  */
 export function additionServiceHours(stayHours: number | null | undefined, fullDayHours: number): number {
   return stayHours && stayHours > 0 ? stayHours : fullDayHours;
@@ -55,10 +54,12 @@ export interface SupervisionAdditionCharge {
 export function supervisionAdditionCharge(input: {
   service: SupervisionRequirement;
   stayHours: number | null | undefined;
+  nannyHours?: number;
   pricing: DropOffPricing;
   foodPaidSatang?: number | null;
 }): SupervisionAdditionCharge {
-  const hours = additionServiceHours(input.stayHours, input.pricing.fullDayHours);
+  const hours = input.service === 'nanny' && input.nannyHours !== undefined
+    ? input.nannyHours : additionServiceHours(input.stayHours, input.pricing.fullDayHours);
   const feeSatang = dropOffServiceFee(input.service, hours, input.pricing);
   const foodSatang = input.foodPaidSatang && input.foodPaidSatang > 0 ? Math.round(input.foodPaidSatang) : 0;
   return { service: input.service, hours, feeSatang, foodSatang, totalSatang: feeSatang + foodSatang };

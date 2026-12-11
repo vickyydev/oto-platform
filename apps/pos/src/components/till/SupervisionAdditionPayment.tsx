@@ -16,6 +16,9 @@ import type { StationDisplayHandoff } from '@/lib/displaySession';
 import { useTenderPresentation } from '@/lib/tenderDisplay';
 import type { SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
 import { satangText } from '@/lib/bahtText';
+import { maxNannyCareHours } from '@oto/shared';
+import { getDropOffPricing } from '@/mockApi';
+import { NannyHoursSelect } from './NannyHoursSelect';
 import { toast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import {
@@ -43,6 +46,7 @@ import { PaymentTenderPanel } from '@/components/till/PaymentTenderPanel';
  * added and cancels (voids) the unpaid charge, so the child can be added again.
  */
 export interface AdditionChargeProgress {
+  nannyHours?: number;
   actionId?: string;
   sale?: ApiSale;
   addition?: SupervisionAddition;
@@ -56,6 +60,7 @@ export function SupervisionAdditionPayment({
   registrationId,
   checkinId,
   childName,
+  nannyCare,
   stationId,
   onClose,
   displayHandoff,
@@ -66,6 +71,7 @@ export function SupervisionAdditionPayment({
   registrationId: string;
   checkinId: string;
   childName: string;
+  nannyCare?: boolean;
   stationId: string;
   onClose: () => void;
   /** The station's customer display: a QR or card tender shows there, as Add time's does. */
@@ -75,6 +81,9 @@ export function SupervisionAdditionPayment({
   onProgress?: (patch: AdditionChargeProgress) => void;
 }) {
   const { offlineUnlock, locked: operatorLocked } = useOperator();
+  const fullDayHours = getDropOffPricing().fullDayHours;
+  const maxHours = maxNannyCareHours(handoff.stayHours, fullDayHours);
+  const [nannyHours, setNannyHours] = useState(progress?.nannyHours ?? maxHours);
   const bodyRef = useRef<SupervisionAdditionBody | null>(null);
   const actionIdRef = useRef<string | null>(progress?.actionId ?? null);
   const chargeRef = useRef<ApiSale | null>(progress?.sale ?? null);
@@ -99,7 +108,8 @@ export function SupervisionAdditionPayment({
       actionIdRef.current = newActionId();
       onProgress?.({ actionId: actionIdRef.current });
     }
-    bodyRef.current ??= { actionId: actionIdRef.current, stationId, bandId: handoff.bandId, registrationId, checkinId };
+    bodyRef.current ??= { actionId: actionIdRef.current, stationId, bandId: handoff.bandId, registrationId, checkinId,
+      ...(nannyCare && maxHours > 0 ? { nannyHours } : {}) };
     const result = await createSupervisionAddition(handoff.sourceSaleId, bodyRef.current);
     chargeRef.current = result.sale;
     // Kept by the till even when this window went under the lock meanwhile.
@@ -212,6 +222,11 @@ export function SupervisionAdditionPayment({
             <span className="text-muted-foreground">Amount to charge</span>
             <span className="text-2xl font-black tabular-nums">฿{satangText(totalSatang)}</span>
           </div>
+        )}
+        {!charge && nannyCare && (
+          <NannyHoursSelect ticketHours={handoff.stayHours} fullDayHours={fullDayHours}
+            value={nannyHours} disabled={preparing || !!actionIdRef.current}
+            onChange={hours => { setNannyHours(hours); onProgress?.({ nannyHours: hours }); }} />
         )}
         {prepareError && <p role="alert" className="text-sm text-destructive">{prepareError}</p>}
         {!charge ? (

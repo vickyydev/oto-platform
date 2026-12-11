@@ -509,6 +509,7 @@ const DiscountComponentTargetSchema = z.union([
 
 export const AdmissionDoorChoiceSchema = z.object({
   service: z.enum(['drop_off', 'nanny', 'none']),
+  nannyHours: z.number().int().min(1).max(8).optional(),
   nannyId: z.string().uuid().optional(),
   arrival: z.enum(['now', 'later']).optional(),
 });
