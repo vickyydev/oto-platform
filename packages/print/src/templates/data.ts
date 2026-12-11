@@ -80,6 +80,8 @@ export interface ReceiptData {
 }
 
 export interface PrepTicketData {
+  /** Set by the box for the staff check printer. */
+  checkCopy?: boolean;
   /** `Kitchen` or `Bar` — the titles `lib/fnb.ts:204` gives them. */
   title: string;
   orderRef: string;

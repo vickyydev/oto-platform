@@ -456,7 +456,7 @@ export interface PrintSubsystem {
    * drawer pulse or a press arriving during a tick still waits behind at most
    * one attempt: the tick takes a printer's lock for one job at a time.
    */
-  tick(schedule?: 'heartbeat' | 'kitchen' | 'bar' | 'band' | 'receipt'): Promise<PrintJobOutcome[]>;
+  tick(schedule?: 'heartbeat' | 'kitchen' | 'bar' | 'order_check' | 'band' | 'receipt'): Promise<PrintJobOutcome[]>;
   /**
    * Pick the durable queue back up after a restart (S2-07a).
    *
@@ -525,9 +525,9 @@ const SHORT_CONNECTION_RETRIES = 3;
 const BAND_SHORT_RETRY_ERRORS: readonly string[] = ['PRINTER_NOT_ANSWERING', 'PRINTER_UNREACHABLE'];
 const SILENT_PRINTER_MEMORY_MS = 30_000;
 
-function prepRole(p: PendingJob): 'kitchen' | 'bar' | null {
+function prepRole(p: PendingJob): 'kitchen' | 'bar' | 'order_check' | null {
   const role = p.request.role ?? ROLE_FOR_KIND[p.request.kind];
-  return role === 'kitchen' || role === 'bar' ? role : null;
+  return role === 'kitchen' || role === 'bar' || role === 'order_check' ? role : null;
 }
 
 /**
@@ -660,6 +660,13 @@ export function routeTo(
     if (device) return { station, device, role };
   }
   return null;
+}
+
+function jobForRole(job: RenderJob, role: string): RenderJob {
+  if (job.kind === 'kitchen_ticket' || job.kind === 'bar_ticket') {
+    return { ...job, data: { ...job.data, checkCopy: role === 'order_check' } };
+  }
+  return job;
 }
 
 export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsystem {
@@ -1140,7 +1147,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
     let overflow: string[];
     try {
       const templates = options.templates().map(toRenderTemplate);
-      const rendered = renderJob(request.job, {
+      const rendered = renderJob(jobForRole(request.job, role), {
         device: profileFor(routed.device),
         templates,
         finish: request.finish,
@@ -1552,7 +1559,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
           continue;
         }
         try {
-          const rendered = renderJob(request.job, {
+          const rendered = renderJob(jobForRole(request.job, role), {
             device: profileFor(routed.device),
             templates,
             finish: request.finish,
@@ -1663,7 +1670,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
         dueOnSchedule(p);
       function dueOnSchedule(p: PendingJob): boolean {
         const reconnect = p.lastError === 'PRINTER_UNREACHABLE' ? prepRole(p) : null;
-        if (schedule === 'bar' || schedule === 'kitchen') return reconnect === schedule;
+        if (schedule === 'bar' || schedule === 'kitchen' || schedule === 'order_check') return reconnect === schedule;
         // SCRUM-1208: a band in its short retries is the band timer's (`BAND_RETRY_MS`).
         const band = reconnect === null && onShortBandRetry(p);
         if (schedule === 'band') return band && retryDue(p, now().getTime());

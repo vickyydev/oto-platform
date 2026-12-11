@@ -198,7 +198,8 @@ function timeRow(name: string, time: string): Block {
 export function buildPrepTicket({ template, type, data, device }: PrepInput): PrintDocument {
   // The template's own logo and header text, as before; the slip's title is
   // the station band below (a box released before SCRUM-1208 prints `title`).
-  const blocks: Block[] = [...headerBlocks(template)];
+  const blocks: Block[] = data.checkCopy ? [band('CHECK COPY', PREP_SIZE.variant, 4, PREP_GAP.band)] : [];
+  blocks.push(...headerBlocks(template));
 
   // SCRUM-861 — a void or updated slip wears its word as a white-on-black
   // band the width of the paper, before anything else: a cook reading the

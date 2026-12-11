@@ -42,6 +42,18 @@ describe('a void or updated slip on the prep ticket', () => {
     orderNote: 'Birthday table',
   };
 
+  it('puts CHECK COPY above the station and any void or update only on staff copies', () => {
+    for (const kind of ['kitchen_ticket', 'bar_ticket'] as const) {
+      for (const variant of [undefined, 'void', 'updated'] as const) {
+        const original = textOf({ ...voided, variant }, kind);
+        const copy = textOf({ ...voided, variant, checkCopy: true }, kind);
+        expect(original).not.toContain('CHECK COPY');
+        expect(copy.split('\n')[0]).toBe('CHECK COPY');
+        expect(copy.slice('CHECK COPY\n'.length)).toBe(original);
+      }
+    }
+  });
+
   it('bands the word the width of the paper, first, then the station, before the order line and the dishes', () => {
     const bands = bandsOf(voided);
     // SCRUM-1208 — the VOID band first, the station's band under it.

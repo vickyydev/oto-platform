@@ -24,7 +24,7 @@ import {
   type Outbox,
 } from './outbox';
 import type { PrintingController } from './printing/index';
-import { bandRoleFor, type PrintJobOutcome } from './printing/queue';
+import { bandRoleFor, routeTo, type PrintJobOutcome } from './printing/queue';
 import type { BoxConfigBundle } from './protocol';
 import { uuidv7 } from './signing';
 import type { BoxStore, EnvelopeSealer, OutboxRecord, PrintJobRecord, QueuedFact } from './store';
@@ -709,6 +709,13 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
     });
   }
 
+  /** Check copies share their source document and have their own durable job and physical printer. */
+  function addOrderCheckCopies(records: PrintJobRecord[], stationId: string): void {
+    if (!routeTo(deps.bundle?.() ?? null, 'order_check', stationId)) return;
+    const slips = records.filter(record => record.kind === 'kitchen_ticket' || record.kind === 'bar_ticket');
+    for (const slip of slips) records.push({ ...slip, id: uuidv7(), role: 'order_check' });
+  }
+
   /** Put jobs on paper, in order, and say how each went. Never throws. */
   async function printJobs(
     records: readonly PrintJobRecord[],
@@ -933,6 +940,7 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
             });
           }
         }
+        addOrderCheckCopies(records, request.stationId);
         // The jobs are written down BEFORE anything is attempted, in the
         // sale's own transaction, and each names its sale so the box knows it
         // for its own when the printer answers.
@@ -1144,6 +1152,7 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
           copy: true,
         });
       }
+      addOrderCheckCopies(records, sale.stationId);
       await store.atomically(async (tx) => {
         if (tx.features().printJobs && deps.durablePrinting?.()) {
           for (const record of records) await tx.putPrintJob(record);

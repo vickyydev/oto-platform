@@ -188,10 +188,18 @@ interface SellingBox {
   close(): void;
 }
 
-async function openSellingBox(opts: { mark?: number; terminals?: 'both' | 'card' | 'none'; paymentRouting?: unknown; readiness?: unknown } = {}): Promise<SellingBox> {
+const ZZ_BAR = 'zz-s1246-bar', ZZ_CHECK = 'zz-s1246-check';
+async function openSellingBox(opts: { staffCheck?: boolean; mark?: number; terminals?: 'both' | 'card' | 'none'; paymentRouting?: unknown; readiness?: unknown } = {}): Promise<SellingBox> {
   const bundle: BoxConfigBundle = tillBundle();
   const which = opts.terminals ?? 'both';
   const station = bundle.stations[0]!;
+  if (opts.staffCheck) {
+    const printer = station.devices.find(d => d.role === 'kitchen')!;
+    station.devices.push(
+      { ...printer, id: ZZ_BAR, role: 'bar', address: 'bar.invalid:9100' },
+      { ...printer, id: ZZ_CHECK, role: 'order_check', address: 'check.invalid:9100' },
+    );
+  }
   if (Object.hasOwn(opts, 'paymentRouting')) station.paymentRouting = opts.paymentRouting;
   if (Object.hasOwn(opts, 'readiness')) station.readiness = opts.readiness;
   if (which !== 'none') station.devices.push(terminal(CARD, 'card_terminal', 'ghl_linkpos', 'EDC 1') as never);
@@ -816,6 +824,37 @@ test('what the box lane will not take is refused before anything is numbered', a
     assert.equal((await box.agent.outbox()!.depth()).queued, 0);
     const next = await send(box, 'sale.finalise', body);
     assert.equal(next.sale.receiptNumber, 'T1-000043');
+  } finally {
+    box.close();
+  }
+});
+
+test('SCRUM-1246: an offline sale and its requested prep reprint each send one labelled copy to the simulated check printer', async () => {
+  const box = await openSellingBox({ staffCheck: true });
+  try {
+    const cart = { channel: 'fnb', pickupCode: '42', items: [{ id: uuidv7(), productId: LATTE, quantity: 1, modifiers: [{ groupId: MILK, optionIds: [OAT] }] }] };
+    const total = await quote(box, cart);
+    const saleId = uuidv7();
+    const actionId = uuidv7();
+    const body = { saleId, actionId, cart: { ...cart, expectedTotalSatang: total },
+      tender: { actionId, method: 'cash', kind: 'cash', amountSatang: total, tenderedSatang: total } };
+    const answer = await send(box, 'sale.finalise', body);
+    assert.deepEqual(answer.printing.jobs.map(j => [j.kind, j.status]), [['receipt', 'printed'], ['bar_ticket', 'printed']]);
+    await send(box, 'sale.finalise', body);
+    const station = box.agent.printing()!;
+    const expectCopies = (count: number) => {
+      const normal = station.printouts(ZZ_BAR), checked = station.printouts(ZZ_CHECK);
+      assert.equal(normal.length, count);
+      assert.equal(checked.length, count);
+      for (const [index, paper] of checked.entries()) {
+        assert.equal(paper.truncated, false);
+        assert.notDeepEqual(paper.preview, normal[index]!.preview, 'the staff heading changes the actual simulated paper');
+      }
+    };
+    expectCopies(1);
+    await box.bridge.intent(STATION_ID, box.caller, intent('sale.reprint', { saleId, kind: 'prep', reason: 'ZZ TEST reprint' }));
+    expectCopies(2);
+    assert.deepEqual(box.cloud.printResults, [], 'local job ids stay local, including both staff copies');
   } finally {
     box.close();
   }

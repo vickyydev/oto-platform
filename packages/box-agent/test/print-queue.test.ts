@@ -470,6 +470,25 @@ function deviceIn(bundle: BoxConfigBundle, deviceId: string) {
   return bundle.stations.flatMap((s) => s.devices).find((d) => d.id === deviceId)!;
 }
 
+test('a check printer comes back on its own schedule without re-sending the original ticket', async () => {
+  const bundle = tillBundle();
+  const station = bundle.stations[0]!;
+  station.devices.push({ ...station.devices.find(device => device.role === 'kitchen')!, id: 'zz-check', role: 'order_check' });
+  let connected = false;
+  const simulator = countingPrinter();
+  const queue = createPrintSubsystem({ bundle: () => bundle, templates: () => [], open: async target => {
+    if (!connected) throw new PrinterError('PRINTER_UNREACHABLE', 'unavailable', { retryable: true });
+    return simulator.open(target);
+  } });
+  const job: PrintRequest = { ...request(KITCHEN_JOB), kind: 'kitchen_ticket', role: 'order_check', job: KITCHEN_TICKET };
+  assert.equal((await queue.submit(job)).status, 'queued');
+  connected = true;
+  assert.deepEqual(await queue.tick('kitchen'), []);
+  assert.deepEqual(await queue.tick('heartbeat'), []);
+  assert.equal((await queue.tick('order_check'))[0]?.status, 'printed');
+  assert.deepEqual(await queue.tick('order_check'), []);
+});
+
 test('a prep reconnect tick retries only its waiting role, preserves long outages and prints once', async () => {
   let connected = false;
   let clock = Date.parse(AT);

@@ -1059,7 +1059,7 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
   const cacheScopesHeld = new Set<string>();
   let bundle: BoxConfigBundle | null = null;
   let printRetryTimer: ReturnType<typeof setInterval> | null = null;
-  const retryingPrintRoles = new Set<'kitchen' | 'bar' | 'band' | 'receipt'>();
+  const retryingPrintRoles = new Set<'kitchen' | 'bar' | 'order_check' | 'band' | 'receipt'>();
   let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   let pollTimer: ReturnType<typeof setInterval> | null = null;
   let cacheRefreshTimer: ReturnType<typeof setInterval> | null = null;
@@ -4747,7 +4747,7 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
     if (printing) {
       // Each reconnect schedule runs independently of the other printers.
       printRetryTimer = setInterval(() => {
-        for (const role of ['kitchen', 'bar', 'band', 'receipt'] as const) {
+        for (const role of ['kitchen', 'bar', 'order_check', 'band', 'receipt'] as const) {
           if (!printing || retryingPrintRoles.has(role)) continue;
           retryingPrintRoles.add(role);
           void printing.jobs.tick(role)
