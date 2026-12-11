@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**11 December 2026, SCRUM-1246, Staff check copies of kitchen and bar slips.** The staff slip now says CHECK COPY above the station and any VOID or UPDATED heading. A sale made offline queues its own check copy. Simulated payment replay produced no duplicate slip. Next are the staging simulation and a freshly extracted Pi package at the pushed revision. Physical paper awaits G3. [Verification report](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)
+
 **11 December 2026, three existing till fixes verified.** On staging, SCRUM-1212, Cancelled party still offers Edit party, hid both Edit party and Message parent. SCRUM-1229, Adult wristband gives the wrong Drop-Off reason, showed the approved wording. SCRUM-1240, Staff drop-off photo opens the back camera, requested the rear camera and displayed a simulated feed. The three original changes were already on main. All 31 focused tests passed. [Walkthroughs](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)
 
 **11 December 2026, SCRUM-1261, Company details in the receipt tax block.** The staging editor preserved the legal name, branch number and tax ID on reopen. A staging job using a disposable database confirmed the receipt content. The walkthrough used invented company details. [Staging results](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)

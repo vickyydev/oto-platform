@@ -45,7 +45,7 @@ Deployed with a picture.
 | 23 | A cancelled party still offers Edit party | SCRUM-1212 | E | Existing change verified on the deployed till with an invented cancelled party. |
 | 24 | An adult's wristband gives the wrong reason for the locked Add Drop-Off | SCRUM-1229 | E | Existing change verified on the deployed till with an invented adult band. |
 | 25 | The drop-off photo on the staff iPad should open the back camera | SCRUM-1240 | E | Rear camera request and synthetic preview verified on the deployed till. Physical iPad pending. |
-| 26 | The staff copy does not say "CHECK COPY"; sales a box makes offline get no staff copy | SCRUM-1246 | E | planned |
+| 26 | The staff copy does not say "CHECK COPY"; sales a box makes offline get no staff copy | SCRUM-1246 | E | Check-copy header and offline copy passed local simulated print and replay checks. Staging and final package pending. |
 
 ## 3. Waits for the owner (the plan is written; his go or answer starts it)
 
