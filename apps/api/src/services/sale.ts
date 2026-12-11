@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { partyRefundBalanceOf } from './party-deposit-balance';
+import { readModifierReplacements, replaceCartModifiers } from './modifier-replacements';
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import {
   account,
@@ -144,7 +145,6 @@ import {
   effectiveModifierGroups,
   resolveItemPrepStations,
   resolveItemTaxCategories,
-  type ModifierGroupWithOptions,
 } from './menu';
 import {
   resolveTierClaim,
@@ -1635,21 +1635,24 @@ async function resolveItemLines(
 
   const inlineGroups = groups.filter((g) => g.productId !== null);
   const libraryGroups = groups.filter((g) => g.productId === null);
+  const offeredByProduct = new Map(productIds.map(id => [id, effectiveModifierGroups(id, inlineGroups, links, libraryGroups)
+    .map(group => ({ group, options: options.filter(option => option.modifierGroupId === group.id) }))]));
+  const stale = itemInputs.flatMap(line => (line.modifiers ?? [])
+    .filter(choice => !offeredByProduct.get(line.productId)!.some(({ group }) => group.id === choice.groupId)
+      && libraryGroups.some(group => group.id === choice.groupId))
+    .map(choice => ({ productId: line.productId, groupId: choice.groupId })));
+  const replacements = stale.length ? await readModifierReplacements(db, scope,
+    [...new Set(stale.map(row => row.productId))], [...new Set(stale.map(row => row.groupId))]) : [];
+  const oldGroups = replacements.length ? libraryGroups.filter(group => replacements.some(link => link.oldGroupId === group.id))
+    .map(group => ({ group, options: options.filter(option => option.modifierGroupId === group.id) })) : [];
 
   const resolved: ResolvedItemLine[] = [];
   itemInputs.forEach((line, index) => {
     const row = rows[index]!;
     const kind = row.kind === 'merch' ? ('merch_item' as const) : ('fnb_item' as const);
-    const itemGroups: ModifierGroupWithOptions[] = effectiveModifierGroups(
-      row.id,
-      inlineGroups,
-      links,
-      libraryGroups,
-    ).map((group) => ({ group, options: options.filter((o) => o.modifierGroupId === group.id) }));
-    const chosen = (line.modifiers ?? []).map((m) => ({
-      groupId: m.groupId,
-      optionIds: m.optionIds,
-    }));
+    const itemGroups = offeredByProduct.get(row.id)!;
+    const selected = line.modifiers ?? [];
+    const chosen = replacements.length ? replaceCartModifiers(row.id, selected, itemGroups, oldGroups, replacements) : selected;
     assertModifierSelection(row.name, itemGroups, chosen);
     /**
      * The size (S2-09b; F&B since S2-14b): one of the ITEM's sizes, the same
