@@ -37,7 +37,7 @@ Deployed with a picture.
 | 15 | A customer display looks frozen and says nothing (touch off, no till behind it, out of step) | SCRUM-1244 | D | Staging verified at eb6d52c62. See the till and box verification report. |
 | 16 | Reprinting an F&B receipt also sent the kitchen a second ticket (12:24) | SCRUM-1258 | D | Staging verified at eb6d52c62. See the till and box verification report. |
 | 17 | Staff are shown Admin and Inbox doors they cannot open; the refusal is silent (7 today) | SCRUM-1259 | D | Staging verified at eb6d52c62. See the till and box verification report. |
-| 18 | A receipt printer goes silent after a receipt is cut off; the box should clear it | SCRUM-1234 | E | planned |
+| 18 | A receipt printer goes silent after a receipt is cut off; the box should clear it | SCRUM-1234 | E | Local recovery and restart verified. Staging pending. |
 | 19 | Printers on the cable do not fall back to Wi-Fi if the cable is pulled (now nine printers) | SCRUM-1235 | E | planned |
 | 20 | The receipt's legal name, branch number and tax ID need their own fields | SCRUM-1261 | E | planned |
 | 21 | HR app: the Events page should say when its list cannot be read; each HR release compares its database steps with the list | SCRUM-1245 | E | planned |
