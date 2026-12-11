@@ -251,7 +251,7 @@ const stripQuotes = (text: string): string | null => {
 function routePaths(source: string, callStart: number, firstArg: string): string[] {
   const literal = stripQuotes(firstArg);
   if (literal !== null) return [literal];
-  const loop = /for\s*\(\s*const\s+(\w+)\s+of\s+\[([^\[\]]+)\]\s*\)\s*$/
+  const loop = /for\s*\(\s*const\s+(\w+)\s+of\s+\[([^[\]]+)\]\s*\)\s*$/
     .exec(source.slice(Math.max(0, callStart - 500), callStart));
   if (!loop || firstArg.trim() !== loop[1]) return [];
   const paths = loop[2]!.split(',').map(stripQuotes);
