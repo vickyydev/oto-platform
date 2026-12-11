@@ -123,5 +123,4 @@ attached. Never Done.
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
 | A | SCRUM-1253, 1254, 1255, streams D, E | as in the tills work order | 15:10 |
-| B | SCRUM-1268 stage 1 | `apps/api/src/services/wallet.ts`, `sync-wallet.ts`, wallet and offline replay tests including `s1268-stacked-band-credits-review.test.ts`, `apps/pos/src/lib/usePaymentStage.ts`, `apps/pos/src/lib/creditBands.ts`, `apps/pos/src/pages/MerchStation.tsx`, dedicated band-credit components and their tests, F&B guest tab collection components. | 18:37 |
-| B | SCRUM-1268 stage 2 | Sale finalise, sales routes, printing and offline payments. F&B and phone order stations, Shop, party guest and tab collection, wallet scan and sales/box API clients, customer display, receipt credit rows. Shared wallet, guest-display, sale-print and station bridge contracts, box offline wallet and sale/print queue, and their tests. Generated API contracts. Rebased after SCRUM-1265 landed and SCRUM-1267 released its source. | 18:45 |
+| B | SCRUM-1268 | staging walk from 19:07 Bangkok, Central Floresta dedicated test station, disposable wallet and box verification | 19:07 |

@@ -1,4 +1,4 @@
-# Stacked wristband credits on one order (plan, waits for the owner)
+# Stacked wristband credits on one order (SCRUM-1268)
 
 Asked for by the owner on 11 December 2026, 17:50, from the counter staff:
 
@@ -130,3 +130,9 @@ offline sale and print path, `packages/shared/src/station-bridge.ts`.
   park). Prove the screens up to the payment step with pictures, and the
   spending through API tests only. Pictures on the ticket before Deployed.
 - **Release**: after closing, on the owner's go, never during opening hours.
+
+## 6. Implementation and checks, 11 December 2026
+
+The first scan keeps the order's guest and allergy details. The cashier can add or remove paying bands on the payment screen. Each row shows the holder, short code and available credit. Two ฿350 bands cover a ฿700 purchase. When an order costs less, the second band keeps the unused amount. A refund credits each original band.
+
+The receipt and customer display show the split. The API checks every selected band before recording a spend, including bands beyond the amount needed. The box uses each band's offline allowance and saves the spends together for replay. A retry uses the original ledger entries. Guest tab and party guest orders use the same payment controls. The change uses the existing database.
