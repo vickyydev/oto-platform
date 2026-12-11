@@ -8229,6 +8229,11 @@
                                 "none"
                               ]
                             },
+                            "nannyHours": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 8
+                            },
                             "nannyId": {
                               "type": "string",
                               "format": "uuid"
@@ -8979,6 +8984,11 @@
                                 "none"
                               ]
                             },
+                            "nannyHours": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 8
+                            },
                             "nannyId": {
                               "type": "string",
                               "format": "uuid"
@@ -9717,6 +9727,11 @@
                                     "nanny",
                                     "none"
                                   ]
+                                },
+                                "nannyHours": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 8
                                 },
                                 "nannyId": {
                                   "type": "string",
@@ -11351,6 +11366,11 @@
                                 "none"
                               ]
                             },
+                            "nannyHours": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 8
+                            },
                             "nannyId": {
                               "type": "string",
                               "format": "uuid"
@@ -12980,6 +13000,84 @@
         }
       }
     },
+    "/sales/{id}/lines/{lineId}/remove-free-socks": {
+      "post": {
+        "description": "Remove a manually added complimentary socks line from a paid order",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "returnToStock": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "returnToStock"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "lineId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "saleLineId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "quantityRemoved": {
+                      "type": "integer"
+                    },
+                    "stockUnitsRestored": {
+                      "type": "integer"
+                    },
+                    "replay": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "saleLineId",
+                    "quantityRemoved",
+                    "stockUnitsRestored",
+                    "replay"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sales/{id}/extensions": {
       "get": {
         "description": "The Add time options, the eligible bracelets and the time already added for one admission sale",
@@ -13274,6 +13372,11 @@
                   "checkinId": {
                     "type": "string",
                     "format": "uuid"
+                  },
+                  "nannyHours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8
                   }
                 },
                 "required": [
