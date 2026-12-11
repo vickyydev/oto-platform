@@ -220,7 +220,7 @@ describe.skipIf(!browser)('SCRUM-505 review — the header at the widths that ch
           expect(nav.rows).toBe(1);
           expect(nav.labelsWhole).toBe(true);
           if (nav.scrollWidth > nav.width + 0.5) expect(nav.overflowX).toBe('auto');
-          if (width >= 1024) expect(nav.wholeTabsVisible).toBe(nav.tabs);
+          if (width >= 1024) expect(nav.wholeTabsVisible).toBe(nav.tabs + (nav.more ? 1 : 0));
           // The park chip, Cash, "in park" and the pricing words are in Settings,
           // never on the row, whatever the account may do there.
           expect(r.chip).toBeNull();
