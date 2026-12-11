@@ -1,5 +1,5 @@
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import { box, station, staffToken } from '@oto/db';
 import type { BoxAgent } from '@oto/box-agent';
@@ -9,7 +9,7 @@ import { boxStoreFor } from '../src/lib/box-store';
 import { attachInProcessBox, detachInProcessBox } from '../src/services/box';
 import { lastTokenByAccountOnBox, revokeStaffTokens, revokedStaffTokenIds } from '../src/services/staff-token';
 import { linkedAgent } from './box-link';
-import { ADMIN, RECEPTION, boxBySlot, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
+import { ADMIN, RECEPTION, boxBySlot, createTestContext, leaveTestStation, signInAs, teardownAll, type TestContext } from './helpers';
 
 /** Adversarial review: each HIGH finding is fixed and retained as a passing pin. */
 describe('SCRUM-727 HIGH: trust at save and read, including a stale previously saved address', () => {
@@ -95,6 +95,7 @@ describe('SCRUM-727 HIGH: the API delivers the same policy and ended-shift evide
     expect(await revokeStaffTokens(ctx.db, { jti, operatorId, branchId }, 'admin')).toContain(jti);
   });
   it('PIN: a new online shift can restore access after an earlier ended shift', async () => {
+    await leaveTestStation(ctx.app, cookie);
     cookie = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
     const picked = await ctx.app.inject({ method: 'PUT', url: '/me/session/station', headers: { cookie }, payload: { stationId } });
     expect(picked.statusCode).toBe(200);
@@ -140,11 +141,13 @@ describe('SCRUM-727 HIGH: the API delivers the same policy and ended-shift evide
 describe('SCRUM-727 HIGH: real API reasons and pulls reach the actual local HTTP verifier', () => {
   let ctx: TestContext, agent: BoxAgent, server: ReturnType<typeof createBridgeServer>;
   let admin: string, boxId: string, stationId: string, otherStation: string, accountId: string, base: string;
-  const issue = async () => {
+  const issuedSessions: string[] = [];
+  const issue = async (at = stationId) => {
     const cookie = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
-    const response = await ctx.app.inject({ method: 'PUT', url: '/me/session/station', headers: { cookie }, payload: { stationId } });
-    expect(response.statusCode).toBe(200);
+    const response = await ctx.app.inject({ method: 'PUT', url: '/me/session/station', headers: { cookie }, payload: { stationId: at } });
+    expect(response.statusCode, response.statusCode === 200 ? undefined : response.json().error?.code).toBe(200);
     const held = response.json().staffToken as { token: string; jti: string };
+    issuedSessions.push(cookie);
     return { cookie, ...held };
   };
   const end = async (jti: string) => {
@@ -166,8 +169,9 @@ describe('SCRUM-727 HIGH: real API reasons and pulls reach the actual local HTTP
     stationId = till!.id;
     const first = await issue();
     accountId = (await ctx.db.select().from(staffToken).where(eq(staffToken.jti, first.jti)))[0]!.accountId;
+    await leaveTestStation(ctx.app, first.cookie);
     const made = await ctx.app.inject({ method: 'POST', url: `/branches/${row.branchId}/stations`, headers: { cookie: admin },
-      payload: { name: 'ZZ TEST second shift station', boxId, kind: 'till', codePrefix: 'Z72B' } });
+      payload: { name: 'ZZ TEST second shift station', boxId, kind: 'till', codePrefix: 'Z72B', paymentRouting: { card: 'manual', qr: 'none' } } });
     expect(made.statusCode).toBe(200); otherStation = made.json().station.id;
     agent = linkedAgent(ctx, boxId, 'zz-test-727-reasons', { cut: false });
     expect(await agent.ensureRegistered()).toBe(true); await agent.syncConfig();
@@ -175,6 +179,9 @@ describe('SCRUM-727 HIGH: real API reasons and pulls reach the actual local HTTP
     base = `http://127.0.0.1:${(await server.listen()).port}`;
   }, 180_000);
   beforeEach(async () => { await ctx.db.delete(staffToken).where(eq(staffToken.accountId, accountId)); });
+  afterEach(async () => {
+    for (const cookie of issuedSessions.splice(0)) await ctx.app.inject({ method: 'POST', url: '/auth/sign-out', headers: { cookie } });
+  });
   afterAll(async () => { await server?.close(); agent?.stop(); await ctx?.close(); await teardownAll(); });
 
   it('PIN: ordinary sign-out permits a recognised fresh sign-in next morning', async () => {
@@ -189,13 +196,13 @@ describe('SCRUM-727 HIGH: real API reasons and pulls reach the actual local HTTP
     await agent.syncCache();
     const current = await issue();
     expect((await unlockLocal(current.token)).status).toBe(200);
-    const later = await issue();
+    const later = await issue(otherStation);
     await ctx.app.inject({ method: 'POST', url: '/auth/sign-out', headers: { cookie: later.cookie } });
     await agent.syncCache();
     const answer = await unlockLocal(current.token); expect(answer.status).toBe(200); expect(answer.body.method).toBe('offline_token');
   });
   it('PIN: ending an older shift blocks fresh sign-in at either station and ends an already-open fresh session', async () => {
-    const older = await issue(); await issue(); await agent.syncCache();
+    const older = await issue(); await issue(otherStation); await agent.syncCache();
     const fresh = await unlockLocal(); expect(fresh.status).toBe(200);
     expect(await agent.bridge()!.authenticate(stationId, fresh.body.session)).not.toBeNull();
     await end(older.jti); await agent.syncCache();
@@ -203,6 +210,7 @@ describe('SCRUM-727 HIGH: real API reasons and pulls reach the actual local HTTP
       const answer = await unlockLocal(undefined, at); expect(answer.status).toBe(401); expect(answer.body.error?.code).toBe('STAFF_TOKEN_REVOKED');
     }
     expect(await agent.bridge()!.authenticate(stationId, fresh.body.session)).toBeNull();
+    await leaveTestStation(ctx.app, older.cookie);
     const next = await issue();
     // New signed issue time must work even before the next cache pull.
     expect((await unlockLocal(next.token)).status).toBe(200);
@@ -224,7 +232,7 @@ describe('SCRUM-727 HIGH: real API reasons and pulls reach the actual local HTTP
     await ctx.app.inject({ method: 'POST', url: '/auth/sign-out', headers: { cookie: signedOut.cookie } });
     const repicked = await issue();
     await ctx.app.inject({ method: 'PUT', url: '/me/session/station', headers: { cookie: repicked.cookie }, payload: { stationId } });
-    const ended = await issue(); await end(ended.jti);
+    const ended = await issue(otherStation); await end(ended.jti);
     await ctx.db.update(staffToken).set({ issuedAt: new Date(Date.now() - 7_200_000), expiresAt: new Date(Date.now() - 1_000) }).where(eq(staffToken.accountId, accountId));
     const row = await boxBySlot(ctx.db, 'virtual-1');
     const denied = await revokedStaffTokenIds(ctx.db, row.operatorId);

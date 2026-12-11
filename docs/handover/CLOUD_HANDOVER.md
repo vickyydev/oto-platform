@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**11 December 2026, SCRUM-1201.** The API tests now hand a till back before another cashier selects it and use a second station for simultaneous sales. They exercise refunds, signed cash-up, offline sign-in, saved sales and manager takeover under the live station rules. All 23 affected API suites passed in local runs. The Launcher also passed all 142 checks, including the message that tells a staff member how to get access. Full CI is pending.
+
 **11 December 2026, 15:58 Bangkok, SCRUM-1201.** The Console imports the till's request client with stricter TypeScript settings. The new timeout code assumed the first part of a path always existed. The GitHub revision reproduced all three errors locally. Giving the path its empty-string default restored the Console's three typechecks and the file passed lint.
 
 

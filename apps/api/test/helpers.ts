@@ -168,6 +168,12 @@ export async function takeStation(app: App, cookie: string, stationId: string): 
   if (res.statusCode !== 200) throw new Error(`station pick failed (${res.statusCode})`);
 }
 
+/** Return the signed-in screen's counter before another cashier takes it. */
+export async function leaveTestStation(app: App, cookie: string): Promise<void> {
+  const res = await app.inject({ method: 'DELETE', url: '/me/session/station', headers: { cookie } });
+  if (res.statusCode !== 200) throw new Error(`station release failed (${res.statusCode})`);
+}
+
 export const ADMIN = { phone: '+66900000001', password: 'admin1234' };
 export const RECEPTION = { phone: '+66900000002', password: 'reception1234' };
 /**

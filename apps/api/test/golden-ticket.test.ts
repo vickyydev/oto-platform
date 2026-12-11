@@ -191,7 +191,8 @@ beforeAll(async () => {
   till = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
   await pick(till, t1.id);
   manager = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
-  await pick(manager, t1.id);
+  const secondTill = stations.find(s => s.branchId === hktId && s.kind === 'till' && s.id !== t1.id)!;
+  await pick(manager, secondTill.id);
 }, 180_000);
 
 afterEach(async () => {

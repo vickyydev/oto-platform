@@ -16,6 +16,7 @@ import {
   branchIdByCode,
   createTestContext,
   operatorIdByName,
+  leaveTestStation,
   signInAs,
   takeStation,
   teardownAll,
@@ -181,7 +182,6 @@ beforeAll(async () => {
   receptionCookie = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
   managerCookie = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
   await takeStation(ctx.app, receptionCookie, till1.id);
-  await takeStation(ctx.app, managerCookie, till1.id);
 }, 300_000);
 
 afterAll(async () => {
@@ -404,6 +404,8 @@ describe('eod-r2 close: unresolved rows refuse, a manager overrides with a reaso
   });
 
   it('a manager closes with a reason: audited end_of_day.override, shown on the closed day, receipt queued on the counter', async () => {
+    await leaveTestStation(ctx.app, receptionCookie);
+    await takeStation(ctx.app, managerCookie, till1.id);
     const res = await close(
       managerCookie,
       { date: Y, stationId: till1.id, countedSatang: 600_000, floatLeftSatang: 600_000, override: { reason: 'Gate lost power at 20:00' } },
@@ -456,6 +458,8 @@ describe('eod-r2 close: unresolved rows refuse, a manager overrides with a reaso
   });
 
   it('a reprint from the closed day is a copy of the original; a replay of it prints once', async () => {
+    await leaveTestStation(ctx.app, managerCookie);
+    await takeStation(ctx.app, receptionCookie, till1.id);
     const key = newId();
     const send = () =>
       ctx.app.inject({
