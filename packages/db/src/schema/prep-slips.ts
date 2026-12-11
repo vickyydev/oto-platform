@@ -32,7 +32,7 @@ export type PrepSlipVariantValue = (typeof PREP_SLIP_VARIANT_VALUES)[number];
  * printed; SCRUM-1200 — or a party guest's order the host pays, charged to the
  * party bill at the food station (`party_order`, naming its `party_charge`).
  */
-export const PREP_SLIP_SOURCE_VALUES = ['refund', 'party', 'party_order'] as const;
+export const PREP_SLIP_SOURCE_VALUES = ['refund', 'party', 'party_order', 'fnb_tab'] as const;
 export type PrepSlipSourceValue = (typeof PREP_SLIP_SOURCE_VALUES)[number];
 
 /**
@@ -124,7 +124,9 @@ export const prepSlipPrint = pos.table(
     uniqueIndex('prep_slip_print_party_charge_unique')
       .on(t.partyChargeId, t.station)
       .where(sql`party_charge_id is not null`),
-    check('prep_slip_print_source_check', sql`${t.source} in ('refund','party','party_order')`),
+    uniqueIndex('prep_slip_print_fnb_tab_unique').on(t.saleId, t.station, t.variant).where(sql`source = 'fnb_tab'`),
+    check('prep_slip_print_source_check', sql`${t.source} in ('refund','party','party_order','fnb_tab')`),
+    check('prep_slip_print_fnb_tab_check', sql`${t.source} <> 'fnb_tab' or (${t.saleId} is not null and ${t.refundId} is null and ${t.partyChargeId} is null and ${t.eventId} is null)`),
     check('prep_slip_print_station_check', sql`${t.station} in ('kitchen','bar')`),
     check('prep_slip_print_variant_check', sql`${t.variant} in ('void','updated','order')`),
     check('prep_slip_print_status_check', sql`${t.status} in ('printed','no_printer')`),

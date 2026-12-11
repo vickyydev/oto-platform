@@ -68,6 +68,7 @@ export const branch = core.table(
      * to `businessDate()` and no code assumes an hour.
      */
     businessDayStart: time('business_day_start').notNull().default('00:00'),
+    fnbGuestTabsEnabled: boolean('fnb_guest_tabs_enabled').notNull().default(false),
     /**
      * SCRUM-805 — the station whose kitchen and bar printers receive the
      * party slips, printed at each party's slip time (birthday plan §5, the

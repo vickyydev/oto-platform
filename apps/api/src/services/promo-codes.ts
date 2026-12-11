@@ -268,7 +268,8 @@ async function finalisedUses(
         eq(saleDiscount.kind, 'promo'),
         eq(saleDiscount.code, definition.code),
         gte(saleDiscount.createdAt, definition.createdAt),
-        eq(sale.status, 'finalised'),
+        inArray(sale.status, ['finalised', 'on_tab']),
+        eq(sale.fnbTabBill, false),
         ...(memberId ? [eq(sale.memberId, memberId)] : []),
         ...(exceptSaleId ? [ne(sale.id, exceptSaleId)] : []),
       ),
@@ -316,8 +317,9 @@ function usedUpByCustomer(code: string, perCustomerLimit: number): string {
  */
 export async function assertSalePromoUsesLeft(
   db: Exec,
-  closing: { id: string; operatorId: string; memberId: string | null },
+  closing: { id: string; operatorId: string; memberId: string | null; fnbTabBill?: boolean },
 ): Promise<void> {
+  if (closing.fnbTabBill) return;
   const rows = await db
     .selectDistinct({ code: saleDiscount.code })
     .from(saleDiscount)

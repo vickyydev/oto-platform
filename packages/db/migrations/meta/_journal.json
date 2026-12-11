@@ -1135,6 +1135,20 @@
       "when": 1796968098987,
       "tag": "0161_branch_receipt_company",
       "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1796985338343,
+      "tag": "0162_fnb_guest_tabs",
+      "breakpoints": true
+    },
+    {
+      "idx": 163,
+      "version": "7",
+      "when": 1796985819359,
+      "tag": "0163_fnb_tab_prep_slips",
+      "breakpoints": true
     }
   ]
 }

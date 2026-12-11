@@ -113,7 +113,7 @@ export type SaleOrigin = (typeof SALE_ORIGINS)[number];
  *              distinction visible in a `where` clause, that is a decision to
  *              raise rather than a column to add quietly.
  */
-export const SALE_STATUSES = ['tendering', 'paid', 'finalised', 'voided', 'refunded'] as const;
+export const SALE_STATUSES = ['tendering', 'on_tab', 'paid', 'finalised', 'voided', 'refunded'] as const;
 export type SaleStatus = (typeof SALE_STATUSES)[number];
 
 /** Matches `edge.sync_event.clock_trust`: the same doubt about the same clock. */
@@ -445,6 +445,8 @@ export const sale = pos.table(
 
     // --- Lifecycle ---------------------------------------------------------
     status: text('status').$type<SaleStatus>().notNull().default('tendering'),
+    /** The collected bill for already prepared F&B orders. */
+    fnbTabBill: boolean('fnb_tab_bill').notNull().default(false),
     finalisedAt: timestamp('finalised_at', { withTimezone: true, mode: 'date' }),
     voidedAt: timestamp('voided_at', { withTimezone: true, mode: 'date' }),
     voidedByAccountId: uuid('voided_by_account_id').references(() => account.id, {
@@ -502,7 +504,7 @@ export const sale = pos.table(
 
     check(
       'sale_status_check',
-      sql`${t.status} in ('tendering','paid','finalised','voided','refunded')`,
+      sql`${t.status} in ('tendering','on_tab','paid','finalised','voided','refunded')`,
     ),
     check('sale_origin_check', sql`${t.origin} in ('box','cloud','import')`),
     check(
@@ -773,6 +775,8 @@ export const saleLine = pos.table(
 
     /** Receipt order, 1-based. The order the engine produced the units in. */
     lineNo: integer('line_no').notNull(),
+    /** The line whose stock was issued when this tab order went to prep. */
+    fnbTabSourceLineId: uuid('fnb_tab_source_line_id').references((): AnyPgColumn => saleLine.id),
     /** The till's cart line this unit came out of — the grouping a receipt prints under. */
     cartLineId: uuid('cart_line_id').notNull(),
     kind: text('kind').$type<SaleLineKind>().notNull(),

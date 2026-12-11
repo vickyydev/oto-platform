@@ -135,3 +135,4 @@ export * from './party-deposit-slip';
 export * from './party-kitchen-edit';
 
 export { trustedBoxBridgeOrigin } from './box-bridge-origin';
+export * from './fnb-guest-tabs';

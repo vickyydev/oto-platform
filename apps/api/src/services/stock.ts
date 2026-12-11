@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, ne, notInArray, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import {
   account,
   box,
@@ -946,6 +946,7 @@ export async function takeStockForSale(
   ctx: { actorAccountId: string | null; requestId?: string | null; offline: boolean; now: Date },
 ): Promise<TakeStockResult> {
   const result: TakeStockResult = { movements: [], shortfalls: [], unsized: [] };
+  if (saleRow.fnbTabBill) return result;
   const lines = await tx
     .select({
       id: saleLine.id,
@@ -1190,6 +1191,7 @@ async function stockSharesOfSales(db: Exec, branchId: string, saleIds: string[])
 
 /** Serialize a new shop payment with every other till taking from the same shelves. */
 export async function assertRetailStockAtPayment(tx: Tx, row: SaleRow): Promise<void> {
+  if (row.fnbTabBill) return;
   const shares = await stockSharesOfSales(tx, row.branchId, [row.id]);
   if (!shares.length) return;
   const demand = new Map<string, number>();
@@ -1454,7 +1456,10 @@ export async function restockForRefund(
   },
 ): Promise<AppliedMovement[]> {
   if (input.saleLineIds.length === 0) return [];
-  const taken = await tx
+  const tabLines = await tx.select({ billLine: saleLine.id, issuedLine: saleLine.fnbTabSourceLineId }).from(saleLine)
+    .where(and(eq(saleLine.saleId, input.saleId), inArray(saleLine.id, [...input.saleLineIds]), isNotNull(saleLine.fnbTabSourceLineId)));
+  const billLineOf = new Map(tabLines.map(l => [l.issuedLine!, l.billLine]));
+  const movements = await tx
     .select({
       saleLineId: stockMovement.saleLineId,
       stockItemId: stockMovement.stockItemId,
@@ -1466,12 +1471,14 @@ export async function restockForRefund(
     .from(stockMovement)
     .where(
       and(
-        eq(stockMovement.saleId, input.saleId),
-        inArray(stockMovement.saleLineId, [...input.saleLineIds]),
+        eq(stockMovement.operatorId, input.operatorId), eq(stockMovement.branchId, input.branchId),
+        or(and(eq(stockMovement.saleId, input.saleId), inArray(stockMovement.saleLineId, [...input.saleLineIds])),
+          billLineOf.size ? inArray(stockMovement.saleLineId, [...billLineOf.keys()]) : undefined),
         inArray(stockMovement.kind, ['sale', 'offline_sale']),
       ),
     )
     .orderBy(asc(stockMovement.saleLineId), asc(stockMovement.stockItemId), asc(stockMovement.stockLocationId), asc(stockMovement.id));
+  const taken = movements.map(m => ({ ...m, saleLineId: m.saleLineId ? billLineOf.get(m.saleLineId) ?? m.saleLineId : null }));
   // A product can draw stock from several original movements. Allocate the returned
   // fraction once per component in stable source order, keeping rounding across returns.
   const componentTotals = new Map<string, number>();

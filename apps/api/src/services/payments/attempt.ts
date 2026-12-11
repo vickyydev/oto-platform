@@ -172,6 +172,7 @@ export async function openAttempt(tx: Tx, input: OpenAttemptInput): Promise<Atte
       .for('update')
       .limit(1);
     if (!saleRow) throw errors.notFound('Sale not found');
+    if (saleRow.status === 'on_tab') throw errors.conflict('FNB_ORDER_ON_TAB', 'Collect this order from its F&B tab.');
     const attempts = await tx
       .select({ amountSatang: paymentAttempt.amountSatang, status: paymentAttempt.status, payload: paymentAttempt.payload })
       .from(paymentAttempt)

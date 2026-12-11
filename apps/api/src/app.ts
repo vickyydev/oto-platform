@@ -624,6 +624,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<App> {
   // S2-15a round 1 — the End of Day (one combined count per branch-day) and
   // the paid-outs and safe drops it expects less of. Paths declared in full.
   await app.register((await import('./routes/end-of-day')).endOfDayRoutes);
+  await app.register((await import('./routes/fnb-guest-tabs')).fnbGuestTabRoutes);
   await app.register((await import('./routes/settlement')).settlementRoutes);
   // S2-15b round 3 — the stored trading days Today > Performance and Radar read.
   await app.register(analyticsRoutes, { prefix: '/analytics' });
