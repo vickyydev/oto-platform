@@ -1,5 +1,6 @@
 import { createElement as h, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { OperatorProvider } from '@/auth/OperatorContext';
 import { StepCustomerType } from '@/components/till/StepCustomerType';
 import { StepIdentify } from '@/components/till/StepIdentify';
 import { StepConfirmation, type SaleIssue } from '@/components/till/StepConfirmation';
@@ -176,7 +177,7 @@ function ConfirmPrintFrame() {
           h('div', { className: 'min-h-0 flex-1' }, h(StepConfirmation, {
             sale: printSale(), onNewSale: noop, issue: printIssue(), printing: { stationId: null, mayReprint: true },
           }))))));
-  return chromeAnd(chrome, staffTill);
+  return h(LanguageProvider, null, h(OperatorProvider, null, chromeAnd(chrome, staffTill)));
 }
 
 /**
@@ -626,14 +627,14 @@ function HistoryFrame() {
             })),
           h('div', { className: 'relative shrink-0' },
             // SCRUM-1219 — History's trading day is the till's own date field now, at its fixed width.
-            h('input', { type: 'text', readOnly: true, value: '12 Nov 2026', className: 'h-11 pl-10 pr-3 rounded-xl bg-card border border-input text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 w-44' })),
+            h('input', { type: 'text', readOnly: true, value: '12 Nov 2026', className: 'h-11 pl-10 pr-3 rounded-[12px] bg-card border border-input text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 w-44' })),
           h(Button, { variant: 'outline', className: 'h-11 px-3.5 gap-2 shrink-0 rounded-xl bg-card border-input text-sm font-semibold' }, 'Find by phone'),
           h(Button, { className: 'h-11 px-4 gap-2 shrink-0 rounded-xl text-sm font-bold' }, 'Scan bracelet')))));
 }
 
 /** History's search field (pinned against `pages/History.tsx` by the test). */
 const HISTORY_SEARCH_CLASS =
-  'w-full h-11 pl-11 pr-12 placeholder-shown:pr-4 rounded-xl bg-card border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40';
+  'w-full h-11 pl-11 pr-12 placeholder-shown:pr-4 rounded-[12px] bg-card border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40';
 
 // --- The phone's End of Day ---------------------------------------------------------
 
