@@ -218,7 +218,7 @@ describe('SCRUM-407 — the counter till keeps its sale through a lock, and asks
 
   it('a staff lock draws over the counter till rather than in place of it (already true; proved here)', () => {
     const app = src('App.tsx');
-    expect(app).toContain('const ticketTill = !isMobile && location === "/" && !fnbHome;');
+    expect(app).toMatch(/const ticketTill = \(!isMobile && location === "\/" && !fnbHome\) \|\| location === "\/history\/childcare";/);
     expect(app).toContain('const retainedStation = ticketTill || guestOrderStation || guestMerchStation;');
     // The till is kept in one shape locked or not, with the lock screen beside it.
     expect(app).toMatch(/if \(retainedStation\) \{[\s\S]*hidden=\{locked\} inert=\{locked\}[\s\S]*ticketTill \? <Till [\s\S]*\{locked \? <LockScreen \/> : <InactivityWarning \/>\}/);
