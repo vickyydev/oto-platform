@@ -52,3 +52,23 @@ and with a built catalogue copy.
 ## Not found out
 
 What the production database really holds; the values of the role and invoice-prefix settings; the gateway's message address; each box's install options.
+
+## 11 December, 07:25: the move starts today
+
+The owner asked at about 07:12 for the move to start now, with the till opening on production on its first day. What was read from the hosting account at 07:20, without changing anything:
+
+- Production holds three services: the launcher, the HR app at `1162242e4` and the api at `5b9bf5b9a`. No till, console, Radar, Inbox or booth service exists there, and no address other than the launcher's and the HR app's is attached. DNS has no record yet for the pos, admin, inbox, booth, booking or radar names.
+- The live HR commit is not on main. Since their common point on 26 November the live line gained 18 changes main lacks and main gained 305 HR-app commits the live line lacks. A trial join reports 24 files in conflict, and both lines numbered different app migrations 0069 to 0073. The join is its own piece of work: [HR_JOIN_BRIEF.md](HR_JOIN_BRIEF.md).
+- Production's company, parks, categories and products were made in November by the bootstrap script and the catalogue seed with their own ids, so the copy from staging matches rows by their natural key and never deletes and re-creates.
+
+The order put to the owner, each production step on his word:
+
+1. Back up the production database and rehearse the api upgrade and the catalogue copy on a local copy.
+2. Deploy the production api at the commit staging runs.
+3. Create the till's two services, the console and Radar on production, with their addresses.
+4. Copy the till's catalogue and the company details from staging. No sale, member or party comes across.
+5. Payment settings; QR stays off on production until a one-baht payment is proven.
+6. At the park: Till 2 first, then Till 1.
+7. Not today: Inbox, booth, booking site, and party payments at the till, which wait for the joined HR release.
+
+The HR app is left as it is for the morning's clock-in. Estimated finish, if every step passes first time: 12:30 to 13:30.
