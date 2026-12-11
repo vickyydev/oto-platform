@@ -1058,8 +1058,8 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
   let cacheCheckedAt: string | null = null;
   const cacheScopesHeld = new Set<string>();
   let bundle: BoxConfigBundle | null = null;
-  let prepRetryTimer: ReturnType<typeof setInterval> | null = null;
-  const retryingPrepRoles = new Set<'kitchen' | 'bar' | 'band'>();
+  let printRetryTimer: ReturnType<typeof setInterval> | null = null;
+  const retryingPrintRoles = new Set<'kitchen' | 'bar' | 'band' | 'receipt'>();
   let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   let pollTimer: ReturnType<typeof setInterval> | null = null;
   let cacheRefreshTimer: ReturnType<typeof setInterval> | null = null;
@@ -3469,7 +3469,7 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
     });
     // And give anything waiting on a printer that was out of paper a go, so a
     // cleared fault prints without waiting for a separate timer.
-    await printing?.jobs.tick(prepRetryTimer ? 'heartbeat' : undefined).catch((err) => {
+    await printing?.jobs.tick(printRetryTimer ? 'heartbeat' : undefined).catch((err) => {
       note('error', 'the print retry tick failed', { err: String(err) });
       return [];
     });
@@ -3655,7 +3655,8 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
       await syncConfig();
     }
     if (ack.commandsPending > 0) {
-      await runPendingCommands();
+      pollAgain = true;
+      await runPendingCommands(false);
     }
     return ack;
   }
@@ -3761,12 +3762,29 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
   const maxPendingSettlements = 100;
   let commandTick: Promise<number> | null = null;
 
-  function runPendingCommands(): Promise<number> {
-    // A command may heartbeat, whose reply may itself request a poll.
-    // Coalesce that nested tick instead of awaiting our own command promise.
+  const activePrints = new Set<Promise<void>>();
+  let pollAgain = false;
+  let commandGeneration = 0;
+
+  function runPendingCommands(waitForPrinters = true): Promise<number> {
+    // A command may heartbeat and request another poll from inside this one.
     if (commandTick) return Promise.resolve(0);
-    commandTick = runPendingCommandsOnce().finally(() => { commandTick = null; });
-    return commandTick;
+    const generation = commandGeneration;
+    const prints: Promise<void>[] | undefined = waitForPrinters ? [] : undefined;
+    commandTick = (async () => {
+      let ran = 0;
+      do {
+        pollAgain = false;
+        ran += await runPendingCommandsOnce(prints);
+      } while (pollAgain && generation === commandGeneration);
+      return ran;
+    })().finally(() => { commandTick = null; });
+    // The public one-shot API waits for its results. The periodic poll and
+    // startup can accept the next handout while a printer is still working.
+    return prints ? commandTick.then(async (ran) => {
+      await Promise.all(prints);
+      return ran;
+    }) : commandTick;
   }
 
   async function readPendingSettlements(): Promise<BoxCommandHandout[]> {
@@ -3815,7 +3833,7 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
     return completed;
   }
 
-  async function runPendingCommandsOnce(): Promise<number> {
+  async function runPendingCommandsOnce(prints?: Promise<void>[]): Promise<number> {
     if (!credential) return 0;
     const recovered = await drainPendingSettlements();
     const heldSettlements = await readPendingSettlements();
@@ -3850,54 +3868,80 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
     let ran = recovered;
     for (const command of body.commands) {
       if (command.kind === 'terminal_settle' && heldSettlements.some((held) => held.id === command.id)) continue;
-      const outcome = offlineRefusal(command) ?? (await executeCommand(command));
-      const { status: resultStatus, body: ack } = await request<BoxCommandResultResponse>(
-        `/box/v1/commands/${command.id}/result`,
-        {
-          method: 'POST',
-          body: outcome satisfies BoxCommandResultRequest,
-          /**
-           * The id minted where somebody pressed the button, carried back up
-           * so the request that reports the result sits in the same log line
-           * group as the one that queued it. That is what makes the Box log
-           * drawer's filter show one gesture end to end rather than two
-           * unrelated entries.
-           */
-          headers: command.actionId ? { 'x-oto-action-id': command.actionId } : {},
-        },
-      );
-      if (resultStatus === 200 && ack) {
-        // A `reset_store` mints the next journal epoch in the cloud, and the
-        // box has to stamp its events with it from here on. Taking it from
-        // the acknowledgement rather than computing it is what keeps the two
-        // ends from disagreeing about which epoch a batch belongs to.
-        if (command.kind === 'reset_store' && outcome.state === 'succeeded') {
-          // With the note that says where it came from, in one transaction:
-          // it is what a store waiting for a new epoch waits for (NO NEW FACT
-          // BEFORE A FRESH EPOCH, above `JOURNAL_EPOCH_KEY`).
-          await takeMintedEpoch(ack.epoch);
-          if (store && state.boxId) state.epoch = (await store.readState(state.boxId)).journalEpoch;
-          else state.epoch = ack.epoch;
-        } else {
-          // Written to the store, not just to memory: the epoch and the
-          // sequence generator are one thing, and a box that adopted a new
-          // epoch in memory and then lost power would come back stamping the
-          // old one over sequences it had already used. Compared against the
-          // STORE's epoch (SCRUM-486): the heartbeat used to set the in-memory
-          // one to the platform's, which made this check see nothing to do.
-          await adoptPlatformEpoch(ack.epoch, 'command_ack');
-        }
-      } else {
-        note('warn', 'command result was not accepted', {
-          status: resultStatus,
-          kind: command.kind,
+      if (command.kind === 'test_print') {
+        // Prepare each document in handout order. As soon as the durable job
+        // is in its printer's FIFO, later commands can use another printer.
+        await new Promise<void>((queued) => {
+          const print = runAndReport(command, queued)
+            .catch((err) => note('warn', 'print command result could not be reported', {
+              commandId: command.id, err: String(err),
+            }))
+            .finally(() => {
+              activePrints.delete(print);
+              queued(); // includes a refusal or a failure before routing
+            });
+          activePrints.add(print);
+          prints?.push(print);
         });
+      } else {
+        // These commands tear down or disconnect resources used by earlier jobs.
+        if (command.kind === 'restart' || command.kind === 'reset_store' || command.kind === 'go_offline') {
+          await Promise.all(activePrints);
+        }
+        await runAndReport(command);
       }
       ran += 1;
-      state.commandsRun += 1;
     }
     if (settlements.length) ran += await drainPendingSettlements();
+    if (body.commands.length >= (askedOffline ? 1 : 5)) pollAgain = true;
     return ran;
+  }
+
+  async function runAndReport(command: BoxCommandHandout, onPrinterQueued?: () => void): Promise<void> {
+    const outcome = offlineRefusal(command) ?? (await executeCommand(command, onPrinterQueued));
+    const { status: resultStatus, body: ack } = await request<BoxCommandResultResponse>(
+      `/box/v1/commands/${command.id}/result`,
+      {
+        method: 'POST',
+        body: outcome satisfies BoxCommandResultRequest,
+        /**
+         * The id minted where somebody pressed the button, carried back up
+         * so the request that reports the result sits in the same log line
+         * group as the one that queued it. That is what makes the Box log
+         * drawer's filter show one gesture end to end rather than two
+         * unrelated entries.
+         */
+        headers: command.actionId ? { 'x-oto-action-id': command.actionId } : {},
+      },
+    );
+    if (resultStatus === 200 && ack) {
+      // A `reset_store` mints the next journal epoch in the cloud, and the
+      // box has to stamp its events with it from here on. Taking it from
+      // the acknowledgement rather than computing it is what keeps the two
+      // ends from disagreeing about which epoch a batch belongs to.
+      if (command.kind === 'reset_store' && outcome.state === 'succeeded') {
+        // With the note that says where it came from, in one transaction:
+        // it is what a store waiting for a new epoch waits for (NO NEW FACT
+        // BEFORE A FRESH EPOCH, above `JOURNAL_EPOCH_KEY`).
+        await takeMintedEpoch(ack.epoch);
+        if (store && state.boxId) state.epoch = (await store.readState(state.boxId)).journalEpoch;
+        else state.epoch = ack.epoch;
+      } else {
+        // Written to the store, not just to memory: the epoch and the
+        // sequence generator are one thing, and a box that adopted a new
+        // epoch in memory and then lost power would come back stamping the
+        // old one over sequences it had already used. Compared against the
+        // STORE's epoch (SCRUM-486): the heartbeat used to set the in-memory
+        // one to the platform's, which made this check see nothing to do.
+        await adoptPlatformEpoch(ack.epoch, 'command_ack');
+      }
+    } else {
+      note('warn', 'command result was not accepted', {
+        status: resultStatus,
+        kind: command.kind,
+      });
+    }
+    state.commandsRun += 1;
   }
 
   /**
@@ -3924,7 +3968,7 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
     };
   }
 
-  async function executeCommand(command: BoxCommandHandout): Promise<BoxCommandResultRequest> {
+  async function executeCommand(command: BoxCommandHandout, onPrinterQueued?: () => void): Promise<BoxCommandResultRequest> {
     const payload = (command.payload ?? {}) as Record<string, unknown>;
     note('info', 'running command', { kind: command.kind, actionId: command.actionId });
     switch (command.kind) {
@@ -4059,6 +4103,7 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
           return { state: 'failed', errorCode, errorMessage };
         }
         const outcome = await printing.submit({
+          onPrinterQueued,
           id: jobId,
           kind,
           job,
@@ -4694,30 +4739,29 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
       });
       return null;
     });
-    await runPendingCommands().catch((err) => {
+    await runPendingCommands(false).catch((err) => {
       note('warn', 'the first command poll did not reach the cloud', { err: String(err) });
       return 0;
     });
     outbox?.start();
     if (printing) {
-      // Separate lanes let a slow bar connection leave the kitchen's cadence intact.
-      // SCRUM-1208: and a band held on a shared band printer is tried again here.
-      prepRetryTimer = setInterval(() => {
-        for (const role of ['kitchen', 'bar', 'band'] as const) {
-          if (!printing || retryingPrepRoles.has(role)) continue;
-          retryingPrepRoles.add(role);
+      // Each reconnect schedule runs independently of the other printers.
+      printRetryTimer = setInterval(() => {
+        for (const role of ['kitchen', 'bar', 'band', 'receipt'] as const) {
+          if (!printing || retryingPrintRoles.has(role)) continue;
+          retryingPrintRoles.add(role);
           void printing.jobs.tick(role)
-            .catch((err) => note('error', 'prep printer retry failed', { role, err: String(err) }))
-            .finally(() => retryingPrepRoles.delete(role));
+            .catch((err) => note('error', 'printer retry failed', { role, err: String(err) }))
+            .finally(() => retryingPrintRoles.delete(role));
         }
       }, PREP_CONNECTION_RETRY_MS);
-      prepRetryTimer.unref?.();
+      printRetryTimer.unref?.();
     }
     heartbeatTimer = setInterval(() => {
       void heartbeat().catch((err) => note('error', 'heartbeat tick failed', { err: String(err) }));
     }, heartbeatIntervalMs);
     pollTimer = setInterval(() => {
-      void runPendingCommands().catch((err) =>
+      void runPendingCommands(false).catch((err) =>
         note('error', 'command poll tick failed', { err: String(err) }),
       );
     }, pollIntervalMs);
@@ -4747,8 +4791,9 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
   }
 
   function stop(): void {
-    if (prepRetryTimer) clearInterval(prepRetryTimer);
-    prepRetryTimer = null;
+    commandGeneration++;
+    if (printRetryTimer) clearInterval(printRetryTimer);
+    printRetryTimer = null;
     if (heartbeatTimer) clearInterval(heartbeatTimer);
     if (pollTimer) clearInterval(pollTimer);
     if (cacheRefreshTimer) clearInterval(cacheRefreshTimer);

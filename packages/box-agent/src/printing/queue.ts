@@ -172,6 +172,8 @@ export function bandRoleFor(
 }
 
 export interface PrintRequest {
+  /** The command dispatcher may admit the next job once this one has its place on the printer. */
+  onPrinterQueued?: () => void;
   /** The `edge.print_job` id. Minted where the job was raised, never here. */
   id: string;
   kind: PrintKind;
@@ -452,7 +454,7 @@ export interface PrintSubsystem {
    * drawer pulse or a press arriving during a tick still waits behind at most
    * one attempt: the tick takes a printer's lock for one job at a time.
    */
-  tick(schedule?: 'heartbeat' | 'kitchen' | 'bar' | 'band'): Promise<PrintJobOutcome[]>;
+  tick(schedule?: 'heartbeat' | 'kitchen' | 'bar' | 'band' | 'receipt'): Promise<PrintJobOutcome[]>;
   /**
    * Pick the durable queue back up after a restart (S2-07a).
    *
@@ -517,7 +519,7 @@ const PREP_CONNECTION_ATTEMPT_CAP = Math.ceil(PREP_RECOVERY_WINDOW_MS / PREP_CON
  * on such an attempt, so trying it again sooner cannot put out a second band.
  */
 export const BAND_RETRY_MS = 3_000;
-const BAND_SHORT_RETRIES = 3;
+const SHORT_CONNECTION_RETRIES = 3;
 const BAND_SHORT_RETRY_ERRORS: readonly string[] = ['PRINTER_NOT_ANSWERING', 'PRINTER_UNREACHABLE'];
 const SILENT_PRINTER_MEMORY_MS = 30_000;
 
@@ -1018,7 +1020,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
    * printer, or one whose row turns the check off, keeps the usual rhythm.
    */
   function onShortBandRetry(pending: PendingJob): boolean {
-    if (pending.attempts > BAND_SHORT_RETRIES) return false;
+    if (pending.attempts > SHORT_CONNECTION_RETRIES) return false;
     if (pending.lastError === null || !BAND_SHORT_RETRY_ERRORS.includes(pending.lastError)) return false;
     const { request } = pending;
     const device = routeTo(options.bundle(), request.role ?? ROLE_FOR_KIND[request.kind], request.stationId)?.device;
@@ -1026,6 +1028,13 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
     const target = parseAddress(device.address);
     if (!target) return false;
     return livenessFor(target, ((device.settings ?? {}) as DeviceSettings).label, device.transport) !== null;
+  }
+
+  // Only safe pre-write connection failures get three early receipt retries.
+  // Partial sends are terminal and all attempts still count towards the cap.
+  function onShortReceiptRetry(pending: PendingJob): boolean {
+    return pending.request.kind === 'receipt' && pending.attempts <= SHORT_CONNECTION_RETRIES &&
+      (pending.lastError === 'PRINTER_UNREACHABLE' || pending.lastError === 'PRINTER_SILENT_BEFORE_JOB');
   }
 
   async function attempt(pending: PendingJob): Promise<PrintJobOutcome> {
@@ -1101,26 +1110,22 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
       };
     }
 
-    /**
-     * On disk as `sending` BEFORE the socket opens, which is the line the
-     * restart rule is drawn at (D12). Everything after this point may have put
-     * ink on paper, and a box that comes back has to be able to tell that from
-     * a job that never left the queue. It costs one write per attempt, on a
-     * box doing a few prints a minute.
-     */
     pending.deviceId = routed.device.id;
-    await remember(request.id, 'mark a job as going to the printer', (jobs) =>
-      jobs.updatePrintJob(request.id, {
-        state: 'sending',
-        deviceId: routed.device.id,
-        attempts: pending.attempts,
-      }),
-    );
-
     try {
-      const result = await serialise(routed.device.id, () =>
-        adapter.print({ bytes, copies: request.copies ?? 1 }),
-      );
+      const printing = serialise(routed.device.id, async () => {
+        // Jobs waiting their turn remain queued on disk. Only the job about to
+        // open the socket may have put ink on paper if the box loses power.
+        await remember(request.id, 'mark a job as going to the printer', (jobs) =>
+          jobs.updatePrintJob(request.id, {
+            state: 'sending',
+            deviceId: routed.device.id,
+            attempts: pending.attempts,
+          }),
+        );
+        return adapter.print({ bytes, copies: request.copies ?? 1 });
+      });
+      request.onPrinterQueued?.();
+      const result = await printing;
       health[routed.device.id] = result.health;
       quietOnce.delete(routed.device.id);
       silentWindowAt.delete(routed.device.id);
@@ -1226,8 +1231,8 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
     const outcome = await attempt(pending);
     if (outcome.status === 'queued') {
       // Never further off than `retryDelayMs`, which `retryDue` reads as a clock gone back.
-      pending.nextAttemptAt =
-        now().getTime() + (onShortBandRetry(pending) ? Math.min(BAND_RETRY_MS, retryDelayMs) : retryDelayMs);
+      const earlyRetry = onShortBandRetry(pending) || onShortReceiptRetry(pending);
+      pending.nextAttemptAt = now().getTime() + (earlyRetry ? Math.min(BAND_RETRY_MS, retryDelayMs) : retryDelayMs);
       // Back to `queued` on disk with the new attempt count and retry time, so
       // a restart in the middle of a paper-out resumes the wait rather than
       // starting it again — or, worse, treating it as interrupted.
@@ -1609,7 +1614,9 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
         // SCRUM-1208: a band in its short retries is the band timer's (`BAND_RETRY_MS`).
         const band = reconnect === null && onShortBandRetry(p);
         if (schedule === 'band') return band && retryDue(p, now().getTime());
-        if (schedule === 'heartbeat' && (reconnect || band)) return false;
+        const receipt = onShortReceiptRetry(p);
+        if (schedule === 'receipt') return receipt && retryDue(p, now().getTime());
+        if (schedule === 'heartbeat' && (reconnect || band || receipt)) return false;
         return retryDue(p, now().getTime());
       }
       const due = queue.filter(isDue);

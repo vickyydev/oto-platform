@@ -545,7 +545,7 @@ test('a saleâ€™s receipt, kids band and kitchen ticket print from the platformâ€
   assert.equal(await box.agent.runPendingCommands(), 3);
   assert.deepEqual(cloud.documentsAsked, [RECEIPT_JOB, KIDS_BAND_JOB, KITCHEN_JOB], 'each fetched once, by job id');
   assert.deepEqual(
-    cloud.printResults.map((r) => [r.jobId, r.body.status]),
+    cloud.printResults.slice().sort((a, b) => a.jobId.localeCompare(b.jobId)).map(r => [r.jobId, r.body.status]),
     [
       [RECEIPT_JOB, 'printed'],
       [KIDS_BAND_JOB, 'printed'],
@@ -553,7 +553,7 @@ test('a saleâ€™s receipt, kids band and kitchen ticket print from the platformâ€
     ],
   );
   assert.deepEqual(
-    cloud.commandResults.map((r) => [r.body.state, r.body.result?.kind, r.body.result?.status]),
+    cloud.commandResults.slice().sort((a, b) => a.commandId.localeCompare(b.commandId)).map(r => [r.body.state, r.body.result?.kind, r.body.result?.status]),
     [
       ['succeeded', 'receipt', 'printed'],
       ['succeeded', 'kids_wristband', 'printed'],
@@ -634,4 +634,134 @@ test('a receipt waiting on an empty roll keeps its document, and prints once pap
   assert.equal(cloud.printResults.at(-1)!.body.status, 'printed');
   assert.deepEqual(cloud.documentsAsked, [RECEIPT_JOB], 'the queue held the document; nothing was fetched twice');
   box.close();
+});
+
+
+function latch() {
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => { release = resolve; });
+  return { wait, release };
+}
+
+test('a full handout of bands admits a kitchen slip immediately and keeps the waiting bands recoverable', { timeout: 10_000 }, async () => {
+  const cloud = fakeBoxCloud(tillBundle());
+  const bandJobs = Array.from({ length: 5 }, (_, i) => KIDS_BAND_JOB.slice(0, -2) + (10 + i));
+  const bands = bandJobs.map(id => {
+    cloud.documents.set(id, platformDocument(id, 'kids_band', KIDS_BAND));
+    return saleCommand(id, 'kids_wristband', 'kids_band', TILL_KIDS_BAND_PRINTER);
+  });
+  const kitchen = saleCommand(KITCHEN_JOB, 'kitchen_ticket', 'kitchen', TILL_KITCHEN_PRINTER);
+  cloud.documents.set(KITCHEN_JOB, platformDocument(KITCHEN_JOB, 'kitchen', KITCHEN_TICKET));
+  const waiting = [...bands, kitchen];
+  const kitchenReported = latch();
+  const slowBand = latch();
+  const fetch = cloud.fetch;
+  let polls = 0;
+  cloud.fetch = async (url, init) => {
+    if (url.endsWith('/commands/poll')) {
+      polls++;
+      cloud.commands.push(...waiting.splice(0, JSON.parse(init.body!).max));
+    }
+    const answer = await fetch(url, init);
+    if (url.endsWith(`/commands/${kitchen.id}/result`)) kitchenReported.release();
+    return answer;
+  };
+  const box = await openTestAgent(cloud, { printing: { durable: true } });
+  const printing = box.agent.printing()!;
+  const simulator = printing.simulator(TILL_KIDS_BAND_PRINTER)!;
+  const connect = simulator.connect;
+  simulator.connect = () => {
+    const channel = connect();
+    const write = channel.write;
+    channel.write = async (bytes) => {
+      await slowBand.wait;
+      await write(bytes);
+    };
+    return channel;
+  };
+  const poll = box.agent.runPendingCommands();
+  try {
+    await kitchenReported.wait;
+    assert.equal(polls, 2, 'the sixth command was collected without another timer tick');
+    assert.equal(printing.printouts(TILL_KITCHEN_PRINTER).length, 1);
+    assert.equal(printing.printouts(TILL_KIDS_BAND_PRINTER).length, 0);
+    const saved = await box.harness.store.loadPendingPrintJobs(BOX_ID);
+    for (const [i, jobId] of bandJobs.entries()) {
+      assert.equal(saved.find(row => row.id === jobId)?.state, i === 0 ? 'sending' : 'queued');
+    }
+    // Ordinary ticks also keep polling while the preceding prints are still in flight.
+    await box.agent.runPendingCommands();
+    assert.equal(polls, 3);
+    slowBand.release();
+    assert.equal(await poll, 6);
+    assert.deepEqual(cloud.commandResults.map(result => result.commandId), [kitchen.id, ...bands.map(b => b.id)]);
+    assert.equal(printing.printouts(TILL_KIDS_BAND_PRINTER).length, 5);
+  } finally {
+    slowBand.release();
+    await poll;
+    box.close();
+  }
+});
+
+test('one terminal handout finishes its result before the next terminal handout runs', { timeout: 10_000 }, async () => {
+  const cloud = fakeBoxCloud(tillBundle());
+  const fetching = latch();
+  const acknowledge = latch();
+  const fetch = cloud.fetch;
+  cloud.fetch = async (url, init) => {
+    const answer = await fetch(url, init);
+    if (url.endsWith('/commands/first-terminal/result')) {
+      fetching.release();
+      await acknowledge.wait;
+    }
+    return answer;
+  };
+  for (const id of ['first-terminal', 'second-terminal']) {
+    cloud.commands.push({ id, kind: 'terminal_sale', payload: {}, actionId: null, attempts: 1, createdAt: AT, expiresAt: null });
+  }
+  const box = await openTestAgent(cloud);
+  const poll = box.agent.runPendingCommands();
+  try {
+    await fetching.wait;
+    assert.equal(await box.agent.runPendingCommands(), 0);
+    assert.deepEqual(cloud.commandResults.map(result => result.commandId), ['first-terminal']);
+    acknowledge.release();
+    assert.equal(await poll, 2);
+    assert.deepEqual(cloud.commandResults.map(result => result.commandId), ['first-terminal', 'second-terminal']);
+  } finally {
+    acknowledge.release();
+    await poll;
+    box.close();
+  }
+});
+
+test('a receipt gets three early reconnect retries then the normal delay and attempt limit', async () => {
+  const waiting: PrintJobOutcome[] = [];
+  let clock = Date.parse(AT);
+  const queue = createPrintSubsystem({
+    bundle: () => tillBundle(),
+    templates: () => [],
+    now: () => new Date(clock),
+    open: async () => { throw new PrinterError('PRINTER_UNREACHABLE', 'connection timed out', { retryable: true }); },
+    report: async (outcome) => { waiting.push(outcome); },
+  });
+  const receipt: PrintRequest = { ...request(RECEIPT_JOB), kind: 'receipt', role: 'receipt', job: SALE_RECEIPT };
+  assert.equal((await queue.submit(receipt)).status, 'queued');
+  for (let attempt = 2; attempt <= 4; attempt++) {
+    clock += 2_999;
+    assert.deepEqual(await queue.tick('receipt'), []);
+    clock += 1;
+    assert.deepEqual(await queue.tick('heartbeat'), []);
+    assert.equal((await queue.tick('receipt'))[0]?.attempts, attempt);
+  }
+  for (let attempt = 5; attempt <= 20; attempt++) {
+    clock += 29_999;
+    assert.deepEqual(await queue.tick('receipt'), []);
+    assert.deepEqual(await queue.tick('heartbeat'), []);
+    clock += 1;
+    const result = (await queue.tick('heartbeat'))[0]!;
+    assert.equal(result.attempts, attempt);
+    assert.equal(result.status, attempt === 20 ? 'failed' : 'queued');
+  }
+  assert.deepEqual(waiting.map(outcome => outcome.status), ['queued', 'failed']);
 });
