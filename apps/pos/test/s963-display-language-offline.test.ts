@@ -43,7 +43,8 @@ vi.mock('@/api/display', async () => ({
   readDisplayCredential: () => 'zz-credential', rememberDisplayCredential: () => true,
 }));
 
-import Display, { FILL_RESEND_MS } from '@/pages/Display';
+import { ApiError } from '@/api/client';
+import Display, { FILL_RESEND_MS, TILL_ANSWER_WAIT_MS } from '@/pages/Display';
 import { tFor } from '@/i18n/LanguageContext';
 import { goesAgainByItself } from '@/lib/displaySendQueue';
 import { settle } from './support/fixtures';
@@ -248,5 +249,45 @@ describe('the answers that go again by themselves', () => {
       expect(goesAgainByItself({ type, payload: {} }), type).toBe(false);
     }
     expect(goesAgainByItself(null)).toBe(false);
+  });
+});
+
+describe('SCRUM-1244 unanswered guest and stale display frame', () => {
+  it('keeps the guest form while waiting, then clears the notice when the till takes the answer', async () => {
+    const submitted = frame(4, 'en', { actionId: 'zz-response', type: 'consent', payload: { action: 'done' } });
+    mock.session.mockResolvedValue({ station, device, document: submitted });
+    const display = mount();
+    try {
+      await settle();
+      await vi.advanceTimersByTimeAsync(TILL_ANSWER_WAIT_MS - 1);
+      expect(display.byTestId('display-waiting-for-till')).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(words(display.byTestId('display-waiting-for-till'))).toContain('ask our staff at the counter');
+      expect(display.form()).toBeDefined();
+      mock.session.mockResolvedValue({ station, device, document: frame(5, 'en') });
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(display.byTestId('display-waiting-for-till')).toBeUndefined();
+      expect(display.locked()).toBe(false);
+    } finally { display.hook.unmount(); }
+  });
+  it.each([false, true])('reads a lower sequence immediately and retries only for the same guest prompt (replaced %s)', async replaced => {
+    mock.session.mockResolvedValueOnce({ station, device, document: frame(20, 'en') });
+    const display = mount();
+    try {
+      await settle();
+      const current = frame(1, 'en');
+      if (replaced) current.prompt = { ...current.prompt, requestId: 'zz-next-guest' };
+      mock.session.mockResolvedValue({ station, device, document: current });
+      mock.intent.mockRejectedValueOnce(new ApiError(409, 'STATION_STALE', 'Out of step'))
+        .mockResolvedValue({ document: frame(2, 'en') });
+      const act = display.form()!.props.onAction as (action: unknown) => void;
+      act({ action: 'done', requestId: 'zz-963', visitorId: 'zz-963-visitor' });
+      await settle();
+      expect(mock.session).toHaveBeenCalledTimes(2);
+      const actions = mock.intent.mock.calls.map(call => call[2]).filter(intent => intent.type === 'display.consent');
+      expect(actions.map(intent => intent.lastSeenSequence)).toEqual(replaced ? [20] : [20, 1]);
+      if (!replaced) expect(actions[1].actionId).toBe(actions[0].actionId);
+      expect(display.alerts()).toBe(0);
+    } finally { display.hook.unmount(); }
   });
 });

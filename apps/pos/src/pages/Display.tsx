@@ -22,6 +22,8 @@ import { ApiError } from '@/api/client';
  * total behind a paused notice. Only a document it accepts lifts that notice.
  */
 const GRACE_MS = 15_000;
+/** The box has the guest's answer but the till still hasn't taken it. */
+export const TILL_ANSWER_WAIT_MS = 15_000;
 /**
  * SCRUM-973 — nothing heard from the box for this long says "Reconnecting".
  * The box sends a heartbeat on the stream every five seconds and a poll answers
@@ -384,9 +386,28 @@ export default function Display() {
     // snapshot supplies the sequence, while the prompt id fences the visitor.
     pending.current = intent;
     try {
-      const next = { ...intent, lastSeenSequence: current.document.sequence };
-      const result = await displayBridgeApi.intent(current.station.id, bearer, next)
-        .catch((failure: unknown) => { throw asDisplayError(failure); });
+      const sendAt = (sequence: number) => displayBridgeApi.intent(current.station.id, bearer,
+        { ...intent, lastSeenSequence: sequence }).catch((failure: unknown) => { throw asDisplayError(failure); });
+      let result;
+      try { result = await sendAt(current.document.sequence); }
+      catch (failure) {
+        if (!(failure instanceof DisplayError && failure.code === 'STATION_STALE') || !active()) throw failure;
+        // A restart can roll the sequence back below the display's last frame.
+        // Read the current prompt before retrying this same action once.
+        askBox.current = true;
+        const before = accepted.current;
+        const fresh = await readThroughBox(current.station.id, bearer, new AbortController().signal);
+        if (!active() || fresh.device.id !== current.device.id || fresh.station.id !== current.station.id) return;
+        adopt(fresh, accepted.current === before);
+        const latest = sessionRef.current?.document;
+        if (!latest || latest.stage !== current.document.stage || latest.prompt?.requestId !== current.document.prompt?.requestId
+          || (latest.prompt?.answer as { actionId?: string } | undefined)?.actionId === intent.actionId) {
+          pending.current = null;
+          setError(null);
+          return;
+        }
+        result = await sendAt(latest.sequence);
+      }
       if (!active()) return;
       const held = sessionRef.current;
       if (held?.device.id === current.device.id) adopt({ ...held, document: result.document });
@@ -570,6 +591,15 @@ export default function Display() {
     const action = (value as { action?: unknown } | null | undefined)?.action;
     return action === 'fill' || action === 'view' || action === 'photo';
   };
+  const awaitingAction = !isLive((answer as { payload?: unknown } | undefined)?.payload)
+    ? (answer as { actionId?: string } | undefined)?.actionId : undefined;
+  const [overdueAction, setOverdueAction] = useState<string | null>(null);
+  useEffect(() => {
+    setOverdueAction(null);
+    if (!awaitingAction) return;
+    const timer = setTimeout(() => setOverdueAction(awaitingAction), TILL_ANSWER_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [awaitingAction, requestId]);
   const languageOut = pending.current?.type === 'display.set_language';
   const consentLocked = consentAnswerPending
     && !((!pending.current || languageOut || pending.current.type === 'display.consent' && isLive(pending.current.payload))
@@ -671,6 +701,10 @@ export default function Display() {
 
   return <div className={`${theme} h-[100dvh] w-full min-w-0 overflow-hidden bg-background text-foreground flex flex-col`} data-testid="separate-display">
     {session && reconnecting && !onConsentForm && !onBirthdayForm && <p role="status" className="shrink-0 px-4 py-2 text-sm">{t('display.reconnecting')}</p>}
+    {overdueAction && overdueAction === awaitingAction && connection === 'connected' && <p role="status"
+      data-testid="display-waiting-for-till" className="shrink-0 bg-amber-100 px-4 py-3 text-center text-amber-950">
+      {t('display.askAtCounter')}
+    </p>}
     {error && (!(session && connection !== 'connected') || pending.current) && !((onConsentForm || !!childReview || !!birthday) && goesByItself) && <div role="alert" className="shrink-0 bg-amber-100 px-4 py-3 text-sm text-amber-950 flex items-center justify-between gap-3">
       <span>{session ? displayErrorText(error, lang, t) : error}</span>
       <Button size="sm" onClick={() => { if (pairingMode === 'expiry-error') { void expirePairing(); return; } const intent = pending.current; if (intent) void send(intent.type, intent.payload); else setRestart(value => value + 1); }}>{session ? t('display.retry') : 'Retry'}</Button>
