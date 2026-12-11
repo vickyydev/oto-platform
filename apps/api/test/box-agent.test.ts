@@ -407,7 +407,14 @@ describe('the virtual box agent (S2-04)', () => {
       actionId: 'act-go-online',
     });
 
-    expect(await agent.runPendingCommands()).toBe(1);
+    // The one-command offline poll is full. Once go_online succeeds, the
+    // immediate follow-up poll may take ordinary work without a timer tick.
+    sent.length = 0;
+    expect(await agent.runPendingCommands()).toBe(2);
+    expect(sent.filter((r) => r.path === '/box/v1/commands/poll').map((r) => r.body)).toEqual([
+      { max: 1, kinds: ['go_online'] },
+      { max: 5 },
+    ]);
     expect(agent.state.offline).toBe(false);
     const [back] = await ctx.db.select().from(boxCommand).where(eq(boxCommand.id, onlineId)).limit(1);
     expect(back!.state).toBe('succeeded');
@@ -420,9 +427,8 @@ describe('the virtual box agent (S2-04)', () => {
       .limit(1);
     expect(stateRow!.offline).toBe(false);
 
-    // And the print that waited runs on the next poll, because it was never
-    // taken away from the queue.
-    expect(await agent.runPendingCommands()).toBe(1);
+    // The waiting print ran exactly once and the next manual tick finds nothing.
+    expect(await agent.runPendingCommands()).toBe(0);
     const [printed] = await ctx.db.select().from(boxCommand).where(eq(boxCommand.id, printId)).limit(1);
     expect(printed!.state).toBe('succeeded');
     expect(printed!.attempts).toBe(1);
