@@ -824,6 +824,8 @@ sed "s|@NODE@|$NODE_BIN|g" "$SOURCE/pi/oto-box.service" >/etc/systemd/system/oto
 install -m 0755 "$SOURCE/pi/oto-box-watchdog.sh" /usr/local/lib/oto-box/watchdog.sh
 install -m 0644 "$SOURCE/pi/oto-box-watchdog.service" /etc/systemd/system/oto-box-watchdog.service
 install -m 0644 "$SOURCE/pi/oto-box-watchdog.timer" /etc/systemd/system/oto-box-watchdog.timer
+install -m 0644 "$SOURCE/pi/oto-printer-failover.service" /etc/systemd/system/oto-printer-failover.service
+install -m 0644 "$SOURCE/pi/oto-printer-failover.timer" /etc/systemd/system/oto-printer-failover.timer
 
 # --- The journal --------------------------------------------------------------
 # Kept on the card rather than in memory: the box reboots at 04:30 every day,
@@ -933,6 +935,11 @@ if [ -n "$BRIDGE_HOST" ]; then
   systemctl restart oto-box-bridge.service
 fi
 systemctl enable --now oto-box-watchdog.timer
+if [ "$PRINTER_DIRECT" -eq 0 ] && command -v nmcli >/dev/null && nmcli connection show printer-link >/dev/null 2>&1; then
+  systemctl enable --now oto-printer-failover.timer
+elif systemctl is-enabled --quiet oto-printer-failover.timer; then
+  systemctl disable --now oto-printer-failover.timer
+fi
 [ -n "$DAILY_REBOOT" ] && systemctl enable --now oto-box-reboot.timer
 if [ "$WITH_KIOSK" -eq 1 ]; then
   systemctl enable oto-kiosk.service

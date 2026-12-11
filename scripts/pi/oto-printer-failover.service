@@ -1,0 +1,14 @@
+[Unit]
+Description=Check the wired path to the counter printers
+After=NetworkManager.service
+ConditionPathExists=/opt/oto-box/current/pi/oto-printer-failover.py
+
+[Service]
+Type=oneshot
+Environment=LC_ALL=C
+ExecStart=/usr/bin/python3 /opt/oto-box/current/pi/oto-printer-failover.py
+RuntimeDirectory=oto-printer-failover
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
