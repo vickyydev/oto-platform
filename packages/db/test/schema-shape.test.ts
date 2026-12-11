@@ -200,6 +200,7 @@ const SCOPED_BY_PARENT: Record<string, { column: string; parent: string }> = {
   'core.box_sync_key': { column: 'box_id', parent: 'core.box' },
   'core.station_device': { column: 'station_id', parent: 'core.station' },
   'core.station_staff': { column: 'station_id', parent: 'core.station' },
+  'core.station_seat': { column: 'station_id', parent: 'core.station' },
   'core.alert_delivery': { column: 'alert_id', parent: 'core.alert' },
   'crm.child': { column: 'member_id', parent: 'crm.member' },
   'crm.member_tier_verification': { column: 'member_id', parent: 'crm.member' },
