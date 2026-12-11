@@ -21,6 +21,11 @@ async function prepare() {
     .map((e) => ({ ...e, when: oldTimes.get(e.idx) ?? e.when }));
   const bridge = beforeJoin.filter((e) => early.has(e.idx));
   const later = beforeJoin.filter((e) => e.idx >= 74);
+  // The staging backup also retains these two receipts from earlier releases.
+  const stagingHistory = new Map([
+    [1796457500002, "51d926743daecdd6559a92f7b0e24fd9c40a507c21ad0c71f1b209f1d5996cc8"],
+    [1796638959921, "e2449f2ec0e8e02e7449dbc4b0c07fdcfbc4e2660208018a8c2610f3c2370954"],
+  ]);
   if (live.length !== 64 || bridge.length !== 8 || later.length !== 5) {
     throw new Error("The December HR migration inventory has changed.");
   }
@@ -36,7 +41,14 @@ async function prepare() {
     if (ledger.size !== rows.length) throw new Error("The HR migration ledger contains duplicate timestamps.");
     const matches = (e: { when: number; hash: string }) => ledger.get(e.when) === e.hash;
     const applied = [];
-    if (!beforeJoin.every(matches)) {
+    if (beforeJoin.every(matches)) {
+      const mainTimes = new Set(beforeJoin.map((entry) => entry.when));
+      const additional = rows.filter((row) => !mainTimes.has(Number(row.created_at)));
+      if (additional.length && (additional.length !== stagingHistory.size ||
+        additional.some((row) => stagingHistory.get(Number(row.created_at)) !== row.hash))) {
+        throw new Error("Unexpected historical receipts on the main HR ledger.");
+      }
+    } else {
       const allowed = new Map([...live, ...bridge, ...later].map((e) => [e.when, e.hash]));
       if (!live.every(matches) || rows.some((r) => allowed.get(Number(r.created_at)) !== r.hash)) {
         throw new Error("The HR migration ledger differs from both recorded starting histories.");
