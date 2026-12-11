@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**11 December 2026, all five till and box streams verified on staging.** SCRUM-1211, Paid late guest blocks Settle party after refund, passed at `32533b246`. The till preserved the separately paid admission and showed the remaining package amount. A disposable staging database verified the refund, replacement, replay and refusal cases. See `docs/handover/TILLS_STAGING_RESULTS_2026-12-11.md` for the 16 tickets, evidence, exact revisions and Pi archive. Production releases, database writes and park installation remain at G1, G2 and G3.
+
 **11 December 2026, SCRUM-1211, Paid late guest blocks Settle party after refund.** After a full refund, a separately paid late guest keeps the original payment and wristband. The replacement charges the package for the remaining guests. Its preview and the refund panel explain the retained guest. Partial, reversed and unrelated payments keep the existing guard. The next step is the named staging API and till rollout with an isolated payment walkthrough.
 
 **11 December 2026, SCRUM-1253, One screen per till.** The owner approved taking over the dedicated staging test station. On the same locked screen a staff sign-in kept the unpaid Shop item. On a different screen a manager had to confirm the takeover. The displaced till saved its eligible unpaid ticket to Held sales. Readback matched that ticket and its reason. The test tickets were voided with zero payment attempts and print jobs. The station was released. [Walkthrough pictures and evidence](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)

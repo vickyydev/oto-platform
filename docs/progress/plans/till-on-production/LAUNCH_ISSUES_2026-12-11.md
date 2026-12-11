@@ -32,16 +32,16 @@ Deployed with a picture.
 |---|---|---|---|---|
 | 11 | A till re-checks its station and drops the sale; two screens fight over one station (65 refusals today) | SCRUM-1253 (from SCRUM-1247) | A | Live dedicated staging station passed refusal, manager takeover, same-screen handoff, held-ticket and cleanup checks. |
 | 12 | The till freezes on a network stall; the display state is not shown; Void and Resume vanish | SCRUM-1254 (from SCRUM-1247) | B | on main and staging, verified on staging |
-| 13 | Wristbands hold kitchen slips; receipts retried slowly | SCRUM-1255 (from SCRUM-1249) | C | Staging simulation and extracted A-C package passed. E adds further box changes before G3. |
+| 13 | Wristbands hold kitchen slips; receipts retried slowly | SCRUM-1255 (from SCRUM-1249) | C | Per-printer staging simulation and final extracted Pi package passed. Physical installation awaits G3. |
 | 14 | The box-lane note after every online sale is refused (86 times today) | SCRUM-1243 | D | Staging verified at eb6d52c62. See the till and box verification report. |
 | 15 | A customer display looks frozen and says nothing (touch off, no till behind it, out of step) | SCRUM-1244 | D | Staging verified at eb6d52c62. See the till and box verification report. |
 | 16 | Reprinting an F&B receipt also sent the kitchen a second ticket (12:24) | SCRUM-1258 | D | Staging verified at eb6d52c62. See the till and box verification report. |
 | 17 | Staff are shown Admin and Inbox doors they cannot open; the refusal is silent (7 today) | SCRUM-1259 | D | Staging verified at eb6d52c62. See the till and box verification report. |
 | 18 | A receipt printer goes silent after a receipt is cut off; the box should clear it | SCRUM-1234 | E | Simulated receipt recovery and restart passed on staging at b6dc33136. Physical install awaits G3. |
 | 19 | Printers on the cable do not fall back to Wi-Fi if the cable is pulled (now nine printers) | SCRUM-1235 | E | Nine route simulations passed on staging. Lead source review complete. Physical failover awaits G3. |
-| 20 | The receipt's legal name, branch number and tax ID need their own fields | SCRUM-1261 | E | Staging editor reopen, receipt generation and branch routes passed at 7b27664d8. Production fields await G1/G2. |
+| 20 | The receipt's legal name, branch number and tax ID need their own fields | SCRUM-1261 | E | Staging editor round trip and disposable receipt tests passed. The live branches response also contained all three fields. Production fields await G1/G2. |
 | 21 | HR app: the Events page should say when its list cannot be read; each HR release compares its database steps with the list | SCRUM-1245 | E | HR Events Retry reached the staging list. The read-only ledger check verified 77 current entries and two historical entries. |
-| 22 | After a refunded settled party, a late guest already paid blocks Settle party | SCRUM-1211 | E | Owner approved keeping the paid late guest and collecting only the replacement package. Focused checks passed. Named staging rollout underway. |
+| 22 | After a refunded settled party, a late guest already paid blocks Settle party | SCRUM-1211 | E | Verified on staging at 32533b246. The paid guest and original payment stayed on the tab without another charge or band. Unpaid and reversed tenders retained their guard. |
 | 23 | A cancelled party still offers Edit party | SCRUM-1212 | E | Existing change verified on the deployed till with an invented cancelled party. |
 | 24 | An adult's wristband gives the wrong reason for the locked Add Drop-Off | SCRUM-1229 | E | Existing change verified on the deployed till with an invented adult band. |
 | 25 | The drop-off photo on the staff iPad should open the back camera | SCRUM-1240 | E | Rear camera request and synthetic preview verified on the deployed till. Physical iPad pending. |
