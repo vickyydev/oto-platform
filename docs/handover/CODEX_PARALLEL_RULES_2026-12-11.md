@@ -124,3 +124,4 @@ attached. Never Done.
 | --- | --- | --- | --- |
 | A | SCRUM-1253, 1254, 1255, streams D, E | as in the tills work order | 15:10 |
 | A | SCRUM-1267 Customer Types | Radar customer type cards, platform analytics insights and shared analytics response. Agent B released its source at 948c811d3. A claims packages/api-types/openapi.json and packages/api-types/src/openapi.ts for the expanded response. | 18:26 |
+| B | SCRUM-1268 stage 1 | `apps/api/src/services/wallet.ts`, `sync-wallet.ts`, wallet and offline replay tests including `s1268-stacked-band-credits-review.test.ts`, `apps/pos/src/lib/usePaymentStage.ts`, `apps/pos/src/lib/creditBands.ts`, `apps/pos/src/pages/MerchStation.tsx`, dedicated band-credit components and their tests, F&B guest tab collection components. | 18:37 |
