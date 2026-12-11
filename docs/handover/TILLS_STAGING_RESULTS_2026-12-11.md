@@ -99,6 +99,8 @@ The first HR staging deployment, `dep-dcdscri9lscs7380jkp0`, stopped at pre-depl
 
 The guest charge label and discard action now share the same balance calculation. A charge covered by Take balance or an oversized deposit reads as already paid and discarding the wristband removes no charge. A pending payment is identified separately. Eight arrival/refund cases, eight discard cases and four shared label cases passed. The existing settlement guard stays in place pending the owner's rule. The recommendation is to allow settlement once every late guest is already paid while preserving the separate payment and preventing a second charge.
 
+On staging revision `5f6d26481d0afceb3a41b39ee1223013b13634c8`, job `job-dcdsiae7bikc73feqj00` passed the shared labels and the API guest-charge checks using a disposable database. It also passed all three existing till feature suites for the cancelled party, adult band and camera choice. [Paid guest label and discard result](../qa/jira-comments/attachments/SCRUM-1211/staging-paid-guest-labels.png)
+
 ### Existing till changes verified in stream E
 
 All three source fixes were already on main. The normal staging till at `7b27664d8f1d06a5bfa4c770d6564c5a675ca884` was exercised in a browser with a synthetic session, records and camera.
