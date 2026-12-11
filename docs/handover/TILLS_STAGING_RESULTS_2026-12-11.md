@@ -55,3 +55,14 @@ The API, both POS services and the launcher were deployed by name at `eb6d52c628
 | SCRUM-1259, Staff are offered Admin and Inbox doors they cannot open | The active park's app permission controls access to the launcher and till doors. On staging, synthetic grants for a different park hid the launcher doors. The Admin bookmark and till Messages page explained who could give access. The walkthrough made zero handoff attempts and no requests to a station, Inbox or printer backend. 77 till, 29 launcher and 33 shared checks passed locally. [Launcher](../qa/jira-comments/attachments/SCRUM-1259/staging-launcher-access.png) · [Admin](../qa/jira-comments/attachments/SCRUM-1259/staging-admin-access.png) · [Till messages](../qa/jira-comments/attachments/SCRUM-1259/staging-till-messages.png) |
 
 Staging API job `job-dcds0s7f3r2c73ecpipg` passed the four receipt-routing and reprint suites on that revision. The reprint created exactly one receipt job and one command in a disposable database. No device or payment was involved. [Receipt number routing](../qa/jira-comments/attachments/SCRUM-1243/staging-receipt-number-routing.png) · [Receipt-only reprint](../qa/jira-comments/attachments/SCRUM-1258/staging-receipt-only-reprint.png)
+
+
+## Stream E
+
+### SCRUM-1234, Receipt printer goes silent after an interrupted receipt
+
+The box keeps a per-printer recovery marker before retiring a receipt that broke partway through. Before using that printer again, it finishes a possible raster fragment with blank data and sends a reset. The interrupted receipt stays failed so the box cannot issue a duplicate. The marker survives a box restart and clears after a successful reset. Printers that have never returned status keep their existing write-only behavior. After three unanswered status reads on a printer known to answer, the till asks staff to switch the printer off and on. Local simulation covered partial writes, restart, write-only printers, silence and recovery. Hardware confirmation belongs to G3.
+
+### Earlier box CI
+
+The [CI run on the initial box landing](https://github.com/vickyydev/oto-platform/actions/runs/48747159823) failed. It ran at `97eac6feef4e1a30cc27d9c3a69a3cf83880bb55`. The box integration check still expected a second manual poll after reconnect. Its other failing jobs include generated API types, POS layout checks and API checks in sales, benefits and drop-off. The generated API type check passes locally at stream D's deployed source. Stream A and B CI runs were cancelled.
