@@ -200,7 +200,9 @@ export interface StatusMemory {
 
 /** Shared by successive adapters for the same physical receipt printer. */
 export interface ReceiptRecovery {
-  resetPending: boolean;
+  needsReset(): Promise<boolean>;
+  setReset(pending: boolean): Promise<void>;
+  markerWriteFailed: boolean;
   misses: number;
 }
 
@@ -596,7 +598,7 @@ export function escposAdapter(deps: AdapterDeps): PrinterAdapter {
   async function withChannel<T>(fn: (channel: PrinterChannel) => Promise<T>): Promise<T> {
     const channel = await open(target);
     try {
-      if (receiptRecovery?.resetPending) {
+      if (receiptRecovery && await receiptRecovery.needsReset()) {
         // A broken raster consumes commands as pixels. Finish at most one
         // raster slice with white pixels before asking the printer to reset.
         // Devices support 512 or 576 dots. The larger slice is safe on either
@@ -606,7 +608,7 @@ export function escposAdapter(deps: AdapterDeps): PrinterAdapter {
         clear.set(ESCPOS.initialise, padBytes);
         try {
           await channel.write(clear);
-          receiptRecovery.resetPending = false;
+          await receiptRecovery.setReset(false);
         } catch {
           // No bytes of the new job were sent. Keep the reset armed.
           throw new PrinterError('PRINTER_UNREACHABLE', 'The printer disconnected during recovery', { retryable: true });
@@ -692,7 +694,7 @@ export function escposAdapter(deps: AdapterDeps): PrinterAdapter {
              * different act and mints its own job.
              */
             if (receiptRecovery && (!(err instanceof PrinterError) || err.partial)) {
-              receiptRecovery.resetPending = true;
+              await receiptRecovery.setReset(true);
               receiptRecovery.misses = 0;
             }
             if (err instanceof PrinterError) throw err;

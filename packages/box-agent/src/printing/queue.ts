@@ -104,7 +104,7 @@ import {
 import { PRINT_KINDS } from '@oto/shared';
 import type { DeviceSettings, PrintKind, PrintTemplate } from '@oto/shared';
 import type { BoxConfigBundle, BoxConfigDevice, BoxConfigStation } from '../protocol';
-import type { PrintJobRecord, PrintJobStore } from '../store';
+import type { BoxStore, PrintJobRecord, PrintJobStore } from '../store';
 import {
   PrinterError,
   parseAddress,
@@ -359,6 +359,7 @@ export interface PrintSubsystemOptions {
 /** The store to keep the queue in, and whose queue it is. */
 export interface DurablePrintQueue {
   jobs: PrintJobStore;
+  runtime?: Pick<BoxStore, 'readRuntimeValue' | 'writeRuntimeValue'>;
   /** Known only once the box has registered, which is why this is resolved late. */
   boxId: string;
 }
@@ -811,7 +812,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
     for (const record of await durable.loadInterruptedPrintJobs(boxId)) {
       // Sending at power loss: the physical device may still hold half a
       // raster. Only its ESC/POS adapter consumes this flag. The old job stays failed.
-      if (record.deviceId) receiptRecovery.set(record.deviceId, { resetPending: true, misses: 0 });
+      if (record.deviceId) await recoveryFor(record.deviceId).setReset(true);
       const outcome: PrintJobOutcome = {
         id: record.id,
         status: 'failed',
@@ -827,9 +828,9 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
         elapsedMs: null,
       };
       await report(outcome);
-      await remember(record.id, 'forget an interrupted job', (jobs) =>
-        jobs.deletePrintJob(record.id),
-      );
+      if (!record.deviceId || !recoveryFor(record.deviceId).markerWriteFailed) {
+        await remember(record.id, 'forget an interrupted job', (jobs) => jobs.deletePrintJob(record.id));
+      }
       log('warn', 'a print job was interrupted by a restart and will not be retried', {
         jobId: record.id,
         kind: record.kind,
@@ -886,6 +887,45 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
     return resumed;
   }
 
+  function recoveryFor(deviceId: string): ReceiptRecovery {
+    const known = receiptRecovery.get(deviceId);
+    if (known) return known;
+    const key = 'printer.raster-reset.' + deviceId;
+    let pending: boolean | undefined;
+    const recovery: ReceiptRecovery = {
+      misses: 0,
+      markerWriteFailed: false,
+      async needsReset() {
+        const held = resolveDurable();
+        if (pending === undefined && held?.runtime) {
+          try {
+            pending = await held.runtime.readRuntimeValue(held.boxId, key) === 'pending';
+          } catch {
+            throw new PrinterError('PRINTER_UNREACHABLE', 'The printer recovery state could not be read', { retryable: true });
+          }
+        }
+        return pending ?? false;
+      },
+      async setReset(value) {
+        const held = resolveDurable();
+        if (value) pending = true;
+        try {
+          if (held?.runtime) await held.runtime.writeRuntimeValue(held.boxId, key, value ? 'pending' : 'clear');
+          pending = value;
+          recovery.markerWriteFailed = false;
+        } catch {
+          recovery.markerWriteFailed = true;
+          log('error', 'could not save the receipt printer recovery state', { deviceId });
+          // A failed job keeps its sending row when the marker could not be
+          // persisted. A reset that could not be cleared is safe to repeat.
+          if (!value) throw new Error('The printer recovery state could not be cleared');
+        }
+      },
+    };
+    receiptRecovery.set(deviceId, recovery);
+    return recovery;
+  }
+
   function adapterFor(device: BoxConfigDevice): PrinterAdapter | PrinterError {
     const target = parseAddress(device.address);
     if (!target) {
@@ -908,12 +948,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
       },
     };
     if (!(device.protocol === 'tspl2' || device.kind === 'band_printer')) {
-      let recovery = receiptRecovery.get(device.id);
-      if (!recovery) {
-        recovery = { resetPending: false, misses: 0 };
-        receiptRecovery.set(device.id, recovery);
-      }
-      return escposAdapter({ ...deps, receiptRecovery: recovery });
+      return escposAdapter({ ...deps, receiptRecovery: recoveryFor(device.id) });
     }
     // SCRUM-1208: asked on a network band printer, not behind the USB link.
     const liveness = livenessFor(target, ((device.settings ?? {}) as DeviceSettings).label, device.transport);
@@ -1272,9 +1307,9 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
     if (at >= 0) queue.splice(at, 1);
     // Finished, one way or another: the cloud's `edge.print_job` row is the
     // history from here, and nothing about this job needs to stay on the box.
-    await remember(pending.request.id, 'forget a finished job', (jobs) =>
-      jobs.deletePrintJob(pending.request.id),
-    );
+    if (!outcome.deviceId || !receiptRecovery.get(outcome.deviceId)?.markerWriteFailed) {
+      await remember(pending.request.id, 'forget a finished job', (jobs) => jobs.deletePrintJob(pending.request.id));
+    }
     await report(outcome);
     log(outcome.status === 'printed' ? 'info' : 'warn', `print job ${outcome.status}`, {
       jobId: pending.request.id,

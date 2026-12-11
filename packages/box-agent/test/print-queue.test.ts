@@ -867,3 +867,35 @@ test('a durable interrupted receipt arms recovery after restart, including on a 
     assert.deepEqual(await queue.tick(), []);
   } finally { box.close(); }
 });
+
+
+test('the receipt reset survives a restart after the failed job has already been retired', async () => {
+  const box = openTestStore();
+  try {
+    await box.store.init(BOX_ID);
+    const writes: Uint8Array[] = [];
+    let first = true;
+    const reboot = () => createPrintSubsystem({
+      bundle: () => BUNDLE, templates: () => [],
+      durable: () => ({ jobs: box.store, runtime: box.store, boxId: BOX_ID }),
+      open: async () => ({
+        async query() { return Uint8Array.of(0x12); },
+        async write(bytes) {
+          writes.push(bytes);
+          if (first) {
+            first = false;
+            throw new PrinterError('PRINTER_WRITE_FAILED', 'cut off during a picture', { partial: true });
+          }
+        },
+        async close() {},
+      }),
+    });
+    assert.equal((await reboot().submit(request('zz-original'))).status, 'failed');
+    assert.deepEqual(await box.store.loadPendingPrintJobs(BOX_ID), []);
+    assert.deepEqual(await box.store.loadInterruptedPrintJobs(BOX_ID), []);
+    assert.equal((await reboot().submit(request('zz-next'))).status, 'printed');
+    assert.deepEqual([...writes[1]!.subarray(-2)], [0x1b, 0x40]);
+    assert.equal((await reboot().submit(request('zz-third'))).status, 'printed');
+    assert.equal(writes.length, 4, 'one original attempt, one reset, one attempt for each new receipt');
+  } finally { box.close(); }
+});

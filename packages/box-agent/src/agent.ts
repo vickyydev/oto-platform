@@ -1769,7 +1769,7 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
         ? {
             durable: () => {
               const jobs = store?.printJobs() ?? null;
-              return jobs && state.boxId && state.registered ? { jobs, boxId: state.boxId } : null;
+              return store && jobs && state.boxId && state.registered ? { jobs, runtime: store, boxId: state.boxId } : null;
             },
           }
         : {}),
