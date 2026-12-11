@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   account,
@@ -505,7 +505,7 @@ describe('finding 2 re-checked — "Staff benefit" spelled with what prints as n
 });
 
 describe('finding 4 re-checked — a manual discount on the scan’s id, spelled another way', () => {
-  it('the scan’s id in capitals: recorded as an ordinary manual discount, and the benefit row stays the platform’s own', async () => {
+  it('the scan’s id in capitals still counts as a second discount and consumes no benefit', async () => {
     await resetUsage();
     const scan = scanOf(somCode);
     const twin = {
@@ -517,21 +517,11 @@ describe('finding 4 re-checked — a manual discount on the scan’s id, spelled
     };
     const saleId = newId();
     const c = await commit(cart([line(item.espresso), line(item.hotdog)], scan, { manualDiscounts: [twin] }), saleId);
-    // Probed at d3c64fa3: recorded (200). The two ids are different strings to
-    // the engine and to every comparison on the way, so this is an ordinary
-    // manual discount — reception's to give (R-08) — beside the benefit's own
-    // row, and only the benefit's row links the application.
-    expect(c.status, c.raw).toBe(200);
-    const [app] = await ctx.db
-      .select()
-      .from(benefitApplication)
-      .where(and(eq(benefitApplication.saleId, saleId), isNull(benefitApplication.removedAt)));
-    const rows = await ctx.db.select().from(saleDiscount).where(eq(saleDiscount.saleId, saleId));
-    const linked = rows.filter((r) => r.benefitApplicationId !== null);
-    expect(linked).toHaveLength(1);
-    expect(linked[0]).toMatchObject({ reason: 'Staff benefit', amountSatang: app!.appliedSatang });
-    const plain = rows.filter((r) => r.kind === 'manual' && r.benefitApplicationId === null);
-    expect(plain.map((r) => [r.reason, r.amountSatang])).toEqual([['Service recovery', 1_000]]);
-    expect(await coffeesUsed()).toBe(1);
+    expect(c.status, c.raw).toBe(409);
+    expect(c.body.error?.code).toBe('ONE_DISCOUNT_PER_ORDER');
+    expect(await ctx.db.select().from(sale).where(eq(sale.id, saleId))).toEqual([]);
+    expect(await ctx.db.select().from(benefitApplication).where(eq(benefitApplication.saleId, saleId))).toEqual([]);
+    expect(await ctx.db.select().from(saleDiscount).where(eq(saleDiscount.saleId, saleId))).toEqual([]);
+    expect(await coffeesUsed()).toBe(0);
   });
 });
