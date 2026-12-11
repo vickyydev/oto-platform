@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**11 December 2026, till launch defects.** SCRUM-1243, Receipt-number note refused after an online sale, skips the note when a Pi lacks a reachable direct connection. SCRUM-1244, Customer display looks frozen, explains the wait after 15 seconds. SCRUM-1258, Reprinting an F&B receipt also sends a kitchen ticket, makes the extra slip an explicit choice. SCRUM-1259, Staff offered Admin and Inbox doors they cannot open, checks access in the active park. Scoped checks passed for each change. Next are the staging API, both till services and launcher at this landing, then a walkthrough and picture for each ticket.
+
 **11 December 2026, SCRUM-1253, One screen per till.** Ten station and migration checks passed in an isolated job on the staging API at revision 45103987a. The shared test station is occupied. Reception was refused there and the manager cancelled the takeover. The remaining live browser steps await the seat. [Staging results](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)
 
 **11 December 2026, SCRUM-1253, One screen per till, and SCRUM-1255, Box prints with one line per printer.** API and both tills served 45103987a on staging. Reception was refused on the occupied test till and Cancel preserved the holder. The confirmed takeover walk is waiting on an active staging test session. The combined A-C Pi archive passed an extracted, network-isolated bench. D and E were separately approved under the existing gates. The [verification report](../handover/TILLS_STAGING_RESULTS_2026-12-11.md) contains the inspected station pictures and archive checksum.
