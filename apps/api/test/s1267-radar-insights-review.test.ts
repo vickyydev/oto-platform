@@ -9,11 +9,14 @@ import {
   saleLine,
   station,
   ticketPackage,
+  wallet,
+  walletEntry,
 } from '@oto/db';
 import { newId, type AnalyticsSummary } from '@oto/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   ADMIN,
+  BRANCH_MANAGER,
   CENTRAL_BRANCH_CODE,
   CHALONG_BRANCH_CODE,
   createTestContext,
@@ -40,6 +43,8 @@ async function receipt(
   businessDay = date,
   shopGross = 0,
   productId?: string,
+  extraLines: Array<Pick<typeof saleLine.$inferSelect, 'id' | 'kind' | 'cartLineId' | 'customerTier' | 'quantity' | 'grossSatang'>
+    & Partial<Pick<typeof saleLine.$inferInsert, 'payload' | 'kidCount' | 'adultCount'>>> = [],
 ) {
   const [till] = await ctx.db.select().from(station).where(eq(station.branchId, park)).limit(1);
   const [pkg] = await ctx.db
@@ -50,6 +55,7 @@ async function receipt(
   const id = newId(),
     lineId = newId();
   const base = { operatorId, branchId: park, businessDate: businessDay };
+  const total = gross + shopGross + extraLines.reduce((sum, l) => sum + l.grossSatang, 0);
   const saleValues = {
     ...base,
     id,
@@ -64,11 +70,11 @@ async function receipt(
     engineVersion: 'review',
     taxConfig: {},
     taxBreakdown: {},
-    subtotalSatang: gross + shopGross,
-    netSatang: gross + shopGross,
-    grossSatang: gross + shopGross,
+    subtotalSatang: total,
+    netSatang: total,
+    grossSatang: total,
     status,
-    ...(status === 'refunded' && { refundedAt: new Date(businessDay + 'T08:30:00Z'), refundedSatang: gross + shopGross }),
+    ...(status === 'refunded' && { refundedAt: new Date(businessDay + 'T08:30:00Z'), refundedSatang: total }),
     ...(status !== 'tendering' && {
       receiptSeries: 'ZZ',
       receiptSeq: ++seq,
@@ -112,6 +118,13 @@ async function receipt(
       grossSatang: shopGross,
       customerTier: 'tourist',
     });
+  for (const [index, line] of extraLines.entries()) {
+    await ctx.db.insert(saleLine).values({
+      ...base, ...line, saleId: id, lineNo: index + 3, label: 'ZZ TEST mixed admission',
+      ticketPackageId: pkg!.id, taxableCategory: 'tickets', netSatang: line.grossSatang,
+      unitSatang: Math.floor(line.grossSatang / line.quantity), baseSatang: line.grossSatang,
+    });
+  }
   const pay = async (
     method: 'cash' | 'card' | 'qr' | 'wallet' | 'transfer' | 'other',
     methodCode: string,
@@ -151,14 +164,14 @@ async function receipt(
       tenderAllocation,
     });
   };
-  return { lineId, pay, giveBack, packageName: pkg!.name };
+  return { saleId: id, lineId, pay, giveBack, packageName: pkg!.name };
 }
 
-async function read(parks: string[], insights = true, day = date): Promise<AnalyticsSummary> {
+async function read(parks: string[], insights = true, day = date, session = cookie): Promise<AnalyticsSummary> {
   const res = await ctx.app.inject({
     method: 'GET',
     url: `/analytics/summary?from=${day}&to=${day}&branches=${parks.join(',')}${insights ? '&insights=sales' : ''}`,
-    headers: { cookie },
+    headers: { cookie: session },
   });
   expect(res.statusCode, res.body).toBe(200);
   return res.json();
@@ -247,8 +260,65 @@ describe('Radar receipt insights', () => {
     expect((await read([left], true, '2024-04-08')).salesInsights).toEqual({
       payments: [],
       products: [],
+      customerTypes: [],
     });
   });
+  it('counts each retained admission once by frozen tier or its own pass, with separate paid and free adults', async () => {
+    const day = '2024-04-05';
+    const thaiCart = newId(), passCart = newId(), oldPass = newId(), supervised = newId(), missing = newId();
+    const ticket = (cartLineId: string, customerTier: string, kind: 'kids' | 'adults_paid' | 'adults_free' | 'socks',
+      quantity: number, grossSatang: number) => ({
+      id: newId(), cartLineId, customerTier, kind, quantity, grossSatang,
+      // The till repeats the cart's counts on each ticket and even its socks.
+      kidCount: 3, adultCount: 2,
+    });
+    const thaiKids = ticket(thaiCart, 'thai', 'kids', 3, 900);
+    const r = await receipt(left, 'fnb_item', 0, 1, 'finalised', day, 0, undefined, [
+      thaiKids, ticket(thaiCart, 'thai', 'adults_paid', 1, 200), ticket(thaiCart, 'thai', 'adults_free', 1, 0),
+      ticket(thaiCart, 'thai', 'socks', 2, 100), ticket(thaiCart, 'thai', 'kids', 1, 0),
+      ticket(passCart, 'thai', 'kids', 2, 800), ticket(passCart, 'thai', 'adults_paid', 1, 120),
+      ticket(oldPass, 'expat', 'kids', 1, 400), ticket(supervised, 'tourist', 'kids', 1, 400),
+      ticket(missing, ' ', 'adults_paid', 1, 150),
+    ]);
+    const [purse] = await ctx.db.insert(wallet).values({ id: newId(), operatorId, branchId: left }).returning();
+    async function grant(source: 'ticket_sale' | 'prepaid_food', payload: Record<string, unknown>) {
+      await ctx.db.insert(walletEntry).values({
+        id: newId(), walletId: purse!.id, operatorId, branchId: left, businessDate: day, saleId: r.saleId,
+        actionId: newId(), amountSatang: 100, balanceAfter: 100, kind: 'grant', source, payload,
+      });
+    }
+    await grant('ticket_sale', { cartLineId: passCart, shared: true, role: 'adult' });
+    await grant('ticket_sale', { cartLineId: passCart, shared: true, role: 'kid' });
+    await grant('ticket_sale', { cartLineId: oldPass, role: 'kid' });
+    await grant('ticket_sale', { checkinId: supervised, included: true });
+    await grant('ticket_sale', { cartLineId: thaiCart, role: 'adult' });
+    await grant('prepaid_food', { cartLineId: thaiCart, role: 'kid' });
+    await r.giveBack(300, [{ saleLineId: thaiKids.id, label: 'ZZ TEST return', quantity: 1, grossSatang: 300, restock: false }], []);
+    await receipt(right, 'kids', 300, 1, 'finalised', day);
+    await receipt(left, 'kids', 30000, 3, 'refunded', day);
+    await receipt(left, 'kids', 30000, 3, 'tendering', day);
+    const report = await read([left, right], true, day, await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password));
+    expect(report.omitted).toContain(right);
+    const types = report.salesInsights!.customerTypes;
+    expect(types).toEqual([
+      { type: 'eat_and_play', kids: 4, adults: 1, paidKids: 4, freeKids: 0, paidAdults: 1, freeAdults: 0,
+        paidGuests: 5, freeGuests: 0, kidRevenueSatang: 1600, adultRevenueSatang: 120, revenueSatang: 1720 },
+      { type: 'thai', kids: 3, adults: 2, paidKids: 2, freeKids: 1, paidAdults: 1, freeAdults: 1,
+        paidGuests: 3, freeGuests: 2, kidRevenueSatang: 600, adultRevenueSatang: 200, revenueSatang: 800 },
+      { type: 'unknown', kids: 0, adults: 1, paidKids: 0, freeKids: 0, paidAdults: 1, freeAdults: 0,
+        paidGuests: 1, freeGuests: 0, kidRevenueSatang: 0, adultRevenueSatang: 150, revenueSatang: 150 },
+    ]);
+    expect((await read([left, right], true, day)).salesInsights!.customerTypes).toContainEqual(
+      expect.objectContaining({ type: 'tourist', kids: 1, revenueSatang: 300 }),
+    );
+    // A cash-only custom return changes money without removing a person. The final
+    // satang is allocated across all remaining merchandise and admission receipt lines.
+    await r.giveBack(1, [], []);
+    const after = (await read([left], true, day)).salesInsights!.customerTypes!;
+    expect(after.reduce((total, row) => total + row.revenueSatang, 0)).toEqual(2669);
+    expect(after.reduce((total, row) => total + row.kids + row.adults, 0)).toEqual(11);
+  });
+
   it('allocates a custom one-satang refund across product values exactly without returning units', async () => {
     const day = '2024-04-07';
     const r = await receipt(left, 'fnb_item', 1000, 1, 'finalised', day, 2000);

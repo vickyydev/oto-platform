@@ -533,6 +533,15 @@ export const AnalyticsSummaryBranchSchema = z.object({
 export type AnalyticsSummaryBranch = z.infer<typeof AnalyticsSummaryBranchSchema>;
 
 export const AnalyticsSalesInsightsSchema = z.object({
+  /** One row per recorded admission tier or Eat & Play pass, net of receipt returns. */
+  customerTypes: z.array(z.object({
+    type: z.string(),
+    kids: z.number().int(), adults: z.number().int(),
+    paidKids: z.number().int(), freeKids: z.number().int(),
+    paidAdults: z.number().int(), freeAdults: z.number().int(),
+    paidGuests: z.number().int(), freeGuests: z.number().int(),
+    kidRevenueSatang: z.number().int(), adultRevenueSatang: z.number().int(), revenueSatang: z.number().int(),
+  })).optional(),
   payments: z.array(z.object({ method: z.enum(['cash', 'qr', 'card', 'voucher', 'other']), amountSatang: z.number().int() })),
   products: z.array(z.object({ name: z.string(), category: z.string(), revenueSatang: z.number().int(), quantity: z.number().int() })),
 });

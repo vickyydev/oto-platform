@@ -32,7 +32,7 @@ export async function salesInsightsOf(
   from: string,
   to: string,
 ): Promise<AnalyticsSalesInsights> {
-  if (!branches.length) return { payments: [], products: [] };
+  if (!branches.length) return { payments: [], products: [], customerTypes: [] };
   const ids = sql.join(
     branches.map((b) => sql`${b.id}::uuid`),
     sql`, `,
@@ -94,7 +94,9 @@ export async function salesInsightsOf(
   // Item refunds carry their original receipt line and units. A custom amount
   // returns money with no item count: divide it by the remaining line values,
   // rounding cumulative shares so even the last satang reconciles.
-  const products = await db.execute<{
+  const breakdown = await db.execute<{
+    metric: 'product' | 'kid' | 'adult';
+    paid: string;
     name: string;
     category: string;
     quantity: string;
@@ -108,8 +110,20 @@ export async function salesInsightsOf(
         from refunds r cross join lateral jsonb_array_elements(r.lines) j
        where not coalesce((j->>'restockOnly')::boolean,false)
        group by r.sale_id, j->>'saleLineId'
+    ), eat_play as (
+      -- A ticket grant earned by a child identifies the pass even before pooled wallets.
+      -- A supervised child's included credit names the check-in used as the cart line.
+      select distinct e.sale_id, coalesce(e.payload->>'cartLineId', e.payload->>'checkinId') as cart_line
+        from receipts s join pos.wallet_entry e on e.sale_id = s.id
+       where e.kind = 'grant' and e.source = 'ticket_sale' and
+         (e.payload->>'shared' = 'true' or e.payload->>'role' = 'kid' or e.payload->>'included' = 'true')
     ), lines as (
       select l.sale_id, l.id, l.line_no,
+             case when ep.cart_line is not null then 'eat_and_play'
+                  else coalesce(nullif(trim(l.customer_tier),''),'unknown') end as customer_type,
+             case when l.kind = 'kids' then 'kid'
+                  when l.kind in ('adults_paid','adults_free') then 'adult' end as guest_role,
+             l.kind <> 'adults_free' and l.gross_satang > 0 as paid,
              coalesce(p.name, case l.kind
                when 'kids' then coalesce(k.name || ' — Child','Child admission')
                when 'adults_paid' then coalesce(k.name || ' — Adult','Adult admission')
@@ -122,6 +136,7 @@ export async function salesInsightsOf(
              greatest(0,l.gross_satang-coalesce(r.amount,0)) as amount,
              greatest(0,s.gross_satang-coalesce(f.amount,0)) as sale_net
         from receipts s join pos.sale_line l on l.sale_id=s.id
+        left join eat_play ep on ep.sale_id=s.id and ep.cart_line=l.cart_line_id::text
         left join pos.product p on p.id = l.product_id and p.operator_id = l.operator_id
         left join pos.ticket_package k on k.id = l.ticket_package_id and k.operator_id = l.operator_id
         left join returned r on r.sale_id=s.id and r.line_id=l.id::text
@@ -131,11 +146,49 @@ export async function salesInsightsOf(
     ), shares as (
       select lines.*, sum(amount) over (partition by sale_id) as total,
              sum(amount) over (partition by sale_id order by line_no,id) as running from lines
+    ), net_lines as (
+      select *, coalesce(round(least(sale_net,total)*running/nullif(total,0))
+                       - round(least(sale_net,total)*(running-amount)/nullif(total,0)),0) as net
+        from shares where units > 0
     )
-    select label as name, category, sum(units)::bigint as quantity,
-           sum(coalesce(round(least(sale_net,total)*running/nullif(total,0))
-                     - round(least(sale_net,total)*(running-amount)/nullif(total,0)),0))::bigint as amount
-      from shares where units > 0 group by label,category order by amount desc,label,category`);
+    select 'product' as metric, label as name, category, sum(units)::bigint as quantity,
+           0::bigint as paid, sum(net)::bigint as amount
+      from net_lines group by label,category
+    union all
+    select guest_role, customer_type, '', sum(units)::bigint,
+           coalesce(sum(units) filter (where paid),0)::bigint, sum(net)::bigint
+      from net_lines where guest_role is not null group by customer_type,guest_role
+    order by amount desc,name,category`);
+
+  const products: AnalyticsSalesInsights['products'] = [];
+  const customers = new Map<string, NonNullable<AnalyticsSalesInsights['customerTypes']>[number]>();
+  for (const row of breakdown.rows) {
+    const quantity = Number(row.quantity), revenue = Number(row.amount);
+    if (row.metric === 'product') {
+      products.push({ name: row.name, category: row.category, quantity, revenueSatang: revenue });
+      continue;
+    }
+    const totals = customers.get(row.name) ?? {
+      type: row.name, kids: 0, adults: 0, paidKids: 0, freeKids: 0, paidAdults: 0, freeAdults: 0,
+      paidGuests: 0, freeGuests: 0, kidRevenueSatang: 0, adultRevenueSatang: 0, revenueSatang: 0,
+    };
+    const paid = Number(row.paid), free = quantity - paid;
+    if (row.metric === 'kid') {
+      totals.kids = quantity;
+      totals.paidKids = paid;
+      totals.freeKids = free;
+      totals.kidRevenueSatang = revenue;
+    } else {
+      totals.adults = quantity;
+      totals.paidAdults = paid;
+      totals.freeAdults = free;
+      totals.adultRevenueSatang = revenue;
+    }
+    totals.paidGuests += paid;
+    totals.freeGuests += free;
+    totals.revenueSatang += revenue;
+    customers.set(row.name, totals);
+  }
 
   const payments = new Map<Method, number>();
   function add(method: string, code: string | null, amount: number) {
@@ -152,11 +205,7 @@ export async function salesInsightsOf(
     payments: [...payments]
       .map(([method, amountSatang]) => ({ method, amountSatang }))
       .sort((a, b) => a.method.localeCompare(b.method)),
-    products: products.rows.map((p) => ({
-      name: p.name,
-      category: p.category,
-      quantity: Number(p.quantity),
-      revenueSatang: Number(p.amount),
-    })),
+    products,
+    customerTypes: [...customers.values()].sort((a, b) => a.type.localeCompare(b.type)),
   };
 }
