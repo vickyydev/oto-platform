@@ -21,7 +21,16 @@ The 07:45 production backup contains 64 receipts. The 07:34 staging copy contain
 
 We chose the one-off preparation before the normal app migrator. It applies main's original SQL for 0062?0068 and 0071 in order and records each original hash and timestamp. The ordinary migrator then applies 0074?0078. Staging already has all thirteen. The four earlier live migrations added leave requests, employment history, accountant grants and supporting hosts. The eight prerequisites touch other tables, triggers and views.
 
-First rehearsal on the supplied structures applied eight plus five on the production copy and zero on the staging copy. All prior receipts survived, and both retries applied zero. The structure comparison found the staging-only undo table created by the existing older-party repair job. The next checkpoint incorporates its empty, owner-only structure and records the final comparison, app starts and scoped checks.
+Run `node dist/reconcile-hr-join.cjs` from the built app directory before `npm run db:migrate`. The one-off takes a ledger lock, verifies the source hashes and applies the eight SQL files in one transaction. It also creates the existing older-party job's empty undo table with the job's own access restrictions on the live lineage. Staging already had this table. The command never runs the repair job.
+
+| Structure-only backup | One-off applied | Normal migrator applied | Retry of both | Existing receipts |
+| --- | --- | --- | --- | --- |
+| Production, 07:45 | 0062, 0063, 0064, 0065, 0066, 0067, 0068, 0071 | 0074, 0075, 0076, 0077, 0078 | 0 | All 64 preserved, 77 final |
+| Staging, 07:34 | 0 | 0 | 0 | All 79 preserved |
+
+On local PostgreSQL 16.14 both compiled servers returned HTTP 200 for the app and the expected 401 for an anonymous `/api/user`. The `otoapp` structure dumps matched exactly, excluding owners, grants and random dump control lines. SHA-256 `19d60629b50e90f97489a91167f6ca56b2af2a94ab6d7ee8c72bdd3ae2e04645`. Two implicit column aliases in the raw `otoapp_v` text rendered differently. After the same dump and restore on each side, the combined `otoapp` and `otoapp_v` structures matched byte-for-byte, SHA-256 `69719bd7e399f9301687961ab1fb12382ac35a658ae40f966af2be102b89f3ef`.
+
+A wrong historical hash was refused. A forced failure in the eighth SQL file rolled back the preceding seven, their ledger inserts and the empty undo table. Both backups contained structure and ledger rows only. The lead's rehearsal with real data and hosted staging proof remain pending.
 
 ## Held features on main
 
