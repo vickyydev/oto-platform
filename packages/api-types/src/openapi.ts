@@ -2908,6 +2908,9 @@ export interface paths {
                                 timezone: string;
                                 address: string | null;
                                 country: string | null;
+                                legalName: string | null;
+                                taxBranchNumber: string | null;
+                                taxId: string | null;
                                 openingHours?: unknown;
                                 businessDayStart: string;
                                 archived: boolean;
@@ -2953,6 +2956,9 @@ export interface paths {
                         timezone?: string;
                         country?: string;
                         address?: string;
+                        legalName?: string | null;
+                        taxBranchNumber?: string | null;
+                        taxId?: string | null;
                     };
                 };
             };
@@ -3156,6 +3162,9 @@ export interface paths {
                         timezone?: string;
                         country?: string;
                         address?: string;
+                        legalName?: string | null;
+                        taxBranchNumber?: string | null;
+                        taxId?: string | null;
                         archived?: boolean;
                         confirmName?: string;
                         openingHours?: {

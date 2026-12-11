@@ -1,3 +1,4 @@
+import { receiptCompanyLines, type ReceiptCompanyDetails } from './receipt-company';
 import { wallClockMinutesInTz } from './business-date';
 import { isoDateInTz } from './dates';
 import { formatTHB } from './money';
@@ -22,7 +23,7 @@ export const PARTY_DEPOSIT_SLIP_NOT_TAX_INVOICE =
 
 export const PARTY_DEPOSIT_SLIP_TITLE = 'Party deposit';
 
-export interface PartyDepositSlipInput {
+export interface PartyDepositSlipInput extends ReceiptCompanyDetails {
   operatorName: string | null;
   branchName: string | null;
   /** The party's name as the party page heads it. */
@@ -118,6 +119,7 @@ function customPartySlipDocument(
     data: {
       title: PARTY_DEPOSIT_SLIP_TITLE,
       taxInvoiceLines: [
+        ...receiptCompanyLines(input),
         ...(named ? [`${input.operatorName} · ${input.branchName}`] : []),
         ...(input.bookingNumber ? [input.partyTitle] : []),
       ],
@@ -155,11 +157,12 @@ export function partyDepositSlipDocument(input: PartyDepositSlipInput): PartyDep
   tenders.push({ label: 'Paid so far', amount: formatTHB(input.paidSoFarSatang) });
   tenders.push({ label: 'Balance', amount: formatTHB(input.balanceSatang) });
   const named = input.operatorName && input.branchName;
+  const header = [...receiptCompanyLines(input), ...(named ? [`${input.operatorName} · ${input.branchName}`] : [])];
   return {
     kind: 'receipt',
     data: {
       title: PARTY_DEPOSIT_SLIP_TITLE,
-      ...(named ? { taxInvoiceLines: [`${input.operatorName} · ${input.branchName}`] } : {}),
+      ...(header.length ? { taxInvoiceLines: header } : {}),
       receiptNumber: input.bookingNumber ? `Booking ${input.bookingNumber}` : input.partyTitle,
       dateTime: stampIn(input.takenAt, input.timezone),
       ...(input.staffName ? { staffName: input.staffName } : {}),

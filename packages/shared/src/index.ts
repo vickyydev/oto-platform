@@ -44,6 +44,7 @@ export * from './occupancy';
 export * from './booking-qr';
 export * from './refund';
 export * from './refund-receipt';
+export * from './receipt-company';
 export * from './payments';
 export * from './simulator';
 export * from './station-bridge';

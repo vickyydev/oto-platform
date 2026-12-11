@@ -40,7 +40,7 @@ export async function refundReceiptDocumentOf(
   const [saleRow] = await db.select().from(sale).where(eq(sale.id, row.saleId)).limit(1);
   if (!saleRow) return null;
   const [place] = await db
-    .select({ operatorName: operator.name, branchName: branch.name, timezone: branch.timezone })
+    .select({ operatorName: operator.name, branchName: branch.name, legalName: branch.legalName, taxBranchNumber: branch.taxBranchNumber, taxId: branch.taxId, timezone: branch.timezone })
     .from(branch)
     .innerJoin(operator, eq(operator.id, branch.operatorId))
     .where(eq(branch.id, row.branchId))
@@ -77,6 +77,9 @@ export async function refundReceiptDocumentOf(
       ? refundedSoFarSatang
       : Math.max(0, saleRow.grossSatang - (settlement?.depositSatang ?? 0));
   return refundReceiptDocument({
+    legalName: place?.legalName ?? null,
+    taxBranchNumber: place?.taxBranchNumber ?? null,
+    taxId: place?.taxId ?? null,
     operatorName: place?.operatorName ?? null,
     branchName: place?.branchName ?? null,
     timezone: place?.timezone ?? saleRow.timezone,

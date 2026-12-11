@@ -1205,6 +1205,9 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
           timezone: recorded?.snapshot?.timezone ?? 'Asia/Bangkok',
           operatorName: recorded?.snapshot?.operatorName ?? null,
           branchName: recorded?.snapshot?.branchName ?? null,
+          legalName: recorded?.snapshot?.legalName,
+          taxBranchNumber: recorded?.snapshot?.taxBranchNumber,
+          taxId: recorded?.snapshot?.taxId,
           staffName: request.staffName,
           memberNickname: recorded?.snapshot?.memberNickname ?? null,
           lines: [

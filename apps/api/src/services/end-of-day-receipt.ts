@@ -55,7 +55,7 @@ export async function endOfDayReceiptDocumentOf(
   const [row] = await db.select().from(endOfDay).where(eq(endOfDay.id, endOfDayId)).limit(1);
   if (!row) return null;
   const [place] = await db
-    .select({ name: branch.name, timezone: branch.timezone })
+    .select({ name: branch.name, timezone: branch.timezone, legalName: branch.legalName, taxBranchNumber: branch.taxBranchNumber, taxId: branch.taxId })
     .from(branch)
     .where(eq(branch.id, row.branchId))
     .limit(1);
@@ -82,6 +82,9 @@ export async function endOfDayReceiptDocumentOf(
   const nameOf = await accountNames(db, [row.closedByAccountId, row.overrideByAccountId].filter((id): id is string => !!id));
   return endOfDayReceiptDocument({
     receiptNumber: row.receiptNumber,
+    legalName: place?.legalName,
+    taxBranchNumber: place?.taxBranchNumber,
+    taxId: place?.taxId,
     branchName: place?.name ?? null,
     date: row.businessDate,
     closedAt: row.closedAt,

@@ -331,6 +331,9 @@ function BranchEditor({
 }) {
   const working = useWorkingAuthority();
   const [name, setName] = useState(branch.name);
+  const [company, setCompany] = useState({
+    legalName: branch.legalName ?? '', taxBranchNumber: branch.taxBranchNumber ?? '', taxId: branch.taxId ?? '',
+  });
   const [timezone, setTimezone] = useState(branch.timezone);
   const [dayStart, setDayStart] = useState(branch.businessDayStart ?? '');
   const initialMode =
@@ -390,6 +393,10 @@ function BranchEditor({
       return;
     }
     if (name.trim() !== branch.name) body.name = name.trim();
+    for (const key of ['legalName', 'taxBranchNumber', 'taxId'] as const) {
+      const value = company[key].trim();
+      if (value !== (branch[key] ?? '')) body[key] = value || null;
+    }
     if (timezone !== branch.timezone) body.timezone = timezone;
     if (dayStart !== (branch.businessDayStart ?? '')) body.businessDayStart = dayStart;
     if (slipsStation !== (branch.partySlipsStationId ?? '')) body.partySlipsStationId = slipsStation || null;
@@ -469,6 +476,18 @@ function BranchEditor({
           onChange={(event) => setName(event.target.value)}
         />
       </label>
+      <fieldset className="grid gap-3">
+        <legend className="text-sm font-semibold">Company details on receipts</legend>
+        {([
+          ['legalName', 'Company legal name', 160], ['taxBranchNumber', 'Branch number', 32], ['taxId', 'Tax ID', 64],
+        ] as const).map(([key, label, max]) => (
+          <label key={key} className="flex flex-col gap-1 text-sm font-semibold">
+            {label}
+            <input className={fieldClass} value={company[key]} maxLength={max}
+              onChange={event => setCompany({ ...company, [key]: event.target.value })} />
+          </label>
+        ))}
+      </fieldset>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         Timezone
         <input

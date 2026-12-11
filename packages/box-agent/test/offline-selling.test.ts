@@ -152,7 +152,10 @@ function catalogueItem(kidWeekday = 35000) {
       },
     },
     overrides: [],
-    receiptHeader: { name: 'HKT Central', address: null, country: 'TH', operatorName: 'OTO' },
+    receiptHeader: {
+      name: 'HKT Central', address: null, country: 'TH', operatorName: 'OTO',
+      legalName: 'ZZ TEST RECEIPT CO', taxBranchNumber: '00042', taxId: 'ZZ-TEST-TAX',
+    },
   };
 }
 
@@ -545,6 +548,7 @@ test('cash on the box lane: numbered from the mark, banded with the park key, pr
       'ABBREVIATED TAX INVOICE',
       'OTO · HKT Central',
     ]);
+    assert.deepEqual(receipt.taxInvoiceLines?.slice(3, 6), ['ZZ TEST RECEIPT CO', 'Branch no. 00042', 'Tax ID ZZ-TEST-TAX']);
     assert.equal(receipt.bandCodes, undefined, 'admission codes are printed on the bands');
     assert.equal(logged!.snapshot!.bands.length, 3);
     assert.ok(receipt.tenders?.some((t) => t.label === 'Change'));

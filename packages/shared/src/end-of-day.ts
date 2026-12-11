@@ -1,3 +1,4 @@
+import { receiptCompanyLines, type ReceiptCompanyDetails } from './receipt-company';
 import { z } from 'zod';
 import { wallClockMinutesInTz } from './business-date';
 import { isoDateInTz } from './dates';
@@ -413,7 +414,7 @@ export type EndOfDayReprintBody = z.infer<typeof EndOfDayReprintBodySchema>;
 
 // --- The End of Day receipt, composed for the receipt printer -------------------
 
-export interface EodReceiptInput {
+export interface EodReceiptInput extends ReceiptCompanyDetails {
   receiptNumber: string | null;
   branchName: string | null;
   date: string;
@@ -497,7 +498,7 @@ export function endOfDayReceiptDocument(input: EodReceiptInput): EodReceiptDocum
     kind: 'receipt',
     data: {
       title: 'End of Day',
-      taxInvoiceLines: [input.branchName, `Business day ${input.date}`].filter((v): v is string => !!v),
+      taxInvoiceLines: [...receiptCompanyLines(input), input.branchName, `Business day ${input.date}`].filter((v): v is string => !!v),
       ...(input.receiptNumber ? { receiptNumber: input.receiptNumber } : {}),
       dateTime: when,
       lines: [],

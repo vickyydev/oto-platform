@@ -123,6 +123,14 @@ const snapshot = (over: Partial<SalePrintSnapshot> = {}): SalePrintSnapshot => (
 });
 
 describe('the receipt', () => {
+  it('includes the configured receipt company on both the original and the copy', () => {
+    const sale = snapshot({ legalName: 'ZZ TEST RECEIPT CO', taxBranchNumber: '00042', taxId: 'ZZ-TEST-TAX' });
+    for (const copy of [false, true]) {
+      expect(saleReceiptDocument(sale, copy).taxInvoiceLines?.slice(3, 6))
+        .toEqual(['ZZ TEST RECEIPT CO', 'Branch no. 00042', 'Tax ID ZZ-TEST-TAX']);
+    }
+  });
+
   it('issues one opaque lookup for a numbered child-only sale and reproduces it on reprint', () => {
     const base = snapshot();
     const walkIn = base.lines[0]!;

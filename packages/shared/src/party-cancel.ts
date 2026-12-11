@@ -1,3 +1,4 @@
+import type { ReceiptCompanyDetails } from './receipt-company';
 import { z } from 'zod';
 import { formatTHB } from './money';
 import { REFUND_ROUTES, REFUND_SLICE_STATUSES } from './refund';
@@ -172,7 +173,7 @@ export function partyCancelSummaryOf(input: {
  * back. It names the booking instead of a sale, and its foot says what the
  * deposit was and what the park kept.
  */
-export function partyCancelReceiptDocument(input: {
+export function partyCancelReceiptDocument(input: ReceiptCompanyDetails & {
   operatorName: string | null;
   branchName: string | null;
   timezone: string;
@@ -189,6 +190,9 @@ export function partyCancelReceiptDocument(input: {
   drawerCopy: boolean;
 }): ReturnType<typeof refundReceiptDocument> {
   const doc = refundReceiptDocument({
+    legalName: input.legalName,
+    taxBranchNumber: input.taxBranchNumber,
+    taxId: input.taxId,
     operatorName: input.operatorName,
     branchName: input.branchName,
     timezone: input.timezone,

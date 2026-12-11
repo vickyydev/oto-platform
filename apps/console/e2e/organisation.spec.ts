@@ -85,6 +85,29 @@ test('the platform Organisation page offers the approved operator name edit on t
   expect(calls.filter(call => call.method !== 'GET')).toEqual([{ method: 'PATCH', path: `/operators/${OPERATOR}`, body: { name: 'ZZ TEST Renamed operator' }, key: expect.any(String) }]);
 });
 
+test('SCRUM-1261 saves, reopens and clears the branch receipt company fields', async ({ page }) => {
+  const { calls } = await fixture(page);
+  await page.goto('/organisation/branches');
+  const edit = page.getByRole('button', { name: 'Edit', exact: true }).first();
+  const save = page.getByRole('button', { name: 'Save branch', exact: true });
+  await edit.click();
+  await page.getByLabel('Company legal name', { exact: true }).fill('ZZ TEST RECEIPT CO');
+  await page.getByLabel('Branch number', { exact: true }).fill('00042');
+  const taxId = page.getByLabel('Tax ID', { exact: true });
+  await taxId.fill('ZZ-TEST-TAX');
+  await save.click();
+  await expect(save).toHaveCount(0);
+  await edit.click();
+  await expect(taxId).toHaveValue('ZZ-TEST-TAX');
+  await expect(page.getByLabel('Branch number', { exact: true })).toHaveValue('00042');
+  await taxId.fill('');
+  await save.click();
+  await expect(save).toHaveCount(0);
+  expect(calls.filter(call => call.method === 'PATCH').map(call => call.body)).toEqual([
+    { legalName: 'ZZ TEST RECEIPT CO', taxBranchNumber: '00042', taxId: 'ZZ-TEST-TAX' }, { taxId: null },
+  ]);
+});
+
 test('returning to Stored hours keeps an opaque legacy value unchanged when a branch name is saved', async ({ page }) => {
   const { calls, parks } = await fixture(page);
   parks[0]!.openingHours = { legacy: 'ZZ TEST opaque stored hours' };

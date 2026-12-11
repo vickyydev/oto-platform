@@ -1548,7 +1548,7 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
       : [],
   );
   const [names] = await db
-    .select({ operatorName: operator.name, branchName: branch.name })
+    .select({ operatorName: operator.name, branchName: branch.name, legalName: branch.legalName, taxBranchNumber: branch.taxBranchNumber, taxId: branch.taxId })
     .from(branch)
     .innerJoin(operator, eq(operator.id, branch.operatorId))
     .where(eq(branch.id, saleRow.branchId))
@@ -1665,6 +1665,9 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
     receiptNumber: saleRow.receiptNumber,
     at: (saleRow.finalisedAt ?? saleRow.occurredAt).toISOString(),
     timezone: saleRow.timezone,
+    legalName: names?.legalName ?? null,
+    taxBranchNumber: names?.taxBranchNumber ?? null,
+    taxId: names?.taxId ?? null,
     operatorName: names?.operatorName ?? null,
     branchName: names?.branchName ?? null,
     staffName: (await staffNameOf(db, saleRow.createdByAccountId)) ?? null,

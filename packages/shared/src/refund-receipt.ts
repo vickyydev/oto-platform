@@ -1,3 +1,4 @@
+import { receiptCompanyLines, type ReceiptCompanyDetails } from './receipt-company';
 import { wallClockMinutesInTz } from './business-date';
 import { isoDateInTz } from './dates';
 import { formatTHB } from './money';
@@ -31,7 +32,7 @@ import { summarizeTax, type TaxBreakdown } from './tax';
  * slice reads as it stands when the paper is drawn.
  */
 
-export interface RefundReceiptInput {
+export interface RefundReceiptInput extends ReceiptCompanyDetails {
   operatorName: string | null;
   branchName: string | null;
   timezone: string;
@@ -184,6 +185,7 @@ export function refundReceiptDocument(input: RefundReceiptInput): { kind: 'recei
     data: {
       title: input.copy ? `${head} (copy)` : head,
       taxInvoiceLines: [
+        ...receiptCompanyLines(input),
         ...(named ? [`${input.operatorName} · ${input.branchName}`] : []),
         ...(input.refundNumber ? [`Refund no. ${input.refundNumber}`] : []),
         ...(vat > 0 ? ['VAT included'] : []),

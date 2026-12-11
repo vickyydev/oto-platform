@@ -5441,6 +5441,18 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "legalName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "taxBranchNumber": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "taxId": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "openingHours": {
                             "nullable": true
                           },
@@ -5535,6 +5547,9 @@
                           "timezone",
                           "address",
                           "country",
+                          "legalName",
+                          "taxBranchNumber",
+                          "taxId",
                           "businessDayStart",
                           "archived",
                           "partySlipsStationId",
@@ -5586,6 +5601,27 @@
                   },
                   "address": {
                     "type": "string"
+                  },
+                  "legalName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160,
+                    "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]+$",
+                    "nullable": true
+                  },
+                  "taxBranchNumber": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]+$",
+                    "nullable": true
+                  },
+                  "taxId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]+$",
+                    "nullable": true
                   }
                 },
                 "required": [
@@ -6035,6 +6071,27 @@
                   },
                   "address": {
                     "type": "string"
+                  },
+                  "legalName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160,
+                    "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]+$",
+                    "nullable": true
+                  },
+                  "taxBranchNumber": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]+$",
+                    "nullable": true
+                  },
+                  "taxId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]+$",
+                    "nullable": true
                   },
                   "archived": {
                     "type": "boolean"

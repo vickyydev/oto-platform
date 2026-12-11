@@ -2680,6 +2680,9 @@ export class StationBridge {
         timezone: branch.timezone,
         operatorName: s(header?.operatorName),
         branchName: s(header?.name),
+        legalName: s(header?.legalName),
+        taxBranchNumber: s(header?.taxBranchNumber),
+        taxId: s(header?.taxId),
         staffName: body.staffName ?? null,
         memberNickname: shown?.nickname ?? null,
         // SCRUM-762 — the family's number, else the member's: on a child's band when an adult stays.

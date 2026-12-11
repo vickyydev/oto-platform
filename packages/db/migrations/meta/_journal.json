@@ -1128,6 +1128,13 @@
       "when": 1796968097987,
       "tag": "0160_station_seat",
       "breakpoints": true
+    },
+    {
+      "idx": 161,
+      "version": "7",
+      "when": 1796968098987,
+      "tag": "0161_branch_receipt_company",
+      "breakpoints": true
     }
   ]
 }

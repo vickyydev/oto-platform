@@ -28,7 +28,7 @@ export async function partyCancelReceiptDocumentOf(
     .limit(1);
   if (!row) return null;
   const [place] = await db
-    .select({ operatorName: operator.name, branchName: branch.name, timezone: branch.timezone })
+    .select({ operatorName: operator.name, branchName: branch.name, legalName: branch.legalName, taxBranchNumber: branch.taxBranchNumber, taxId: branch.taxId, timezone: branch.timezone })
     .from(branch)
     .innerJoin(operator, eq(operator.id, branch.operatorId))
     .where(eq(branch.id, row.branchId))
@@ -42,6 +42,9 @@ export async function partyCancelReceiptDocumentOf(
   // The party's booking number and title, when the seam still has it; the paper prints without them otherwise.
   const party = await getBranchEvent(db, { branchId: row.branchId, eventId: row.otoappEventId }).catch(() => null);
   return partyCancelReceiptDocument({
+    legalName: place?.legalName ?? null,
+    taxBranchNumber: place?.taxBranchNumber ?? null,
+    taxId: place?.taxId ?? null,
     operatorName: place?.operatorName ?? null,
     branchName: place?.branchName ?? null,
     timezone: place?.timezone ?? 'Asia/Bangkok',

@@ -1,3 +1,4 @@
+import { receiptCompanyLines, type ReceiptCompanyDetails } from './receipt-company';
 import { bandShortCode } from './band-code';
 import { childOnlyAdmission, childPickupReference } from './child-pickup';
 import { wallClockMinutesInTz } from './business-date';
@@ -156,7 +157,7 @@ export interface SalePrintChild {
   medicalNotes: string | null;
 }
 
-export interface SalePrintSnapshot {
+export interface SalePrintSnapshot extends ReceiptCompanyDetails {
   saleId: string;
   receiptNumber: string | null;
   /** When the sale closed (else when it was rung up), ISO. Every printed time is read from it. */
@@ -711,6 +712,7 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
       'ใบกำกับภาษีอย่างย่อ',
       'ABBREVIATED TAX INVOICE',
       ...(named ? [`${snapshot.operatorName} · ${snapshot.branchName}`] : []),
+      ...receiptCompanyLines(snapshot),
       ...(included > 0 ? ['VAT included'] : []),
     ],
     receiptNumber: snapshot.receiptNumber ?? undefined,

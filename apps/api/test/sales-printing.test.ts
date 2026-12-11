@@ -99,6 +99,8 @@ beforeAll(async () => {
   const branches = await ctx.db.select().from(branch);
   const hkt = branches.find((row) => row.code === 'hkt-central')!;
   branchId = hkt.id;
+  await ctx.db.update(branch).set({ legalName: 'ZZ TEST RECEIPT CO', taxBranchNumber: '00042', taxId: 'ZZ-TEST-TAX' })
+    .where(eq(branch.id, branchId));
   operatorId = hkt.operatorId;
   timezone = hkt.timezone;
   dayStart = hkt.businessDayStart;
@@ -280,6 +282,7 @@ describe('a finalised ticket sale prints its receipt and its signed bands', () =
     expect(receipt.job.kind).toBe('receipt');
     expect(receipt.job.data.receiptNumber).toBe((await saleRow(saleId)).receiptNumber);
     expect(receipt.job.data.taxInvoiceLines).toContain('ใบกำกับภาษีอย่างย่อ');
+    expect(receipt.job.data.taxInvoiceLines.slice(3, 6)).toEqual(['ZZ TEST RECEIPT CO', 'Branch no. 00042', 'Tax ID ZZ-TEST-TAX']);
     expect(receipt.job.data.vat).toMatch(/^฿/);
     expect(receipt.job.data.taxRows.some((r: { kind: string }) => r.kind === 'tax_included')).toBe(true);
     expect(receipt.job.data.memberNickname).toBe('Mali');

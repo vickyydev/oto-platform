@@ -43,6 +43,9 @@ export const branch = core.table(
     timezone: text('timezone').notNull().default('Asia/Bangkok'),
     address: text('address'),
     country: text('country'),
+    legalName: text('legal_name'),
+    taxBranchNumber: text('tax_branch_number'),
+    taxId: text('tax_id'),
     /**
      * When the park is open, per weekday, as
      * `{ mon: { open: "10:00", close: "20:00" }, … }` in the branch's own

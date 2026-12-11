@@ -4938,7 +4938,7 @@ export async function catalogueCacheItem(
     )
     .orderBy(asc(discountDefinition.code));
   const [header] = await db
-    .select({ name: branch.name, address: branch.address, country: branch.country })
+    .select({ name: branch.name, address: branch.address, country: branch.country, legalName: branch.legalName, taxBranchNumber: branch.taxBranchNumber, taxId: branch.taxId })
     .from(branch)
     .where(eq(branch.id, branchId))
     .limit(1);

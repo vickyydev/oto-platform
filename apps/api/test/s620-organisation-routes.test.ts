@@ -40,6 +40,19 @@ beforeAll(async () => {
 afterAll(async () => { await ctx?.close(); await teardownAll(); });
 
 describe('SCRUM-620 Organisation route contracts', () => {
+  it('saves branch-specific receipt fields and preserves leading zeroes through the Admin API', async () => {
+    const id = await park('Receipt branch'), other = await park('Other receipt branch');
+    const blank = { legalName: null, taxBranchNumber: null, taxId: null };
+    const company = { legalName: 'ZZ TEST RECEIPT CO', taxBranchNumber: '00042', taxId: 'ZZ-TEST-TAX' };
+    expect(await listed(id)).toMatchObject(blank);
+    expect((await patch(id, company)).statusCode).toBe(200);
+    expect(await listed(id)).toMatchObject(company);
+    expect(await listed(other)).toMatchObject(blank);
+    expect((await patch(id, { taxId: 'two\nlines' })).statusCode).toBe(400);
+    expect((await patch(id, { taxId: null })).statusCode).toBe(200);
+    expect(await stored(id)).toMatchObject({ ...company, taxId: null });
+  });
+
   it('reads legacy raw hours and preserves them when an unrelated branch field changes', async () => {
     for (const openingHours of ['ZZ TEST legacy hours', [{ unexpected: true }], { mon: { open: 'legacy', close: 'value' } }]) {
       const id = await park('Legacy hours', openingHours);

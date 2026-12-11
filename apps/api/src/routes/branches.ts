@@ -39,6 +39,10 @@ const OpeningHoursSchema = z.object({
   mon: HoursDaySchema, tue: HoursDaySchema, wed: HoursDaySchema, thu: HoursDaySchema,
   fri: HoursDaySchema, sat: HoursDaySchema, sun: HoursDaySchema,
 }).strict().nullable();
+// Treat identifiers as text to preserve leading zeroes. Receipt fields are one line each.
+const receiptField = (max: number) => z.string().trim().min(1).max(max).regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u).nullable().optional();
+const receiptCompanyFields = { legalName: receiptField(160), taxBranchNumber: receiptField(32), taxId: receiptField(64) };
+
 /**
  * SCRUM-823 — who an inbox hand-over notice goes to at this park: the
  * birthday manager on duty, or the GM. The OTO App user the bell notice is
@@ -116,6 +120,7 @@ export async function branchRoutes(app: App): Promise<void> {
         response: { 200: z.object({ branches: z.array(z.object({
           id: z.string().uuid(), name: z.string(), code: z.string(), timezone: z.string(),
           address: z.string().nullable(), country: z.string().nullable(),
+          legalName: z.string().nullable(), taxBranchNumber: z.string().nullable(), taxId: z.string().nullable(),
           // Older JSONB rows have no shape constraint. Read them honestly;
           // only a new hours write is validated against the weekly format.
           openingHours: z.unknown().nullable(), businessDayStart: z.string(), archived: z.boolean(),
@@ -167,6 +172,9 @@ export async function branchRoutes(app: App): Promise<void> {
           code: b.code,
           timezone: b.timezone,
           address: b.address,
+          legalName: b.legalName,
+          taxBranchNumber: b.taxBranchNumber,
+          taxId: b.taxId,
           openingHours: b.openingHours,
           // When the trading day starts (SCRUM-308): the till prices on it, so the
           // till must know it. "00:00:00" as Postgres renders a time column.
@@ -200,6 +208,7 @@ export async function branchRoutes(app: App): Promise<void> {
           timezone: z.string().default('Asia/Bangkok'),
           country: z.string().optional(),
           address: z.string().optional(),
+          ...receiptCompanyFields,
         }),
         response: { 200: z.object({ id: z.string().uuid(), otoApp: AppMapResultSchema.nullable() }) },
       },
@@ -361,6 +370,7 @@ export async function branchRoutes(app: App): Promise<void> {
             timezone: z.string().optional(),
             country: z.string().optional(),
             address: z.string().optional(),
+            ...receiptCompanyFields,
             archived: z.boolean().optional(),
             confirmName: z.string().optional(),
             openingHours: OpeningHoursSchema.optional(),

@@ -213,7 +213,7 @@ async function composeSlip(tx: Tx, deposit: DepositRow, actor: { accountId: stri
     throw new AppError(409, 'PARTY_DEPOSIT_NOT_TAKEN', 'the deposit has not been taken');
   }
   const [place] = await tx
-    .select({ operatorName: operator.name, branchName: branch.name, timezone: branch.timezone })
+    .select({ operatorName: operator.name, branchName: branch.name, legalName: branch.legalName, taxBranchNumber: branch.taxBranchNumber, taxId: branch.taxId, timezone: branch.timezone })
     .from(branch)
     .innerJoin(operator, eq(operator.id, branch.operatorId))
     .where(eq(branch.id, deposit.branchId))
@@ -237,6 +237,9 @@ async function composeSlip(tx: Tx, deposit: DepositRow, actor: { accountId: stri
   const partyLines = await customPartySlipLinesOf(tx, actor, deposit.branchId, live, money.totalSatang);
   return partyDepositSlipDocument({
     partyLines,
+    legalName: place?.legalName ?? null,
+    taxBranchNumber: place?.taxBranchNumber ?? null,
+    taxId: place?.taxId ?? null,
     operatorName: place?.operatorName ?? null,
     branchName: place?.branchName ?? null,
     partyTitle: live.party.title,
