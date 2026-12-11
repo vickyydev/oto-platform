@@ -40,6 +40,11 @@ the owner and stop that part. Never "just a small change" in a claimed file.
 - `apps/pos/src/station/**`, `apps/pos/src/api/client.ts`,
   `apps/pos/src/auth/**`
 - `packages/shared/src/**` files used by both the till and the box
+- `apps/api/src/services/wallet.ts`, `apps/pos/src/lib/usePaymentStage.ts`,
+  `apps/pos/src/pages/OrderStation.tsx`, `apps/pos/src/pages/MerchStation.tsx`,
+  `apps/pos/src/api/sales.ts`, `apps/pos/src/components/fnb/**`
+  (added 18:00: stacked wristband credits, `docs/progress/plans/stacked-band-credits/PLAN.md`,
+  goes to Agent B after the owner's go, in the order that plan gives)
 
 ## 3. Database changes (migrations)
 
