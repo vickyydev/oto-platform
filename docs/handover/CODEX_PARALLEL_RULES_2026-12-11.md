@@ -122,4 +122,3 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
-| B | SCRUM-1248, 1250, 1251, 1252, 1257, 1264 and 1256 cart follow-up | Integrate the saved paid-sale, nanny and pickup, receipt and wristband, Radar mobile and menu cart fixes in a candidate. Isolated staging tests use simulated payments and printers. | 19:34 |
