@@ -532,7 +532,15 @@ export const AnalyticsSummaryBranchSchema = z.object({
 });
 export type AnalyticsSummaryBranch = z.infer<typeof AnalyticsSummaryBranchSchema>;
 
+export const AnalyticsSalesInsightsSchema = z.object({
+  payments: z.array(z.object({ method: z.enum(['cash', 'qr', 'card', 'voucher', 'other']), amountSatang: z.number().int() })),
+  products: z.array(z.object({ name: z.string(), category: z.string(), revenueSatang: z.number().int(), quantity: z.number().int() })),
+});
+export type AnalyticsSalesInsights = z.infer<typeof AnalyticsSalesInsightsSchema>;
+
 export const AnalyticsSummarySchema = z.object({
+  /** Counted OTO POS receipts in the requested range; omitted on lightweight summary reads. */
+  salesInsights: AnalyticsSalesInsightsSchema.optional(),
   from: SUMMARY_DATE,
   to: SUMMARY_DATE,
   group: z.enum(ANALYTICS_SUMMARY_GROUPS),

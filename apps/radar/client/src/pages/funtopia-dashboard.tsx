@@ -1199,12 +1199,14 @@ function DiscountBreakdown({
 
 function SalesInsights({
   paymentData,
+  coverage,
   products,
   compPaymentData,
   compProducts,
   compLabel,
   deltaMode = "pct",
 }: {
+  coverage?: "complete" | "partial" | "unavailable";
   paymentData: Record<string, number>;
   products: Array<{ name: string; revenue: number; quantity: number; category: string }>;
   compPaymentData?: Record<string, number> | null;
@@ -1230,6 +1232,12 @@ function SalesInsights({
 
   return (
     <div className="space-y-3">
+      {coverage === "partial" && <p className="text-sm text-muted-foreground">Sales details cover the parks using OTO POS.</p>}
+      {payEntries.length === 0 && !allItems.length && (
+        <p className="text-sm text-muted-foreground" data-testid="sales-insights-empty">
+          {coverage === "unavailable" ? "Sales details are unavailable for this source." : "No net payments or products for this selection."}
+        </p>
+      )}
       {payEntries.length > 0 && (
         <div data-testid="payment-stacked-bar">
           <div className="neu-inset h-5 overflow-hidden flex rounded-full">
@@ -1240,7 +1248,7 @@ function SalesInsights({
                   key={method}
                   className="h-full transition-all duration-300 first:rounded-l-full last:rounded-r-full"
                   style={{ width: `${pct}%`, backgroundColor: payColors[i % payColors.length] }}
-                  title={`${method}: ฿${Math.round(amount).toLocaleString()} (${Math.round(pct)}%)`}
+                  title={`${method}: ฿${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })} (${Math.round(pct)}%)`}
                   data-testid={`payment-row-${method.toLowerCase().replace(/\s+/g, "-")}`}
                 />
               );
@@ -1258,7 +1266,7 @@ function SalesInsights({
                 >
                   <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: payColors[i % payColors.length] }} />
                   <span className="text-muted-foreground">{method}</span>
-                  <span className="font-semibold metric-value">฿{Math.round(amount).toLocaleString()}</span>
+                  <span className="font-semibold metric-value">฿{amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
                   <span className="text-muted-foreground/60">({pct}%)</span>
                   {isVoucher && voucherAmount > 0 && (
                     <span
@@ -1307,10 +1315,10 @@ function SalesInsights({
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[13px] font-medium truncate">{p.name}</span>
                       <span className="text-[13px] font-bold metric-value shrink-0">
-                        ฿{p.revenue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                        ฿{p.revenue.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                       </span>
                       {compProducts && (() => {
-                        const cp = compProducts.find(c => c.name === p.name);
+                        const cp = compProducts.find(c => c.name === p.name && c.category === p.category);
                         return cp ? <ComparisonDelta current={p.revenue} previous={cp.revenue} format="baht" compact deltaMode={deltaMode} /> : null;
                       })()}
                     </div>
@@ -1522,6 +1530,7 @@ interface DashboardSummaryData {
   totalRevenue: number;
   totalOrders: number;
   avgOrderValue: number;
+  insightsCoverage?: "complete" | "partial" | "unavailable";
   paymentBreakdown: Record<string, number>;
   topProducts: Array<{
     name: string;
@@ -8329,12 +8338,13 @@ function mergeDashboardData(a: DashboardSummaryData, b: DashboardSummaryData): D
   const tpB = b.topProducts || [];
   const tpMap = new Map<string, any>();
   for (const p of [...tpA, ...tpB]) {
-    const existing = tpMap.get(p.name);
+    const key = JSON.stringify([p.category,p.name]);
+    const existing = tpMap.get(key);
     if (existing) {
       existing.quantity += p.quantity;
       existing.revenue += p.revenue;
     } else {
-      tpMap.set(p.name, { ...p });
+      tpMap.set(key, { ...p });
     }
   }
   merged.topProducts = Array.from(tpMap.values()).sort((x: any, y: any) => y.revenue - x.revenue).slice(0, 20);
@@ -8742,33 +8752,17 @@ export default function FuntopiaDashboard() {
     setTodayPeriod("today");
   };
 
-  async function fetchBranchToday(): Promise<DashboardSummaryData> {
-    const fetchJson = async (url: string): Promise<DashboardSummaryData> => {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`Dashboard request failed (${response.status})`);
-      return response.json();
-    };
-    const fetchers: Promise<DashboardSummaryData>[] = [];
-    if (hasFloresta) fetchers.push(fetchJson("/api/figures/today?branch=floresta"));
-    if (hasChalong) fetchers.push(fetchJson("/api/figures/today?branch=chalong"));
-    const results = await Promise.all(fetchers);
-    if (results.length === 2) return mergeDashboardData(results[0], results[1]);
-    return results[0];
+  async function fetchDashboard(path: string, range?: { start: string; end: string }): Promise<DashboardSummaryData> {
+    const branch = hasFloresta && hasChalong ? "combined" : hasChalong ? "chalong" : "floresta";
+    const params = new URLSearchParams({ branch, ...range });
+    const response = await fetch(`/api/figures/${path}?${params}`);
+    if (!response.ok) throw new Error(`Dashboard request failed (${response.status})`);
+    const result: DashboardSummaryData | { parks: [DashboardSummaryData, DashboardSummaryData]; topProducts: DashboardSummaryData["topProducts"] } = await response.json();
+    return "parks" in result ? { ...mergeDashboardData(result.parks[0], result.parks[1]), topProducts: result.topProducts } : result;
   }
 
-  async function fetchBranchRange(start: string, end: string): Promise<DashboardSummaryData> {
-    const fetchJson = async (url: string): Promise<DashboardSummaryData> => {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`Dashboard request failed (${response.status})`);
-      return response.json();
-    };
-    const fetchers: Promise<DashboardSummaryData>[] = [];
-    if (hasFloresta) fetchers.push(fetchJson(`/api/figures/range?branch=floresta&start=${start}&end=${end}`));
-    if (hasChalong) fetchers.push(fetchJson(`/api/figures/range?branch=chalong&start=${start}&end=${end}`));
-    const results = await Promise.all(fetchers);
-    if (results.length === 2) return mergeDashboardData(results[0], results[1]);
-    return results[0];
-  }
+  const fetchBranchToday = () => fetchDashboard("today");
+  const fetchBranchRange = (start: string, end: string) => fetchDashboard("range",{start,end});
 
   const {
     data: todayData,
@@ -10218,6 +10212,7 @@ export default function FuntopiaDashboard() {
                   defaultOpen={false}
                 >
                   <SalesInsights
+                    coverage={activeData?.insightsCoverage}
                     paymentData={metrics.paymentBreakdown || {}}
                     products={metrics.topProducts || []}
                     compPaymentData={compareWith !== "none" ? effectiveCompareData?.paymentBreakdown ?? null : null}

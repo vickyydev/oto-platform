@@ -19,6 +19,7 @@ import {
   type AnalyticsSummaryRow,
 } from '@oto/shared';
 import { ROLLUP_DAILY_JOB } from './analytics-rollup';
+import { salesInsightsOf } from './analytics-sales-insights';
 import { lastBoothRolledUpAt } from './analytics-booth';
 import { branchSourcesOf } from './analytics-sources';
 import { hasPermission, type EffectivePermission } from './permissions';
@@ -403,6 +404,7 @@ export async function analyticsSummaryOf(
     now: Date;
     /** When the caller has just added a branch's today up itself (`refreshTodayForRead`). */
     confirmed?: ReadonlyMap<string, Date>;
+    insights?: { operatorId: string };
   },
 ): Promise<AnalyticsSummary> {
   const { from, to, group, now } = input;
@@ -540,6 +542,9 @@ export async function analyticsSummaryOf(
     readable: input.readable.map((b) => ({ branchId: b.id, name: b.name })),
     mergeable: input.mergeable.map((b) => ({ branchId: b.id, name: b.name })),
     merged: groupRows(allDays, dates, group),
+    ...(input.insights && {
+      salesInsights: await salesInsightsOf(db, input.insights.operatorId, input.branches.filter(b => sourceOf.get(b.id) === SOURCE), from, to),
+    }),
     hours,
     lastRolledUpAt: oldest,
   };

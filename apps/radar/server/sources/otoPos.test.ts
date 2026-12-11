@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   calendarDaysOf,
   dashboardRangeOf,
+  combineSalesInsights,
   mapBranches,
   readSummary,
   spinReportOf,
@@ -91,10 +92,12 @@ test("the booth report folds into the Spin Wheel report per prize", () => {
 test("reads forward the person's own session and split a long range into the platform's windows", async () => {
   process.env.PLATFORM_API_URL = "http://platform.test";
   const calls: string[] = [];
+  const requestedInsights: Array<string | null> = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = (async (url: string, init?: { headers?: Record<string, string> }) => {
     assert.equal(init?.headers?.cookie, "oto_session=tok-1");
     const u = new URL(url);
+    requestedInsights.push(u.searchParams.get("insights"));
     calls.push(`${u.searchParams.get("from")}..${u.searchParams.get("to")}:${u.searchParams.get("branches") ?? "-"}`);
     if (!u.searchParams.get("branches")) {
       return Response.json(summary([], { readable: [{ branchId: "b1", name: "Central Floresta" }] }));
@@ -110,8 +113,27 @@ test("reads forward the person's own session and split a long range into the pla
     const s = await readSummary("tok-1", ["floresta"], "2025-01-01", "2026-06-30", "day");
     assert.deepEqual(calls.slice(1), ["2025-01-01..2026-01-01:b1", "2026-01-02..2026-06-30:b1"]);
     assert.equal(s.merged.length, 2);
+    assert.ok(requestedInsights.every(v => v === null));
+    await readSummary("tok-1", ["floresta"], "2025-01-01", "2026-06-30", "day", true);
+    assert.deepEqual(requestedInsights.slice(-2), ["sales", "sales"]);
     await assert.rejects(readSummary("tok-1", ["chalong"], "2026-01-01", "2026-01-02", "day"), /cannot read Chalong/);
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test("a product below both parks' first ten can lead Combined; ranking happens after adding the complete lists", () => {
+  const park = (name: string) => ({
+    payments: [{ method: "qr" as const, amountSatang: 1700 }],
+    products: [
+      ...Array.from({ length: 10 }, (_, i) => ({ name: name + i, category: "merch", revenueSatang: 10100 + i, quantity: 1 })),
+      { name: "Common play pass", category: "tickets", revenueSatang: 10000, quantity: 2 },
+    ],
+  });
+  const a = park("One"), b = park("Two");
+  const ranked = dashboardRangeOf(summary([], { salesInsights: combineSalesInsights([a,b]) }));
+  assert.deepEqual(ranked.topProducts[0], { name: "Common play pass", category: "tickets", revenue: 200, quantity: 4 });
+  assert.equal(ranked.topProducts.length,10);
+  assert.deepEqual(ranked.paymentBreakdown, { "PromptPay/QR": 34 });
+  assert.equal(dashboardRangeOf(summary([], {salesInsights:a})).topProducts.some(p=>p.name==="Common play pass"), false);
 });

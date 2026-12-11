@@ -16,12 +16,17 @@ import type { Exec } from './tx';
 export async function partyFactsOf(
   db: Exec,
   clock: { id: string; operatorId: string; timezone: string },
-  date: string,
-): Promise<{ count: number; payments: Array<{ amountSatang: number; hour: number }> }> {
-  const parties = (await listBranchEvents(db, { branchId: clock.id, from: date, to: date }))
-    .filter((event) => event.type === 'party' && event.startDate === date);
+  from: string,
+  to = from,
+) {
+  const parties = (await listBranchEvents(db, { branchId: clock.id, from, to }))
+    .filter((event) => event.type === 'party' && event.startDate >= from && event.startDate <= to);
   if (parties.length === 0) return { count: 0, payments: [] };
   const payments = await db.select({
+    eventId: partyPayment.otoappEventId,
+    date: paymentAttempt.businessDate,
+    method: paymentAttempt.method,
+    methodCode: paymentAttempt.methodCode,
     amountSatang: paymentAttempt.amountSatang,
     hour: sql<number>`extract(hour from (coalesce(${paymentAttempt.paidAt}, ${paymentAttempt.createdAt}) at time zone ${clock.timezone}))::int`,
   }).from(partyPayment)
@@ -40,8 +45,9 @@ export async function partyFactsOf(
       // deposit, which the settlement sale carries as paid in advance: it is
       // not further party takings here.
       eq(partyPayment.kind, 'payment'),
-      eq(paymentAttempt.businessDate, date),
+      sql`${paymentAttempt.businessDate} between ${from}::date and ${to}::date`,
       inArray(paymentAttempt.status, [...PAYMENT_ATTEMPT_TAKEN_STATUSES]),
     ));
-  return { count: parties.length, payments };
+  const dates = new Map(parties.map(e => [e.id, e.startDate]));
+  return { count: parties.length, payments: payments.filter(p => p.date === dates.get(p.eventId)) };
 }

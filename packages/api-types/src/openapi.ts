@@ -36888,6 +36888,7 @@ export interface paths {
                     from: string;
                     to: string;
                     group?: "day" | "total";
+                    insights?: "sales";
                 };
                 header?: never;
                 path?: never;
@@ -36902,6 +36903,19 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            salesInsights?: {
+                                payments: {
+                                    /** @enum {string} */
+                                    method: "cash" | "qr" | "card" | "voucher" | "other";
+                                    amountSatang: number;
+                                }[];
+                                products: {
+                                    name: string;
+                                    category: string;
+                                    revenueSatang: number;
+                                    quantity: number;
+                                }[];
+                            };
                             from: string;
                             to: string;
                             /** @enum {string} */

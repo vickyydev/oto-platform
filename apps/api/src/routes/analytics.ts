@@ -94,7 +94,7 @@ export async function analyticsRoutes(app: App): Promise<void> {
           'branch of the operator left out is listed in `omitted` and never added in; 403 when none may be read; 404 ' +
           'for an id that is not a branch of the operator. Each branch is answered from the source it reports ' +
           '(`GET /analytics/sources`): a legacy source serves its frozen days.',
-        querystring: AnalyticsSummaryQuerySchema,
+        querystring: AnalyticsSummaryQuerySchema.extend({ insights: z.literal('sales').optional() }),
         response: { 200: AnalyticsSummarySchema },
       },
     },
@@ -156,6 +156,7 @@ export async function analyticsRoutes(app: App): Promise<void> {
         group,
         now,
         confirmed,
+        ...(req.query.insights === 'sales' && { insights: { operatorId: auth.operatorId } }),
       });
     },
   );

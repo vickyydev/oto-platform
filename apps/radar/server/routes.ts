@@ -42,6 +42,7 @@ import {
   bangkokToday,
   branchToday,
   calendarDaysOf,
+  combineSalesInsights,
   dailySummariesOf,
   dashboardRangeOf,
   isRadarBranchKey,
@@ -155,29 +156,51 @@ export async function registerRoutes(
     }
   });
 
-  // One park's business day in progress.
+  function dashboardKeys(req: Request, res: Response): readonly RadarBranchKey[] | null {
+    if (req.query.branch === "combined") return RADAR_BRANCH_KEYS;
+    const key = branchParam(req, res);
+    return key ? [key] : null;
+  }
+
+  // A total of two parks is a multi-branch platform read, so the platform checks the merge permission.
+  async function dashboard(token: string, keys: readonly RadarBranchKey[], from: string, to: string) {
+    const data = await readSummary(token, keys, from, to, "day", true);
+    if (keys.length > 1 && (data.omitted.length || data.branches.length !== keys.length)) {
+      throw new PlatformReadError(403, "Access to combined figures is required at both parks.");
+    }
+    return dashboardRangeOf(data);
+  }
+
   app.get("/api/figures/today", async (req, res, next) => {
     try {
-      const branch = branchParam(req, res);
-      if (!branch) return;
+      const keys = dashboardKeys(req, res);
+      if (!keys) return;
       const token = req.radar!.token;
-      const today = await branchToday(token, branch);
-      res.json(dashboardRangeOf(await readSummary(token, [branch], today, today, "day")));
-    } catch (err) {
-      figuresError(res, err, next);
-    }
+      const dates = await Promise.all(keys.map(key => branchToday(token, key)));
+      if (new Set(dates).size === 1) {
+        res.json(await dashboard(token, keys, dates[0]!, dates[0]!));
+      } else {
+        // Each park can have a different operating-day boundary. Verify both merge
+        // grants before returning their two individual days to the dashboard.
+        const check = await readSummary(token, keys, dates[0]!, dates[0]!, "total");
+        if (check.omitted.length || check.branches.length !== keys.length) throw new PlatformReadError(403, "Access to both parks is required.");
+        const parks = await Promise.all(keys.map((key,i) => readSummary(token,[key],dates[i]!,dates[i]!,"day",true)));
+        const combined = combineSalesInsights(parks.map(p => p.salesInsights));
+        res.json({
+          parks: parks.map(dashboardRangeOf),
+          topProducts: dashboardRangeOf({ ...parks[0]!, salesInsights: combined }).topProducts,
+        });
+      }
+    } catch (err) { figuresError(res, err, next); }
   });
 
-  // One park's range: totals, the per-day series and, for one day, the hours.
   app.get("/api/figures/range", async (req, res, next) => {
     try {
-      const branch = branchParam(req, res);
-      const range = branch && rangeParams(req, res);
-      if (!branch || !range) return;
-      res.json(dashboardRangeOf(await readSummary(req.radar!.token, [branch], range.from, range.to, "day")));
-    } catch (err) {
-      figuresError(res, err, next);
-    }
+      const keys = dashboardKeys(req, res);
+      const range = keys && rangeParams(req,res);
+      if (!keys || !range) return;
+      res.json(await dashboard(req.radar!.token, keys, range.from, range.to));
+    } catch (err) { figuresError(res, err, next); }
   });
 
   // The calendar heatmap: revenue and orders per day.

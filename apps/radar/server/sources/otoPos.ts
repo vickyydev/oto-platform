@@ -71,7 +71,13 @@ export interface SummaryBranch {
   rows: SummaryRow[];
 }
 
+interface SalesInsights {
+  payments: Array<{ method: "cash" | "card" | "qr" | "voucher" | "other"; amountSatang: number }>;
+  products: Array<{ name: string; category: string; quantity: number; revenueSatang: number }>;
+}
+
 export interface Summary {
+  salesInsights?: SalesInsights;
   from: string;
   to: string;
   group: "day" | "total";
@@ -240,20 +246,23 @@ export async function readSummary(
   from: string,
   to: string,
   group: "day" | "total",
+  withInsights = false,
 ): Promise<Summary> {
   const branches = (await branchIdsOf(token, keys)).map((b) => b.branchId).join(",");
+  const insights = withInsights ? { insights: "sales" as const } : undefined;
   if (group === "total" || dayCount(from, to) <= SUMMARY_MAX_DAYS) {
-    return platformGet<Summary>(token, "/analytics/summary", { branches, from, to, group });
+    return platformGet<Summary>(token, "/analytics/summary", { branches, from, to, group, ...insights });
   }
   if (group !== "day") throw new PlatformReadError(400, "A total covers at most a year and a day.");
   const parts: Summary[] = [];
   for (let start = from; start <= to; start = addDays(start, SUMMARY_MAX_DAYS)) {
     const end = addDays(start, SUMMARY_MAX_DAYS - 1) < to ? addDays(start, SUMMARY_MAX_DAYS - 1) : to;
-    parts.push(await platformGet<Summary>(token, "/analytics/summary", { branches, from: start, to: end, group }));
+    parts.push(await platformGet<Summary>(token, "/analytics/summary", { branches, from: start, to: end, group, ...insights }));
   }
   const first = parts[0]!;
   return {
     ...first,
+    ...(withInsights && { salesInsights: combineSalesInsights(parts.map(p => p.salesInsights)) }),
     to,
     branches: first.branches.map((b) => ({
       ...b,
@@ -262,6 +271,25 @@ export async function readSummary(
     merged: parts.flatMap((p) => p.merged),
     hours: null,
     lastRolledUpAt: parts[parts.length - 1]!.lastRolledUpAt,
+  };
+}
+
+/** Sum full park/window lists before ranking: the combined winner may be outside either park's top ten. */
+export function combineSalesInsights(parts: ReadonlyArray<SalesInsights | undefined>): SalesInsights {
+  const payments = new Map<SalesInsights["payments"][number]["method"], number>();
+  const products = new Map<string, SalesInsights["products"][number]>();
+  for (const part of parts) {
+    for (const p of part?.payments ?? []) payments.set(p.method, (payments.get(p.method) ?? 0) + p.amountSatang);
+    for (const p of part?.products ?? []) {
+      const key = JSON.stringify([p.category,p.name]);
+      const prior = products.get(key);
+      if (prior) { prior.revenueSatang += p.revenueSatang; prior.quantity += p.quantity; }
+      else products.set(key, { ...p });
+    }
+  }
+  return {
+    payments: [...payments].map(([method,amountSatang]) => ({method,amountSatang})),
+    products: [...products.values()].sort((a,b) => b.revenueSatang-a.revenueSatang || a.name.localeCompare(b.name) || a.category.localeCompare(b.category)),
   };
 }
 
@@ -356,7 +384,7 @@ export interface FiguresProvenance {
 /**
  * One park's (or several parks') range in the dashboard's shape
  * (`DashboardSummaryData` in client/src/pages/funtopia-dashboard.tsx). What
- * the rollup does not carry — the payment mix, products, customer types,
+ * the rollup does not carry — customer types,
  * order-level lists — is empty rather than invented.
  */
 export function dashboardRangeOf(summary: Summary) {
@@ -376,8 +404,14 @@ export function dashboardRangeOf(summary: Summary) {
     totalRevenue: revenue,
     totalOrders: orders,
     avgOrderValue: orders > 0 ? Math.round(revenue / orders) : 0,
-    paymentBreakdown: {} as Record<string, number>,
-    topProducts: [] as never[],
+    insightsCoverage: !summary.salesInsights || !summary.branches.some(b => b.source === "oto_pos") ? "unavailable" as const
+      : summary.branches.every(b => b.source === "oto_pos") ? "complete" as const : "partial" as const,
+    paymentBreakdown: Object.fromEntries((summary.salesInsights?.payments ?? []).map(p => [
+      { cash: "Cash", qr: "PromptPay/QR", voucher: "Voucher", card: "Card", other: "Other" }[p.method], baht(p.amountSatang),
+    ])),
+    topProducts: (summary.salesInsights?.products ?? []).slice(0, 10).map(p => ({
+      name: p.name, category: p.category, revenue: baht(p.revenueSatang), quantity: p.quantity,
+    })),
     categoryBreakdown: total ? categoriesOf(total) : {},
     discountTotal: total ? baht(total.discountsSatang + total.compsSatang) : 0,
     guestBreakdown: total ? guestBreakdownOf(total) : null,
