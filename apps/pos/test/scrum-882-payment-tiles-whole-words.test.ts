@@ -148,7 +148,7 @@ describe.skipIf(!markup)('SCRUM-882 — measured: every name whole, every langua
       const lines = Math.round(tile.getBoundingClientRect().height / parseFloat(getComputedStyle(tile).lineHeight));
       return { stack, asShown, tillFaceOnly, faces, lines, overflow: tile.scrollWidth - tile.clientWidth };
     }, lookup('book.payment.promptpayTitle', 'th')!);
-    expect(read.stack).toMatch(/^Inter, "?Till Thai"?, sans-serif$/);
+    expect(read.stack).toMatch(/^"?Twemoji Country Flags"?, Inter, "?Till Thai"?, sans-serif$/);
     expect(read.faces).toContain('700 loaded');
     expect(read.asShown).toBeCloseTo(read.tillFaceOnly, 1);
     expect(read).toMatchObject({ lines: 1 });

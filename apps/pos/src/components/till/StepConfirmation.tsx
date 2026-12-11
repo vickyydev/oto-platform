@@ -477,7 +477,7 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
         )}
 
         <ScrollArea className={cn(ROWS_SCROLL, 'min-h-0')}>
-          <div className="flex flex-col gap-3 pb-1">
+          <div className="@container/grants flex flex-col gap-3 pb-1">
             {printStatus}
             <div className={SECTION_HEAD}>
               <h3 className={cn(SECTION_TITLE, 'flex items-center gap-2')}>
@@ -554,7 +554,7 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
                   No credit grants for this order.
                 </p>
               ) : (
-                <div className="grid grid-cols-1 gap-2 @xl/paid:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 @lg/grants:grid-cols-2">
                   {creditGrants.map((v, i) => (
                     <CreditGrantRow
                       key={v.id}

@@ -326,223 +326,344 @@
   ],
   "confirm@1024x768": [
    {
-    "key": "p|Oto Play Park|1",
+    "key": "h2|Payment Successful|1",
     "box": {
-     "left": 166.6,
-     "top": 322,
-     "right": 261.8,
-     "bottom": 342,
-     "width": 95.1,
-     "height": 20
+     "left": 24,
+     "top": 230,
+     "right": 243.9,
+     "bottom": 257.5,
+     "width": 219.9,
+     "height": 27.5
     }
    },
    {
-    "key": "h2|Payment Successful|1",
+    "key": "p|Oto Play Park|1",
     "box": {
-     "left": 42.4,
-     "top": 346,
-     "right": 386,
-     "bottom": 386,
-     "width": 343.7,
-     "height": 40
+     "left": 259.9,
+     "top": 236,
+     "right": 349.2,
+     "bottom": 256,
+     "width": 89.3,
+     "height": 20
     }
    },
    {
     "key": "p|Receipt Z88401-000001 • ฿1040 • Cash|1",
     "box": {
-     "left": 24.6,
-     "top": 394,
-     "right": 403.8,
-     "bottom": 422,
-     "width": 379.2,
-     "height": 28
+     "left": 105,
+     "top": 286.4,
+     "right": 636,
+     "bottom": 311.1,
+     "width": 531,
+     "height": 24.8
     }
    },
    {
     "key": "p|VAT included ฿68.04|1",
     "box": {
-     "left": 145.5,
-     "top": 426,
-     "right": 282.9,
-     "bottom": 446,
-     "width": 137.5,
-     "height": 20
+     "left": 105,
+     "top": 311.1,
+     "right": 636,
+     "bottom": 330.6,
+     "width": 531,
+     "height": 19.5
     }
    },
    {
     "key": "p|Thank you for visiting! · Tax ID 0105500000000|1",
     "box": {
-     "left": 79.5,
-     "top": 450,
-     "right": 348.9,
-     "bottom": 466,
-     "width": 269.4,
+     "left": 24,
+     "top": 359.5,
+     "right": 655,
+     "bottom": 375.5,
+     "width": 631,
      "height": 16
     }
    },
    {
     "key": "h3|Bracelets to Print|1",
     "box": {
-     "left": 489.4,
-     "top": 255,
-     "right": 690.2,
-     "bottom": 287,
-     "width": 200.8,
-     "height": 32
+     "left": 24,
+     "top": 389.5,
+     "right": 196.8,
+     "bottom": 409,
+     "width": 172.8,
+     "height": 19.5
     }
    },
    {
     "key": "span|2 total|1",
     "box": {
-     "left": 913.7,
-     "top": 261,
-     "right": 974,
-     "bottom": 281,
-     "width": 60.3,
-     "height": 20
+     "left": 619.7,
+     "top": 391.3,
+     "right": 655,
+     "bottom": 407.3,
+     "width": 35.3,
+     "height": 16
     }
    },
    {
     "key": "div|1 × Child bracelet|1",
     "box": {
-     "left": 534.4,
-     "top": 337,
-     "right": 872.3,
-     "bottom": 365,
-     "width": 337.9,
-     "height": 28
+     "left": 89,
+     "top": 434,
+     "right": 565.3,
+     "bottom": 454,
+     "width": 476.3,
+     "height": 20
     }
    },
    {
     "key": "div|1 Hour • 1 Hour Play|1",
     "box": {
-     "left": 534.4,
-     "top": 365,
-     "right": 872.3,
-     "bottom": 385,
-     "width": 337.9,
-     "height": 20
+     "left": 89,
+     "top": 454,
+     "right": 565.3,
+     "bottom": 470,
+     "width": 476.3,
+     "height": 16
     }
    },
    {
     "key": "div|1 Hour|1",
     "box": {
-     "left": 888.3,
-     "top": 349,
-     "right": 957,
-     "bottom": 373,
-     "width": 68.7,
+     "left": 577.3,
+     "top": 440,
+     "right": 642,
+     "bottom": 464,
+     "width": 64.7,
      "height": 24
     }
    },
    {
     "key": "div|1 × Adult bracelet|1",
     "box": {
-     "left": 534.4,
-     "top": 431,
-     "right": 872.3,
-     "bottom": 459,
-     "width": 337.9,
-     "height": 28
+     "left": 89,
+     "top": 502,
+     "right": 565.3,
+     "bottom": 522,
+     "width": 476.3,
+     "height": 20
     }
    },
    {
     "key": "div|1 Hour • 1 Hour Play|2",
     "box": {
-     "left": 534.4,
-     "top": 459,
-     "right": 872.3,
-     "bottom": 479,
-     "width": 337.9,
-     "height": 20
+     "left": 89,
+     "top": 522,
+     "right": 565.3,
+     "bottom": 538,
+     "width": 476.3,
+     "height": 16
     }
    },
    {
     "key": "div|1 Hour|2",
     "box": {
-     "left": 888.3,
-     "top": 443,
-     "right": 957,
-     "bottom": 467,
-     "width": 68.7,
+     "left": 577.3,
+     "top": 508,
+     "right": 642,
+     "bottom": 532,
+     "width": 64.7,
      "height": 24
     }
    },
    {
     "key": "h3|Credit Grants Issued|1",
     "box": {
-     "left": 489.4,
-     "top": 562,
-     "right": 728.8,
-     "bottom": 594,
-     "width": 239.4,
-     "height": 32
+     "left": 24,
+     "top": 565,
+     "right": 214.4,
+     "bottom": 584.5,
+     "width": 190.4,
+     "height": 19.5
     }
    },
    {
     "key": "span|1 total|1",
     "box": {
-     "left": 916.5,
-     "top": 568,
-     "right": 974,
-     "bottom": 588,
-     "width": 57.5,
-     "height": 20
+     "left": 622.1,
+     "top": 566.8,
+     "right": 655,
+     "bottom": 582.8,
+     "width": 32.9,
+     "height": 16
     }
    },
    {
     "key": "span|Credit|1",
     "box": {
-     "left": 570.4,
-     "top": 647,
-     "right": 611,
-     "bottom": 667,
-     "width": 40.6,
-     "height": 20
-    }
-   },
-   {
-    "key": "div|฿ 350|1",
-    "box": {
-     "left": 546.4,
-     "top": 667,
-     "right": 931.8,
-     "bottom": 697,
-     "width": 385.4,
-     "height": 30
-    }
-   },
-   {
-    "key": "span|credit|1",
-    "box": {
-     "left": 612.6,
-     "top": 674,
-     "right": 656.5,
-     "bottom": 694,
-     "width": 43.9,
+     "left": 119,
+     "top": 613.5,
+     "right": 160.8,
+     "bottom": 633.5,
+     "width": 41.8,
      "height": 20
     }
    },
    {
     "key": "div|# 1|1",
     "box": {
-     "left": 947.8,
-     "top": 664,
-     "right": 961,
-     "bottom": 680,
-     "width": 13.2,
+     "left": 97,
+     "top": 633.5,
+     "right": 233,
+     "bottom": 649.5,
+     "width": 136,
      "height": 16
+    }
+   },
+   {
+    "key": "div|฿ 350|1",
+    "box": {
+     "left": 245,
+     "top": 619.5,
+     "right": 322.5,
+     "bottom": 643.5,
+     "width": 77.5,
+     "height": 24
+    }
+   },
+   {
+    "key": "span|credit|1",
+    "box": {
+     "left": 289.6,
+     "top": 625.5,
+     "right": 322.5,
+     "bottom": 640.5,
+     "width": 32.9,
+     "height": 15
+    }
+   },
+   {
+    "key": "h3|Receipt|1",
+    "box": {
+     "left": 700,
+     "top": 251,
+     "right": 773.8,
+     "bottom": 279,
+     "width": 73.8,
+     "height": 28
+    }
+   },
+   {
+    "key": "span|Z88401-000001|1",
+    "box": {
+     "left": 870.2,
+     "top": 252,
+     "right": 978,
+     "bottom": 278,
+     "width": 107.8,
+     "height": 26
+    }
+   },
+   {
+    "key": "div|1 Hour Play|1",
+    "box": {
+     "left": 713,
+     "top": 298,
+     "right": 965,
+     "bottom": 318,
+     "width": 252,
+     "height": 20
+    }
+   },
+   {
+    "key": "span|Kids|1",
+    "box": {
+     "left": 713,
+     "top": 318,
+     "right": 740.9,
+     "bottom": 337.5,
+     "width": 27.9,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|× 1|1",
+    "box": {
+     "left": 947.5,
+     "top": 318,
+     "right": 965,
+     "bottom": 337.5,
+     "width": 17.5,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|Adults|1",
+    "box": {
+     "left": 713,
+     "top": 337.5,
+     "right": 753.6,
+     "bottom": 357,
+     "width": 40.6,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|× 1|2",
+    "box": {
+     "left": 947.5,
+     "top": 337.5,
+     "right": 965,
+     "bottom": 357,
+     "width": 17.5,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|VAT included|1",
+    "box": {
+     "left": 700,
+     "top": 605,
+     "right": 774.4,
+     "bottom": 627,
+     "width": 74.4,
+     "height": 22
+    }
+   },
+   {
+    "key": "span|฿ 68.04|1",
+    "box": {
+     "left": 936.6,
+     "top": 605,
+     "right": 978,
+     "bottom": 627,
+     "width": 41.4,
+     "height": 22
+    }
+   },
+   {
+    "key": "span|Paid|1",
+    "box": {
+     "left": 700,
+     "top": 629,
+     "right": 742.3,
+     "bottom": 657,
+     "width": 42.3,
+     "height": 28
+    }
+   },
+   {
+    "key": "span|฿ 1040|1",
+    "box": {
+     "left": 902,
+     "top": 627,
+     "right": 978,
+     "bottom": 659,
+     "width": 76,
+     "height": 32
     }
    },
    {
     "key": "button|Start New Sale|1",
     "box": {
-     "left": 24,
-     "top": 664,
-     "right": 404.4,
-     "bottom": 744,
-     "width": 380.4,
-     "height": 80
+     "left": 700,
+     "top": 667,
+     "right": 978,
+     "bottom": 723,
+     "width": 278,
+     "height": 56
     }
    }
   ],
@@ -552,9 +673,9 @@
     "box": {
      "left": 24,
      "top": 170,
-     "right": 619,
+     "right": 639,
      "bottom": 214,
-     "width": 595,
+     "width": 615,
      "height": 44
     }
    },
@@ -805,9 +926,9 @@
     "box": {
      "left": 24,
      "top": 428,
-     "right": 217,
+     "right": 223.7,
      "bottom": 524,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
@@ -816,9 +937,9 @@
     "box": {
      "left": 35,
      "top": 439,
-     "right": 206,
+     "right": 212.7,
      "bottom": 455.3,
-     "width": 171,
+     "width": 177.7,
      "height": 16.3
     }
    },
@@ -836,31 +957,31 @@
    {
     "key": "div|Pancakes฿1751|1",
     "box": {
-     "left": 225,
+     "left": 231.7,
      "top": 428,
-     "right": 418,
+     "right": 431.3,
      "bottom": 524,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
    {
     "key": "div|Pancakes|1",
     "box": {
-     "left": 236,
+     "left": 242.7,
      "top": 439,
-     "right": 407,
+     "right": 420.3,
      "bottom": 455.3,
-     "width": 171,
+     "width": 177.7,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 175|1",
     "box": {
-     "left": 236,
+     "left": 242.7,
      "top": 490,
-     "right": 271.3,
+     "right": 278,
      "bottom": 510,
      "width": 35.3,
      "height": 20
@@ -869,9 +990,9 @@
    {
     "key": "span|1|1",
     "box": {
-     "left": 364.6,
+     "left": 377.9,
      "top": 485,
-     "right": 407,
+     "right": 420.3,
      "bottom": 515,
      "width": 42.4,
      "height": 30
@@ -880,31 +1001,31 @@
    {
     "key": "div|Thai Omelette with Rice฿150|1",
     "box": {
-     "left": 426,
+     "left": 439.3,
      "top": 428,
-     "right": 619,
+     "right": 639,
      "bottom": 524,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
    {
     "key": "div|Thai Omelette with Rice|1",
     "box": {
-     "left": 437,
+     "left": 450.3,
      "top": 439,
-     "right": 608,
+     "right": 628,
      "bottom": 455.3,
-     "width": 171,
+     "width": 177.7,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 150|1",
     "box": {
-     "left": 437,
+     "left": 450.3,
      "top": 490,
-     "right": 472.3,
+     "right": 485.6,
      "bottom": 510,
      "width": 35.3,
      "height": 20
@@ -915,9 +1036,9 @@
     "box": {
      "left": 24,
      "top": 532,
-     "right": 217,
+     "right": 223.7,
      "bottom": 628,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
@@ -926,10 +1047,10 @@
     "box": {
      "left": 35,
      "top": 543,
-     "right": 206,
-     "bottom": 575.5,
-     "width": 171,
-     "height": 32.5
+     "right": 212.7,
+     "bottom": 559.3,
+     "width": 177.7,
+     "height": 16.3
     }
    },
    {
@@ -946,31 +1067,31 @@
    {
     "key": "div|Croissant฿95|1",
     "box": {
-     "left": 225,
+     "left": 231.7,
      "top": 532,
-     "right": 418,
+     "right": 431.3,
      "bottom": 628,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
    {
     "key": "div|Croissant|1",
     "box": {
-     "left": 236,
+     "left": 242.7,
      "top": 543,
-     "right": 407,
+     "right": 420.3,
      "bottom": 559.3,
-     "width": 171,
+     "width": 177.7,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 95|1",
     "box": {
-     "left": 236,
+     "left": 242.7,
      "top": 594,
-     "right": 262.3,
+     "right": 268.9,
      "bottom": 614,
      "width": 26.3,
      "height": 20
@@ -983,18 +1104,18 @@
     "box": {
      "left": 24,
      "top": 170,
-     "right": 619,
+     "right": 639,
      "bottom": 214,
-     "width": 595,
+     "width": 615,
      "height": 44
     }
    },
    {
     "key": "button|Clear search|1",
     "box": {
-     "left": 575,
+     "left": 595,
      "top": 170,
-     "right": 619,
+     "right": 639,
      "bottom": 214,
      "width": 44,
      "height": 44
@@ -1005,9 +1126,9 @@
     "box": {
      "left": 24,
      "top": 224,
-     "right": 217,
+     "right": 223.7,
      "bottom": 320,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
@@ -1016,9 +1137,9 @@
     "box": {
      "left": 35,
      "top": 235,
-     "right": 206,
+     "right": 212.7,
      "bottom": 251.3,
-     "width": 171,
+     "width": 177.7,
      "height": 16.3
     }
    },
@@ -1040,9 +1161,9 @@
     "box": {
      "left": 24,
      "top": 170,
-     "right": 619,
+     "right": 639,
      "bottom": 214,
-     "width": 595,
+     "width": 615,
      "height": 44
     }
    },
@@ -1106,9 +1227,9 @@
     "box": {
      "left": 24,
      "top": 278,
-     "right": 217,
+     "right": 223.7,
      "bottom": 374,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
@@ -1117,9 +1238,9 @@
     "box": {
      "left": 35,
      "top": 289,
-     "right": 206,
+     "right": 212.7,
      "bottom": 305.3,
-     "width": 171,
+     "width": 177.7,
      "height": 16.3
     }
    },
@@ -1137,31 +1258,31 @@
    {
     "key": "div|School Admission Ticket฿250|1",
     "box": {
-     "left": 225,
+     "left": 231.7,
      "top": 278,
-     "right": 418,
+     "right": 431.3,
      "bottom": 374,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
    {
     "key": "div|School Admission Ticket|1",
     "box": {
-     "left": 236,
+     "left": 242.7,
      "top": 289,
-     "right": 407,
+     "right": 420.3,
      "bottom": 305.3,
-     "width": 171,
+     "width": 177.7,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 250|1",
     "box": {
-     "left": 236,
+     "left": 242.7,
      "top": 340,
-     "right": 271.3,
+     "right": 278,
      "bottom": 360,
      "width": 35.3,
      "height": 20
@@ -1170,31 +1291,31 @@
    {
     "key": "div|Thai-International Admission Ticket฿200|1",
     "box": {
-     "left": 426,
+     "left": 439.3,
      "top": 278,
-     "right": 619,
+     "right": 639,
      "bottom": 374,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
    {
     "key": "div|Thai-International Admission Ticket|1",
     "box": {
-     "left": 437,
+     "left": 450.3,
      "top": 289,
-     "right": 608,
+     "right": 628,
      "bottom": 321.5,
-     "width": 171,
+     "width": 177.7,
      "height": 32.5
     }
    },
    {
     "key": "span|฿ 200|1",
     "box": {
-     "left": 437,
+     "left": 450.3,
      "top": 340,
-     "right": 472.3,
+     "right": 485.6,
      "bottom": 360,
      "width": 35.3,
      "height": 20
@@ -1205,9 +1326,9 @@
     "box": {
      "left": 24,
      "top": 382,
-     "right": 217,
+     "right": 223.7,
      "bottom": 478,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
@@ -1216,9 +1337,9 @@
     "box": {
      "left": 35,
      "top": 393,
-     "right": 206,
+     "right": 212.7,
      "bottom": 409.3,
-     "width": 171,
+     "width": 177.7,
      "height": 16.3
     }
    },
@@ -1236,9 +1357,9 @@
    {
     "key": "span|1|1",
     "box": {
-     "left": 163.6,
+     "left": 170.3,
      "top": 439,
-     "right": 206,
+     "right": 212.7,
      "bottom": 469,
      "width": 42.4,
      "height": 30
@@ -1247,31 +1368,31 @@
    {
     "key": "div|Helium Balloon (75)฿75|1",
     "box": {
-     "left": 225,
+     "left": 231.7,
      "top": 382,
-     "right": 418,
+     "right": 431.3,
      "bottom": 478,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
    {
     "key": "div|Helium Balloon (75)|1",
     "box": {
-     "left": 236,
+     "left": 242.7,
      "top": 393,
-     "right": 407,
+     "right": 420.3,
      "bottom": 409.3,
-     "width": 171,
+     "width": 177.7,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 75|1",
     "box": {
-     "left": 236,
+     "left": 242.7,
      "top": 444,
-     "right": 262.3,
+     "right": 268.9,
      "bottom": 464,
      "width": 26.3,
      "height": 20
@@ -1280,31 +1401,31 @@
    {
     "key": "div|Helium Foil Balloon S฿150|1",
     "box": {
-     "left": 426,
+     "left": 439.3,
      "top": 382,
-     "right": 619,
+     "right": 639,
      "bottom": 478,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
    {
     "key": "div|Helium Foil Balloon S|1",
     "box": {
-     "left": 437,
+     "left": 450.3,
      "top": 393,
-     "right": 608,
+     "right": 628,
      "bottom": 409.3,
-     "width": 171,
+     "width": 177.7,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 150|1",
     "box": {
-     "left": 437,
+     "left": 450.3,
      "top": 444,
-     "right": 472.3,
+     "right": 485.6,
      "bottom": 464,
      "width": 35.3,
      "height": 20
@@ -1315,9 +1436,9 @@
     "box": {
      "left": 24,
      "top": 486,
-     "right": 217,
+     "right": 223.7,
      "bottom": 582,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
@@ -1326,9 +1447,9 @@
     "box": {
      "left": 35,
      "top": 497,
-     "right": 206,
+     "right": 212.7,
      "bottom": 513.3,
-     "width": 171,
+     "width": 177.7,
      "height": 16.3
     }
    },
@@ -1346,31 +1467,31 @@
    {
     "key": "div|Dino Monster Truck฿1200|1",
     "box": {
-     "left": 225,
+     "left": 231.7,
      "top": 486,
-     "right": 418,
+     "right": 431.3,
      "bottom": 582,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
    {
     "key": "div|Dino Monster Truck|1",
     "box": {
-     "left": 236,
+     "left": 242.7,
      "top": 497,
-     "right": 407,
+     "right": 420.3,
      "bottom": 513.3,
-     "width": 171,
+     "width": 177.7,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 1200|1",
     "box": {
-     "left": 236,
+     "left": 242.7,
      "top": 548,
-     "right": 280.3,
+     "right": 287,
      "bottom": 568,
      "width": 44.3,
      "height": 20
@@ -1379,31 +1500,31 @@
    {
     "key": "div|OTO CS Bracelet฿100|1",
     "box": {
-     "left": 426,
+     "left": 439.3,
      "top": 486,
-     "right": 619,
+     "right": 639,
      "bottom": 582,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
    {
     "key": "div|OTO CS Bracelet|1",
     "box": {
-     "left": 437,
+     "left": 450.3,
      "top": 497,
-     "right": 608,
+     "right": 628,
      "bottom": 513.3,
-     "width": 171,
+     "width": 177.7,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 100|1",
     "box": {
-     "left": 437,
+     "left": 450.3,
      "top": 548,
-     "right": 472.3,
+     "right": 485.6,
      "bottom": 568,
      "width": 35.3,
      "height": 20
@@ -1414,9 +1535,9 @@
     "box": {
      "left": 24,
      "top": 590,
-     "right": 217,
+     "right": 223.7,
      "bottom": 686,
-     "width": 193,
+     "width": 199.7,
      "height": 96
     }
    },
@@ -1425,9 +1546,9 @@
     "box": {
      "left": 35,
      "top": 601,
-     "right": 206,
+     "right": 212.7,
      "bottom": 617.3,
-     "width": 171,
+     "width": 177.7,
      "height": 16.3
     }
    },
@@ -1768,223 +1889,344 @@
   ],
   "confirm@1280x800": [
    {
-    "key": "p|Oto Play Park|1",
+    "key": "h2|Payment Successful|1",
     "box": {
-     "left": 591.9,
-     "top": 322,
-     "right": 687.1,
-     "bottom": 342,
-     "width": 95.1,
-     "height": 20
+     "left": 24,
+     "top": 230,
+     "right": 243.9,
+     "bottom": 257.5,
+     "width": 219.9,
+     "height": 27.5
     }
    },
    {
-    "key": "h2|Payment Successful|1",
+    "key": "p|Oto Play Park|1",
     "box": {
-     "left": 467.7,
-     "top": 346,
-     "right": 811.3,
-     "bottom": 386,
-     "width": 343.7,
-     "height": 40
+     "left": 259.9,
+     "top": 236,
+     "right": 349.2,
+     "bottom": 256,
+     "width": 89.3,
+     "height": 20
     }
    },
    {
     "key": "p|Receipt Z88401-000001 • ฿1040 • Cash|1",
     "box": {
-     "left": 449.9,
-     "top": 394,
-     "right": 829.1,
-     "bottom": 422,
-     "width": 379.2,
-     "height": 28
+     "left": 105,
+     "top": 286.4,
+     "right": 892,
+     "bottom": 311.1,
+     "width": 787,
+     "height": 24.8
     }
    },
    {
     "key": "p|VAT included ฿68.04|1",
     "box": {
-     "left": 570.8,
-     "top": 426,
-     "right": 708.2,
-     "bottom": 446,
-     "width": 137.5,
-     "height": 20
+     "left": 105,
+     "top": 311.1,
+     "right": 892,
+     "bottom": 330.6,
+     "width": 787,
+     "height": 19.5
     }
    },
    {
     "key": "p|Thank you for visiting! · Tax ID 0105500000000|1",
     "box": {
-     "left": 504.8,
-     "top": 450,
-     "right": 774.2,
-     "bottom": 466,
-     "width": 269.4,
+     "left": 24,
+     "top": 359.5,
+     "right": 911,
+     "bottom": 375.5,
+     "width": 887,
      "height": 16
     }
    },
    {
     "key": "h3|Bracelets to Print|1",
     "box": {
-     "left": 85,
-     "top": 515,
-     "right": 285.8,
-     "bottom": 547,
-     "width": 200.8,
-     "height": 32
+     "left": 24,
+     "top": 389.5,
+     "right": 196.8,
+     "bottom": 409,
+     "width": 172.8,
+     "height": 19.5
     }
    },
    {
     "key": "span|2 total|1",
     "box": {
-     "left": 542.2,
-     "top": 521,
-     "right": 602.5,
-     "bottom": 541,
-     "width": 60.3,
-     "height": 20
+     "left": 875.7,
+     "top": 391.3,
+     "right": 911,
+     "bottom": 407.3,
+     "width": 35.3,
+     "height": 16
     }
    },
    {
     "key": "div|1 × Child bracelet|1",
     "box": {
-     "left": 130,
-     "top": 597,
-     "right": 500.8,
-     "bottom": 625,
-     "width": 370.8,
-     "height": 28
+     "left": 89,
+     "top": 434,
+     "right": 821.3,
+     "bottom": 454,
+     "width": 732.3,
+     "height": 20
     }
    },
    {
     "key": "div|1 Hour • 1 Hour Play|1",
     "box": {
-     "left": 130,
-     "top": 625,
-     "right": 500.8,
-     "bottom": 645,
-     "width": 370.8,
-     "height": 20
+     "left": 89,
+     "top": 454,
+     "right": 821.3,
+     "bottom": 470,
+     "width": 732.3,
+     "height": 16
     }
    },
    {
     "key": "div|1 Hour|1",
     "box": {
-     "left": 516.8,
-     "top": 609,
-     "right": 585.5,
-     "bottom": 633,
-     "width": 68.7,
+     "left": 833.3,
+     "top": 440,
+     "right": 898,
+     "bottom": 464,
+     "width": 64.7,
      "height": 24
     }
    },
    {
     "key": "div|1 × Adult bracelet|1",
     "box": {
-     "left": 130,
-     "top": 691,
-     "right": 500.8,
-     "bottom": 719,
-     "width": 370.8,
-     "height": 28
+     "left": 89,
+     "top": 502,
+     "right": 821.3,
+     "bottom": 522,
+     "width": 732.3,
+     "height": 20
     }
    },
    {
     "key": "div|1 Hour • 1 Hour Play|2",
     "box": {
-     "left": 130,
-     "top": 719,
-     "right": 500.8,
-     "bottom": 739,
-     "width": 370.8,
-     "height": 20
+     "left": 89,
+     "top": 522,
+     "right": 821.3,
+     "bottom": 538,
+     "width": 732.3,
+     "height": 16
     }
    },
    {
     "key": "div|1 Hour|2",
     "box": {
-     "left": 516.8,
-     "top": 703,
-     "right": 585.5,
-     "bottom": 727,
-     "width": 68.7,
+     "left": 833.3,
+     "top": 508,
+     "right": 898,
+     "bottom": 532,
+     "width": 64.7,
      "height": 24
     }
    },
    {
     "key": "h3|Credit Grants Issued|1",
     "box": {
-     "left": 712.5,
-     "top": 515,
-     "right": 951.9,
-     "bottom": 547,
-     "width": 239.4,
-     "height": 32
+     "left": 24,
+     "top": 565,
+     "right": 214.4,
+     "bottom": 584.5,
+     "width": 190.4,
+     "height": 19.5
     }
    },
    {
     "key": "span|1 total|1",
     "box": {
-     "left": 1172.5,
-     "top": 521,
-     "right": 1230,
-     "bottom": 541,
-     "width": 57.5,
-     "height": 20
+     "left": 878.1,
+     "top": 566.8,
+     "right": 911,
+     "bottom": 582.8,
+     "width": 32.9,
+     "height": 16
     }
    },
    {
     "key": "span|Credit|1",
     "box": {
-     "left": 793.5,
-     "top": 600,
-     "right": 834.1,
-     "bottom": 620,
-     "width": 40.6,
-     "height": 20
-    }
-   },
-   {
-    "key": "div|฿ 350|1",
-    "box": {
-     "left": 769.5,
-     "top": 620,
-     "right": 1187.8,
-     "bottom": 650,
-     "width": 418.3,
-     "height": 30
-    }
-   },
-   {
-    "key": "span|credit|1",
-    "box": {
-     "left": 835.8,
-     "top": 627,
-     "right": 879.6,
-     "bottom": 647,
-     "width": 43.9,
+     "left": 119,
+     "top": 613.5,
+     "right": 160.8,
+     "bottom": 633.5,
+     "width": 41.8,
      "height": 20
     }
    },
    {
     "key": "div|# 1|1",
     "box": {
-     "left": 1203.8,
-     "top": 617,
-     "right": 1217,
-     "bottom": 633,
-     "width": 13.2,
+     "left": 97,
+     "top": 633.5,
+     "right": 361,
+     "bottom": 649.5,
+     "width": 264,
      "height": 16
+    }
+   },
+   {
+    "key": "div|฿ 350|1",
+    "box": {
+     "left": 373,
+     "top": 619.5,
+     "right": 450.5,
+     "bottom": 643.5,
+     "width": 77.5,
+     "height": 24
+    }
+   },
+   {
+    "key": "span|credit|1",
+    "box": {
+     "left": 417.6,
+     "top": 625.5,
+     "right": 450.5,
+     "bottom": 640.5,
+     "width": 32.9,
+     "height": 15
+    }
+   },
+   {
+    "key": "h3|Receipt|1",
+    "box": {
+     "left": 956,
+     "top": 251,
+     "right": 1029.8,
+     "bottom": 279,
+     "width": 73.8,
+     "height": 28
+    }
+   },
+   {
+    "key": "span|Z88401-000001|1",
+    "box": {
+     "left": 1126.2,
+     "top": 252,
+     "right": 1234,
+     "bottom": 278,
+     "width": 107.8,
+     "height": 26
+    }
+   },
+   {
+    "key": "div|1 Hour Play|1",
+    "box": {
+     "left": 969,
+     "top": 298,
+     "right": 1221,
+     "bottom": 318,
+     "width": 252,
+     "height": 20
+    }
+   },
+   {
+    "key": "span|Kids|1",
+    "box": {
+     "left": 969,
+     "top": 318,
+     "right": 996.9,
+     "bottom": 337.5,
+     "width": 27.9,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|× 1|1",
+    "box": {
+     "left": 1203.5,
+     "top": 318,
+     "right": 1221,
+     "bottom": 337.5,
+     "width": 17.5,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|Adults|1",
+    "box": {
+     "left": 969,
+     "top": 337.5,
+     "right": 1009.6,
+     "bottom": 357,
+     "width": 40.6,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|× 1|2",
+    "box": {
+     "left": 1203.5,
+     "top": 337.5,
+     "right": 1221,
+     "bottom": 357,
+     "width": 17.5,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|VAT included|1",
+    "box": {
+     "left": 956,
+     "top": 637,
+     "right": 1030.4,
+     "bottom": 659,
+     "width": 74.4,
+     "height": 22
+    }
+   },
+   {
+    "key": "span|฿ 68.04|1",
+    "box": {
+     "left": 1192.6,
+     "top": 637,
+     "right": 1234,
+     "bottom": 659,
+     "width": 41.4,
+     "height": 22
+    }
+   },
+   {
+    "key": "span|Paid|1",
+    "box": {
+     "left": 956,
+     "top": 661,
+     "right": 998.3,
+     "bottom": 689,
+     "width": 42.3,
+     "height": 28
+    }
+   },
+   {
+    "key": "span|฿ 1040|1",
+    "box": {
+     "left": 1158,
+     "top": 659,
+     "right": 1234,
+     "bottom": 691,
+     "width": 76,
+     "height": 32
     }
    },
    {
     "key": "button|Start New Sale|1",
     "box": {
-     "left": 24,
-     "top": 696,
-     "right": 1255,
-     "bottom": 776,
-     "width": 1231,
-     "height": 80
+     "left": 956,
+     "top": 699,
+     "right": 1234,
+     "bottom": 755,
+     "width": 278,
+     "height": 56
     }
    }
   ],
@@ -1994,9 +2236,9 @@
     "box": {
      "left": 24,
      "top": 170,
-     "right": 875,
+     "right": 895,
      "bottom": 214,
-     "width": 851,
+     "width": 871,
      "height": 44
     }
    },
@@ -2201,10 +2443,10 @@
    {
     "key": "button|Soft drinks|1",
     "box": {
-     "left": 24,
-     "top": 324,
-     "right": 129.3,
-     "bottom": 368,
+     "left": 774.1,
+     "top": 274,
+     "right": 879.4,
+     "bottom": 318,
      "width": 105.3,
      "height": 44
     }
@@ -2212,9 +2454,9 @@
    {
     "key": "button|Kids juice|1",
     "box": {
-     "left": 135.3,
+     "left": 24,
      "top": 324,
-     "right": 233.2,
+     "right": 121.9,
      "bottom": 368,
      "width": 97.9,
      "height": 44
@@ -2223,9 +2465,9 @@
    {
     "key": "button|Wine|1",
     "box": {
-     "left": 239.2,
+     "left": 127.9,
      "top": 324,
-     "right": 306,
+     "right": 194.7,
      "bottom": 368,
      "width": 66.8,
      "height": 44
@@ -2234,9 +2476,9 @@
    {
     "key": "button|Beer|1",
     "box": {
-     "left": 312,
+     "left": 200.7,
      "top": 324,
-     "right": 375.4,
+     "right": 264.1,
      "bottom": 368,
      "width": 63.3,
      "height": 44
@@ -2247,9 +2489,9 @@
     "box": {
      "left": 24,
      "top": 378,
-     "right": 302.3,
+     "right": 309,
      "bottom": 474,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
@@ -2258,9 +2500,9 @@
     "box": {
      "left": 35,
      "top": 389,
-     "right": 291.3,
+     "right": 298,
      "bottom": 405.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
@@ -2278,31 +2520,31 @@
    {
     "key": "div|Pancakes฿1751|1",
     "box": {
-     "left": 310.3,
+     "left": 317,
      "top": 378,
-     "right": 588.7,
+     "right": 602,
      "bottom": 474,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
    {
     "key": "div|Pancakes|1",
     "box": {
-     "left": 321.3,
+     "left": 328,
      "top": 389,
-     "right": 577.7,
+     "right": 591,
      "bottom": 405.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 175|1",
     "box": {
-     "left": 321.3,
+     "left": 328,
      "top": 440,
-     "right": 356.6,
+     "right": 363.3,
      "bottom": 460,
      "width": 35.3,
      "height": 20
@@ -2311,9 +2553,9 @@
    {
     "key": "span|1|1",
     "box": {
-     "left": 535.3,
+     "left": 548.6,
      "top": 435,
-     "right": 577.7,
+     "right": 591,
      "bottom": 465,
      "width": 42.4,
      "height": 30
@@ -2322,31 +2564,31 @@
    {
     "key": "div|Thai Omelette with Rice฿150|1",
     "box": {
-     "left": 596.7,
+     "left": 610,
      "top": 378,
-     "right": 875,
+     "right": 895,
      "bottom": 474,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
    {
     "key": "div|Thai Omelette with Rice|1",
     "box": {
-     "left": 607.7,
+     "left": 621,
      "top": 389,
-     "right": 864,
+     "right": 884,
      "bottom": 405.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 150|1",
     "box": {
-     "left": 607.7,
+     "left": 621,
      "top": 440,
-     "right": 643,
+     "right": 656.3,
      "bottom": 460,
      "width": 35.3,
      "height": 20
@@ -2357,9 +2599,9 @@
     "box": {
      "left": 24,
      "top": 482,
-     "right": 302.3,
+     "right": 309,
      "bottom": 578,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
@@ -2368,9 +2610,9 @@
     "box": {
      "left": 35,
      "top": 493,
-     "right": 291.3,
+     "right": 298,
      "bottom": 509.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
@@ -2388,31 +2630,31 @@
    {
     "key": "div|Croissant฿95|1",
     "box": {
-     "left": 310.3,
+     "left": 317,
      "top": 482,
-     "right": 588.7,
+     "right": 602,
      "bottom": 578,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
    {
     "key": "div|Croissant|1",
     "box": {
-     "left": 321.3,
+     "left": 328,
      "top": 493,
-     "right": 577.7,
+     "right": 591,
      "bottom": 509.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 95|1",
     "box": {
-     "left": 321.3,
+     "left": 328,
      "top": 544,
-     "right": 347.6,
+     "right": 354.3,
      "bottom": 564,
      "width": 26.3,
      "height": 20
@@ -2425,18 +2667,18 @@
     "box": {
      "left": 24,
      "top": 170,
-     "right": 875,
+     "right": 895,
      "bottom": 214,
-     "width": 851,
+     "width": 871,
      "height": 44
     }
    },
    {
     "key": "button|Clear search|1",
     "box": {
-     "left": 831,
+     "left": 851,
      "top": 170,
-     "right": 875,
+     "right": 895,
      "bottom": 214,
      "width": 44,
      "height": 44
@@ -2447,9 +2689,9 @@
     "box": {
      "left": 24,
      "top": 224,
-     "right": 302.3,
+     "right": 309,
      "bottom": 320,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
@@ -2458,9 +2700,9 @@
     "box": {
      "left": 35,
      "top": 235,
-     "right": 291.3,
+     "right": 298,
      "bottom": 251.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
@@ -2482,9 +2724,9 @@
     "box": {
      "left": 24,
      "top": 170,
-     "right": 875,
+     "right": 895,
      "bottom": 214,
-     "width": 851,
+     "width": 871,
      "height": 44
     }
    },
@@ -2548,9 +2790,9 @@
     "box": {
      "left": 24,
      "top": 278,
-     "right": 302.3,
+     "right": 309,
      "bottom": 374,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
@@ -2559,9 +2801,9 @@
     "box": {
      "left": 35,
      "top": 289,
-     "right": 291.3,
+     "right": 298,
      "bottom": 305.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
@@ -2579,31 +2821,31 @@
    {
     "key": "div|School Admission Ticket฿250|1",
     "box": {
-     "left": 310.3,
+     "left": 317,
      "top": 278,
-     "right": 588.7,
+     "right": 602,
      "bottom": 374,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
    {
     "key": "div|School Admission Ticket|1",
     "box": {
-     "left": 321.3,
+     "left": 328,
      "top": 289,
-     "right": 577.7,
+     "right": 591,
      "bottom": 305.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 250|1",
     "box": {
-     "left": 321.3,
+     "left": 328,
      "top": 340,
-     "right": 356.6,
+     "right": 363.3,
      "bottom": 360,
      "width": 35.3,
      "height": 20
@@ -2612,31 +2854,31 @@
    {
     "key": "div|Thai-International Admission Ticket฿200|1",
     "box": {
-     "left": 596.7,
+     "left": 610,
      "top": 278,
-     "right": 875,
+     "right": 895,
      "bottom": 374,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
    {
     "key": "div|Thai-International Admission Ticket|1",
     "box": {
-     "left": 607.7,
+     "left": 621,
      "top": 289,
-     "right": 864,
+     "right": 884,
      "bottom": 305.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 200|1",
     "box": {
-     "left": 607.7,
+     "left": 621,
      "top": 340,
-     "right": 643,
+     "right": 656.3,
      "bottom": 360,
      "width": 35.3,
      "height": 20
@@ -2647,9 +2889,9 @@
     "box": {
      "left": 24,
      "top": 382,
-     "right": 302.3,
+     "right": 309,
      "bottom": 478,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
@@ -2658,9 +2900,9 @@
     "box": {
      "left": 35,
      "top": 393,
-     "right": 291.3,
+     "right": 298,
      "bottom": 409.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
@@ -2678,9 +2920,9 @@
    {
     "key": "span|1|1",
     "box": {
-     "left": 248.9,
+     "left": 255.6,
      "top": 439,
-     "right": 291.3,
+     "right": 298,
      "bottom": 469,
      "width": 42.4,
      "height": 30
@@ -2689,31 +2931,31 @@
    {
     "key": "div|Helium Balloon (75)฿75|1",
     "box": {
-     "left": 310.3,
+     "left": 317,
      "top": 382,
-     "right": 588.7,
+     "right": 602,
      "bottom": 478,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
    {
     "key": "div|Helium Balloon (75)|1",
     "box": {
-     "left": 321.3,
+     "left": 328,
      "top": 393,
-     "right": 577.7,
+     "right": 591,
      "bottom": 409.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 75|1",
     "box": {
-     "left": 321.3,
+     "left": 328,
      "top": 444,
-     "right": 347.6,
+     "right": 354.3,
      "bottom": 464,
      "width": 26.3,
      "height": 20
@@ -2722,31 +2964,31 @@
    {
     "key": "div|Helium Foil Balloon S฿150|1",
     "box": {
-     "left": 596.7,
+     "left": 610,
      "top": 382,
-     "right": 875,
+     "right": 895,
      "bottom": 478,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
    {
     "key": "div|Helium Foil Balloon S|1",
     "box": {
-     "left": 607.7,
+     "left": 621,
      "top": 393,
-     "right": 864,
+     "right": 884,
      "bottom": 409.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 150|1",
     "box": {
-     "left": 607.7,
+     "left": 621,
      "top": 444,
-     "right": 643,
+     "right": 656.3,
      "bottom": 464,
      "width": 35.3,
      "height": 20
@@ -2757,9 +2999,9 @@
     "box": {
      "left": 24,
      "top": 486,
-     "right": 302.3,
+     "right": 309,
      "bottom": 582,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
@@ -2768,9 +3010,9 @@
     "box": {
      "left": 35,
      "top": 497,
-     "right": 291.3,
+     "right": 298,
      "bottom": 513.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
@@ -2788,31 +3030,31 @@
    {
     "key": "div|Dino Monster Truck฿1200|1",
     "box": {
-     "left": 310.3,
+     "left": 317,
      "top": 486,
-     "right": 588.7,
+     "right": 602,
      "bottom": 582,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
    {
     "key": "div|Dino Monster Truck|1",
     "box": {
-     "left": 321.3,
+     "left": 328,
      "top": 497,
-     "right": 577.7,
+     "right": 591,
      "bottom": 513.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 1200|1",
     "box": {
-     "left": 321.3,
+     "left": 328,
      "top": 548,
-     "right": 365.7,
+     "right": 372.3,
      "bottom": 568,
      "width": 44.3,
      "height": 20
@@ -2821,31 +3063,31 @@
    {
     "key": "div|OTO CS Bracelet฿100|1",
     "box": {
-     "left": 596.7,
+     "left": 610,
      "top": 486,
-     "right": 875,
+     "right": 895,
      "bottom": 582,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
    {
     "key": "div|OTO CS Bracelet|1",
     "box": {
-     "left": 607.7,
+     "left": 621,
      "top": 497,
-     "right": 864,
+     "right": 884,
      "bottom": 513.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 100|1",
     "box": {
-     "left": 607.7,
+     "left": 621,
      "top": 548,
-     "right": 643,
+     "right": 656.3,
      "bottom": 568,
      "width": 35.3,
      "height": 20
@@ -2856,9 +3098,9 @@
     "box": {
      "left": 24,
      "top": 590,
-     "right": 302.3,
+     "right": 309,
      "bottom": 686,
-     "width": 278.3,
+     "width": 285,
      "height": 96
     }
    },
@@ -2867,9 +3109,9 @@
     "box": {
      "left": 35,
      "top": 601,
-     "right": 291.3,
+     "right": 298,
      "bottom": 617.3,
-     "width": 256.3,
+     "width": 263,
      "height": 16.3
     }
    },
@@ -3210,223 +3452,344 @@
   ],
   "confirm@1440x900": [
    {
-    "key": "p|Oto Play Park|1",
+    "key": "h2|Payment Successful|1",
     "box": {
-     "left": 671.9,
-     "top": 322,
-     "right": 767.1,
-     "bottom": 342,
-     "width": 95.1,
-     "height": 20
+     "left": 24,
+     "top": 230,
+     "right": 243.9,
+     "bottom": 257.5,
+     "width": 219.9,
+     "height": 27.5
     }
    },
    {
-    "key": "h2|Payment Successful|1",
+    "key": "p|Oto Play Park|1",
     "box": {
-     "left": 547.7,
-     "top": 346,
-     "right": 891.3,
-     "bottom": 386,
-     "width": 343.7,
-     "height": 40
+     "left": 259.9,
+     "top": 236,
+     "right": 349.2,
+     "bottom": 256,
+     "width": 89.3,
+     "height": 20
     }
    },
    {
     "key": "p|Receipt Z88401-000001 • ฿1040 • Cash|1",
     "box": {
-     "left": 529.9,
-     "top": 394,
-     "right": 909.1,
-     "bottom": 422,
-     "width": 379.2,
-     "height": 28
+     "left": 105,
+     "top": 286.4,
+     "right": 1052,
+     "bottom": 311.1,
+     "width": 947,
+     "height": 24.8
     }
    },
    {
     "key": "p|VAT included ฿68.04|1",
     "box": {
-     "left": 650.8,
-     "top": 426,
-     "right": 788.2,
-     "bottom": 446,
-     "width": 137.5,
-     "height": 20
+     "left": 105,
+     "top": 311.1,
+     "right": 1052,
+     "bottom": 330.6,
+     "width": 947,
+     "height": 19.5
     }
    },
    {
     "key": "p|Thank you for visiting! · Tax ID 0105500000000|1",
     "box": {
-     "left": 584.8,
-     "top": 450,
-     "right": 854.2,
-     "bottom": 466,
-     "width": 269.4,
+     "left": 24,
+     "top": 359.5,
+     "right": 1071,
+     "bottom": 375.5,
+     "width": 1047,
      "height": 16
     }
    },
    {
     "key": "h3|Bracelets to Print|1",
     "box": {
-     "left": 85,
-     "top": 515,
-     "right": 285.8,
-     "bottom": 547,
-     "width": 200.8,
-     "height": 32
+     "left": 24,
+     "top": 389.5,
+     "right": 196.8,
+     "bottom": 409,
+     "width": 172.8,
+     "height": 19.5
     }
    },
    {
     "key": "span|2 total|1",
     "box": {
-     "left": 622.2,
-     "top": 521,
-     "right": 682.5,
-     "bottom": 541,
-     "width": 60.3,
-     "height": 20
+     "left": 1035.7,
+     "top": 391.3,
+     "right": 1071,
+     "bottom": 407.3,
+     "width": 35.3,
+     "height": 16
     }
    },
    {
     "key": "div|1 × Child bracelet|1",
     "box": {
-     "left": 130,
-     "top": 597,
-     "right": 580.8,
-     "bottom": 625,
-     "width": 450.8,
-     "height": 28
+     "left": 89,
+     "top": 434,
+     "right": 981.3,
+     "bottom": 454,
+     "width": 892.3,
+     "height": 20
     }
    },
    {
     "key": "div|1 Hour • 1 Hour Play|1",
     "box": {
-     "left": 130,
-     "top": 625,
-     "right": 580.8,
-     "bottom": 645,
-     "width": 450.8,
-     "height": 20
+     "left": 89,
+     "top": 454,
+     "right": 981.3,
+     "bottom": 470,
+     "width": 892.3,
+     "height": 16
     }
    },
    {
     "key": "div|1 Hour|1",
     "box": {
-     "left": 596.8,
-     "top": 609,
-     "right": 665.5,
-     "bottom": 633,
-     "width": 68.7,
+     "left": 993.3,
+     "top": 440,
+     "right": 1058,
+     "bottom": 464,
+     "width": 64.7,
      "height": 24
     }
    },
    {
     "key": "div|1 × Adult bracelet|1",
     "box": {
-     "left": 130,
-     "top": 691,
-     "right": 580.8,
-     "bottom": 719,
-     "width": 450.8,
-     "height": 28
+     "left": 89,
+     "top": 502,
+     "right": 981.3,
+     "bottom": 522,
+     "width": 892.3,
+     "height": 20
     }
    },
    {
     "key": "div|1 Hour • 1 Hour Play|2",
     "box": {
-     "left": 130,
-     "top": 719,
-     "right": 580.8,
-     "bottom": 739,
-     "width": 450.8,
-     "height": 20
+     "left": 89,
+     "top": 522,
+     "right": 981.3,
+     "bottom": 538,
+     "width": 892.3,
+     "height": 16
     }
    },
    {
     "key": "div|1 Hour|2",
     "box": {
-     "left": 596.8,
-     "top": 703,
-     "right": 665.5,
-     "bottom": 727,
-     "width": 68.7,
+     "left": 993.3,
+     "top": 508,
+     "right": 1058,
+     "bottom": 532,
+     "width": 64.7,
      "height": 24
     }
    },
    {
     "key": "h3|Credit Grants Issued|1",
     "box": {
-     "left": 792.5,
-     "top": 515,
-     "right": 1031.9,
-     "bottom": 547,
-     "width": 239.4,
-     "height": 32
+     "left": 24,
+     "top": 565,
+     "right": 214.4,
+     "bottom": 584.5,
+     "width": 190.4,
+     "height": 19.5
     }
    },
    {
     "key": "span|1 total|1",
     "box": {
-     "left": 1332.5,
-     "top": 521,
-     "right": 1390,
-     "bottom": 541,
-     "width": 57.5,
-     "height": 20
+     "left": 1038.1,
+     "top": 566.8,
+     "right": 1071,
+     "bottom": 582.8,
+     "width": 32.9,
+     "height": 16
     }
    },
    {
     "key": "span|Credit|1",
     "box": {
-     "left": 873.5,
-     "top": 600,
-     "right": 914.1,
-     "bottom": 620,
-     "width": 40.6,
-     "height": 20
-    }
-   },
-   {
-    "key": "div|฿ 350|1",
-    "box": {
-     "left": 849.5,
-     "top": 620,
-     "right": 1347.8,
-     "bottom": 650,
-     "width": 498.3,
-     "height": 30
-    }
-   },
-   {
-    "key": "span|credit|1",
-    "box": {
-     "left": 915.8,
-     "top": 627,
-     "right": 959.6,
-     "bottom": 647,
-     "width": 43.9,
+     "left": 119,
+     "top": 613.5,
+     "right": 160.8,
+     "bottom": 633.5,
+     "width": 41.8,
      "height": 20
     }
    },
    {
     "key": "div|# 1|1",
     "box": {
-     "left": 1363.8,
-     "top": 617,
-     "right": 1377,
-     "bottom": 633,
-     "width": 13.2,
+     "left": 97,
+     "top": 633.5,
+     "right": 441,
+     "bottom": 649.5,
+     "width": 344,
      "height": 16
+    }
+   },
+   {
+    "key": "div|฿ 350|1",
+    "box": {
+     "left": 453,
+     "top": 619.5,
+     "right": 530.5,
+     "bottom": 643.5,
+     "width": 77.5,
+     "height": 24
+    }
+   },
+   {
+    "key": "span|credit|1",
+    "box": {
+     "left": 497.6,
+     "top": 625.5,
+     "right": 530.5,
+     "bottom": 640.5,
+     "width": 32.9,
+     "height": 15
+    }
+   },
+   {
+    "key": "h3|Receipt|1",
+    "box": {
+     "left": 1116,
+     "top": 251,
+     "right": 1189.8,
+     "bottom": 279,
+     "width": 73.8,
+     "height": 28
+    }
+   },
+   {
+    "key": "span|Z88401-000001|1",
+    "box": {
+     "left": 1286.2,
+     "top": 252,
+     "right": 1394,
+     "bottom": 278,
+     "width": 107.8,
+     "height": 26
+    }
+   },
+   {
+    "key": "div|1 Hour Play|1",
+    "box": {
+     "left": 1129,
+     "top": 298,
+     "right": 1381,
+     "bottom": 318,
+     "width": 252,
+     "height": 20
+    }
+   },
+   {
+    "key": "span|Kids|1",
+    "box": {
+     "left": 1129,
+     "top": 318,
+     "right": 1156.9,
+     "bottom": 337.5,
+     "width": 27.9,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|× 1|1",
+    "box": {
+     "left": 1363.5,
+     "top": 318,
+     "right": 1381,
+     "bottom": 337.5,
+     "width": 17.5,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|Adults|1",
+    "box": {
+     "left": 1129,
+     "top": 337.5,
+     "right": 1169.6,
+     "bottom": 357,
+     "width": 40.6,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|× 1|2",
+    "box": {
+     "left": 1363.5,
+     "top": 337.5,
+     "right": 1381,
+     "bottom": 357,
+     "width": 17.5,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|VAT included|1",
+    "box": {
+     "left": 1116,
+     "top": 737,
+     "right": 1190.4,
+     "bottom": 759,
+     "width": 74.4,
+     "height": 22
+    }
+   },
+   {
+    "key": "span|฿ 68.04|1",
+    "box": {
+     "left": 1352.6,
+     "top": 737,
+     "right": 1394,
+     "bottom": 759,
+     "width": 41.4,
+     "height": 22
+    }
+   },
+   {
+    "key": "span|Paid|1",
+    "box": {
+     "left": 1116,
+     "top": 761,
+     "right": 1158.3,
+     "bottom": 789,
+     "width": 42.3,
+     "height": 28
+    }
+   },
+   {
+    "key": "span|฿ 1040|1",
+    "box": {
+     "left": 1318,
+     "top": 759,
+     "right": 1394,
+     "bottom": 791,
+     "width": 76,
+     "height": 32
     }
    },
    {
     "key": "button|Start New Sale|1",
     "box": {
-     "left": 24,
-     "top": 796,
-     "right": 1415,
-     "bottom": 876,
-     "width": 1391,
-     "height": 80
+     "left": 1116,
+     "top": 799,
+     "right": 1394,
+     "bottom": 855,
+     "width": 278,
+     "height": 56
     }
    }
   ],
@@ -3436,9 +3799,9 @@
     "box": {
      "left": 24,
      "top": 170,
-     "right": 1035,
+     "right": 1055,
      "bottom": 214,
-     "width": 1011,
+     "width": 1031,
      "height": 44
     }
    },
@@ -3566,10 +3929,10 @@
    {
     "key": "button|Coffee|1",
     "box": {
-     "left": 24,
-     "top": 274,
-     "right": 101.4,
-     "bottom": 318,
+     "left": 958.6,
+     "top": 224,
+     "right": 1036,
+     "bottom": 268,
      "width": 77.4,
      "height": 44
     }
@@ -3577,9 +3940,9 @@
    {
     "key": "button|Iced Coffee|1",
     "box": {
-     "left": 107.4,
+     "left": 24,
      "top": 274,
-     "right": 217.3,
+     "right": 134,
      "bottom": 318,
      "width": 110,
      "height": 44
@@ -3588,9 +3951,9 @@
    {
     "key": "button|Chocolate|1",
     "box": {
-     "left": 223.3,
+     "left": 140,
      "top": 274,
-     "right": 324.2,
+     "right": 240.8,
      "bottom": 318,
      "width": 100.9,
      "height": 44
@@ -3599,9 +3962,9 @@
    {
     "key": "button|Soda|1",
     "box": {
-     "left": 330.2,
+     "left": 246.8,
      "top": 274,
-     "right": 396.6,
+     "right": 313.3,
      "bottom": 318,
      "width": 66.4,
      "height": 44
@@ -3610,9 +3973,9 @@
    {
     "key": "button|Smoothies|1",
     "box": {
-     "left": 402.6,
+     "left": 319.3,
      "top": 274,
-     "right": 506.6,
+     "right": 423.2,
      "bottom": 318,
      "width": 103.9,
      "height": 44
@@ -3621,9 +3984,9 @@
    {
     "key": "button|Juice|1",
     "box": {
-     "left": 512.6,
+     "left": 429.2,
      "top": 274,
-     "right": 581.4,
+     "right": 498,
      "bottom": 318,
      "width": 68.8,
      "height": 44
@@ -3632,9 +3995,9 @@
    {
     "key": "button|Tea pot|1",
     "box": {
-     "left": 587.4,
+     "left": 504,
      "top": 274,
-     "right": 669.7,
+     "right": 586.3,
      "bottom": 318,
      "width": 82.3,
      "height": 44
@@ -3643,9 +4006,9 @@
    {
     "key": "button|Soft drinks|1",
     "box": {
-     "left": 675.7,
+     "left": 592.3,
      "top": 274,
-     "right": 781,
+     "right": 697.6,
      "bottom": 318,
      "width": 105.3,
      "height": 44
@@ -3654,9 +4017,9 @@
    {
     "key": "button|Kids juice|1",
     "box": {
-     "left": 787,
+     "left": 703.6,
      "top": 274,
-     "right": 884.9,
+     "right": 801.6,
      "bottom": 318,
      "width": 97.9,
      "height": 44
@@ -3665,9 +4028,9 @@
    {
     "key": "button|Wine|1",
     "box": {
-     "left": 890.9,
+     "left": 807.6,
      "top": 274,
-     "right": 957.7,
+     "right": 874.4,
      "bottom": 318,
      "width": 66.8,
      "height": 44
@@ -3676,9 +4039,9 @@
    {
     "key": "button|Beer|1",
     "box": {
-     "left": 963.7,
+     "left": 880.4,
      "top": 274,
-     "right": 1027.1,
+     "right": 943.7,
      "bottom": 318,
      "width": 63.3,
      "height": 44
@@ -3689,9 +4052,9 @@
     "box": {
      "left": 24,
      "top": 328,
-     "right": 355.7,
+     "right": 362.3,
      "bottom": 424,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
@@ -3700,9 +4063,9 @@
     "box": {
      "left": 35,
      "top": 339,
-     "right": 344.7,
+     "right": 351.3,
      "bottom": 355.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
@@ -3720,31 +4083,31 @@
    {
     "key": "div|Pancakes฿1751|1",
     "box": {
-     "left": 363.7,
+     "left": 370.3,
      "top": 328,
-     "right": 695.3,
+     "right": 708.7,
      "bottom": 424,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
    {
     "key": "div|Pancakes|1",
     "box": {
-     "left": 374.7,
+     "left": 381.3,
      "top": 339,
-     "right": 684.3,
+     "right": 697.7,
      "bottom": 355.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 175|1",
     "box": {
-     "left": 374.7,
+     "left": 381.3,
      "top": 390,
-     "right": 410,
+     "right": 416.6,
      "bottom": 410,
      "width": 35.3,
      "height": 20
@@ -3753,9 +4116,9 @@
    {
     "key": "span|1|1",
     "box": {
-     "left": 641.9,
+     "left": 655.3,
      "top": 385,
-     "right": 684.3,
+     "right": 697.7,
      "bottom": 415,
      "width": 42.4,
      "height": 30
@@ -3764,31 +4127,31 @@
    {
     "key": "div|Thai Omelette with Rice฿150|1",
     "box": {
-     "left": 703.3,
+     "left": 716.7,
      "top": 328,
-     "right": 1035,
+     "right": 1055,
      "bottom": 424,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
    {
     "key": "div|Thai Omelette with Rice|1",
     "box": {
-     "left": 714.3,
+     "left": 727.7,
      "top": 339,
-     "right": 1024,
+     "right": 1044,
      "bottom": 355.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 150|1",
     "box": {
-     "left": 714.3,
+     "left": 727.7,
      "top": 390,
-     "right": 749.6,
+     "right": 763,
      "bottom": 410,
      "width": 35.3,
      "height": 20
@@ -3799,9 +4162,9 @@
     "box": {
      "left": 24,
      "top": 432,
-     "right": 355.7,
+     "right": 362.3,
      "bottom": 528,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
@@ -3810,9 +4173,9 @@
     "box": {
      "left": 35,
      "top": 443,
-     "right": 344.7,
+     "right": 351.3,
      "bottom": 459.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
@@ -3830,31 +4193,31 @@
    {
     "key": "div|Croissant฿95|1",
     "box": {
-     "left": 363.7,
+     "left": 370.3,
      "top": 432,
-     "right": 695.3,
+     "right": 708.7,
      "bottom": 528,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
    {
     "key": "div|Croissant|1",
     "box": {
-     "left": 374.7,
+     "left": 381.3,
      "top": 443,
-     "right": 684.3,
+     "right": 697.7,
      "bottom": 459.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 95|1",
     "box": {
-     "left": 374.7,
+     "left": 381.3,
      "top": 494,
-     "right": 400.9,
+     "right": 407.6,
      "bottom": 514,
      "width": 26.3,
      "height": 20
@@ -3867,18 +4230,18 @@
     "box": {
      "left": 24,
      "top": 170,
-     "right": 1035,
+     "right": 1055,
      "bottom": 214,
-     "width": 1011,
+     "width": 1031,
      "height": 44
     }
    },
    {
     "key": "button|Clear search|1",
     "box": {
-     "left": 991,
+     "left": 1011,
      "top": 170,
-     "right": 1035,
+     "right": 1055,
      "bottom": 214,
      "width": 44,
      "height": 44
@@ -3889,9 +4252,9 @@
     "box": {
      "left": 24,
      "top": 224,
-     "right": 355.7,
+     "right": 362.3,
      "bottom": 320,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
@@ -3900,9 +4263,9 @@
     "box": {
      "left": 35,
      "top": 235,
-     "right": 344.7,
+     "right": 351.3,
      "bottom": 251.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
@@ -3924,9 +4287,9 @@
     "box": {
      "left": 24,
      "top": 170,
-     "right": 1035,
+     "right": 1055,
      "bottom": 214,
-     "width": 1011,
+     "width": 1031,
      "height": 44
     }
    },
@@ -3990,9 +4353,9 @@
     "box": {
      "left": 24,
      "top": 278,
-     "right": 355.7,
+     "right": 362.3,
      "bottom": 374,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
@@ -4001,9 +4364,9 @@
     "box": {
      "left": 35,
      "top": 289,
-     "right": 344.7,
+     "right": 351.3,
      "bottom": 305.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
@@ -4021,31 +4384,31 @@
    {
     "key": "div|School Admission Ticket฿250|1",
     "box": {
-     "left": 363.7,
+     "left": 370.3,
      "top": 278,
-     "right": 695.3,
+     "right": 708.7,
      "bottom": 374,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
    {
     "key": "div|School Admission Ticket|1",
     "box": {
-     "left": 374.7,
+     "left": 381.3,
      "top": 289,
-     "right": 684.3,
+     "right": 697.7,
      "bottom": 305.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 250|1",
     "box": {
-     "left": 374.7,
+     "left": 381.3,
      "top": 340,
-     "right": 410,
+     "right": 416.6,
      "bottom": 360,
      "width": 35.3,
      "height": 20
@@ -4054,31 +4417,31 @@
    {
     "key": "div|Thai-International Admission Ticket฿200|1",
     "box": {
-     "left": 703.3,
+     "left": 716.7,
      "top": 278,
-     "right": 1035,
+     "right": 1055,
      "bottom": 374,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
    {
     "key": "div|Thai-International Admission Ticket|1",
     "box": {
-     "left": 714.3,
+     "left": 727.7,
      "top": 289,
-     "right": 1024,
+     "right": 1044,
      "bottom": 305.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 200|1",
     "box": {
-     "left": 714.3,
+     "left": 727.7,
      "top": 340,
-     "right": 749.6,
+     "right": 763,
      "bottom": 360,
      "width": 35.3,
      "height": 20
@@ -4089,9 +4452,9 @@
     "box": {
      "left": 24,
      "top": 382,
-     "right": 355.7,
+     "right": 362.3,
      "bottom": 478,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
@@ -4100,9 +4463,9 @@
     "box": {
      "left": 35,
      "top": 393,
-     "right": 344.7,
+     "right": 351.3,
      "bottom": 409.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
@@ -4120,9 +4483,9 @@
    {
     "key": "span|1|1",
     "box": {
-     "left": 302.3,
+     "left": 308.9,
      "top": 439,
-     "right": 344.7,
+     "right": 351.3,
      "bottom": 469,
      "width": 42.4,
      "height": 30
@@ -4131,31 +4494,31 @@
    {
     "key": "div|Helium Balloon (75)฿75|1",
     "box": {
-     "left": 363.7,
+     "left": 370.3,
      "top": 382,
-     "right": 695.3,
+     "right": 708.7,
      "bottom": 478,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
    {
     "key": "div|Helium Balloon (75)|1",
     "box": {
-     "left": 374.7,
+     "left": 381.3,
      "top": 393,
-     "right": 684.3,
+     "right": 697.7,
      "bottom": 409.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 75|1",
     "box": {
-     "left": 374.7,
+     "left": 381.3,
      "top": 444,
-     "right": 400.9,
+     "right": 407.6,
      "bottom": 464,
      "width": 26.3,
      "height": 20
@@ -4164,31 +4527,31 @@
    {
     "key": "div|Helium Foil Balloon S฿150|1",
     "box": {
-     "left": 703.3,
+     "left": 716.7,
      "top": 382,
-     "right": 1035,
+     "right": 1055,
      "bottom": 478,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
    {
     "key": "div|Helium Foil Balloon S|1",
     "box": {
-     "left": 714.3,
+     "left": 727.7,
      "top": 393,
-     "right": 1024,
+     "right": 1044,
      "bottom": 409.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 150|1",
     "box": {
-     "left": 714.3,
+     "left": 727.7,
      "top": 444,
-     "right": 749.6,
+     "right": 763,
      "bottom": 464,
      "width": 35.3,
      "height": 20
@@ -4199,9 +4562,9 @@
     "box": {
      "left": 24,
      "top": 486,
-     "right": 355.7,
+     "right": 362.3,
      "bottom": 582,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
@@ -4210,9 +4573,9 @@
     "box": {
      "left": 35,
      "top": 497,
-     "right": 344.7,
+     "right": 351.3,
      "bottom": 513.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
@@ -4230,31 +4593,31 @@
    {
     "key": "div|Dino Monster Truck฿1200|1",
     "box": {
-     "left": 363.7,
+     "left": 370.3,
      "top": 486,
-     "right": 695.3,
+     "right": 708.7,
      "bottom": 582,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
    {
     "key": "div|Dino Monster Truck|1",
     "box": {
-     "left": 374.7,
+     "left": 381.3,
      "top": 497,
-     "right": 684.3,
+     "right": 697.7,
      "bottom": 513.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 1200|1",
     "box": {
-     "left": 374.7,
+     "left": 381.3,
      "top": 548,
-     "right": 419,
+     "right": 425.7,
      "bottom": 568,
      "width": 44.3,
      "height": 20
@@ -4263,31 +4626,31 @@
    {
     "key": "div|OTO CS Bracelet฿100|1",
     "box": {
-     "left": 703.3,
+     "left": 716.7,
      "top": 486,
-     "right": 1035,
+     "right": 1055,
      "bottom": 582,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
    {
     "key": "div|OTO CS Bracelet|1",
     "box": {
-     "left": 714.3,
+     "left": 727.7,
      "top": 497,
-     "right": 1024,
+     "right": 1044,
      "bottom": 513.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 100|1",
     "box": {
-     "left": 714.3,
+     "left": 727.7,
      "top": 548,
-     "right": 749.6,
+     "right": 763,
      "bottom": 568,
      "width": 35.3,
      "height": 20
@@ -4298,9 +4661,9 @@
     "box": {
      "left": 24,
      "top": 590,
-     "right": 355.7,
+     "right": 362.3,
      "bottom": 686,
-     "width": 331.7,
+     "width": 338.3,
      "height": 96
     }
    },
@@ -4309,9 +4672,9 @@
     "box": {
      "left": 35,
      "top": 601,
-     "right": 344.7,
+     "right": 351.3,
      "bottom": 617.3,
-     "width": 309.7,
+     "width": 316.3,
      "height": 16.3
     }
    },
@@ -4652,223 +5015,344 @@
   ],
   "confirm@1680x1050": [
    {
-    "key": "p|Oto Play Park|1",
+    "key": "h2|Payment Successful|1",
     "box": {
-     "left": 791.9,
-     "top": 322,
-     "right": 887.1,
-     "bottom": 342,
-     "width": 95.1,
-     "height": 20
+     "left": 24,
+     "top": 230,
+     "right": 243.9,
+     "bottom": 257.5,
+     "width": 219.9,
+     "height": 27.5
     }
    },
    {
-    "key": "h2|Payment Successful|1",
+    "key": "p|Oto Play Park|1",
     "box": {
-     "left": 667.7,
-     "top": 346,
-     "right": 1011.3,
-     "bottom": 386,
-     "width": 343.7,
-     "height": 40
+     "left": 259.9,
+     "top": 236,
+     "right": 349.2,
+     "bottom": 256,
+     "width": 89.3,
+     "height": 20
     }
    },
    {
     "key": "p|Receipt Z88401-000001 • ฿1040 • Cash|1",
     "box": {
-     "left": 649.9,
-     "top": 394,
-     "right": 1029.1,
-     "bottom": 422,
-     "width": 379.2,
-     "height": 28
+     "left": 105,
+     "top": 286.4,
+     "right": 1292,
+     "bottom": 311.1,
+     "width": 1187,
+     "height": 24.8
     }
    },
    {
     "key": "p|VAT included ฿68.04|1",
     "box": {
-     "left": 770.8,
-     "top": 426,
-     "right": 908.2,
-     "bottom": 446,
-     "width": 137.5,
-     "height": 20
+     "left": 105,
+     "top": 311.1,
+     "right": 1292,
+     "bottom": 330.6,
+     "width": 1187,
+     "height": 19.5
     }
    },
    {
     "key": "p|Thank you for visiting! · Tax ID 0105500000000|1",
     "box": {
-     "left": 704.8,
-     "top": 450,
-     "right": 974.2,
-     "bottom": 466,
-     "width": 269.4,
+     "left": 24,
+     "top": 359.5,
+     "right": 1311,
+     "bottom": 375.5,
+     "width": 1287,
      "height": 16
     }
    },
    {
     "key": "h3|Bracelets to Print|1",
     "box": {
-     "left": 85,
-     "top": 515,
-     "right": 285.8,
-     "bottom": 547,
-     "width": 200.8,
-     "height": 32
+     "left": 24,
+     "top": 389.5,
+     "right": 196.8,
+     "bottom": 409,
+     "width": 172.8,
+     "height": 19.5
     }
    },
    {
     "key": "span|2 total|1",
     "box": {
-     "left": 742.2,
-     "top": 521,
-     "right": 802.5,
-     "bottom": 541,
-     "width": 60.3,
-     "height": 20
+     "left": 1275.7,
+     "top": 391.3,
+     "right": 1311,
+     "bottom": 407.3,
+     "width": 35.3,
+     "height": 16
     }
    },
    {
     "key": "div|1 × Child bracelet|1",
     "box": {
-     "left": 130,
-     "top": 597,
-     "right": 700.8,
-     "bottom": 625,
-     "width": 570.8,
-     "height": 28
+     "left": 89,
+     "top": 434,
+     "right": 1221.3,
+     "bottom": 454,
+     "width": 1132.3,
+     "height": 20
     }
    },
    {
     "key": "div|1 Hour • 1 Hour Play|1",
     "box": {
-     "left": 130,
-     "top": 625,
-     "right": 700.8,
-     "bottom": 645,
-     "width": 570.8,
-     "height": 20
+     "left": 89,
+     "top": 454,
+     "right": 1221.3,
+     "bottom": 470,
+     "width": 1132.3,
+     "height": 16
     }
    },
    {
     "key": "div|1 Hour|1",
     "box": {
-     "left": 716.8,
-     "top": 609,
-     "right": 785.5,
-     "bottom": 633,
-     "width": 68.7,
+     "left": 1233.3,
+     "top": 440,
+     "right": 1298,
+     "bottom": 464,
+     "width": 64.7,
      "height": 24
     }
    },
    {
     "key": "div|1 × Adult bracelet|1",
     "box": {
-     "left": 130,
-     "top": 691,
-     "right": 700.8,
-     "bottom": 719,
-     "width": 570.8,
-     "height": 28
+     "left": 89,
+     "top": 502,
+     "right": 1221.3,
+     "bottom": 522,
+     "width": 1132.3,
+     "height": 20
     }
    },
    {
     "key": "div|1 Hour • 1 Hour Play|2",
     "box": {
-     "left": 130,
-     "top": 719,
-     "right": 700.8,
-     "bottom": 739,
-     "width": 570.8,
-     "height": 20
+     "left": 89,
+     "top": 522,
+     "right": 1221.3,
+     "bottom": 538,
+     "width": 1132.3,
+     "height": 16
     }
    },
    {
     "key": "div|1 Hour|2",
     "box": {
-     "left": 716.8,
-     "top": 703,
-     "right": 785.5,
-     "bottom": 727,
-     "width": 68.7,
+     "left": 1233.3,
+     "top": 508,
+     "right": 1298,
+     "bottom": 532,
+     "width": 64.7,
      "height": 24
     }
    },
    {
     "key": "h3|Credit Grants Issued|1",
     "box": {
-     "left": 912.5,
-     "top": 515,
-     "right": 1151.9,
-     "bottom": 547,
-     "width": 239.4,
-     "height": 32
+     "left": 24,
+     "top": 565,
+     "right": 214.4,
+     "bottom": 584.5,
+     "width": 190.4,
+     "height": 19.5
     }
    },
    {
     "key": "span|1 total|1",
     "box": {
-     "left": 1572.5,
-     "top": 521,
-     "right": 1630,
-     "bottom": 541,
-     "width": 57.5,
-     "height": 20
+     "left": 1278.1,
+     "top": 566.8,
+     "right": 1311,
+     "bottom": 582.8,
+     "width": 32.9,
+     "height": 16
     }
    },
    {
     "key": "span|Credit|1",
     "box": {
-     "left": 993.5,
-     "top": 600,
-     "right": 1034.1,
-     "bottom": 620,
-     "width": 40.6,
-     "height": 20
-    }
-   },
-   {
-    "key": "div|฿ 350|1",
-    "box": {
-     "left": 969.5,
-     "top": 620,
-     "right": 1587.8,
-     "bottom": 650,
-     "width": 618.3,
-     "height": 30
-    }
-   },
-   {
-    "key": "span|credit|1",
-    "box": {
-     "left": 1035.8,
-     "top": 627,
-     "right": 1079.6,
-     "bottom": 647,
-     "width": 43.9,
+     "left": 119,
+     "top": 613.5,
+     "right": 160.8,
+     "bottom": 633.5,
+     "width": 41.8,
      "height": 20
     }
    },
    {
     "key": "div|# 1|1",
     "box": {
-     "left": 1603.8,
-     "top": 617,
-     "right": 1617,
-     "bottom": 633,
-     "width": 13.2,
+     "left": 97,
+     "top": 633.5,
+     "right": 561,
+     "bottom": 649.5,
+     "width": 464,
      "height": 16
+    }
+   },
+   {
+    "key": "div|฿ 350|1",
+    "box": {
+     "left": 573,
+     "top": 619.5,
+     "right": 650.5,
+     "bottom": 643.5,
+     "width": 77.5,
+     "height": 24
+    }
+   },
+   {
+    "key": "span|credit|1",
+    "box": {
+     "left": 617.6,
+     "top": 625.5,
+     "right": 650.5,
+     "bottom": 640.5,
+     "width": 32.9,
+     "height": 15
+    }
+   },
+   {
+    "key": "h3|Receipt|1",
+    "box": {
+     "left": 1356,
+     "top": 251,
+     "right": 1429.8,
+     "bottom": 279,
+     "width": 73.8,
+     "height": 28
+    }
+   },
+   {
+    "key": "span|Z88401-000001|1",
+    "box": {
+     "left": 1526.2,
+     "top": 252,
+     "right": 1634,
+     "bottom": 278,
+     "width": 107.8,
+     "height": 26
+    }
+   },
+   {
+    "key": "div|1 Hour Play|1",
+    "box": {
+     "left": 1369,
+     "top": 298,
+     "right": 1621,
+     "bottom": 318,
+     "width": 252,
+     "height": 20
+    }
+   },
+   {
+    "key": "span|Kids|1",
+    "box": {
+     "left": 1369,
+     "top": 318,
+     "right": 1396.9,
+     "bottom": 337.5,
+     "width": 27.9,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|× 1|1",
+    "box": {
+     "left": 1603.5,
+     "top": 318,
+     "right": 1621,
+     "bottom": 337.5,
+     "width": 17.5,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|Adults|1",
+    "box": {
+     "left": 1369,
+     "top": 337.5,
+     "right": 1409.6,
+     "bottom": 357,
+     "width": 40.6,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|× 1|2",
+    "box": {
+     "left": 1603.5,
+     "top": 337.5,
+     "right": 1621,
+     "bottom": 357,
+     "width": 17.5,
+     "height": 19.5
+    }
+   },
+   {
+    "key": "span|VAT included|1",
+    "box": {
+     "left": 1356,
+     "top": 887,
+     "right": 1430.4,
+     "bottom": 909,
+     "width": 74.4,
+     "height": 22
+    }
+   },
+   {
+    "key": "span|฿ 68.04|1",
+    "box": {
+     "left": 1592.6,
+     "top": 887,
+     "right": 1634,
+     "bottom": 909,
+     "width": 41.4,
+     "height": 22
+    }
+   },
+   {
+    "key": "span|Paid|1",
+    "box": {
+     "left": 1356,
+     "top": 911,
+     "right": 1398.3,
+     "bottom": 939,
+     "width": 42.3,
+     "height": 28
+    }
+   },
+   {
+    "key": "span|฿ 1040|1",
+    "box": {
+     "left": 1558,
+     "top": 909,
+     "right": 1634,
+     "bottom": 941,
+     "width": 76,
+     "height": 32
     }
    },
    {
     "key": "button|Start New Sale|1",
     "box": {
-     "left": 24,
-     "top": 946,
-     "right": 1655,
-     "bottom": 1026,
-     "width": 1631,
-     "height": 80
+     "left": 1356,
+     "top": 949,
+     "right": 1634,
+     "bottom": 1005,
+     "width": 278,
+     "height": 56
     }
    }
   ],
@@ -4878,9 +5362,9 @@
     "box": {
      "left": 24,
      "top": 170,
-     "right": 1275,
+     "right": 1295,
      "bottom": 214,
-     "width": 1251,
+     "width": 1271,
      "height": 44
     }
    },
@@ -5131,9 +5615,9 @@
     "box": {
      "left": 24,
      "top": 328,
-     "right": 435.7,
+     "right": 442.3,
      "bottom": 424,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
@@ -5142,9 +5626,9 @@
     "box": {
      "left": 35,
      "top": 339,
-     "right": 424.7,
+     "right": 431.3,
      "bottom": 355.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
@@ -5162,31 +5646,31 @@
    {
     "key": "div|Pancakes฿1751|1",
     "box": {
-     "left": 443.7,
+     "left": 450.3,
      "top": 328,
-     "right": 855.3,
+     "right": 868.7,
      "bottom": 424,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
    {
     "key": "div|Pancakes|1",
     "box": {
-     "left": 454.7,
+     "left": 461.3,
      "top": 339,
-     "right": 844.3,
+     "right": 857.7,
      "bottom": 355.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 175|1",
     "box": {
-     "left": 454.7,
+     "left": 461.3,
      "top": 390,
-     "right": 490,
+     "right": 496.6,
      "bottom": 410,
      "width": 35.3,
      "height": 20
@@ -5195,9 +5679,9 @@
    {
     "key": "span|1|1",
     "box": {
-     "left": 801.9,
+     "left": 815.3,
      "top": 385,
-     "right": 844.3,
+     "right": 857.7,
      "bottom": 415,
      "width": 42.4,
      "height": 30
@@ -5206,31 +5690,31 @@
    {
     "key": "div|Thai Omelette with Rice฿150|1",
     "box": {
-     "left": 863.3,
+     "left": 876.7,
      "top": 328,
-     "right": 1275,
+     "right": 1295,
      "bottom": 424,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
    {
     "key": "div|Thai Omelette with Rice|1",
     "box": {
-     "left": 874.3,
+     "left": 887.7,
      "top": 339,
-     "right": 1264,
+     "right": 1284,
      "bottom": 355.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 150|1",
     "box": {
-     "left": 874.3,
+     "left": 887.7,
      "top": 390,
-     "right": 909.6,
+     "right": 923,
      "bottom": 410,
      "width": 35.3,
      "height": 20
@@ -5241,9 +5725,9 @@
     "box": {
      "left": 24,
      "top": 432,
-     "right": 435.7,
+     "right": 442.3,
      "bottom": 528,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
@@ -5252,9 +5736,9 @@
     "box": {
      "left": 35,
      "top": 443,
-     "right": 424.7,
+     "right": 431.3,
      "bottom": 459.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
@@ -5272,31 +5756,31 @@
    {
     "key": "div|Croissant฿95|1",
     "box": {
-     "left": 443.7,
+     "left": 450.3,
      "top": 432,
-     "right": 855.3,
+     "right": 868.7,
      "bottom": 528,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
    {
     "key": "div|Croissant|1",
     "box": {
-     "left": 454.7,
+     "left": 461.3,
      "top": 443,
-     "right": 844.3,
+     "right": 857.7,
      "bottom": 459.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 95|1",
     "box": {
-     "left": 454.7,
+     "left": 461.3,
      "top": 494,
-     "right": 480.9,
+     "right": 487.6,
      "bottom": 514,
      "width": 26.3,
      "height": 20
@@ -5309,18 +5793,18 @@
     "box": {
      "left": 24,
      "top": 170,
-     "right": 1275,
+     "right": 1295,
      "bottom": 214,
-     "width": 1251,
+     "width": 1271,
      "height": 44
     }
    },
    {
     "key": "button|Clear search|1",
     "box": {
-     "left": 1231,
+     "left": 1251,
      "top": 170,
-     "right": 1275,
+     "right": 1295,
      "bottom": 214,
      "width": 44,
      "height": 44
@@ -5331,9 +5815,9 @@
     "box": {
      "left": 24,
      "top": 224,
-     "right": 435.7,
+     "right": 442.3,
      "bottom": 320,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
@@ -5342,9 +5826,9 @@
     "box": {
      "left": 35,
      "top": 235,
-     "right": 424.7,
+     "right": 431.3,
      "bottom": 251.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
@@ -5366,9 +5850,9 @@
     "box": {
      "left": 24,
      "top": 170,
-     "right": 1275,
+     "right": 1295,
      "bottom": 214,
-     "width": 1251,
+     "width": 1271,
      "height": 44
     }
    },
@@ -5432,9 +5916,9 @@
     "box": {
      "left": 24,
      "top": 278,
-     "right": 435.7,
+     "right": 442.3,
      "bottom": 374,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
@@ -5443,9 +5927,9 @@
     "box": {
      "left": 35,
      "top": 289,
-     "right": 424.7,
+     "right": 431.3,
      "bottom": 305.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
@@ -5463,31 +5947,31 @@
    {
     "key": "div|School Admission Ticket฿250|1",
     "box": {
-     "left": 443.7,
+     "left": 450.3,
      "top": 278,
-     "right": 855.3,
+     "right": 868.7,
      "bottom": 374,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
    {
     "key": "div|School Admission Ticket|1",
     "box": {
-     "left": 454.7,
+     "left": 461.3,
      "top": 289,
-     "right": 844.3,
+     "right": 857.7,
      "bottom": 305.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 250|1",
     "box": {
-     "left": 454.7,
+     "left": 461.3,
      "top": 340,
-     "right": 490,
+     "right": 496.6,
      "bottom": 360,
      "width": 35.3,
      "height": 20
@@ -5496,31 +5980,31 @@
    {
     "key": "div|Thai-International Admission Ticket฿200|1",
     "box": {
-     "left": 863.3,
+     "left": 876.7,
      "top": 278,
-     "right": 1275,
+     "right": 1295,
      "bottom": 374,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
    {
     "key": "div|Thai-International Admission Ticket|1",
     "box": {
-     "left": 874.3,
+     "left": 887.7,
      "top": 289,
-     "right": 1264,
+     "right": 1284,
      "bottom": 305.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 200|1",
     "box": {
-     "left": 874.3,
+     "left": 887.7,
      "top": 340,
-     "right": 909.6,
+     "right": 923,
      "bottom": 360,
      "width": 35.3,
      "height": 20
@@ -5531,9 +6015,9 @@
     "box": {
      "left": 24,
      "top": 382,
-     "right": 435.7,
+     "right": 442.3,
      "bottom": 478,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
@@ -5542,9 +6026,9 @@
     "box": {
      "left": 35,
      "top": 393,
-     "right": 424.7,
+     "right": 431.3,
      "bottom": 409.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
@@ -5562,9 +6046,9 @@
    {
     "key": "span|1|1",
     "box": {
-     "left": 382.3,
+     "left": 388.9,
      "top": 439,
-     "right": 424.7,
+     "right": 431.3,
      "bottom": 469,
      "width": 42.4,
      "height": 30
@@ -5573,31 +6057,31 @@
    {
     "key": "div|Helium Balloon (75)฿75|1",
     "box": {
-     "left": 443.7,
+     "left": 450.3,
      "top": 382,
-     "right": 855.3,
+     "right": 868.7,
      "bottom": 478,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
    {
     "key": "div|Helium Balloon (75)|1",
     "box": {
-     "left": 454.7,
+     "left": 461.3,
      "top": 393,
-     "right": 844.3,
+     "right": 857.7,
      "bottom": 409.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 75|1",
     "box": {
-     "left": 454.7,
+     "left": 461.3,
      "top": 444,
-     "right": 480.9,
+     "right": 487.6,
      "bottom": 464,
      "width": 26.3,
      "height": 20
@@ -5606,31 +6090,31 @@
    {
     "key": "div|Helium Foil Balloon S฿150|1",
     "box": {
-     "left": 863.3,
+     "left": 876.7,
      "top": 382,
-     "right": 1275,
+     "right": 1295,
      "bottom": 478,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
    {
     "key": "div|Helium Foil Balloon S|1",
     "box": {
-     "left": 874.3,
+     "left": 887.7,
      "top": 393,
-     "right": 1264,
+     "right": 1284,
      "bottom": 409.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 150|1",
     "box": {
-     "left": 874.3,
+     "left": 887.7,
      "top": 444,
-     "right": 909.6,
+     "right": 923,
      "bottom": 464,
      "width": 35.3,
      "height": 20
@@ -5641,9 +6125,9 @@
     "box": {
      "left": 24,
      "top": 486,
-     "right": 435.7,
+     "right": 442.3,
      "bottom": 582,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
@@ -5652,9 +6136,9 @@
     "box": {
      "left": 35,
      "top": 497,
-     "right": 424.7,
+     "right": 431.3,
      "bottom": 513.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
@@ -5672,31 +6156,31 @@
    {
     "key": "div|Dino Monster Truck฿1200|1",
     "box": {
-     "left": 443.7,
+     "left": 450.3,
      "top": 486,
-     "right": 855.3,
+     "right": 868.7,
      "bottom": 582,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
    {
     "key": "div|Dino Monster Truck|1",
     "box": {
-     "left": 454.7,
+     "left": 461.3,
      "top": 497,
-     "right": 844.3,
+     "right": 857.7,
      "bottom": 513.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 1200|1",
     "box": {
-     "left": 454.7,
+     "left": 461.3,
      "top": 548,
-     "right": 499,
+     "right": 505.7,
      "bottom": 568,
      "width": 44.3,
      "height": 20
@@ -5705,31 +6189,31 @@
    {
     "key": "div|OTO CS Bracelet฿100|1",
     "box": {
-     "left": 863.3,
+     "left": 876.7,
      "top": 486,
-     "right": 1275,
+     "right": 1295,
      "bottom": 582,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
    {
     "key": "div|OTO CS Bracelet|1",
     "box": {
-     "left": 874.3,
+     "left": 887.7,
      "top": 497,
-     "right": 1264,
+     "right": 1284,
      "bottom": 513.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
    {
     "key": "span|฿ 100|1",
     "box": {
-     "left": 874.3,
+     "left": 887.7,
      "top": 548,
-     "right": 909.6,
+     "right": 923,
      "bottom": 568,
      "width": 35.3,
      "height": 20
@@ -5740,9 +6224,9 @@
     "box": {
      "left": 24,
      "top": 590,
-     "right": 435.7,
+     "right": 442.3,
      "bottom": 686,
-     "width": 411.7,
+     "width": 418.3,
      "height": 96
     }
    },
@@ -5751,9 +6235,9 @@
     "box": {
      "left": 35,
      "top": 601,
-     "right": 424.7,
+     "right": 431.3,
      "bottom": 617.3,
-     "width": 389.7,
+     "width": 396.3,
      "height": 16.3
     }
    },
@@ -5808,8 +6292,9 @@
    "1": 1,
    "2": 1,
    "350": 1,
-   "Oto Play Park": 1,
+   "1040": 1,
    "Payment Successful": 1,
+   "Oto Play Park": 1,
    "Receipt Z88401-000001 • ฿1040 • Cash": 1,
    "VAT included ฿68.04": 1,
    "Thank you for visiting! · Tax ID 0105500000000": 1,
@@ -5824,9 +6309,16 @@
    "Adult": 1,
    "Credit Grants Issued": 1,
    "Credit": 1,
+   "#": 1,
    "฿": 1,
    "credit": 1,
-   "#": 1,
+   "Receipt": 1,
+   "Z88401-000001": 1,
+   "Kids": 1,
+   "Adults": 1,
+   "VAT included": 1,
+   "68.04": 1,
+   "Paid": 1,
    "Start New Sale": 1
   },
   "fnb-menu@1024x768": {
@@ -5862,7 +6354,7 @@
    "฿": 1,
    "Pancakes": 1,
    "Thai Omelette with Rice": 1,
-   "Granola Strawberry Yoghurt": 2,
+   "Granola Strawberry Yoghurt": 1,
    "Croissant": 1
   },
   "fnb-search@1024x768": {
@@ -5936,8 +6428,9 @@
    "1": 1,
    "2": 1,
    "350": 1,
-   "Oto Play Park": 1,
+   "1040": 1,
    "Payment Successful": 1,
+   "Oto Play Park": 1,
    "Receipt Z88401-000001 • ฿1040 • Cash": 1,
    "VAT included ฿68.04": 1,
    "Thank you for visiting! · Tax ID 0105500000000": 1,
@@ -5952,9 +6445,16 @@
    "Adult": 1,
    "Credit Grants Issued": 1,
    "Credit": 1,
+   "#": 1,
    "฿": 1,
    "credit": 1,
-   "#": 1,
+   "Receipt": 1,
+   "Z88401-000001": 1,
+   "Kids": 1,
+   "Adults": 1,
+   "VAT included": 1,
+   "68.04": 1,
+   "Paid": 1,
    "Start New Sale": 1
   },
   "fnb-menu@1280x800": {
@@ -6064,8 +6564,9 @@
    "1": 1,
    "2": 1,
    "350": 1,
-   "Oto Play Park": 1,
+   "1040": 1,
    "Payment Successful": 1,
+   "Oto Play Park": 1,
    "Receipt Z88401-000001 • ฿1040 • Cash": 1,
    "VAT included ฿68.04": 1,
    "Thank you for visiting! · Tax ID 0105500000000": 1,
@@ -6080,9 +6581,16 @@
    "Adult": 1,
    "Credit Grants Issued": 1,
    "Credit": 1,
+   "#": 1,
    "฿": 1,
    "credit": 1,
-   "#": 1,
+   "Receipt": 1,
+   "Z88401-000001": 1,
+   "Kids": 1,
+   "Adults": 1,
+   "VAT included": 1,
+   "68.04": 1,
+   "Paid": 1,
    "Start New Sale": 1
   },
   "fnb-menu@1440x900": {
@@ -6192,8 +6700,9 @@
    "1": 1,
    "2": 1,
    "350": 1,
-   "Oto Play Park": 1,
+   "1040": 1,
    "Payment Successful": 1,
+   "Oto Play Park": 1,
    "Receipt Z88401-000001 • ฿1040 • Cash": 1,
    "VAT included ฿68.04": 1,
    "Thank you for visiting! · Tax ID 0105500000000": 1,
@@ -6208,9 +6717,16 @@
    "Adult": 1,
    "Credit Grants Issued": 1,
    "Credit": 1,
+   "#": 1,
    "฿": 1,
    "credit": 1,
-   "#": 1,
+   "Receipt": 1,
+   "Z88401-000001": 1,
+   "Kids": 1,
+   "Adults": 1,
+   "VAT included": 1,
+   "68.04": 1,
+   "Paid": 1,
    "Start New Sale": 1
   },
   "fnb-menu@1680x1050": {
