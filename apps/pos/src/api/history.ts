@@ -1423,7 +1423,7 @@ export interface SaleAdditionsRead {
 export const readSaleAdditions = (saleId: string) =>
   api.get<SaleAdditionsRead>(`/sales/${encodeURIComponent(saleId)}/additions`);
 export const removeFreeSocks = (saleId: string, lineId: string, returnToStock: boolean) =>
-  api.post<{ saleLineId: string; quantityRemoved: number; stockUnitsRestored: number; replay: boolean }>(
+  api.post<ApiResponse<'/sales/{id}/lines/{lineId}/remove-free-socks', 'post'>>(
     `/sales/${encodeURIComponent(saleId)}/lines/${encodeURIComponent(lineId)}/remove-free-socks`,
     { returnToStock }, { idempotencyKey: `remove-free-socks:${saleId}:${lineId}:${returnToStock}` },
   );
