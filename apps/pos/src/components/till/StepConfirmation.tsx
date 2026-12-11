@@ -441,7 +441,7 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
   return (
     <div className={FRAME}>
     <div className={cn(SCREEN, 'animate-in zoom-in-95 duration-500')}>
-      <div className="flex min-w-0 flex-col gap-3 @3xl/paid:min-h-0">
+      <div className="flex min-w-0 flex-col gap-3 md:portrait:min-h-0 md:portrait:flex-1 @3xl/paid:min-h-0">
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
           <h2 className="text-[22px] font-bold leading-tight">Payment Successful</h2>
           {receiptTpl?.headerText && (
