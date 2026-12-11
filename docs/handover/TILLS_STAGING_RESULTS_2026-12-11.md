@@ -95,6 +95,8 @@ The Events page now distinguishes an unreadable list from a successful empty lis
 
 The first HR staging deployment, `dep-dcdscri9lscs7380jkp0`, stopped at pre-deploy. Read-only staging job `job-dcdsge7f3r2c73ee81pg` found all 77 current migrations plus two historical rows. Each row's SQL fingerprint and timestamp matched the historical cake-view or supporting-hosts migration. Current migrations 0077 and 0073 contain their replacements. The revised verifier permits one copy of each exact historical pair. Removing either replacement, changing a timestamp or adding an unknown or duplicate row still fails. The staging ledger was left intact.
 
+HR staging deployed `0522a6531cb6eff7da33dee6570d7b764d640d28` in `dep-dcdsjh3ncjis73dlm5ag`. With a signed-in demo session, the Events page showed Retry after a simulated 503. Retry reached the real staging list with HTTP 200. App and launcher sign-out both returned 200. Staging job `job-dcdsmjugekts73bjd600` verified the ledger in a read-only transaction: all 77 current migrations and exactly two historical rows, 79 in total. The follow-up passed 89 API review cases, 16 Events view checks and three ledger tests. [Events retry](../qa/jira-comments/attachments/SCRUM-1245/staging-events-read-failed.png) · [Read-only ledger check](../qa/jira-comments/attachments/SCRUM-1245/staging-hr-migration-ledger.png)
+
 ### SCRUM-1211, A paid late guest still blocks Settle party after a refund
 
 The guest charge label and discard action now share the same balance calculation. A charge covered by Take balance or an oversized deposit reads as already paid and discarding the wristband removes no charge. A pending payment is identified separately. Eight arrival/refund cases, eight discard cases and four shared label cases passed. The existing settlement guard stays in place pending the owner's rule. The recommendation is to allow settlement once every late guest is already paid while preserving the separate payment and preventing a second charge.
@@ -116,3 +118,24 @@ All three source fixes were already on main. The normal staging till at `7b27664
 The staff copy carries CHECK COPY at the top, including on voided and updated slips. Offline sales use the configured check printer, producing one staff copy for each routed original. Replaying the same payment produces no further slip. Seventy-nine simulated box checks, 27 template and receipt checks and seven embedded API checks passed, with box and print typechecks and touched-file lint. No park printer was involved.
 
 The final Pi archive is `oto-box-0.1.0-20261211-115c792c0.tgz`, built from clean main revision `115c792c0e302da88c6b9e012bce1d822d99e522`. It is 2,116,079 bytes with SHA-256 `5afea52c4dc5d4e816d5b71b1324bc3257ba9f8d8bf40cc7d62d69dfcd22ac22`. The extracted package matched its release manifest and installer, watcher and systemd source files. With outbound sockets blocked, one bench completed six simulated jobs in two polls and the second completed seven in two polls, including one original and one CHECK COPY verified against separately rendered rasters. This package is the G3 candidate. No park box, network route or physical printer received it.
+
+Staging API job `job-dcdsmhmgekts73bjd0gg` ran the box and slip-template checks at the exact packaged revision. It verified one staff copy for each routed offline original and CHECK COPY above the kitchen, bar and change headings. [Offline staff copy](../qa/jira-comments/attachments/SCRUM-1246/staging-offline-staff-copy.png)
+
+## Staging services at 17:08 Bangkok
+
+| Service | Running revision |
+| --- | --- |
+| oto-api-staging | `115c792c0e302da88c6b9e012bce1d822d99e522` |
+| oto-pos-web-staging and oto-pos-staging | `5f6d26481d0afceb3a41b39ee1223013b13634c8` |
+| oto-console-staging | `7b27664d8f1d06a5bfa4c770d6564c5a675ca884` |
+| oto-launcher-staging | `eb6d52c6285dfd7649cc2c5cefe4e241691fb513` |
+| oto-app-staging | `0522a6531cb6eff7da33dee6570d7b764d640d28` |
+
+The focused reconnect integration check passed all 11 cases after its polling expectation was updated. The earlier box CI failure remains recorded above. At 17:09 the [HR revision's CI](https://github.com/vickyydev/oto-platform/actions/runs/48759413004) was pending.
+
+## Owner decisions and release gates
+
+1. **SCRUM-1253, One screen per till.** The owner approved displacing the demo screen on the designated staging station to verify a confirmed takeover and reopening the held ticket.
+2. **SCRUM-1211, Paid late guest blocks Settle party after refund.** The owner ruled that settlement can proceed while preserving the late guest's existing payment. The guest must never be charged twice. The remainder of the fix is in progress.
+
+G1 covers a production API or till release after closing. Verify the production API revision before release and maintain the floor `c4c8598a7`. G2 separately covers production database writes, including migrations 0160 and 0161. G3 covers the Pi package after closing, Till 2 first and Till 1 after a clean day. Physical printer, camera and network behavior still need park verification under the applicable gates.
