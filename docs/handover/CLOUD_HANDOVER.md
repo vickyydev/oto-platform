@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**11 December 2026, SCRUM-1254, Till never freezes on a network stall.** The till can recover a lost read, explain unavailable sale controls, and refresh permissions on unlock. The 251 focused checks, POS typechecks and touched-file lint passed. Staging needs a browser walk at the deployed revision. Production remains at G1 after closing. See the [verification report](../handover/TILLS_STAGING_RESULTS_2026-12-11.md) for the request deadlines and outstanding proof.
+
 **11 December 2026, SCRUM-1255, Box prints with one line per printer, so wristbands never hold a kitchen slip.** A simulated kitchen slip finished while five bands waited at another printer. Each command reported once and the bands kept their order. The box immediately collected the sixth command after a full batch. Receipts get three early connection retries at three-second intervals. All 146 focused checks passed, along with box typechecking and lint. The extracted Pi package completed six simulated jobs in two polls on a Windows bench with outbound sockets blocked. A physical Pi test remains pending. Prepare the final package after the station takeover change lands, then obtain G3 after closing for Till 2 first.
 
 **9 December 2026, SCRUM-1201 BEO deposit regression check.** The full App job on `3f2964594` reached a check that still looked for the former host database update. The BEO save route now writes hosts through `writeBeoHosts`. The deposit and extra-guest checks now verify that both validations run before the host write. All 11 deposit checks and all nine guest and socks checks pass locally.
