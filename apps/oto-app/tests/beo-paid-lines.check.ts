@@ -441,6 +441,9 @@ try {
   });
 
   const refusal = "The till could not verify paid items. Retry the price or quantity change when the till is available.";
+  const otherTenant = randomUUID();
+  await q("insert into tenants (id, name, slug) values ($1, $2, $3)", [otherTenant, "ZZ TEST other park group", "zz-other-" + run]);
+  await q("insert into settings (tenant_id, key, value) values ($1, 'beo_pos_deposits', $2)", [otherTenant, JSON.stringify({ parks: [branch] })]);
   for (const status of ["ok", "not_reachable", "not_linked", "not_a_party", "unconfigured"]) {
     if (status === "unconfigured") {
       origin = await serve(false);
@@ -450,6 +453,7 @@ try {
       await check(`${status}, POS deposits ${live ? "on" : "off"}: each editing door`, async () => {
         const setting = await call("PUT", "/api/beo/pos-deposits", { branchId: branch, on: live });
         assert.equal(setting.status, 200, JSON.stringify(setting.body));
+        if (!live && status === "not_reachable") await q("delete from settings where tenant_id = $1 and key = 'beo_pos_deposits'", [tenant]);
         await q("update branches set core_branch_id = $2 where id = $1", [branch, status === "not_linked" ? null : randomUUID()]);
         tillDown = status === "not_reachable";
         for (const door of ["BEO", "Food & Drinks", "AI Fill", "till"]) {

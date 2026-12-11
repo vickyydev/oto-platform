@@ -2,24 +2,8 @@
 // file. Boots the app's real routes once; needs a database whose otoapp schema
 // the app's migrator has built.
 //
-// SCRUM-1128, the owner's ruling of 3 December 2026 ("should a manager still
-// open their own payslips? Yes"). SCRUM-1115 holds a manager to the HR app's
-// daily work, and its fence (server/lib/managerHrAccess.ts) had closed the
-// manager's own payslips with the rest of payroll. Over HTTP on the routes as
-// registered, and on the fence's own rule:
-//   1. the rule: a manager reads exactly two payroll doors, the list of their
-//      own payslips and one of its files; a write, a longer or a shorter path
-//      and every other payroll door stay shut;
-//   2. a manager linked to an employee lists their own locked payslip and
-//      opens it, private and sandboxed as staff's is; another person's
-//      payslip in the same park group, and the same file asked for by another
-//      park group's manager, are 404; the payroll roles' file door is the
-//      fence's 403;
-//   3. every payroll route the server registers (read from the server's own
-//      source, so a route added later is walked too) answers a manager the
-//      fence's 403 in its words, but those two reads;
-//   4. a manager who has left (pay only, SCRUM-769) still lists and opens
-//      their own payslip, and nothing else of payroll.
+// The live HR line blocks every payroll door for a manager restricted to daily work.
+// Staff can still open their own locked payslips. An accountant grant has its own scope.
 //
 // Usage, from apps/oto-app, with DATABASE_URL set:
 //   npx tsx tests/manager-own-payslips.check.ts
@@ -40,11 +24,11 @@ let passed = 0;
 const ok = async (name: string, fn: () => void | Promise<void>) => { await fn(); passed++; console.log(`  ok  ${name}`); };
 
 // ── 1. The fence's rule, on its own ──
-await ok("rule: a manager reads the list of their own payslips and one of its files, and nothing else of payroll", () => {
+await ok("rule: the live manager restriction includes the payslip list and individual files", () => {
   const file = `${OWN_LIST}/${randomUUID()}`;
   for (const [method, path] of [["GET", OWN_LIST], ["HEAD", OWN_LIST], ["GET", `${OWN_LIST}/`], ["GET", "/API/Payroll/Me/Payslips"],
     ["GET", file], ["HEAD", file], ["GET", `${file}/`]] as const) {
-    assert.equal(managerHrApiAllowed(method, path, {}, false), true, `${method} ${path}`);
+    assert.equal(managerHrApiAllowed(method, path, {}, false), false, `${method} ${path}`);
   }
   for (const [method, path] of [["POST", OWN_LIST], ["PUT", OWN_LIST], ["PATCH", file], ["DELETE", file], ["POST", file],
     ["GET", "/api/payroll"], ["GET", "/api/payroll/me"], ["GET", "/api/payroll/me/other"], ["GET", `${file}/more`],
@@ -76,13 +60,13 @@ try {
   const origin = await serve();
   await signIn(origin, A); await signIn(origin, B);
   const call = caller(origin);
-  const must = async (g: Group, role: "admin" | "operator_admin" | "manager", method: string, path: string, payload?: unknown) => {
+  const must = async (g: Group, role: "admin" | "operator_admin" | "manager" | "staff", method: string, path: string, payload?: unknown) => {
     const res = await call(g, role, method, path, payload ?? { reason });
     assert.ok([200, 201].includes(res.status), `${role} ${method} ${path}: ${res.status} ${JSON.stringify(res.body)}`);
     return res.body;
   };
 
-  // ── A's payroll, as tests/payroll-lifecycle.check.ts sets it up: M is the manager's own employee, Y is someone else ──
+  // ── A's payroll, as tests/payroll-lifecycle.check.ts sets it up: M belongs to staff, Y to the restricted manager ──
   const entity = await must(A, "admin", "POST", "/api/payroll/setup/entities", { name: "ZZ TEST 1128 Co.", country: "TH", taxId: "0105500000001", ssoEmployerNumber: "1000000001", defaultPayDay: 28, reason });
   const account = await must(A, "admin", "POST", "/api/payroll/setup/accounts", { entityId: entity.id, label: "ZZ SCB", bank: "SCB", bankCode: "014", accountNumber: "9901000001",
     accountName: "ZZ", fileFormat: "SCB", scbProduct: "PAY", debitAccount: "9901000001", feeAccount: "9901000001", reason });
@@ -105,15 +89,16 @@ try {
   const M = await makeEmployee(q, A, A.branches[0], "ZZ TEST Mira", "2025-01-01", [0]);
   const Y = await makeEmployee(q, A, A.branches[0], "ZZ TEST Yara", "2025-01-01", [0]);
   const Z = await makeEmployee(q, B, B.branches[0], "ZZ TEST Zane", "2025-01-01", [0]);
-  await q("update employees set user_id = $1 where id = $2", [A.accounts.manager.id, M]);
-  await q("update employees set user_id = $1 where id = $2", [B.accounts.manager.id, Z]);
+  await q("update employees set user_id = $1 where id = $2", [A.accounts.staff.id, M]);
+  await q("update employees set user_id = $1 where id = $2", [A.accounts.manager.id, Y]);
+  await q("update employees set user_id = $1 where id = $2", [B.accounts.staff.id, Z]);
   await must(A, "admin", "PUT", `/api/payroll/profiles/${M}`, { profile: profile("Mira"), revision: 0, reason });
   await must(A, "admin", "PUT", `/api/payroll/profiles/${Y}`, { profile: profile("Yara"), revision: 0, reason });
   const base = `/api/payroll/month-end/${entity.id}/${MONTH}`;
   await must(A, "admin", "POST", `${base}/run`, { reason });
 
-  await ok("before the lock: the manager's own list answers, with their employee and no payslip", async () => {
-    const mine = await must(A, "manager", "GET", OWN_LIST);
+  await ok("before the lock: the staff member's own list answers, with their employee and no payslip", async () => {
+    const mine = await must(A, "staff", "GET", OWN_LIST);
     assert.equal(mine.employee.id, M); assert.deepEqual(mine.payslips, []);
   });
 
@@ -123,13 +108,13 @@ try {
   const files = await q<{ id: string; employee_id: string }>("select id, employee_id from payroll_output_files where tenant_id = $1 and file_group = 'Payslips' and employee_id is not null", [A.tenant]);
   const mFile = files.find((f) => f.employee_id === M)!.id, yFile = files.find((f) => f.employee_id === Y)!.id;
   const openAs = async (g: Group, url: string, method = "GET") => {
-    const r = await fetch(`${origin}${url}`, { method, headers: { cookie: g.cookies.manager } });
+    const r = await fetch(`${origin}${url}`, { method, headers: { cookie: g.cookies.staff } });
     return { status: r.status, text: await r.text(), headers: r.headers };
   };
 
   // ── 2. Own, locked, private ──
-  await ok("own payslips: the manager lists their own locked payslip and opens it, private and sandboxed", async () => {
-    const mine = await must(A, "manager", "GET", OWN_LIST);
+  await ok("own payslips: staff list their own locked payslip and opens it, private and sandboxed", async () => {
+    const mine = await must(A, "staff", "GET", OWN_LIST);
     assert.equal(mine.employee.id, M);
     assert.deepEqual(mine.payslips.map((p: { fileId: string; version: number; month: string }) => [p.fileId, p.version, p.month]), [[mFile, 1, MONTH]]);
     const own = await openAs(A, `${OWN_LIST}/${mFile}`);
@@ -137,11 +122,11 @@ try {
     assert.match(own.headers.get("content-security-policy") ?? "", /sandbox/); assert.match(own.headers.get("cache-control") ?? "", /no-store/);
     assert.equal((await openAs(A, OWN_LIST, "HEAD")).status, 200, "a HEAD is its GET");
   });
-  await ok("own payslips only: another person's payslip is 404, another park group's manager is 404 on it, the payroll file door is the fence's 403", async () => {
+  await ok("own payslips only: another person's payslip is 404, staff in another park group get 404 on it, the payroll file door is the fence's 403", async () => {
     assert.equal((await openAs(A, `${OWN_LIST}/${yFile}`)).status, 404, "cross-person");
     assert.equal((await openAs(B, `${OWN_LIST}/${mFile}`)).status, 404, "cross-park-group");
-    const theirs = await must(B, "manager", "GET", OWN_LIST);
-    assert.equal(theirs.employee.id, Z); assert.deepEqual(theirs.payslips, [], "B's manager sees none of A's payslips");
+    const theirs = await must(B, "staff", "GET", OWN_LIST);
+    assert.equal(theirs.employee.id, Z); assert.deepEqual(theirs.payslips, [], "B's staff member sees none of A's payslips");
     for (const file of [mFile, yFile]) {
       const r = await call(A, "manager", "GET", `/api/payroll/history/files/${file}`);
       assert.deepEqual([r.status, r.body], [403, { message: FENCE }], "History & Payslips stays the payroll roles'");
@@ -150,13 +135,12 @@ try {
 
   // ── 3. Every payroll route the server registers ──
   const routes = payrollRoutes();
-  await ok(`every payroll route (${routes.length}) answers a manager the fence's 403 but the two own-payslip reads`, async () => {
-    const allowed = routes.filter(([method, path]) => method === "GET" && (path === OWN_LIST || path === OWN_FILE));
-    assert.deepEqual(allowed, [["GET", OWN_LIST], ["GET", OWN_FILE]], "the two reads are registered");
+  await ok(`every payroll route (${routes.length}) refuses a restricted manager, including the two own-payslip reads`, async () => {
+    const ownReads = routes.filter(([method, path]) => method === "GET" && (path === OWN_LIST || path === OWN_FILE));
+    assert.deepEqual(ownReads, [["GET", OWN_LIST], ["GET", OWN_FILE]], "the two reads are registered");
     assert.ok(routes.length >= 100, `the walk found the payroll routes (${routes.length})`);
     const refused: string[] = [];
     for (const [method, path] of routes) {
-      if (allowed.some(([m, p]) => m === method && p === path)) continue;
       const r = await call(A, "manager", method, concrete(path), { reason });
       assert.deepEqual([r.status, r.body], [403, { message: FENCE }], `${method} ${path}`);
       refused.push(`${method} ${path}`);
@@ -165,7 +149,7 @@ try {
       const r = await call(A, "manager", method, path, { reason });
       assert.deepEqual([r.status, r.body], [403, { message: FENCE }], `${method} ${path}`);
     }
-    assert.equal(refused.length, routes.length - 2);
+    assert.equal(refused.length, routes.length);
     console.log(`      refused to a manager: ${refused.length} routes`);
   });
 
@@ -232,11 +216,12 @@ try {
     assert.deepEqual(await snapshot(), before);
   });
 
-  // ── 4. A manager who has left: pay only (SCRUM-769) keeps My pay, and the HR fence lets their own two reads through ──
-  await ok("a manager who has left (pay only) lists and opens their own payslip; another person's is 404 and every other payroll door stays shut", async () => {
-    await q("update employees set last_working_day = '2026-09-30' where id = $1", [M]);
-    await q("update users set access_mode = 'pay_only' where id = $1", [A.accounts.manager.id]);
-    const mine = await must(A, "manager", "GET", OWN_LIST);
+  // ── 4. Former staff and restricted managers retain their respective access ──
+  await ok("former staff retain personal payslips while a restricted former manager remains fenced", async () => {
+    await q("update employees set last_working_day = '2026-09-30' where id in ($1, $2)", [M, Y]);
+    await q("update users set access_mode = 'pay_only' where id in ($1, $2)", [A.accounts.manager.id, A.accounts.staff.id]);
+    for (const path of [OWN_LIST, OWN_LIST + "/" + yFile]) assert.equal((await call(A, "manager", "GET", path)).status, 403);
+    const mine = await must(A, "staff", "GET", OWN_LIST);
     assert.equal(mine.employee.id, M);
     assert.deepEqual(mine.payslips.map((p: { fileId: string }) => p.fileId), [mFile]);
     const own = await openAs(A, `${OWN_LIST}/${mFile}`);

@@ -58,18 +58,10 @@ export const PAYROLL_ENTRIES: readonly PayrollEntry[] = [
 ];
 
 /** The sidebar's Payroll section for the authenticated salary context. */
-export function payrollMenuFor(subject: HrSalarySubject): PayrollEntry[] {
-  if (!subject) return [];
+export function payrollMenuFor(subject: HrSalarySubject, restrictedManager = false): PayrollEntry[] {
+  if (!subject || restrictedManager) return [];
   const payroll = canViewCompanyPayroll(subject);
   return PAYROLL_ENTRIES.filter((entry) => !entry.hubOnly && (payroll || !entry.payrollRole));
-}
-
-/**
- * The Payroll section of a manager held to daily work (SCRUM-1115): their own
- * payslips (SCRUM-1128) and no other payroll entry, whatever claim they carry.
- */
-export function managerPayrollMenuFor(subject: HrSalarySubject): PayrollEntry[] {
-  return payrollMenuFor(subject).filter((entry) => entry.id === "myPayslips");
 }
 
 /** The hub's cards: every payroll-role entry but the hub itself. */

@@ -301,15 +301,11 @@ try {
       assert.equal(hasManagerHrRestrictions({ role }), false);
     }
     assert.equal(hasManagerHrRestrictions({ role: "manager", advisorAccount: true }), false);
-    for (const path of ["/api/contracts", "/api/activity-logs", "/api/payroll", "/api/payroll/history", "/api/org-chart",
+    for (const path of ["/api/contracts", "/api/activity-logs", "/api/payroll", "/api/payroll/history", "/api/payroll/me/payslips", "/api/org-chart",
       "/api/users", "/api/people", "/api/roles/unknown", `/api/employees/${randomUUID()}`, "/api/employees/unknown/documents"]) {
       const response = await call("GET", path, { cookie: cookie.aLimited });
       assert.equal(response.status, 403, path);
     }
-    // SCRUM-1128: a manager still reads their own payslips (this manager has no employee, so none).
-    const ownPayslips = await call("GET", "/api/payroll/me/payslips", { cookie: cookie.aLimited });
-    assert.equal(ownPayslips.status, 200, show(ownPayslips));
-    assert.deepEqual(ownPayslips.body, { employee: null, payslips: [] });
     const branchList = await call("GET", "/api/branches", { cookie: cookie.aLimited });
     assert.equal(branchList.status, 200);
     assert.deepEqual(branchList.body.map((b: { id: string }) => b.id), [A.x]);

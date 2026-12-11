@@ -346,13 +346,12 @@ function userHasAccess(userRole: string | undefined, requiredRoles: UserRole[]):
   return false;
 }
 
-// Studio also hosts the existing Ops and Events tools. A manager keeps their own payslips (SCRUM-1128).
+// Studio also hosts the existing Ops and Events tools.
 function managerMayOpenPage(path: string) {
   return /^(?:\/(?:core|ops|events|studio)(?:\/|$))/.test(path) ||
     ["/", "/dashboard", "/attention", "/reviews", "/scheduling", "/branches",
       "/timekeeping-review", "/timekeeping-review/employee/:employeeId", "/timekeeping/live",
-      "/time-attendance", "/qa-reports", "/my-account", "/change-password", "/verify-phone",
-      "/payroll/me/payslips"].includes(path);
+      "/time-attendance", "/qa-reports", "/my-account", "/change-password", "/verify-phone"].includes(path);
 }
 
 function ProtectedRoute({

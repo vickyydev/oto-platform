@@ -106,7 +106,7 @@ describe('SCRUM-633 unsupported navigation release review', () => {
     }
   });
 
-  it('SCRUM-1128: the guard lets a manager open My Payslips and keeps every other payroll page closed to them', () => {
+  it('SCRUM-1128: the live HR guard keeps payroll pages closed to a restricted manager', () => {
     const guard = protectedRouteGuard();
     const pages = ['/payroll', '/payroll/setup', '/payroll/people', '/payroll/people/:employeeId', '/payroll/setup/rewards/clauses',
       '/payroll/setup/rewards', '/payroll/month-end', '/payroll/history', '/payroll/statutory',
@@ -120,8 +120,7 @@ describe('SCRUM-633 unsupported navigation release review', () => {
     };
     for (const path of pages) {
       const manager = renderGuard(path, { role: 'manager' });
-      if (path === '/payroll/me/payslips') expect(typeof manager.props.component, path).toBe('function');
-      else expect(manager.props.children, path).toEqual([{ type: 'AccessDenied', props: {} }]);
+      expect(manager.props.children, path).toEqual([{ type: 'AccessDenied', props: {} }]);
       // The fence is the manager's alone: staff and every admin reach the route as before.
       for (const role of ['staff', 'admin', 'operator_admin', 'global_admin']) expect(typeof renderGuard(path, { role }).props.component, `${role} ${path}`).toBe('function');
       expect(typeof renderGuard(path, { role: 'manager', advisorAccount: true }).props.component, `advisor ${path}`).toBe('function');

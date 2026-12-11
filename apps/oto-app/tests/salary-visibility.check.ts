@@ -411,11 +411,10 @@ try {
       assert.equal((await call(role, "PATCH", `/api/employees/${worker}`, { dailyRate: 1 })).status, 403);
       assert.deepEqual(await stored(), beforePay);
       assert.equal((await call(role, "POST", "/api/payroll/setup/entities", { name: "ZZ TEST denied" })).status, 403);
-      // SCRUM-1128: the claim opens no other payroll door to a manager; their own payslips answer as everyone's do.
       for (const path of ["/api/payroll/history", "/api/payroll/profiles", "/api/payroll/month-status"]) {
         assert.equal((await call(role, "GET", path)).status, 403, path);
       }
-      assert.equal((await call(role, "GET", "/api/payroll/me/payslips")).status, 200, "a manager's own payslips");
+      assert.equal((await call(role, "GET", "/api/payroll/me/payslips")).status, 403, "restricted manager payroll access");
       passed += 9;
       continue;
     }

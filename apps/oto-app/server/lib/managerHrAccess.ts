@@ -24,9 +24,6 @@ export function managerHrApiAllowed(method: string, path: string, body: unknown,
   }
   if (family === "admin" && id === "branches") return false;
   if (!restrictedFamilies.has(family)) return true;
-  // SCRUM-1128: a manager keeps their own payslips, the list and each file. The
-  // routes answer only the signed-in person's own; every other payroll door stays shut.
-  if (family === "payroll") return read && id === "me" && action === "payslips" && (parts.length === 5 || parts.length === 6);
   if (family === "employees") {
     if (parts.length === 3) return read;
     if (parts.length === 4 && method === "POST" && id === "reorder") return true;

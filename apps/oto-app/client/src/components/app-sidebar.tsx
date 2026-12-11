@@ -47,7 +47,7 @@ import {
   Landmark,
 } from "lucide-react";
 import type { HrSalarySubject } from "@shared/hr-salary-permission";
-import { managerPayrollMenuFor, payrollMenuFor, type PayrollEntryId } from "@/lib/payroll/nav";
+import { payrollMenuFor, type PayrollEntryId } from "@/lib/payroll/nav";
 
 const SIDEBAR_SECTIONS_KEY = "oto_sidebar_sections";
 
@@ -230,7 +230,7 @@ const PAYROLL_ICONS: Record<PayrollEntryId, MenuItem["icon"]> = {
   documents: Landmark, setup: Settings, myPayslips: FileText,
 };
 function payrollItemsFor(subject: HrSalarySubject, manager: boolean): MenuItem[] {
-  return (manager ? managerPayrollMenuFor(subject) : payrollMenuFor(subject))
+  return payrollMenuFor(subject, manager)
     .map((entry) => ({ title: entry.title, url: entry.url, icon: PAYROLL_ICONS[entry.id], exact: entry.exact }));
 }
 

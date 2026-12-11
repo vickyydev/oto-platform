@@ -311,8 +311,7 @@ try {
     assert.deepEqual((await must(B, "staff", "GET", "/api/payroll/me/payslips")).payslips, []);
     assert.equal((await openAs(A, "staff", `/api/payroll/history/files/${yFile}`)).status, 403);
     assert.equal((await openAs(B, "operator_admin", `/api/payroll/history/files/${xFile}`)).status, 404, "another park group's payroll role");
-    const unlinked = await must(A, "manager", "GET", "/api/payroll/me/payslips");
-    assert.deepEqual([unlinked.employee, unlinked.payslips], [null, []]);
+    assert.equal((await as(A, "manager")("GET", "/api/payroll/me/payslips")).status, 403);
   });
   await okAsync("payslips: a payroll role opens anyone's payslip and the opening is written to the run audit", async () => {
     const before = await count("select count(*) n from payroll_run_audit where tenant_id = $1 and action = 'Opened a payslip'", [A.tenant]);
