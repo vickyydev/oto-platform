@@ -61,6 +61,19 @@ describe('a void or updated slip on the prep ticket', () => {
     }
   });
 
+  it('keeps six-digit keypad numbers and twelve-character legacy numbers whole on both receipt widths', () => {
+    for (const device of [PROFILES.escpos512!, PROFILES.escpos576!]) {
+      for (const orderRef of ['123456', 'WWWWWWWWWWWW']) {
+        const data = { ...voided, orderRef, takeaway: true, checkCopy: true };
+        const rendered = renderJob({ kind: 'bar_ticket', data }, { device, templates: [] });
+        expect(rendered.overflow).toEqual([]);
+        const words = rendered.layout.items.flatMap(item => item.k === 'text' ? [item.text] : []);
+        expect(words).toContain(`TAKEAWAY - #${orderRef}`);
+        expect(words).toContain(`#${orderRef}`);
+      }
+    }
+  });
+
   it('puts CHECK COPY above the station and any void or update only on staff copies', () => {
     for (const kind of ['kitchen_ticket', 'bar_ticket'] as const) {
       for (const variant of [undefined, 'void', 'updated'] as const) {

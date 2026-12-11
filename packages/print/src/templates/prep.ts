@@ -38,6 +38,7 @@ import type { Block, Cell, DeviceProfile, InlineRun, PrintDocument, TextStyle } 
 import type { PrepLine, PrepTicketData } from './data';
 import type { PrintTemplate, PrintTemplateType } from './model';
 import { fieldOn } from './model';
+import { fitLine } from './band';
 import { allergyText, divider, footerBlocks, headerBlocks, joinDot, space, text } from './common';
 
 /**
@@ -211,7 +212,10 @@ export function buildPrepTicket({ template, type, data, device }: PrepInput): Pr
   }
 
   if (data.takeaway) {
-    blocks.push(band(`TAKEAWAY - #${data.orderRef}`, PREP_SIZE.variant, 4, PREP_GAP.band));
+    const label = `TAKEAWAY - #${data.orderRef}`;
+    const width = device.widthDots - 2 * (PREP_GAP.side + PREP_GAP.band);
+    const fitted = fitLine(label, { from: PREP_SIZE.variant, to: 16, weight: 'bold' }, width);
+    blocks.push({ k: 'invert', padDots: PREP_GAP.band, children: [text(label, fitted.style, 'center')] });
     blocks.push(space(PREP_GAP.section));
   }
 
@@ -229,22 +233,27 @@ export function buildPrepTicket({ template, type, data, device }: PrepInput): Pr
   // slip's own header — so it prints whatever the order-ref toggle says; a
   // void or updated slip must name the order it corrects, so it prints too.
   if (data.heading || data.variant || fieldOn(template, type, 'orderRefTime')) {
+    const orderRef = data.heading ? data.orderRef : `#${data.orderRef}`;
+    const timeWidth = Math.round(PREP_SIZE.order * 3.2);
+    const orderStyle = data.takeaway
+      ? fitLine(orderRef, { from: PREP_SIZE.order, to: 16, weight: 'bold' }, device.widthDots - PREP_GAP.side * 2 - timeWidth - 8).style
+      : bold(PREP_SIZE.order);
     blocks.push({
       k: 'columns',
       gapDots: 8,
       cells: [
         {
           // A party's slip names the party here, not an order number.
-          runs: [{ text: data.heading ? data.orderRef : `#${data.orderRef}` }],
+          runs: [{ text: orderRef }],
           align: 'left',
-          style: bold(PREP_SIZE.order),
+          style: orderStyle,
           flex: 1,
         },
         {
           runs: [{ text: data.time }],
           align: 'right',
           style: bold(PREP_SIZE.order),
-          widthDots: Math.round(PREP_SIZE.order * 3.2),
+          widthDots: timeWidth,
         },
       ],
     });
