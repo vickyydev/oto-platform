@@ -10,8 +10,9 @@ Asked for by the owner on 11 December 2026, 17:50, from the counter staff:
 > within same order which will also count the credits and add the credits to
 > total combined number and can be used for the whole order.
 
-Jira: SCRUM-1268. Nothing is built. The decisions in section 4 wait for the owner; the build
-starts only on his go.
+Jira: SCRUM-1268. The owner answered the six decisions at 18:00 (section 4)
+and asked for a plan Codex can build without colliding (section 5). Released
+only after closing, on his go.
 
 ## 1. What happens today (read from main, 0ec3222e8)
 
@@ -63,58 +64,68 @@ starts only on his go.
 - **Till.** One shared piece holds the list of credit bands for the order
   (first = the guest), used by the F&B counter, the Shop and the phone order
   screen, so all three behave the same. `usePaymentStage` sends the list.
-- **Offline.** See D5.
+- **Offline (the box).** The box spends several bands on one offline sale from
+  its wallet snapshot, in scan order, each within its offline cap
+  (`walletOfflineCapMessage`), all or nothing, and the platform's replay
+  (`apps/api/src/services/sync-wallet.ts`) records one spend per band, never
+  twice. The shared bridge contract (`packages/shared/src/station-bridge.ts`,
+  `BridgeWalletSpendSchema`) takes a list beside the single wallet, so an old
+  box or till keeps working.
+- **Tabs and party orders.** The same list of bands pays a guest tab when it is
+  collected (SCRUM-1266) and a party guest's order.
 - **No database migration**: payment attempts and wallet entries already hold
   one row per wallet.
 
-## 4. Decisions for the owner (my recommendation in brackets)
+## 4. The owner's decisions (11 December 2026, 18:00)
 
-- **D1. Which wristbands can be added?** (Any active band at this park that
-  staff scan in front of them; each shows the holder's name before it is used,
-  and the receipt lists every band. Not limited to bands bought in the same
-  sale, because families often pay in two sales.)
-- **D2. Children's bands:** may a child's credit be added? (Yes for play-pass
-  credit. No for drop-off or nanny prepaid food, which was loaded for that
-  child's own meals and stays for the child.)
-- **D3. Which band is used first?** (In the order scanned: the first band is
-  used up first, then the next. The receipt shows each.)
-- **D4. Which counters?** (F&B, Shop and the phone order screen, all three.)
-- **D5. When the till is offline (on its box):** (First release: one band's
-  credit only, and the "Add another wristband" button shows a line saying
-  "Several wristbands' credit needs the connection; use one band now".
-  Offline stacking follows as a box release later.)
-- **D6. Ongoing tabs and party orders:** (Not in the first release; plain
-  counter orders only.)
+- **D1. Which wristbands can be added:** any band. Each shows the holder's name
+  and balance before it is used, and the receipt lists every band.
+- **D2. Children's bands:** yes. Reading of his "yes": a child's play-pass
+  credit can be added; drop-off or nanny prepaid food, loaded for that child's
+  own meals, stays for the child (as recommended; he may correct this).
+- **D3. Which band is used first:** the order they were scanned.
+- **D4. Which counters:** all of them: F&B, Shop and the phone order screen.
+- **D5. Offline:** build offline stacking too (a box release, gate G3).
+- **D6. Ongoing tabs and party orders:** yes, they can stack credits too.
 
 ## 5. For Codex: how to build it without colliding
 
 This goes to **Agent B** (the other agent), so Agent A keeps the tills release,
 SCRUM-1265 and SCRUM-1267. Follow `docs/handover/CODEX_PARALLEL_RULES_2026-12-11.md`.
 
-- **Claim** in its table before editing:
-  `apps/api/src/services/wallet.ts`, the finalise wallet part of
-  `apps/api/src/services/sale.ts`, `apps/pos/src/lib/usePaymentStage.ts`,
-  `apps/pos/src/components/fnb/FnbPayment.tsx`,
-  `apps/pos/src/components/fnb/ScanWristband.tsx`,
-  `apps/pos/src/pages/OrderStation.tsx`, `apps/pos/src/pages/MerchStation.tsx`,
-  `apps/pos/src/components/mobile/order-station/MobileOrderStation.tsx`,
-  `apps/pos/src/api/sales.ts`, the receipt's credit lines in
-  `packages/print/src/templates/`, and the shared cart/payment schemas it
-  changes in `packages/shared/src/`.
-- **Order of work**, because Agent A's SCRUM-1265 also changes `sale.ts`,
-  `apps/pos/src/api/sales.ts`, `OrderStation.tsx` and the slip templates:
-  1. First, files Agent A has not claimed: `wallet.ts` (multi-wallet spend with
-     fixed lock order) and its tests, the shared credit-band list for the till,
-     `ScanWristband.tsx`, `FnbPayment.tsx`, `usePaymentStage.ts`,
-     `MerchStation.tsx`, `MobileOrderStation.tsx`.
-  2. Then `sale.ts`, `apps/pos/src/api/sales.ts`, `OrderStation.tsx` and the
-     receipt template **only after Agent A's SCRUM-1265 row is gone from the
-     Claims table** (landed). Rebase on it before editing those.
+Agent B is building SCRUM-1266 ("F&B can send unpaid orders to prep and
+collect a guest tab at departure"); stacking fits after it, and the tab's
+collection uses the same band list. Agent A holds (Claims table, 18:00) for
+SCRUM-1265: `OrderStation.tsx`, `apps/pos/src/api/sales.ts`,
+`apps/pos/src/components/fnb/**`, the mobile order station, `sale.ts`,
+`sale-printing.ts`, `payments/offline.ts`, `packages/print/src`, the box's
+offline sale and print path, `packages/shared/src/station-bridge.ts`.
+
+- **Order of work:**
+  1. Finish SCRUM-1266 first, as it stands.
+  2. **Stage 1, files Agent A does not hold:** `apps/api/src/services/wallet.ts`
+     (spend a list of wallets in one transaction, locks in wallet-id order,
+     scan order for spending, all or nothing) and its tests;
+     `apps/api/src/services/sync-wallet.ts` (replay of several offline spends);
+     `apps/pos/src/lib/usePaymentStage.ts`; `apps/pos/src/pages/MerchStation.tsx`;
+     a NEW shared till module for the order's list of credit bands (for
+     example `apps/pos/src/lib/creditBands.ts`); the tab collection screens
+     that are B's own from SCRUM-1266. Claim each before editing.
+  3. **Stage 2, only after Agent A's SCRUM-1265 row is gone from the Claims
+     table (landed):** rebase, claim, then `sale.ts` finalise (`wallets` list
+     beside `wallet`), `apps/pos/src/api/sales.ts`, `OrderStation.tsx`,
+     `components/fnb/ScanWristband.tsx` and `FnbPayment.tsx`, the mobile order
+     station, `payments/offline.ts`, `packages/shared/src/station-bridge.ts`,
+     the box's `station-bridge.ts` and `sale-queue.ts`, the receipt's credit
+     lines, party guest orders. Regenerate the API contract after the rebase.
 - **Tests**: two bands paying one order exactly; bands exceeding the order
   (first used fully, second partly); one band refused means nothing spent;
   replay of the same press; same band twice refused; two tills spending an
   overlapping band at once (no deadlock, no overdraft); refund restores each
-  band; old single-`wallet` till still works; offline shows the D5 line.
+  band; a child's prepaid food is not spent on someone else's order; old
+  single-`wallet` till and old box still work; offline: several bands on the
+  box within each band's offline cap, replayed once; a tab collected with
+  several bands; a party guest order with several bands.
 - **Staging**: never press Charge on an F&B or Shop order (it prints at the
   park). Prove the screens up to the payment step with pictures, and the
   spending through API tests only. Pictures on the ticket before Deployed.
