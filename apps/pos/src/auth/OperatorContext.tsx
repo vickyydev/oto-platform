@@ -63,6 +63,7 @@ interface OperatorContextValue {
   signIn: (phone: string, password: string) => Promise<Operator>;
   /** Re-enter the password to unlock the SAME session. */
   unlock: (password: string) => Promise<void>;
+  switchOperator: () => Promise<void>;
   /**
    * This account is on a temporary password (SCRUM-235). The API refuses every
    * guarded route with MUST_CHANGE_PASSWORD until it is replaced, so the till
@@ -498,7 +499,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
    * password change and a device resumed offline had no selling screen to
    * keep: those go back to the sign-in form as before.
    */
-  const endSession = useCallback(() => {
+  const endSession = useCallback((handover = false) => {
     clearTicketGateDraft();
     const op = operatorRef.current;
     // Said once: the minute's heartbeat keeps being refused while nobody is signed in.
@@ -545,6 +546,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
       keptTill.current = offered;
       const ended: SessionEnded = {
         name: op.name,
+        ...(handover && { handover: true }),
         expired: endedByExpiry(sessionEnds.current.deadline, now),
         afterHours: sessionEnds.current.afterHours,
         saleKept: saleSince !== null || offered.fromReload === true,
@@ -573,6 +575,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
     };
     const ended: SessionEnded = {
       name: op.name,
+      ...(handover && { handover: true }),
       expired: endedByExpiry(sessionEnds.current.deadline, now),
       afterHours: sessionEnds.current.afterHours,
       saleKept: saleSince !== null,
@@ -582,6 +585,13 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
     saveSessionEnd({ ended, kept: keptTill.current });
     setLocked(true);
   }, [clearTimers, setTillSeat]);
+
+  const switchOperator = useCallback(async () => {
+    // The replacement sign-in presents this locked cookie to the server. Keep
+    // the selling surface under the password form until the offer is answered.
+    await authApi.lock();
+    endSession(true);
+  }, [endSession]);
 
   const applyThemePrefs = useCallback(
     (operatorId: string, me: Awaited<ReturnType<typeof authApi.me>>) => {
@@ -1018,6 +1028,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
         changePassword,
         signIn,
         unlock,
+        switchOperator,
         offlineUnlock,
         can,
         lockNow,

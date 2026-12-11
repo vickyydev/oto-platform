@@ -1008,6 +1008,7 @@ export async function signIn(
     ip: string;
     ttlHours: number;
     maxFailures: number;
+    previousLockedSessionId?: string;
     /**
      * The ceiling on the ADDRESS half of the throttle (SCRUM-376), sized for
      * an address the whole estate shares. See `AUTH_MAX_FAILURES_PER_ADDRESS`
@@ -1241,6 +1242,7 @@ export async function signIn(
         id: sessionId,
         accountId: acc!.id,
         tokenHash: hashToken(token),
+        previousLockedSessionId: opts.previousLockedSessionId,
         branchId: seat.branchId,
         expiresAt: new Date(Date.now() + opts.ttlHours * 3600_000),
       });

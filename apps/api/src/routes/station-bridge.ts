@@ -1,3 +1,5 @@
+import { session } from '@oto/db';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { FastifyRequest } from 'fastify';
 import {
@@ -107,11 +109,17 @@ export async function stationBridgeRoutes(app: App): Promise<void> {
     req: FastifyRequest,
     stationId: string,
     allowObserver: boolean,
+    releasing = false,
   ): Promise<{ row: StationRow; caller: BridgeTillCaller | null }> {
     const auth = req.requireAuth();
     const row = await loadStationRow(app.db, auth.operatorId, stationId);
     const effective = await req.effectivePermissions();
-    if (auth.stationId === stationId && holdsGrantAt(effective, auth.operatorId, row.branchId)) {
+    const [previous] = releasing && !auth.stationId
+      ? await app.db.select({ displaced: session.stationDisplacement }).from(session).where(eq(session.id, auth.sessionId))
+      : [];
+    const mayRelease = previous?.displaced?.stationId === stationId && previous.displaced.operatorId === auth.operatorId
+      && previous.displaced.branchId === auth.branchId;
+    if ((auth.stationId === stationId || mayRelease) && holdsGrantAt(effective, auth.operatorId, row.branchId)) {
       return {
         row,
         caller: platformCaller(auth.accountId, auth.operatorId, row.branchId, effective),
@@ -283,7 +291,7 @@ export async function stationBridgeRoutes(app: App): Promise<void> {
         description:
           'Take this station for this screen, on the box. A till that is not ready for selling is refused with its reason, and a live lease held by another account is refused.',
         params: Params,
-        body: z.object({ holder: z.string().min(1).max(64) }),
+        body: z.object({ holder: z.string().min(1).max(64), takeover: z.boolean().optional() }),
         response: { 200: LeaseAnswer },
       },
     },
@@ -292,7 +300,7 @@ export async function stationBridgeRoutes(app: App): Promise<void> {
       await assertStationReady(app.db, req.requireAuth().operatorId, row.id);
       const { bridge } = await bridgeForStation(app.db, row, req.log, app.env);
       const result = await bridged(() =>
-        bridge.claim(row.id, caller!, req.body.holder, actionIdOf(req)),
+        bridge.claim(row.id, caller!, req.body.holder, actionIdOf(req), req.body.takeover),
       );
       return { lease: { ...result.lease }, takenOver: result.takenOver, document: result.document };
     },
@@ -329,7 +337,7 @@ export async function stationBridgeRoutes(app: App): Promise<void> {
       },
     },
     async (req) => {
-      const { row, caller } = await standing(req, req.params.stationId, false);
+      const { row, caller } = await standing(req, req.params.stationId, false, true);
       const { bridge } = await bridgeForStation(app.db, row, req.log, app.env);
       const result = await bridged(() =>
         bridge.release(row.id, caller!, req.body.leaseId, actionIdOf(req)),

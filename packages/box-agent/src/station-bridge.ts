@@ -1543,13 +1543,18 @@ export class StationBridge {
     caller: BridgeTillCaller,
     holder: string,
     actionId: string | null,
+    takeover = false,
   ) {
     const station = this.station(stationId);
     const readiness = knownStationSellingReadiness((await this.sellingSetup(station)).readiness);
     if (station.kind === 'till' && readiness?.ready === false) {
       throw new BridgeError(409, 'STATION_NOT_READY', readiness.reasons[0]!, { reasons: readiness.reasons });
     }
+    if (takeover && !caller.can('pos:station:takeover')) {
+      throw new BridgeError(403, 'FORBIDDEN', 'Only a manager or admin can take over a till that is in use.');
+    }
     const result = await this.host.sessions.claim({
+      takeover,
       stationId,
       holder,
       holderKind: 'till',

@@ -282,11 +282,11 @@ export function createBridgeServer(options: BridgeServerOptions): BridgeServer {
         }
         case 'POST lease': {
           const caller = await till(bridge, stationId, req);
-          const body = (await readBody(req)) as { holder?: unknown };
+          const body = (await readBody(req)) as { holder?: unknown; takeover?: unknown };
           if (typeof body.holder !== 'string' || !body.holder || body.holder.length > 64) {
             throw new Refusal(400, 'VALIDATION', 'A lease needs a holder');
           }
-          const result = await bridge.claim(stationId, caller, body.holder, actionId);
+          const result = await bridge.claim(stationId, caller, body.holder, actionId, body.takeover === true);
           return send(res, 200, {
             lease: result.lease,
             takenOver: result.takenOver,

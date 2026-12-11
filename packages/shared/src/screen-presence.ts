@@ -87,6 +87,7 @@ export type TillScreen = z.infer<typeof TillScreenSchema>;
 
 /** What the heartbeat answers: when this station's screen and scanner were last heard of. */
 export const StationHeartbeatResponseSchema = z.object({
+  displaced: z.object({ stationId: z.string().uuid(), name: z.string(), since: z.string() }).optional(),
   stationId: z.string().uuid(),
   lastSeenAt: z.string(),
   scannerLastUsedAt: z.string().nullable(),

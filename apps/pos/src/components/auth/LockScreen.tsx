@@ -64,7 +64,7 @@ const LAUNCHER_URL = launcherOrigin();
  * temp module links.
  */
 export function LockScreen({ adminMode = false }: { adminMode?: boolean }) {
-  const { signIn, locked: sessionLocked, operator, unlock, logout, handoffError, offlineUnlock, sessionEnded, keptOffer } = useOperator();
+  const { signIn, locked: sessionLocked, operator, unlock, switchOperator, logout, handoffError, offlineUnlock, sessionEnded, keptOffer } = useOperator();
   /**
    * SCRUM-878 — a session that ended on the platform is not "still signed in":
    * there is nothing left to unlock, so the sign-in form is drawn in the
@@ -241,13 +241,22 @@ export function LockScreen({ adminMode = false }: { adminMode?: boolean }) {
             </p>
           )}
 
+          <Button type="button" variant="outline" className="w-full mt-4" disabled={busy} onClick={async () => {
+            setBusy(true);
+            setError(null);
+            setPassword('');
+            try { await switchOperator(); }
+            catch (err) { setError(err instanceof Error ? err.message : 'Reconnect before handing over this till.'); }
+            finally { setBusy(false); }
+          }}>Sign in as another person</Button>
           <button
             type="button"
+            disabled={busy}
             onClick={logout}
             className="mt-8 inline-flex items-center justify-center gap-2 w-full h-12 rounded-2xl border border-dashed border-foreground/20 text-foreground/60 hover:text-foreground hover:border-foreground/40 transition-colors text-sm font-medium"
           >
             <ArrowLeft className="w-4 h-4" />
-            Sign out and hand over the till
+            Sign out and free this till
           </button>
 
           <div className="flex items-center gap-2 mt-10 text-foreground/30 text-sm">
@@ -288,6 +297,7 @@ export function LockScreen({ adminMode = false }: { adminMode?: boolean }) {
         {/* SCRUM-942 — the family's form on this till's display is kept under
             an ended session too (SCRUM-878): the same line, in the same place
             and style as on the locked screen. */}
+        {sessionEnded?.handover && <Button type="button" variant="outline" disabled={busy} onClick={logout}>Sign out and free this till</Button>}
         {sessionEnded && familyFormLine && (
           <p role="status" data-testid="lock-family-form"
             className={familyForm === 'done'

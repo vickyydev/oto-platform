@@ -1,4 +1,5 @@
 import { CustomerDisplayNotice } from '@/components/shared/CustomerDisplayNotice';
+import { displacedOrder, registerSaleAtDisplacement } from '@/station/occupancy';
 import { useBandHandoff } from '@/lib/bandHandoff';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { DISPLAY_HANDOVER_WAIT } from '@/lib/displaySession';
@@ -857,6 +858,13 @@ export default function MerchStation() {
   else if (stage === 'payment') customerStage = 'payment';
   else if (stage === 'order') customerStage = 'order';
   else customerStage = 'welcome';
+
+  useEffect(() => registerSaleAtDisplacement(async () => {
+    if (completedOrder || stage === 'confirmation') return '';
+    const items = cart.map((line) => `${line.qty} x ${line.merchItem.name}${line.variantLabel ? ` (${line.variantLabel})` : ''}`);
+    return displacedOrder(items, Boolean(recovered || platformSale || saleWriter.committed || paymentStage.state.saleId),
+      saleWriter.state.kind === 'writing' || saleWriter.state.kind === 'failed' || paymentStage.busy);
+  }), [cart, completedOrder, stage, recovered, platformSale, saleWriter.committed, saleWriter.state.kind, paymentStage.busy, paymentStage.state.saleId]);
 
   const separateDisplay = useMerchDisplay(station?.stationId ?? null, {
     sessionKey: `${operator?.id ?? ''}:${station?.branchId ?? branch.id}:${station?.stationId ?? ''}:${saleEpochRef.current}`,

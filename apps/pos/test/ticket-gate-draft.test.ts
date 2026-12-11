@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { clearTicketGateDraft, readTicketGateDraft, writeTicketGateDraft, type TicketGateDraft } from '@/lib/ticketGateDraft';
+import { clearTicketGateDraft, keepDisplacedTicketGateDraft, readTicketGateDraft, writeTicketGateDraft, type TicketGateDraft } from '@/lib/ticketGateDraft';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -21,6 +21,9 @@ it('only restores the current station, branch and cashier in the same tab for a 
   expect(readTicketGateDraft(scope, 1_300_000)).toBeNull();
   navigation = 'navigate';
   expect(readTicketGateDraft(scope, 1_000_010)).toBeNull();
+  writeTicketGateDraft(draft);
+  expect(keepDisplacedTicketGateDraft(scope)).toBe(true);
+  expect(readTicketGateDraft(scope)?.visitorId).toBe('visit');
   clearTicketGateDraft();
   navigation = 'reload';
   expect(readTicketGateDraft(scope, 1_000_010)).toBeNull();

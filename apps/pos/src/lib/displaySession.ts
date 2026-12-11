@@ -645,6 +645,15 @@ export function onStaffSignOut(listener: () => void): () => void {
   };
 }
 
+/** Stop publishing and release the captured lease before clearing this screen's bridge credentials. */
+export function releaseDisplacedDisplay(stationId: string): void {
+  const channel = signOutPublisher;
+  if (!channel || channel.stationId !== stationId) return;
+  channel.signingOut = true;
+  const leaseId = channel.leaseId;
+  if (leaseId) void bridgeApi.release(stationId, leaseId).catch(() => undefined);
+}
+
 /** Capture only this browser's own publisher before the staff session ends. */
 export function takeTicketDisplayLeaseForSignOut(): Promise<string | undefined> {
   const channel = signOutPublisher;

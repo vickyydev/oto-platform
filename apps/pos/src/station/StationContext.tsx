@@ -1,3 +1,5 @@
+import { releaseDisplacedDisplay } from '@/lib/displaySession';
+import { advanceStationGeneration, stationGeneration, displacementMessage, onDisplacement, preserveDisplacedSale, reportDisplacement, setPendingLeaseTakeover } from './occupancy';
 import {
   createContext,
   useCallback,
@@ -44,7 +46,7 @@ interface StationContextValue {
   /** Why the station this device remembered is not the one it is working. */
   notice: string | null;
   /** Take a station. Rejects when the API refuses it. */
-  pick: (stationId: string, scannerMode?: ScannerMode) => Promise<void>;
+  pick: (stationId: string, scannerMode?: ScannerMode, takeover?: { expectedSince: string }) => Promise<void>;
   /** Read the list again — after the wizard has changed it, or on a retry. */
   reload: () => Promise<void>;
   /** Save a station profile on this device only: the no-API path. */
@@ -138,6 +140,14 @@ function keepStaffToken(picked: {
   });
 }
 
+function reportTakeover(err: unknown, stationId: string): boolean {
+  if (!(err instanceof ApiError) || err.code !== 'STATION_IN_USE') return false;
+  const notice = (err.details as { displaced?: { stationId?: unknown; name?: unknown; since?: unknown } } | undefined)?.displaced;
+  if (notice?.stationId !== stationId || typeof notice.name !== 'string' || typeof notice.since !== 'string') return false;
+  reportDisplacement({ stationId, name: notice.name, since: notice.since });
+  return true;
+}
+
 const failure = (err: unknown): string =>
   err instanceof Error ? err.message : 'Could not reach the platform';
 
@@ -158,7 +168,7 @@ const refusedWhileLocked = (err: unknown): boolean =>
 export function StationProvider({ children }: { children: ReactNode }) {
   const { branch, switching } = useBranch();
   const { operator, mustChangePassword, offlinePreparation, locked, tillSeat, reseat } = useOperator();
-  const scopeKey = `${branch.id}:${operator?.id ?? ''}:${mustChangePassword}:${switching}`;
+  const scopeKey = `${branch.id}:${tillSeat ?? ''}:${operator?.id ?? ''}:${mustChangePassword}:${switching}`;
   const scope = useRef({ key: scopeKey, generation: 0 });
   if (scope.current.key !== scopeKey) scope.current = { key: scopeKey, generation: scope.current.generation + 1 };
   const generation = scope.current.generation;
@@ -205,15 +215,20 @@ export function StationProvider({ children }: { children: ReactNode }) {
   // describe mock devices, so surviving a reload would only mislead.
   const [localProfiles, setLocalProfiles] = useState<Record<string, StationProfile>>({});
 
+  const pickedRef = useRef(picked);
+  pickedRef.current = picked;
+  const branchUuid = useRef(branch.apiId);
+  branchUuid.current = branch.apiId;
+  const leaving = useRef<Promise<unknown> | null>(null);
   const adopt = useCallback(
     (station: ApiStation, scannerMode?: ScannerMode, online = true) => {
-      if (branch.apiId && station.branchId !== branch.apiId) {
+      if (branchUuid.current && station.branchId !== branchUuid.current) {
         throw new ApiError(403, 'STATION_BRANCH_MISMATCH', 'This counter belongs to another park. Select a counter for the current park.');
       }
       const mode = scannerMode ?? readRemembered(branch.id)?.scannerMode;
       rememberStation(station);
       setBridgeOrigin(station.bridgeOrigin ?? null);
-      holdBoxSession(null);
+      if (pickedRef.current?.stationId !== station.id) holdBoxSession(null);
       setLaneStation(station.id);
       setActive(station);
       setPicked(toStationProfile(station, branch.id, mode));
@@ -221,14 +236,17 @@ export function StationProvider({ children }: { children: ReactNode }) {
       if (online) prepareOfflineStation(station, branch.id, mode);
       setNotice(null);
     },
-    [branch.id, branch.apiId],
+    [branch.id],
   );
 
   const pick = useCallback(
-    async (stationId: string, scannerMode?: ScannerMode) => {
+    async (stationId: string, scannerMode?: ScannerMode, takeover?: { expectedSince: string }) => {
       if (!mounted.current || switching || scope.current.generation !== generation) throw new Error('Wait for the park selection to finish, then pick a station.');
-      const picked = await stationsApi.pick(stationId);
+      if (leaving.current) await leaving.current;
+      const picked = takeover ? await stationsApi.pick(stationId, takeover) : await stationsApi.pick(stationId);
       if (!mounted.current || scope.current.generation !== generation) return;
+      advanceStationGeneration();
+      setPendingLeaseTakeover(takeover ? stationId : null);
       adopt(picked.station, scannerMode);
       keepStaffToken(picked);
     },
@@ -265,6 +283,9 @@ export function StationProvider({ children }: { children: ReactNode }) {
     }
   }, [generation, switching]);
 
+  const listReader = useRef(readList);
+  listReader.current = readList;
+
   // Read the list and re-assert the remembered station. Runs on sign-in and on
   // a branch change, which are the two moments the answer can differ — the
   // account id rather than the operator object, so a re-render of the same
@@ -291,7 +312,37 @@ export function StationProvider({ children }: { children: ReactNode }) {
   const accountRef = useRef(accountId);
   accountRef.current = accountId;
   const seat = tillSeat ?? accountId;
+  const lastScope = useRef<{ seat: string; branch: string } | null>(null);
   useEffect(() => {
+    const same = seat && lastScope.current?.seat === seat && lastScope.current.branch === branch.id;
+    const held = pickedRef.current;
+    if (same && held && !mustChangePassword && !switching) {
+      let cancelled = false;
+      const requestGeneration = stationGeneration();
+      void stationsApi.pick(held.stationId).then((answer) => {
+        if (cancelled || requestGeneration !== stationGeneration() || pickedRef.current?.stationId !== held.stationId) return;
+        adopt(answer.station, held.scannerMode);
+        keepStaffToken(answer);
+      }).catch((err: unknown) => {
+        if (cancelled || requestGeneration !== stationGeneration() || pickedRef.current?.stationId !== held.stationId) return;
+        if (reportTakeover(err, held.stationId)) return;
+        if (refusedWhileLocked(err)) { setAskAfterUnlock('resolve'); return; }
+        if (!(err instanceof ApiError) || !(err.status === 403 || err.status === 404
+          || ['STATION_IN_USE', 'STATION_NOT_READY', 'STATION_HAS_NO_BOX'].includes(err.code))) return;
+        forgetRemembered(branch.id);
+        forgetStaffToken();
+        forgetStationDevices();
+        setLaneStation(null);
+        setActive(null);
+        setPicked(null);
+        setNotice(failure(err));
+        void listReader.current();
+      });
+      return () => { cancelled = true; };
+    }
+    advanceStationGeneration();
+    lastScope.current = seat && !mustChangePassword && !switching ? { seat, branch: branch.id } : null;
+    setPendingLeaseTakeover(null);
     setBridgeOrigin(null);
     holdBoxSession(null);
     setLaneStation(null);
@@ -368,7 +419,7 @@ export function StationProvider({ children }: { children: ReactNode }) {
             setLoading(false);
             return;
           }
-          if (err instanceof ApiError && ['STATION_NOT_READY', 'STATION_HAS_NO_BOX'].includes(err.code)) {
+          if (err instanceof ApiError && ['STATION_IN_USE', 'STATION_NOT_READY', 'STATION_HAS_NO_BOX'].includes(err.code)) {
             forgetRemembered(branch.id);
             forgetStaffToken();
             setNotice(err.message);
@@ -419,8 +470,6 @@ export function StationProvider({ children }: { children: ReactNode }) {
    * kept screen never moves to another station. No answer at all keeps it, as
    * the first question does.
    */
-  const pickedRef = useRef(picked);
-  pickedRef.current = picked;
   const fleetRef = useRef(fleetAvailable);
   fleetRef.current = fleetAvailable;
   // A temporary password: the platform refuses every station question until
@@ -452,13 +501,18 @@ export function StationProvider({ children }: { children: ReactNode }) {
           return;
         }
         if (err instanceof ApiError && err.status === 403 && err.code === 'MUST_CHANGE_PASSWORD') return;
-        if (err instanceof ApiError && (err.status === 403 || err.status === 404
+        if (reportTakeover(err, held.stationId)) return;
+        if (err instanceof ApiError && err.code === 'STATION_IN_USE') {
+          forgetRemembered(branch.id);
+          setNotice(err.message);
+        } else if (err instanceof ApiError && (err.status === 403 || err.status === 404
           || ['STATION_NOT_READY', 'STATION_HAS_NO_BOX'].includes(err.code))) {
           forgetRemembered(branch.id);
           setNotice(`${held.stationName} is no longer yours to work. Pick another station.`);
         } else {
-          setNotice(failure(err));
+          return;
         }
+        forgetStaffToken();
         forgetStationDevices();
         setLaneStation(null);
         setActive(null);
@@ -489,6 +543,11 @@ export function StationProvider({ children }: { children: ReactNode }) {
   );
 
   const clearStation = useCallback(() => {
+    const held = pickedRef.current;
+    advanceStationGeneration();
+    if (held && fleetRef.current) leaving.current = stationsApi.leave(held.stationId).catch(() => undefined);
+    setPendingLeaseTakeover(null);
+    forgetStaffToken();
     forgetOfflineStation();
     setBridgeOrigin(null);
     holdBoxSession(null);
@@ -503,6 +562,31 @@ export function StationProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, [branch.id]);
+
+  useEffect(() => onDisplacement((displaced) => {
+    if (pickedRef.current?.stationId !== displaced.stationId) return;
+    advanceStationGeneration();
+    const message = displacementMessage(displaced);
+    const saved = preserveDisplacedSale();
+    releaseDisplacedDisplay(displaced.stationId);
+    setBridgeOrigin(null);
+    holdBoxSession(null);
+    pickedRef.current = null;
+    forgetRemembered(branch.id);
+    forgetOfflineStation();
+    forgetStaffToken();
+    forgetStationDevices();
+    setPendingLeaseTakeover(null);
+    setLaneStation(null);
+    setActive(null);
+    setPicked(null);
+    setNotice(message);
+    setResolved(true);
+    void saved.then((result) => {
+      if (result && mounted.current) setNotice((current) => current === message ? `${message} ${result}` : current);
+    });
+    void readList();
+  }), [branch.id, readList]);
 
   const station = fleetAvailable ? picked : localProfiles[branch.id] ?? null;
 

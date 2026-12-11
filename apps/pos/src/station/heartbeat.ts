@@ -1,3 +1,4 @@
+import { reportDisplacement, stationGeneration } from './occupancy';
 import { useEffect } from 'react';
 import type { ApiResponse } from '@oto/api-types';
 import { SCREEN_HEARTBEAT_INTERVAL_S, type StationHeartbeatResponse } from '@oto/shared';
@@ -35,8 +36,10 @@ export function useStationHeartbeat(stationId: string | null): void {
     const beat = () => {
       if (stopped || inFlight) return;
       inFlight = true;
+      const generation = stationGeneration();
       void stationHeartbeatApi
         .send()
+        .then((answer) => { if (!stopped && generation === stationGeneration()) reportDisplacement(answer?.displaced); })
         .catch(() => undefined)
         .finally(() => {
           inFlight = false;

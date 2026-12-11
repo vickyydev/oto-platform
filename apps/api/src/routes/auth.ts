@@ -187,6 +187,7 @@ export async function authRoutes(app: App): Promise<void> {
         password,
         ip: req.ip,
         ttlHours: app.env.SESSION_TTL_HOURS,
+        previousLockedSessionId: req.auth?.lockedAt && !req.auth.impersonation ? req.auth.sessionId : undefined,
         maxFailures: app.env.AUTH_MAX_FAILURES,
         // SCRUM-376: the address half has its own, much higher ceiling —
         // every till, the Console and the launcher share one address through

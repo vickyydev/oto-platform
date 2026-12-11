@@ -47,7 +47,17 @@ export interface TicketGateDraft {
   needsPhoto: boolean;
 }
 
+let displacedScope: string | null = null;
+
+export function keepDisplacedTicketGateDraft(scope: string | null): boolean {
+  displacedScope = scope;
+  if (scope && readTicketGateDraft(scope)) return true;
+  displacedScope = null;
+  return false;
+}
+
 export function clearTicketGateDraft() {
+  displacedScope = null;
   try { sessionStorage.removeItem(KEY); } catch { /* Storage can be unavailable. */ }
 }
 
@@ -55,7 +65,7 @@ export function clearTicketGateDraft() {
 // consumes it on mount. A new visit, a new tab or a different seat starts empty.
 export function readTicketGateDraft(scope: string | null, now = Date.now()): TicketGateDraft | null {
   try {
-    if (!scope || (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type !== 'reload') return null;
+    if (!scope || (scope !== displacedScope && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type !== 'reload')) return null;
     const entry = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
     const draft = entry?.draft;
     if (entry?.at > now - MAX_AGE && entry.at <= now && draft?.scope === scope && typeof draft.visitorId === 'string'

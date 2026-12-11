@@ -53,6 +53,7 @@ const operatorValue: OperatorValue = {
   locked: false,
   signIn: never,
   unlock: never,
+  switchOperator: never,
   mustChangePassword: false,
   changePassword: never,
   offlineUnlock: null,

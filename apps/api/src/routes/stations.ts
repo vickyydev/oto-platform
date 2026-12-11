@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { and, eq, isNull } from 'drizzle-orm';
-import { deviceCredential, station, stationEvent } from '@oto/db';
+import { deviceCredential, session, station, stationEvent } from '@oto/db';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import {
   STATION_DISPLAY_THEMES,
@@ -172,6 +172,7 @@ const SessionSchema = z.object({
 });
 
 const StationLinkSchema = z.object({
+  displaced: z.object({ stationId: z.string(), name: z.string(), since: z.string() }).optional(),
   stationId: z.string().uuid(),
   boxId: z.string().uuid().nullable(),
   boxName: z.string().nullable(),
@@ -272,6 +273,14 @@ export async function stationSessionRoutes(app: App): Promise<void> {
     );
   }
 
+  async function displacement(auth: { sessionId: string; operatorId: string; branchId: string | null }) {
+    const [row] = await app.db.select({ notice: session.stationDisplacement }).from(session)
+      .where(and(eq(session.id, auth.sessionId), isNull(session.stationId)));
+    const n = row?.notice;
+    return n && n.operatorId === auth.operatorId && n.branchId === auth.branchId
+      ? { stationId: n.stationId, name: n.name, since: n.since } : null;
+  }
+
   // --- The till's banner ----------------------------------------------------
 
   app.get(
@@ -287,6 +296,8 @@ export async function stationSessionRoutes(app: App): Promise<void> {
     async (req) => {
       const auth = req.requireAuth();
       if (!auth.stationId) {
+        const displaced = await displacement(auth);
+        if (displaced) return { ...await stationLink(app.db, displaced.stationId), displaced };
         throw new AppError(
           409,
           'NO_STATION_PICKED',
@@ -313,6 +324,9 @@ export async function stationSessionRoutes(app: App): Promise<void> {
     async (req) => {
       const auth = req.requireAuth();
       if (!auth.stationId) {
+        const displaced = await displacement(auth);
+        if (displaced) return { stationId: displaced.stationId, lastSeenAt: displaced.since,
+          scannerLastUsedAt: null, displaced };
         throw new AppError(
           409,
           'NO_STATION_PICKED',

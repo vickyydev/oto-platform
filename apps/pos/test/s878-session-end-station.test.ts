@@ -4,6 +4,8 @@ import { ApiError, NetworkError } from '@/api/client';
 import { stationsApi } from '@/api/platform';
 import * as branchContext from '@/branch/BranchContext';
 import * as operatorContext from '@/auth/OperatorContext';
+import { heldSalesApi } from '@/api/heldSales';
+import { holdDisplacedTicket, reportDisplacement, registerSaleAtDisplacement } from '@/station/occupancy';
 import { setBridgeOrigin } from '@/api/bridge';
 import { setLaneStation } from '@/lib/lane';
 import { StationProvider, type useStation } from '@/station/StationContext';
@@ -44,7 +46,7 @@ type List = Awaited<ReturnType<typeof stationsApi.mine>>;
 
 function setUp() {
   const session = {
-    operator: { id: 'zz-test-ann' }, mustChangePassword: false, offlinePreparation: null, locked: false,
+    operator: { id: 'zz-test-ann' }, mustChangePassword: false, offlinePreparation: null as Operator['offlinePreparation'], locked: false,
     tillSeat: 'zz-test-ann#1', reseat: 0,
   };
   vi.spyOn(branchContext, 'useBranch').mockReturnValue({ branch: park, branches: [park], switching: false, setActiveBranchId: () => {} });
@@ -220,5 +222,53 @@ describe('SCRUM-878 — the station of a screen carried on by a new session', ()
       await vi.waitFor(() => expect(value().station?.stationId).toBe(STATION));
       expect(pick).toHaveBeenCalledTimes(2);
     } finally { hook.unmount(); }
+  });
+});
+
+describe('SCRUM-1253 station checks while the till is open', () => {
+  const update = { operator: { id: 'ZZ TEST offline shift' } } as Operator['offlinePreparation'];
+
+  it('retains the mounted sale during a quiet recheck, including a lost answer', async () => {
+    const { hook, value, set, pick } = await atTheStation();
+    try {
+      let reject!: (error: Error) => void;
+      pick.mockImplementationOnce(() => new Promise((_resolve, refuse) => { reject = refuse; }));
+      const before = value().active;
+      set({ offlinePreparation: update });
+      expect(value().active).toBe(before);
+      expect(value().resolved).toBe(true);
+      reject(new NetworkError());
+      await flush();
+      expect(value().active).toBe(before);
+      expect(value().station?.stationId).toBe(STATION);
+    } finally { hook.unmount(); }
+  });
+
+  it('returns to the picker on a definite station refusal', async () => {
+    const { hook, value, set, pick, memory } = await atTheStation();
+    try {
+      pick.mockRejectedValueOnce(new ApiError(409, 'STATION_IN_USE', 'The till is occupied.'));
+      set({ offlinePreparation: update });
+      await vi.waitFor(() => expect(value().station).toBeNull());
+      expect(value().notice).toBe('The till is occupied.');
+      expect(memory.has(key)).toBe(false);
+    } finally { hook.unmount(); }
+  });
+
+  it('shows the displaced holder who took over and preserves the sale once', async () => {
+    const { hook, value } = await atTheStation();
+    const hold = vi.spyOn(heldSalesApi, 'hold').mockResolvedValue({} as Awaited<ReturnType<typeof heldSalesApi.hold>>);
+    const save = vi.fn(() => holdDisplacedTicket('ZZ TEST unpaid sale', true));
+    const remove = registerSaleAtDisplacement(save);
+    try {
+      const notice = { stationId: STATION, name: 'ZZ TEST Manager', since: new Date().toISOString() };
+      reportDisplacement(notice);
+      reportDisplacement(notice);
+      await vi.waitFor(() => expect(value().notice).toContain('The sale is in Held sales under Till taken over.'));
+      expect(value().notice).toContain('This till was taken over by ZZ TEST Manager at');
+      expect(value().station).toBeNull();
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(hold).toHaveBeenCalledWith('ZZ TEST unpaid sale', expect.objectContaining({ kind: 'part_paid', actionId: expect.any(String) }));
+    } finally { remove(); hook.unmount(); }
   });
 });

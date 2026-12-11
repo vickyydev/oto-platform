@@ -14,6 +14,7 @@ import {
   stationDevice,
   stationEvent,
   stationStaff,
+  stationSeat,
   BOX_COMMAND_KINDS,
   type BoxCommandKind,
   type BoxRole,
@@ -51,14 +52,14 @@ import { AppError } from '../lib/errors';
 import { boxBridgeOrigin, boxBridgeWarning, readBoxBridgeOrigin, type BoxBridgePolicy } from '../lib/box-bridge-origin';
 import { pgErrorOf } from '../lib/scrub';
 import { holdsGrantAt } from './access-control';
-import { resolveEffectivePermissions } from './permissions';
+import { hasPermission, resolveEffectivePermissions } from './permissions';
 import { audit } from './audit';
 import { claimClientId, markReplay } from './client-id';
 import { BOOTH_CODE_PREFIX_RULE, isBoothCodePrefix } from './booth-admin';
 import { refuseDisplayPastLimit } from './display';
 import { boxSettings, issueClaimCode, mintClaimCode, normaliseClaimCode, sha256Hex } from './box';
 import { atBranch } from '../lib/staff-scope';
-import { mintStaffToken, staffTokenSettings, type MintedStaffToken } from './staff-token';
+import { mintStaffToken, revokeStaffTokens, staffTokenSettings, type MintedStaffToken } from './staff-token';
 import { withTx, type Exec, type OpContext } from './tx';
 import type { Env } from '../env';
 import { lockActiveOrganisation } from './organisation-archive';
@@ -107,6 +108,7 @@ import { printerReading } from './printer-reading';
  * that before the first sale — and nothing else.
  */
 export interface PickableStation {
+  inUse: { name: string; since: string; lastSeenAt: string; mine: boolean; canTakeover: boolean } | null;
   ready: boolean;
   reasons: string[];
   id: string;
@@ -624,7 +626,7 @@ export async function loadCredential(
  */
 export async function listPickableStations(
   db: Db,
-  ctx: { operatorId: string; branchId: string | null; accountId: string },
+  ctx: { operatorId: string; branchId: string | null; accountId: string; sessionId: string; canTakeover: boolean },
 ): Promise<PickableStation[]> {
   /**
    * A platform-wide account that has not picked a branch yet. An empty list is
@@ -665,9 +667,14 @@ export async function listPickableStations(
     )
     .orderBy(asc(station.name));
 
+  const occupants = new Map((rows.length ? await liveSeatQuery(db)
+    .where(inArray(stationSeat.stationId, rows.map((row) => row.id))) : [])
+    .map((s) => [s.stationId, { name: s.name, since: s.since.toISOString(),
+      lastSeenAt: s.lastSeenAt.toISOString(), mine: s.sessionId === ctx.sessionId, canTakeover: ctx.canTakeover }]));
   const readiness = await readStationsSellingReadiness(db, ctx.operatorId, rows);
   return rows.map((r) => ({
     ...readiness.get(r.id)!,
+    inUse: occupants.get(r.id) ?? null,
     id: r.id,
     name: r.name,
     kind: r.kind,
@@ -725,12 +732,40 @@ export interface PickedStation {
   staffTokenUnavailable: string | null;
 }
 
+function liveSeatQuery(exec: Exec) {
+  return exec.select({
+    stationId: stationSeat.stationId, sessionId: stationSeat.sessionId, since: stationSeat.since,
+    accountId: account.id, name: sql<string>`coalesce(${employee.name}, 'Staff member')`,
+    lastSeenAt: sql<Date>`greatest(${sessionTable.lastSeenAt}, ${station.lastSeenAt})`.mapWith(sessionTable.lastSeenAt),
+  }).from(stationSeat)
+    .innerJoin(station, eq(station.id, stationSeat.stationId))
+    .innerJoin(sessionTable, and(eq(sessionTable.id, stationSeat.sessionId),
+      eq(sessionTable.stationId, stationSeat.stationId), isNull(sessionTable.revokedAt),
+      sql`${sessionTable.expiresAt} > now()`))
+    .innerJoin(account, and(eq(account.id, sessionTable.accountId), eq(account.status, 'active')))
+    .leftJoin(employee, eq(employee.id, account.employeeId));
+}
+
+export async function leaveStation(db: Db, ctx: OpContext, sessionId: string, expectedStationId: string | null) {
+  if (!expectedStationId) return { ok: true };
+  await withTx(db, ctx, 'session.station_leave', async (tx) => {
+    const [left] = await tx.update(sessionTable).set({ stationId: null, stationDisplacement: null })
+      .where(and(eq(sessionTable.id, sessionId), eq(sessionTable.stationId, expectedStationId)))
+      .returning({ id: sessionTable.id });
+    if (left) await revokeStaffTokens(tx, { sessionId }, 'station_changed');
+    if (left) await audit.record(tx, { ...ctx, actorAccountId: ctx.actorAccountId ?? null, action: 'session.station_leave', entityType: 'station',
+      entityId: expectedStationId, before: { sessionId }, after: { stationId: null } });
+  });
+  return { ok: true };
+}
+
 export async function pickStation(
   db: Db,
   ctx: OpContext,
   auth: { accountId: string; operatorId: string; branchId: string | null; sessionId: string; stationId: string | null },
   stationId: string,
   env?: Env,
+  options: { takeover?: boolean; expectedSince?: string } = {},
 ): Promise<PickedStation> {
   const [row] = await db
     .select()
@@ -807,15 +842,61 @@ export async function pickStation(
   let minted: MintedStaffToken | null = null;
   let unavailable: string | null = null;
   await withTx(db, ctx, 'session.station_pick', async (tx) => {
+    if (row.kind === 'till') {
+      // A row always exists here, including on the very first pick. Locking it
+      // without writing it serialises contenders without rotating box settings.
+      await tx.select({ id: station.id }).from(station).where(eq(station.id, row.id)).for('update');
+      const [occupant] = await liveSeatQuery(tx).where(eq(stationSeat.stationId, row.id));
+      const ids = [...new Set([auth.sessionId, ...(occupant ? [occupant.sessionId] : [])])].sort();
+      const sessions = await tx.select().from(sessionTable).where(inArray(sessionTable.id, ids))
+        .orderBy(asc(sessionTable.id)).for('update');
+      const current = sessions.find((s) => s.id === auth.sessionId);
+      const previous = sessions.find((s) => s.id === occupant?.sessionId);
+      const held = occupant && previous?.stationId === row.id && !previous.revokedAt
+        && previous.expiresAt > new Date() ? occupant : undefined;
+      const sameScreen = held && current?.previousLockedSessionId === held.sessionId && previous?.lockedAt;
+      if (options.takeover && !hasPermission(effective, 'pos:station:takeover', { operatorId: auth.operatorId, branchId: row.branchId })) {
+        throw new AppError(403, 'FORBIDDEN', 'Only a manager or admin can take over a till that is in use.');
+      }
+      if (held && held.sessionId !== auth.sessionId) {
+        if (!sameScreen && (!options.takeover || (options.expectedSince && held.since.toISOString() !== options.expectedSince))) {
+          const since = held.since.toISOString();
+          throw new AppError(409, 'STATION_IN_USE',
+            `${row.name} is in use by ${held.name} since ${since}. A manager can take it over.`,
+            { heldBy: { name: held.name }, since, lastSeenAt: held.lastSeenAt.toISOString(),
+              ...(current?.stationDisplacement?.stationId === row.id && { displaced: {
+                stationId: row.id, name: current.stationDisplacement.name, since: current.stationDisplacement.since,
+              } }) });
+        }
+        const [actor] = await tx.select({ name: employee.name }).from(account)
+          .leftJoin(employee, eq(employee.id, account.employeeId)).where(eq(account.id, auth.accountId));
+        const since = new Date().toISOString();
+        const name = actor?.name ?? 'Staff member';
+        await tx.update(sessionTable).set({ stationId: null,
+          ...(sameScreen && { revokedAt: new Date(), revokedReason: 'screen_handoff' }), stationDisplacement: {
+          stationId: row.id, operatorId: row.operatorId, branchId: row.branchId, name, since,
+        } }).where(eq(sessionTable.id, held.sessionId));
+        await revokeStaffTokens(tx, { sessionId: held.sessionId }, 'station_changed');
+        await audit.record(tx, { ...ctx, actorAccountId: auth.accountId, operatorId: row.operatorId, branchId: row.branchId,
+          action: sameScreen ? 'session.station_handoff' : 'station.takeover', entityType: 'station', entityId: row.id,
+          before: { accountId: held.accountId, name: held.name, sessionId: held.sessionId },
+          after: { accountId: auth.accountId, name, sessionId: auth.sessionId } });
+      }
+      if (held?.sessionId !== auth.sessionId) {
+        await tx.insert(stationSeat).values({ stationId: row.id, sessionId: auth.sessionId })
+          .onConflictDoUpdate({ target: stationSeat.stationId, set: { sessionId: auth.sessionId, since: new Date() } });
+      }
+    }
     // The authorization above belongs to the captured operator and branch.
     // A concurrent operator/branch selection must not attach this old till
     // or mint its shift token after the session moved. UPDATE rechecks these
     // predicates after waiting for the same row lock used by the switch.
     const [picked] = await tx
       .update(sessionTable)
-      .set({ stationId: row.id })
+      .set({ stationId: row.id, stationDisplacement: null, previousLockedSessionId: null })
       .where(and(
-        eq(sessionTable.id, auth.sessionId),
+        eq(sessionTable.id, auth.sessionId), isNull(sessionTable.revokedAt), isNull(sessionTable.lockedAt),
+        sql`${sessionTable.expiresAt} > now()`,
         eq(sessionTable.accountId, auth.accountId),
         eq(sessionTable.branchId, row.branchId),
         sql`coalesce(${sessionTable.operatorOverride},

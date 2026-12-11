@@ -27,6 +27,7 @@ import {
   saleHold,
   saleLine,
   saleTierClaim,
+  session,
   station,
   ticketPackage,
   tier,
@@ -3808,6 +3809,8 @@ function assertSameLines(
 
 /** How a commit prices its promo codes. Only the offline replay sets it. */
 export interface CommitSaleOptions {
+  /** Online till screen that submitted a fresh sale. Box replay keeps its original authority. */
+  tillSessionId?: string;
   promoPricing?: PromoPricing;
   /** Only a box replay selects the policy that originally priced its money. */
   replayEngineVersion?: typeof PRICING_ENGINE_VERSION | typeof LEGACY_SATANG_ENGINE_VERSION;
@@ -4091,7 +4094,19 @@ export async function commitSale(
     await refuseCancelledStays(tx, actor.operatorId, input.lines ?? []);
   }
 
-  const [st] = await tx.select().from(station).where(eq(station.id, input.stationId)).limit(1);
+  const readStation = tx.select().from(station).where(eq(station.id, input.stationId)).limit(1);
+  const [st] = await (options.tillSessionId ? readStation.for('key share') : readStation);
+  if (st?.kind === 'till' && st.operatorId === actor.operatorId && options.tillSessionId) {
+    // Serialise with takeover in the same station-then-session order. A sale
+    // committed before displacement remains replayable through the path above.
+    const [screen] = await tx.select({ displaced: session.stationDisplacement }).from(session)
+      .where(eq(session.id, options.tillSessionId)).for('share');
+    const displaced = screen?.displaced;
+    if (displaced?.stationId === st.id && displaced.operatorId === st.operatorId && displaced.branchId === st.branchId) {
+      throw errors.conflict('STATION_IN_USE', `This till was taken over by ${displaced.name}. Pick another station.`,
+        { displaced: { stationId: st.id, name: displaced.name, since: displaced.since } });
+    }
+  }
   if (!st || st.operatorId !== actor.operatorId) throw errors.notFound('Station not found');
   if (st.archivedAt) throw errors.badRequest('That station has been taken off the floor');
   // SCRUM-343 — before anything is priced or written: a till claiming a lane it

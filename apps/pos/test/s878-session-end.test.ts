@@ -374,6 +374,27 @@ describe('SCRUM-878 — the twelve-hour mark at the till', () => {
 });
 
 describe('SCRUM-878 — a different person signs in over the kept sale', () => {
+  it('hands a locked iPad to another signed-in seller and keeps the parked sale until accepted', async () => {
+    const { hook, value } = await signedIn();
+    try {
+      const seat = value().tillSeat;
+      setSaleAtStake('till', true);
+      value().lockNow();
+      await value().switchOperator();
+      expect(seam.lock).toHaveBeenCalled();
+      expect(seam.signOut).not.toHaveBeenCalled();
+      expect(value().sessionEnded?.handover).toBe(true);
+      expect(value().sessionEnded?.saleKept).toBe(true);
+      who = { ...BEN, branchId: 'zz-test-park', operatorId: 'zz-test-operator' };
+      await value().signIn('ZZ TEST other login', PASSWORD);
+      expect(value().keptOffer?.startedBy).toBe(ANN.name);
+      expect(value().locked).toBe(true);
+      value().continueKept();
+      expect(value().locked).toBe(false);
+      expect(value().tillSeat).toBe(seat);
+    } finally { hook.unmount(); }
+  });
+
   async function endedMidCart() {
     const till = await signedIn();
     const seat = till.value().tillSeat;

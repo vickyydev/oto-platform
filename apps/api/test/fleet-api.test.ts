@@ -433,6 +433,7 @@ describe('the station picker — the visibility rule (S2-04)', () => {
       'boxStatus',
       'deviceCount',
       'id',
+      'inUse',
       'kind',
       'name',
       'ready',

@@ -12162,6 +12162,13 @@ export interface paths {
                     content: {
                         "application/json": {
                             stations: {
+                                inUse: {
+                                    name: string;
+                                    since: string;
+                                    lastSeenAt: string;
+                                    mine: boolean;
+                                    canTakeover: boolean;
+                                } | null;
                                 ready: boolean;
                                 reasons: string[];
                                 /** Format: uuid */
@@ -12212,6 +12219,9 @@ export interface paths {
                     "application/json": {
                         /** Format: uuid */
                         stationId: string;
+                        takeover?: boolean;
+                        /** Format: date-time */
+                        expectedSince?: string;
                     };
                 };
             };
@@ -12251,7 +12261,7 @@ export interface paths {
                                 offlineWalletCapSatang: number | null;
                                 devices: {
                                     /** @enum {string} */
-                                    role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
+                                    role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "order_check" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
                                     /** Format: uuid */
                                     deviceId: string;
                                     label: string;
@@ -12292,7 +12302,30 @@ export interface paths {
             };
         };
         post?: never;
-        delete?: never;
+        delete: {
+            parameters: {
+                query?: {
+                    stationId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -12354,7 +12387,7 @@ export interface paths {
                                 offlineWalletCapSatang: number | null;
                                 devices: {
                                     /** @enum {string} */
-                                    role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
+                                    role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "order_check" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
                                     /** Format: uuid */
                                     deviceId: string;
                                     label: string;
@@ -12419,7 +12452,7 @@ export interface paths {
                         /** @default [] */
                         devices?: {
                             /** @enum {string} */
-                            role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
+                            role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "order_check" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
                             /** Format: uuid */
                             deviceId: string;
                         }[];
@@ -12475,7 +12508,7 @@ export interface paths {
                                 offlineWalletCapSatang: number | null;
                                 devices: {
                                     /** @enum {string} */
-                                    role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
+                                    role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "order_check" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
                                     /** Format: uuid */
                                     deviceId: string;
                                     label: string;
@@ -12568,7 +12601,7 @@ export interface paths {
                                 offlineWalletCapSatang: number | null;
                                 devices: {
                                     /** @enum {string} */
-                                    role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
+                                    role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "order_check" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
                                     /** Format: uuid */
                                     deviceId: string;
                                     label: string;
@@ -12662,7 +12695,7 @@ export interface paths {
                         /** @default [] */
                         devices?: {
                             /** @enum {string} */
-                            role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
+                            role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "order_check" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
                             /** Format: uuid */
                             deviceId: string;
                         }[];
@@ -12717,7 +12750,7 @@ export interface paths {
                                 offlineWalletCapSatang: number | null;
                                 devices: {
                                     /** @enum {string} */
-                                    role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
+                                    role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "order_check" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
                                     /** Format: uuid */
                                     deviceId: string;
                                     label: string;
@@ -13631,7 +13664,7 @@ export interface paths {
                                 stationId: string;
                                 stationName: string;
                                 /** @enum {string} */
-                                role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
+                                role: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "order_check" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
                             }[];
                         };
                     };
@@ -14014,6 +14047,11 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            displaced?: {
+                                stationId: string;
+                                name: string;
+                                since: string;
+                            };
                             /** Format: uuid */
                             stationId: string;
                             /** Format: uuid */
@@ -14076,6 +14114,12 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            displaced?: {
+                                /** Format: uuid */
+                                stationId: string;
+                                name: string;
+                                since: string;
+                            };
                             /** Format: uuid */
                             stationId: string;
                             lastSeenAt: string;
@@ -15923,7 +15967,7 @@ export interface paths {
                          */
                         kind?: "receipt" | "kitchen_ticket" | "bar_ticket" | "kids_wristband" | "adult_wristband" | "credit_voucher" | "item_voucher" | "booth_voucher" | "test_page";
                         /** @enum {string} */
-                        role?: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
+                        role?: "receipt" | "kids_band" | "adult_band" | "dropoff_band" | "kitchen" | "bar" | "order_check" | "scanner" | "card_terminal" | "qr_terminal" | "gate" | "cash_drawer";
                         copies?: number;
                     };
                 };
@@ -50224,6 +50268,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         holder: string;
+                        takeover?: boolean;
                     };
                 };
             };

@@ -49,6 +49,8 @@ describe('SCRUM-878 — the lock screen of a till whose session has ended', () =
     const html = draw(base);
     expect(html).toContain('ZZ TEST Ann is still signed in — enter your password to continue.');
     expect(html).toContain('Unlock');
+    expect(html).toContain('Sign in as another person');
+    expect(html).toContain('Sign out and free this till');
     expect(html).not.toContain('lock-session-ended');
   }, 60_000);
 

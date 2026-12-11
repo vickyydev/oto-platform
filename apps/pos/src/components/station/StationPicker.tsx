@@ -1,3 +1,7 @@
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { useState } from 'react';
 import { useLocation } from 'wouter';
 import {
@@ -42,17 +46,20 @@ export function StationPicker() {
   const [location, navigate] = useLocation();
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const [confirm, setConfirm] = useState<PickableStation | null>(null);
+  const mayTakeOver = can('pos:station:takeover');
   const mayConfigure = can('admin:station:create');
   const mayEdit = can('admin:station:update');
 
-  const take = async (target: PickableStation) => {
+  const take = async (target: PickableStation, takeover = false) => {
     if (busyId || target.ready === false) return;
     setBusyId(target.id);
     try {
-      await pick(target.id);
+      if (takeover && target.inUse) await pick(target.id, undefined, { expectedSince: target.inUse.since });
+      else await pick(target.id);
       toast({
         title: `${target.name} is yours`,
-        description: target.boxId
+        description: takeover ? 'Taking over the box connection. The till will keep trying until it connects.' : target.boxId
           ? `Printing and scanning run through ${target.boxName ?? 'its box'}.`
           : 'No box is assigned to this station yet, so nothing will print.',
       });
@@ -139,7 +146,8 @@ export function StationPicker() {
                   station={s}
                   active={s.id === station?.stationId}
                   busy={busyId === s.id}
-                  onSelect={() => void take(s)}
+                  mayTakeOver={s.inUse?.canTakeover ?? mayTakeOver}
+                  onSelect={() => s.inUse && !s.inUse.mine && (s.inUse.canTakeover ?? mayTakeOver) ? setConfirm(s) : void take(s)}
                 />
               ))}
             </div>
@@ -167,6 +175,18 @@ export function StationPicker() {
           </div>
         </div>
       </Card>
+      <AlertDialog open={confirm !== null} onOpenChange={(open) => { if (!open) setConfirm(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Take over {confirm?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>{confirm?.inUse?.name} will have to pick another station.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { if (confirm) void take(confirm, true); }}>Take over this till</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </StationShell>
   );
 }
@@ -175,11 +195,13 @@ export function StationTile({
   station,
   active,
   busy,
+  mayTakeOver,
   onSelect,
 }: {
   station: PickableStation;
   active: boolean;
   busy: boolean;
+  mayTakeOver?: boolean;
   onSelect: () => void;
 }) {
   const box = boxState(station.boxStatus);
@@ -223,6 +245,13 @@ export function StationTile({
           <span className="truncate text-amber-600 dark:text-amber-400">No box assigned</span>
         )}
       </div>
+      {station.inUse && (
+        <p className="mt-2 text-sm">
+          In use by {station.inUse.name} since {new Date(station.inUse.since).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })},
+          {' '}last seen {Math.max(0, Math.floor((Date.now() - Date.parse(station.inUse.lastSeenAt)) / 60_000))} min ago.
+          {!station.inUse.mine && mayTakeOver && <span className="block font-semibold">Take over this till</span>}
+        </p>
+      )}
       {station.ready === false && (
         <p className="mt-2 text-xs text-muted-foreground">{station.reasons?.[0] ?? 'Not ready for selling'}</p>
       )}

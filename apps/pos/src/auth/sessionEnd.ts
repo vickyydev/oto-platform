@@ -110,7 +110,7 @@ export function readSessionEnd(): SavedSessionEnd | null {
         ...(survives ? { rungUpSaleId: survives, rungUpSurface: 'till' } : {}) };
     }
     return {
-      ended: { name: ended.name, expired: ended.expired, afterHours: ended.afterHours ?? null, saleKept: survives !== null },
+      ended: { ...(ended.handover === true && { handover: true }), name: ended.name, expired: ended.expired, afterHours: ended.afterHours ?? null, saleKept: survives !== null },
       kept: back,
     };
   } catch {
@@ -123,6 +123,7 @@ export const SESSION_END_SLACK_MS = 60_000;
 
 /** What the sign-in screen says about the session that has just ended. */
 export interface SessionEnded {
+  handover?: boolean;
   /** Who was signed in. */
   name: string;
   /** The session reached the end it was given, rather than being ended from elsewhere. */
@@ -232,6 +233,7 @@ export function hoursInWords(hours: number): string {
 
 /** The sign-in screen's one line, in the till's own English. */
 export function sessionEndedLine(ended: SessionEnded): string {
+  if (ended.handover) return `Sign in to take this screen.${ended.saleKept ? ' The sale in progress is kept on this till.' : ''}`;
   const what = ended.expired && ended.afterHours !== null && ended.afterHours > 0
     ? `The session of ${ended.name} ended after ${hoursInWords(ended.afterHours)}.`
     : `The session of ${ended.name} has ended.`;

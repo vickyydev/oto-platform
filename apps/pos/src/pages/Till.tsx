@@ -1,6 +1,7 @@
 import { CustomerDisplayNotice } from '@/components/shared/CustomerDisplayNotice';
+import { holdDisplacedTicket, registerSaleAtDisplacement } from '@/station/occupancy';
 import { isNannyOnShift, useLiveNannyRoster } from '@/lib/nannyRoster';
-import { clearTicketGateDraft, readTicketGateDraft, writeTicketGateDraft } from '@/lib/ticketGateDraft';
+import { clearTicketGateDraft, keepDisplacedTicketGateDraft, readTicketGateDraft, writeTicketGateDraft } from '@/lib/ticketGateDraft';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { formatStoredPhone } from '@/lib/phoneUtils';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -4274,6 +4275,22 @@ export default function Till() {
     // SCRUM-853 — no sale is written while the voucher price is not in.
     awaitingPrice: voucherPricePending,
   });
+  useEffect(() => registerSaleAtDisplacement(async () => {
+    if (!holdSaleId && !lines.length) return '';
+    const partPaid = paidOnScreen > 0;
+    if (!holdSaleId) {
+      if (keepDisplacedTicketGateDraft(draftScope)) return 'The visit draft is saved on this screen. Reopen it at this station.';
+      if (saleWriter.state.kind === 'writing' || paymentStage.busy) {
+        return 'The sale may have reached the platform. Check History before taking payment.';
+      }
+      const items = lines.map((line) => `${line.ticketType.name} (${line.kids} children, ${line.adults} adults)`);
+      return `The cart was not rung up. Items to re-enter: ${items.join(', ')}.`;
+    }
+    if ((partPaid ? holdReasons.partPaid : holdReasons.hold) !== null) {
+      return 'The sale could not be held. Check its current payment in History before taking payment.';
+    }
+    return holdDisplacedTicket(holdSaleId, partPaid);
+  }), [holdSaleId, lines, paidOnScreen, holdReasons.hold, holdReasons.partPaid, draftScope, saleWriter.state.kind, paymentStage.busy]);
   const holdDefaultLabel =
     resumed?.held?.label ?? (customerNickname.trim() || member?.nickname || '');
   const heldDesk = useHeldSaleDesk({

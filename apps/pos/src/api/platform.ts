@@ -898,6 +898,7 @@ export interface ApiStation {
  * the moment they try to hand somebody a receipt.
  */
 export interface PickableStation {
+  inUse?: { name: string; since: string; lastSeenAt: string; mine: boolean; canTakeover?: boolean } | null;
   /** Absent only while talking to an older API during rollout. */
   ready?: boolean;
   reasons?: string[];
@@ -1021,7 +1022,8 @@ export const stationsApi = {
    * that account's list — a list that hides something is not a permission
    * check, so the refusal stands whether or not a picker ever showed it.
    */
-  pick: (stationId: string) =>
+  leave: (stationId: string) => api.delete<{ ok: boolean }>(`/me/session/station?stationId=${encodeURIComponent(stationId)}`),
+  pick: (stationId: string, takeover?: { expectedSince: string }) =>
     api.put<{
       station: ApiStation;
       /**
@@ -1031,7 +1033,7 @@ export const stationsApi = {
        */
       staffToken: { token: string; jti: string; expiresAt: string } | null;
       staffTokenUnavailable: string | null;
-    }>('/me/session/station', { stationId }),
+    }>('/me/session/station', { stationId, ...(takeover && { takeover: true, expectedSince: takeover.expectedSince }) }),
   /**
    * One station whole, for the settings screen. The pick response carries no
    * staff list, so editing "who may use it" has to start from the record

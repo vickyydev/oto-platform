@@ -12,7 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { archivedAt, core, idPk, timestamps } from './helpers';
-import { account, branch, operator } from './tenancy';
+import { account, branch, operator, session } from './tenancy';
 
 // --- The fleet: boxes, stations, devices and credentials (schema `core`) ----
 //
@@ -847,3 +847,10 @@ export const signingKey = core.table(
     ),
   ],
 );
+
+/** Occupancy changes independently of the station's box configuration. */
+export const stationSeat = core.table('station_seat', {
+  stationId: uuid('station_id').primaryKey().references(() => station.id, { onDelete: 'cascade' }),
+  sessionId: uuid('session_id').notNull().references(() => session.id, { onDelete: 'cascade' }),
+  since: timestamp('since', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+}, (t) => [index('station_seat_session_idx').on(t.sessionId)]);

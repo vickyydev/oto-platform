@@ -26448,6 +26448,35 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "inUse": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "since": {
+                                "type": "string"
+                              },
+                              "lastSeenAt": {
+                                "type": "string"
+                              },
+                              "mine": {
+                                "type": "boolean"
+                              },
+                              "canTakeover": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "since",
+                              "lastSeenAt",
+                              "mine",
+                              "canTakeover"
+                            ],
+                            "additionalProperties": false,
+                            "nullable": true
+                          },
                           "ready": {
                             "type": "boolean"
                           },
@@ -26505,6 +26534,7 @@
                           }
                         },
                         "required": [
+                          "inUse",
                           "ready",
                           "reasons",
                           "id",
@@ -26544,6 +26574,13 @@
                   "stationId": {
                     "type": "string",
                     "format": "uuid"
+                  },
+                  "takeover": {
+                    "type": "boolean"
+                  },
+                  "expectedSince": {
+                    "type": "string",
+                    "format": "date-time"
                   }
                 },
                 "required": [
@@ -26668,6 +26705,7 @@
                                   "dropoff_band",
                                   "kitchen",
                                   "bar",
+                                  "order_check",
                                   "scanner",
                                   "card_terminal",
                                   "qr_terminal",
@@ -26854,6 +26892,40 @@
             }
           }
         }
+      },
+      "delete": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "stationId",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/branches/{branchId}/stations": {
@@ -26999,6 +27071,7 @@
                                     "dropoff_band",
                                     "kitchen",
                                     "bar",
+                                    "order_check",
                                     "scanner",
                                     "card_terminal",
                                     "qr_terminal",
@@ -27236,6 +27309,7 @@
                             "dropoff_band",
                             "kitchen",
                             "bar",
+                            "order_check",
                             "scanner",
                             "card_terminal",
                             "qr_terminal",
@@ -27430,6 +27504,7 @@
                                   "dropoff_band",
                                   "kitchen",
                                   "bar",
+                                  "order_check",
                                   "scanner",
                                   "card_terminal",
                                   "qr_terminal",
@@ -27718,6 +27793,7 @@
                                   "dropoff_band",
                                   "kitchen",
                                   "bar",
+                                  "order_check",
                                   "scanner",
                                   "card_terminal",
                                   "qr_terminal",
@@ -27954,6 +28030,7 @@
                             "dropoff_band",
                             "kitchen",
                             "bar",
+                            "order_check",
                             "scanner",
                             "card_terminal",
                             "qr_terminal",
@@ -28143,6 +28220,7 @@
                                   "dropoff_band",
                                   "kitchen",
                                   "bar",
+                                  "order_check",
                                   "scanner",
                                   "card_terminal",
                                   "qr_terminal",
@@ -30990,6 +31068,7 @@
                               "dropoff_band",
                               "kitchen",
                               "bar",
+                              "order_check",
                               "scanner",
                               "card_terminal",
                               "qr_terminal",
@@ -31514,6 +31593,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "displaced": {
+                      "type": "object",
+                      "properties": {
+                        "stationId": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "since": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "stationId",
+                        "name",
+                        "since"
+                      ],
+                      "additionalProperties": false
+                    },
                     "stationId": {
                       "type": "string",
                       "format": "uuid"
@@ -31625,6 +31724,27 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "displaced": {
+                      "type": "object",
+                      "properties": {
+                        "stationId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "since": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "stationId",
+                        "name",
+                        "since"
+                      ],
+                      "additionalProperties": false
+                    },
                     "stationId": {
                       "type": "string",
                       "format": "uuid"
@@ -35898,6 +36018,7 @@
                       "dropoff_band",
                       "kitchen",
                       "bar",
+                      "order_check",
                       "scanner",
                       "card_terminal",
                       "qr_terminal",
@@ -133878,6 +133999,9 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
+                  },
+                  "takeover": {
+                    "type": "boolean"
                   }
                 },
                 "required": [

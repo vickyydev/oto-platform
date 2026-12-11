@@ -1,3 +1,4 @@
+import { reportDisplacement, stationGeneration } from '@/station/occupancy';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CloudOff, CloudUpload, ServerOff, WifiOff } from 'lucide-react';
 import { ApiError, isMissingRoute } from '@/api/client';
@@ -131,7 +132,10 @@ function useStationLink(enabled: boolean): LinkReading {
     if (!enabled || inFlight.current) return;
     inFlight.current = true;
     try {
+      const generation = stationGeneration();
       const answer = await stationLinkApi.read();
+      if (generation !== stationGeneration()) return;
+      reportDisplacement(answer.displaced);
       setLink(answer);
       setMissing(false);
       setMisses(0);

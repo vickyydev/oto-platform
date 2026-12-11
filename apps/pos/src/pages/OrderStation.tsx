@@ -1,4 +1,5 @@
 import { CustomerDisplayNotice } from '@/components/shared/CustomerDisplayNotice';
+import { displacedOrder, registerSaleAtDisplacement } from '@/station/occupancy';
 import { useBandHandoff } from '@/lib/bandHandoff';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { DISPLAY_HANDOVER_WAIT } from '@/lib/displaySession';
@@ -1582,6 +1583,17 @@ export default function OrderStation() {
   else if (stage === 'payment') customerStage = 'payment';
   else if (stage === 'order') customerStage = 'order';
   else customerStage = 'welcome';
+
+  useEffect(() => registerSaleAtDisplacement(async () => {
+    if (completedOrder || stage === 'confirmation') return '';
+    const items = cart.map((line) => {
+      const options = [line.variantLabel, ...describeModifiers(line.menuItem, line.selectedModifiers), line.note].filter(Boolean);
+      return `${line.qty} x ${line.menuItem.name}${options.length ? ` (${options.join(', ')})` : ''}`;
+    });
+    if (orderNote) items.push(orderNote);
+    return displacedOrder(items, Boolean(platformSale || saleWriter.committed || paymentStage.state.saleId),
+      saleWriter.state.kind === 'writing' || saleWriter.state.kind === 'failed' || paymentStage.busy);
+  }), [cart, completedOrder, stage, orderNote, platformSale, saleWriter.committed, saleWriter.state.kind, paymentStage.busy, paymentStage.state.saleId]);
 
   const separateDisplay = useFnbDisplay(station?.stationId ?? null, {
     sessionKey: `${operator?.id ?? ''}:${station?.branchId ?? branch.id}:${station?.stationId ?? ''}:${orderEpochRef.current}`,

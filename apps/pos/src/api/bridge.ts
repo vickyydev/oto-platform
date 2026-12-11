@@ -1,3 +1,4 @@
+import { needsLeaseTakeover, setPendingLeaseTakeover, stationGeneration } from '@/station/occupancy';
 import {
   BRIDGE_RECEIPT_OBSERVED_INTENT,
   STATION_BRIDGE_BASE,
@@ -248,13 +249,18 @@ export const bridgeApi = {
   /** The publisher's calls (`lib/displaySession.ts`): the lease, the document, an intent. */
   session: (stationId: string) =>
     request<{ document: StationSessionDocument }>('GET', stationId, 'session'),
-  lease: (stationId: string, holder: string) =>
-    request<{ lease: { leaseId: string }; document: StationSessionDocument }>(
+  lease: async (stationId: string, holder: string) => {
+    const generation = stationGeneration();
+    const takeover = needsLeaseTakeover(stationId);
+    const claimed = await request<{ lease: { leaseId: string }; document: StationSessionDocument }>(
       'POST',
       stationId,
       'lease',
-      { holder },
-    ),
+      { holder, ...(takeover && { takeover: true }) },
+    );
+    if (takeover && generation === stationGeneration()) setPendingLeaseTakeover(null);
+    return claimed;
+  },
   renew: (stationId: string, leaseId: string) =>
     request<{ document: StationSessionDocument }>('POST', stationId, 'lease/renew', { leaseId }),
   release: (stationId: string, leaseId: string) =>

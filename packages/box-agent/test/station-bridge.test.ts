@@ -1016,3 +1016,17 @@ test("SCRUM-1060: a child's change keeps the till's action id on its fact, the s
   assert.deepEqual(events[0]!.payload, { childId, allergies: 'Peanuts, sesame' });
   r.t.close();
 });
+
+test('a live box lease changes hands only after an authorised takeover', async () => {
+  const { bridge } = await rig();
+  const first = { kind: 'till' as const, accountId: ACCOUNT, method: 'platform' as const, offlineFresh: false,
+    jti: null, can: () => false };
+  const next = { ...first, accountId: '018f0000-0000-7000-8000-000000001253' };
+  await bridge.claim(STATION_ID, first, 'first-screen', null);
+  await assert.rejects(() => bridge.claim(STATION_ID, next, 'second-screen', null, true),
+    /Only a manager or admin/);
+  const manager = { ...next, can: (p: string) => p === 'pos:station:takeover' };
+  const claimed = await bridge.claim(STATION_ID, manager, 'second-screen', null, true);
+  assert.equal(claimed.takenOver, true);
+  assert.equal(claimed.lease.accountId, next.accountId);
+});

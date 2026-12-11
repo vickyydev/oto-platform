@@ -1,3 +1,4 @@
+import { hasPermission } from '../services/permissions';
 import { boxBridgeWarning, readBoxBridgeOrigin } from '../lib/box-bridge-origin';
 import { z } from 'zod';
 import {
@@ -33,6 +34,7 @@ import {
   listDevices,
   listHeartbeats,
   listPickableStations,
+  leaveStation,
   listStations,
   loadBox,
   loadBranchForOperator,
@@ -160,6 +162,7 @@ const StationBaseSchema = z.object({
 });
 
 const PickableStationSchema = z.object({
+  inUse: z.object({ name: z.string(), since: z.string(), lastSeenAt: z.string(), mine: z.boolean(), canTakeover: z.boolean() }).nullable(),
   ready: z.boolean(),
   reasons: z.array(z.string()),
   id: z.string().uuid(),
@@ -404,6 +407,8 @@ export async function fleetRoutes(app: App): Promise<void> {
         stations: await listPickableStations(app.db, {
           operatorId: auth.operatorId,
           branchId: seated,
+          sessionId: auth.sessionId,
+          canTakeover: !!seated && hasPermission(await req.effectivePermissions(), 'pos:station:takeover', { operatorId: auth.operatorId, branchId: seated }),
           accountId: auth.accountId,
         }),
       };
@@ -420,7 +425,7 @@ export async function fleetRoutes(app: App): Promise<void> {
       schema: {
         description:
           'Take a station for this session. Refused if archived, elsewhere, or not yours. The answer carries the shift token this station’s box verifies offline (S2-06); `staffTokenUnavailable` says why there is none when this deployment has no signing key.',
-        body: z.object({ stationId: z.string().uuid() }),
+        body: z.object({ stationId: z.string().uuid(), takeover: z.boolean().optional(), expectedSince: z.string().datetime().optional() }),
         response: {
           200: z.object({
             station: StationSchema,
@@ -439,9 +444,17 @@ export async function fleetRoutes(app: App): Promise<void> {
     },
     async (req) => {
       const auth = req.requireAuth();
-      return pickStation(app.db, opCtx(req), auth, req.body.stationId, app.env);
+      return pickStation(app.db, opCtx(req), auth, req.body.stationId, app.env, req.body);
     },
   );
+
+  app.delete('/me/session/station', {
+    config: { auth: 'session' },
+    schema: { querystring: z.object({ stationId: z.string().uuid().optional() }), response: { 200: z.object({ ok: z.boolean() }) } },
+  }, async (req) => {
+    const auth = req.requireAuth();
+    return leaveStation(app.db, opCtx(req), auth.sessionId, req.query.stationId ?? auth.stationId);
+  });
 
   // --- Stations -------------------------------------------------------------
 

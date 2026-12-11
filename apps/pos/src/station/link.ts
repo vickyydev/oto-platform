@@ -1,3 +1,4 @@
+import type { StationDisplacement } from './occupancy';
 /**
  * Whether this till is working with the internet or without it, and what the
  * difference costs the person standing at it.
@@ -31,6 +32,7 @@ import type { BoxStatus } from '@/api/platform';
  * crashed cannot tell anybody it is down, and that silence is the signal.
  */
 export interface StationLink {
+  displaced?: StationDisplacement;
   stationId: string;
   boxId: string | null;
   boxName?: string | null;

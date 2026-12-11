@@ -340,6 +340,13 @@ export const session = core.table(
      * referential integrity can express, and all of which it must do first.
      */
     stationId: uuid('station_id'),
+    /** Verified prior cookie at a locked-screen password sign-in. Consumed at the next pick. */
+    previousLockedSessionId: uuid('previous_locked_session_id')
+      .references((): AnyPgColumn => session.id, { onDelete: 'set null' }),
+    /** A displaced screen must still get its notice after another manager takes over. */
+    stationDisplacement: jsonb('station_displacement').$type<{
+      stationId: string; operatorId: string; branchId: string; name: string; since: string;
+    }>(),
     /**
      * What holds this session (S2-01a). 'staff' is a person signed in at a
      * till or on the console; the other classes cover a paired display, a box
@@ -367,6 +374,7 @@ export const session = core.table(
   (t) => [
     uniqueIndex('session_token_unique').on(t.tokenHash),
     index('session_account_idx').on(t.accountId),
+    index('session_previous_locked_idx').on(t.previousLockedSessionId),
     index('session_expires_idx').on(t.expiresAt),
     index('session_account_live_idx').on(t.accountId, t.revokedAt),
     check('session_class_check', sql`${t.sessionClass} in ('staff','display','box','kiosk')`),
