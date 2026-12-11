@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { releaseLocalTill } from './release-local-till';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { walkInByPhone } from './walk-in';
@@ -30,6 +31,7 @@ const BRANCH_CODE = 'hkt-central';
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
 test.setTimeout(150_000);
+test.afterEach(releaseLocalTill);
 
 function requireFixture(): void {
   test.skip(!PHONE || !PASSWORD, 'Set POS_E2E_PHONE and POS_E2E_PASSWORD (a reception account)');

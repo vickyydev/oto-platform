@@ -1,5 +1,8 @@
 import { expect, request as playwrightRequest, test, type Page } from '@playwright/test';
+import { releaseLocalTill } from './release-local-till';
 import { walkInByPhone } from './walk-in';
+
+test.afterEach(releaseLocalTill);
 
 /**
  * THE LUCKY WHEEL VOUCHER AT THE TICKET TILL — the closing audit's till findings
@@ -252,7 +255,7 @@ test('C1 — a voucher left on an unpaid sale is voided by choice and used on a 
   const left = await pay(page);
   await page.getByLabel('Lock screen').click();
   await expect(page.getByRole('heading', { name: 'Locked', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /Sign out and hand over the till/ }).click();
+  await page.getByRole('button', { name: 'Sign out and free this till', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Oto POS is locked' })).toBeVisible();
   await signIn(page, ADMIN_PHONE.replace(/^\+66/, ''), ADMIN_PASSWORD);
 

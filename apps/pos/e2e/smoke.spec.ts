@@ -61,7 +61,7 @@ async function signOut(page: Page): Promise<void> {
   await page.getByLabel('Lock screen').click();
   const completed = page.waitForResponse(response => response.url().endsWith('/api/auth/sign-out')
     && response.request().method() === 'POST');
-  await page.getByRole('button', { name: /Sign out and hand over the till/ }).click();
+  await page.getByRole('button', { name: 'Sign out and free this till', exact: true }).click();
   expect((await completed).status()).toBe(200);
   signedOutPages.add(page);
   await expect(page.getByRole('heading', { name: 'Oto POS is locked' })).toBeVisible();
@@ -246,10 +246,7 @@ async function pairedDisplay(browser: Browser, staff: Page, baseURL: string, str
     expect(stationResponse.status()).toBe(200);
     const { station } = await stationResponse.json();
     expect(station.name === STATION_NAME && station.branchId === me.branch.id && station.boxId === link.boxId).toBe(true);
-    const selected = await admin.put('/api/me/session/station', {
-      data: { stationId: link.stationId }, headers: { 'Idempotency-Key': `display-smoke-station-${crypto.randomUUID()}` },
-    });
-    expect(selected.status()).toBe(200);
+    // The cashier keeps the station while the manager pairs its customer display.
 
     await display.goto('/display');
     await expect(display.getByRole('heading', { name: 'Set up this display' })).toBeVisible();
