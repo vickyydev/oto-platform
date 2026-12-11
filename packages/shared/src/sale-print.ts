@@ -46,6 +46,7 @@ import { summarizeTax, type TaxBreakdown } from './tax';
 // --- What a sale is, for printing ------------------------------------------------
 
 export interface PickupStayTiming {
+  service?: 'drop_off' | 'nanny';
   checkedInAt: string | null;
   bookedMinutes: number | null;
   scheduledFor: string | null;
@@ -71,7 +72,7 @@ export interface SalePrintLine {
     pickupCode?: string;
     takeaway?: boolean;
     noServe?: boolean;
-    doorChoice?: { service: string; arrival?: string };
+    doorChoice?: { service: string; arrival?: string; nannyHours?: number };
     /** SCRUM-1203 — the campaign the line was sold under (api `services/campaigns.ts`). */
     campaign?: { name?: string; voucherRequired?: boolean; mode?: string; goldenOption?: string | null; goldenSoldNow?: boolean };
   } | null;
@@ -137,6 +138,7 @@ export interface SalePrintBand {
    * offline snapshot until round 4 carries it.
    */
   supervisionBadge?: 'DROP-OFF' | 'NANNY' | null;
+  pickupStay?: PickupStayTiming;
   /** Older print snapshots omit this field. Current admissions wait for a confirmed Entrance. */
   entryStartedAt?: string | null;
   issuedAt?: string;
@@ -681,10 +683,10 @@ function printedMemberName(snapshot: Pick<SalePrintSnapshot, 'memberNickname'>):
   return name && !nameIsPhoneNumber(name) ? snapshot.memberNickname! : undefined;
 }
 
-/** Each drop-off stay can start at a different Entrance scan. */
+/** Each supervised child can have a different care duration and start time. */
 function childPickupTimes(snapshot: SalePrintSnapshot): string[] {
   const times = snapshot.lines.flatMap(line => {
-    // SCRUM-1204 — a Drop-Off added to a child already inside: its fee line carries the stay.
+    // A separately paid care addition carries the stay on its fee line.
     if (line.kind === 'service_fee' && line.pickupStay) {
       const minutes = line.pickupStay.bookedMinutes ?? 0;
       if (minutes <= 0) return ['Ask reception for the pickup time.'];
@@ -694,14 +696,17 @@ function childPickupTimes(snapshot: SalePrintSnapshot): string[] {
       return [`${hhmm(due, snapshot.timezone)} (${bandDayLabel(isoDateInTz(due, snapshot.timezone))})`];
     }
     if (!line.ticket || line.kind !== 'kids' || line.quantity <= 0) return [];
-    const bands = snapshot.bands.filter(b => b.saleLineId === line.id && b.supervisionBadge === 'DROP-OFF');
-    if (!line.pickupStay && line.payload?.doorChoice?.service !== 'drop_off' && !bands.length) return [];
-    return Array.from({ length: line.quantity }, (_, i) => {
+    const care = line.payload?.doorChoice;
+    const bands = snapshot.bands.filter(b => b.saleLineId === line.id && (b.supervisionBadge === 'DROP-OFF' || b.supervisionBadge === 'NANNY'));
+    const wholeLine = line.pickupStay || care?.service === 'drop_off' || care?.service === 'nanny';
+    return Array.from({ length: wholeLine ? line.quantity : bands.length }, (_, i) => {
       const band = bands[i];
-      const minutes = line.pickupStay?.bookedMinutes ?? ((line.stayHours ?? 0) * 60 + (band?.extraMinutes ?? 0));
+      const stay = band?.pickupStay ?? line.pickupStay;
+      const minutes = stay?.bookedMinutes ?? (care?.service === 'nanny' && care.nannyHours
+        ? care.nannyHours * 60 : (line.stayHours ?? 0) * 60 + (band?.extraMinutes ?? 0));
       if (minutes <= 0) return 'Ask reception for the pickup time.';
-      const entered = line.pickupStay?.checkedInAt ?? band?.entryStartedAt;
-      const scheduled = line.pickupStay?.scheduledFor;
+      const entered = stay?.checkedInAt ?? band?.entryStartedAt;
+      const scheduled = stay?.scheduledFor;
       const duration = extraPlayLabel(minutes);
       if (!entered && !scheduled && line.payload?.doorChoice?.arrival === 'later') return `${duration} after entry`;
       const start = new Date(entered ?? scheduled ?? snapshot.at);
@@ -732,7 +737,9 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
   const hasFnb = snapshot.lines.some((l) => l.kind === 'fnb_item');
   const vouchers = saleItemVoucherGroups(snapshot.lines);
   const pickupTimes = snapshot.receiptNumber && (childOnlyAdmission(snapshot.lines.filter(line => line.ticket))
-    || snapshot.lines.some(line => line.kind === 'service_fee' && line.pickupStay))
+    || snapshot.lines.some(line => (line.kind === 'service_fee' && line.pickupStay)
+      || (line.kind === 'kids' && (line.pickupStay?.service === 'nanny' || line.payload?.doorChoice?.service === 'nanny')))
+    || snapshot.bands.some(band => band.supervisionBadge === 'NANNY'))
     ? childPickupTimes(snapshot) : [];
   const food = snapshot.lines.find(line => line.kind === 'fnb_item')?.payload;
   const named = snapshot.operatorName && snapshot.branchName;

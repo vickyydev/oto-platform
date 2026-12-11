@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronRight, ListPlus, Pencil, Repeat, Trash2 } from 'lucide-react';
+import { Baby, ChevronRight, ListPlus, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { readSaleAdditions, removeFreeSocks, type ApiSaleDetail, type SaleAdditionsRead } from '@/api/history';
 import { membersApi } from '@/api/platform';
@@ -73,6 +73,7 @@ export function useOrderEdit({
   fmt,
   compact = false,
   scannedBand = null,
+  editNanny,
 }: {
   saleId: string;
   detail: ApiSaleDetail | null;
@@ -93,6 +94,7 @@ export function useOrderEdit({
    * credit is offered on what is added at the food station or the shop.
    */
   scannedBand?: string | null;
+  editNanny: { blocked: string | null; open: () => void } | null;
 }): { card: ReactNode; button: ReactNode; dialogs: ReactNode } {
   const { can } = useOperator();
   const [, setLocation] = useLocation();
@@ -336,6 +338,9 @@ export function useOrderEdit({
         <div className="flex-1 min-h-0 overflow-y-auto px-[22px] py-3.5 space-y-2">
         {step === 'menu' && (
           <div className="space-y-2">
+            {editNanny && choice({ icon: <Baby className="w-5 h-5 text-primary shrink-0" />, title: 'Add nanny',
+              note: 'Choose a child and nanny hours on this ticket', blocked: addBlocked ?? editNanny.blocked,
+              onClick: () => { setStep(null); editNanny.open(); }, testId: 'edit-order-nanny' })}
             {choice({ icon: <Trash2 className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0" />, danger: true, title: 'Remove an item',
               note: canCorrectSocks ? 'Choose an item to refund or remove the free socks' : 'Refund one item of this order',
               blocked: canCorrectSocks ? null : refundBlocked, onClick: () => setStep('remove'), testId: 'edit-order-remove' })}

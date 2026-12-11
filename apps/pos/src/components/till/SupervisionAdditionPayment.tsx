@@ -83,7 +83,7 @@ export function SupervisionAdditionPayment({
   const { offlineUnlock, locked: operatorLocked } = useOperator();
   const fullDayHours = getDropOffPricing().fullDayHours;
   const maxHours = maxNannyCareHours(handoff.stayHours, fullDayHours);
-  const [nannyHours, setNannyHours] = useState(progress?.nannyHours ?? maxHours);
+  const [nannyHours, setNannyHours] = useState(progress?.nannyHours ?? handoff.nannyHours ?? maxHours);
   const bodyRef = useRef<SupervisionAdditionBody | null>(null);
   const actionIdRef = useRef<string | null>(progress?.actionId ?? null);
   const chargeRef = useRef<ApiSale | null>(progress?.sale ?? null);
@@ -140,7 +140,7 @@ export function SupervisionAdditionPayment({
     }
   };
   const totalSatang = charge?.totals.grossSatang ?? 0;
-  const service = addition?.service === 'nanny' ? 'Nanny' : 'Drop-Off';
+  const service = (addition ? addition.service === 'nanny' : nannyCare) ? 'Nanny' : 'Drop-Off';
   const stage = usePaymentStage({
     scope: `${handoff.sourceSaleId}:${stationId}:${charge?.id ?? 'preparing'}`,
     isCurrentScope: () => current.current,
@@ -209,7 +209,7 @@ export function SupervisionAdditionPayment({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Baby className="w-5 h-5 text-primary" />
-            Add Drop-Off
+            Add {service}
           </DialogTitle>
           <DialogDescription>
             {childName} stays when the parent leaves, on wristband {handoff.bandShortCode}

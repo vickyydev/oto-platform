@@ -1631,6 +1631,7 @@ export function SaleDetail(props: SaleDetailProps) {
     onCorrected: refresh,
     fmt,
     scannedBand: props.scannedBand ?? null,
+    editNanny: supervisionAdditions.editNanny,
   });
 
   const contents = error ? (

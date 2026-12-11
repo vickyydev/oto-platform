@@ -9,6 +9,9 @@ import {
 import { useOperator } from '@/auth/OperatorContext';
 import { useStation } from '@/station/StationContext';
 import { paymentMethodLabel } from '@/lib/payments';
+import { getTillChoice } from '@/lib/tillChoice';
+import { getDropOffPricing } from '@/mockApi';
+import { NannyHoursSelect } from '@/components/till/NannyHoursSelect';
 import { satangText } from '@/lib/bahtText';
 import {
   addDropOffBlocked,
@@ -37,12 +40,14 @@ export function AddDropOffChooser({
   saleId,
   preselectBandId,
   offline,
+  nanny = false,
   onClose,
   onHandoff,
 }: {
   saleId: string;
   preselectBandId?: string | null;
   offline: boolean;
+  nanny?: boolean;
   onClose: () => void;
   /** On the till itself: the form opens there and then, no navigation. */
   onHandoff?: (handoff: SupervisionAdditionHandoff) => void;
@@ -54,6 +59,7 @@ export function AddDropOffChooser({
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
+  const [nannyHours, setNannyHours] = useState(1);
   useEffect(() => {
     let current = true;
     readSupervisionAdditions(saleId)
@@ -85,6 +91,7 @@ export function AddDropOffChooser({
         bandShortCode: band.shortCode,
         childName: band.childName,
         stayHours: band.stayHours,
+        ...(nanny ? { nannyHours } : {}),
         tier: detail.sale.customerTier,
         memberId: detail.sale.memberId,
         customerPhone: (detail.sale as { customerPhone?: string | null }).customerPhone ?? null,
@@ -95,7 +102,7 @@ export function AddDropOffChooser({
         return;
       }
       setSupervisionAdditionHandoff(handoff);
-      setLocation('/');
+      setLocation(getTillChoice() === 'phone' ? '/history/childcare' : '/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The Drop-Off form could not be opened.');
     } finally {
@@ -108,11 +115,11 @@ export function AddDropOffChooser({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Baby className="w-5 h-5 text-primary" />
-            Add Drop-Off
+            {nanny ? 'Add nanny' : 'Add Drop-Off'}
           </DialogTitle>
           <DialogDescription>
-            The parent is leaving. Choose the child who stays. They keep the same wristband; only the
-            Drop-Off or Nanny fee is charged, as a separate payment.
+            {nanny ? 'Choose the child and the hours of nanny care to add to this ticket.'
+              : 'The parent is leaving. Choose the child who stays.'} The child keeps the same wristband. The care fee is a separate payment.
           </DialogDescription>
         </DialogHeader>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -126,7 +133,7 @@ export function AddDropOffChooser({
                   key={row.id}
                   type="button"
                   disabled={!row.eligible}
-                  onClick={() => setChosen(row.id)}
+                  onClick={() => { setChosen(row.id); setNannyHours(1); }}
                   className={`w-full rounded-lg border p-3 text-left transition-colors disabled:opacity-60 ${
                     chosen === row.id && row.eligible ? 'border-primary ring-1 ring-primary bg-primary/5' : 'hover:bg-muted'
                   }`}
@@ -139,6 +146,8 @@ export function AddDropOffChooser({
             })}
           </div>
         )}
+        {nanny && band?.eligible && <NannyHoursSelect ticketHours={band.stayHours}
+          fullDayHours={getDropOffPricing().fullDayHours} value={nannyHours} onChange={setNannyHours} />}
         {blocked && read && <p role="status" className="text-sm text-muted-foreground">{blocked}</p>}
         <Button
           className="w-full h-14"
@@ -146,7 +155,7 @@ export function AddDropOffChooser({
           onClick={() => void open()}
           data-testid="add-dropoff-open-form"
         >
-          {opening ? 'Opening the form…' : 'Open the Drop-Off form'}
+          {opening ? 'Opening the form…' : nanny ? 'Continue to nanny details' : 'Open the Drop-Off form'}
         </Button>
       </DialogContent>
     </Dialog>
@@ -170,15 +179,15 @@ export function useSupervisionAdditions({
   offline: boolean;
   fmt: (iso: string) => string;
   compact?: boolean;
-}): { card: ReactNode; button: ReactNode; dialogs: ReactNode } {
+}): { card: ReactNode; button: ReactNode; dialogs: ReactNode; editNanny: { blocked: string | null; open: () => void } | null } {
   const { can } = useOperator();
   const { active: station } = useStation();
   const [read, setRead] = useState<SupervisionAdditionsRead | null>(null);
-  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<'drop_off' | 'nanny' | null>(null);
   useEffect(() => {
     let current = true;
     setRead(null);
-    setOpen(false);
+    setMode(null);
     if (!enabled) return;
     readSupervisionAdditions(saleId)
       .then((answer) => { if (current) setRead(answer); })
@@ -187,18 +196,18 @@ export function useSupervisionAdditions({
       current = false;
     };
   }, [saleId, enabled]);
-  if (!enabled) return { card: null, button: null, dialogs: null };
+  if (!enabled) return { card: null, button: null, dialogs: null, editNanny: null };
   const blocked = addDropOffBlocked({ online: !offline, mayCharge: can('pos:sale:create'), hasStation: Boolean(station), read });
   const card = read && read.additions.length > 0 ? (
-    <Card className="p-4 shrink-0 bg-card/50" aria-label="Drop-Off added">
-      <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">Drop-Off added</div>
+    <Card className="p-4 shrink-0 bg-card/50" aria-label="Care added">
+      <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">Care added</div>
       <div className="space-y-2">
         {read.additions.map((row) => (
           <div key={row.id} className="text-sm border-l-2 border-primary/40 pl-3">
             <div className="flex items-center justify-between">
               <span className="font-semibold flex items-center gap-1.5">
                 <Check className="w-3.5 h-3.5 text-primary" />
-                {row.service === 'nanny' ? 'Nanny' : 'Drop-Off'}{row.childName ? ` · ${row.childName}` : ''}
+                {row.service === 'nanny' ? `Nanny · ${row.hours}h` : 'Drop-Off'}{row.childName ? ` · ${row.childName}` : ''}
               </span>
               <span className="font-semibold tabular-nums">฿{satangText(row.amountSatang)}</span>
             </div>
@@ -225,13 +234,17 @@ export function useSupervisionAdditions({
       className={compact ? 'h-12 gap-2' : 'h-11 rounded-[12px] bg-card text-sm font-semibold gap-2'}
       disabled={Boolean(blocked) || !read?.bands.some((band) => band.eligible)}
       title={blocked ?? undefined}
-      onClick={() => setOpen(true)}
+      onClick={() => setMode('drop_off')}
       data-testid="add-dropoff"
     >
       <Baby className={compact ? 'w-4 h-4' : 'w-5 h-5'} />
       Add Drop-Off
     </Button>
   );
-  const dialogs = open ? <AddDropOffChooser saleId={saleId} offline={offline} onClose={() => setOpen(false)} /> : null;
-  return { card, button, dialogs };
+  const dialogs = mode ? <AddDropOffChooser saleId={saleId} offline={offline} nanny={mode === 'nanny'} onClose={() => setMode(null)} /> : null;
+  const editNanny = {
+    blocked: blocked ?? (read?.bands.some(band => band.eligible) ? null : read?.bands[0]?.refusal?.message ?? 'No child wristband is eligible for care.'),
+    open: () => setMode('nanny'),
+  };
+  return { card, button, dialogs, editNanny };
 }

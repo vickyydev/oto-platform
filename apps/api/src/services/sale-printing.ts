@@ -1521,11 +1521,11 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
   const addedStayLines = lines.filter(line => line.kind === 'service_fee'
     && !lines.some(other => other.kind === 'kids' && other.cartLineId === line.cartLineId));
   const kids = [...lines.filter(line => line.kind === 'kids' && line.ticketPackageId), ...addedStayLines].map(line => line.cartLineId);
-  const dropOffs = kids.length ? await db.select({ id: checkin.id, checkedInAt: checkin.checkedInAt,
+  const careStays = kids.length ? await db.select({ id: checkin.id, service: checkin.service, checkedInAt: checkin.checkedInAt,
     bookedMinutes: checkin.bookedMinutes, scheduledFor: checkin.scheduledFor })
-    .from(checkin).where(and(inArray(checkin.id, kids), eq(checkin.service, 'drop_off'),
+    .from(checkin).where(and(inArray(checkin.id, kids), inArray(checkin.service, ['drop_off', 'nanny']),
       eq(checkin.operatorId, saleRow.operatorId), eq(checkin.branchId, saleRow.branchId))) : [];
-  const timing = new Map(dropOffs.map(stay => [stay.id, { checkedInAt: stay.checkedInAt?.toISOString() ?? null,
+  const timing = new Map(careStays.map(stay => [stay.id, { service: stay.service === 'nanny' ? 'nanny' as const : 'drop_off' as const, checkedInAt: stay.checkedInAt?.toISOString() ?? null,
     bookedMinutes: stay.bookedMinutes, scheduledFor: stay.scheduledFor?.toISOString() ?? null }]));
   // SCRUM-765 — each line's product code, so socks picked from the add-ons
   // (`AO-SOCKS`) print on the receipt only, as the socks count's lines do.
@@ -1596,6 +1596,8 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
       stay: {
         service: checkin.service,
         checkedInAt: checkin.checkedInAt,
+        bookedMinutes: checkin.bookedMinutes,
+        scheduledFor: checkin.scheduledFor,
         childName: checkin.childName,
         allergies: checkin.allergies,
         foodRestrictions: checkin.foodRestrictions,
@@ -1604,7 +1606,7 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
     })
     .from(band)
     .leftJoin(child, eq(child.id, band.childId))
-    .leftJoin(checkin, eq(checkin.bandId, band.id))
+    .leftJoin(checkin, and(eq(checkin.bandId, band.id), eq(checkin.operatorId, saleRow.operatorId), eq(checkin.branchId, saleRow.branchId)))
     .leftJoin(nanny, eq(nanny.id, checkin.nannyId))
     .where(eq(band.saleId, saleRow.id))
     .orderBy(asc(band.createdAt), asc(band.id));
@@ -1733,6 +1735,8 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
           medicalNotes: b.childId ? medicalNotes : null,
           dietary: stay.foodRestrictions ?? (b.childId ? dietary : null),
           supervisionBadge: badge,
+          ...(stay.service === 'nanny' ? { pickupStay: { service: 'nanny' as const, bookedMinutes: stay.bookedMinutes,
+            checkedInAt: stay.checkedInAt?.toISOString() ?? null, scheduledFor: stay.scheduledFor?.toISOString() ?? null } } : {}),
           ...timing,
           nannyName: badge === 'NANNY' ? (nannyName ?? null) : null,
           ...extraOf(b.id),

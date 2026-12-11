@@ -21,6 +21,8 @@ export interface SupervisionAdditionHandoff {
   bandShortCode: string;
   childName: string | null;
   stayHours: number | null;
+  /** Chosen in Edit order when staff ask specifically for nanny care. */
+  nannyHours?: number;
   /** The admission's rate (`sale.customerTier`), so the form reads the family's prices. */
   tier: string;
   memberId: string | null;
@@ -75,8 +77,11 @@ export function initialAdditionBand(bands: readonly SupervisionAdditionBand[], p
  * leaving and this child stays, on the wristband they already wear. (The
  * fresh sale's form is headed "Children playing alone".)
  */
-export function additionFormHeading(handoff: Pick<SupervisionAdditionHandoff, 'childName' | 'bandShortCode'>): { title: string; subtitle: string } {
+export function additionFormHeading(handoff: Pick<SupervisionAdditionHandoff, 'childName' | 'bandShortCode' | 'nannyHours'>): { title: string; subtitle: string } {
   const who = handoff.childName?.trim() || 'This child';
+  if (handoff.nannyHours !== undefined) {
+    return { title: 'Add nanny care', subtitle: `${who} keeps wristband ${handoff.bandShortCode}. Confirm the child’s age and the guardian’s care details for ${handoff.nannyHours}h of nanny care.` };
+  }
   return {
     title: 'A parent is leaving, this child stays',
     subtitle: `${who} stays in the park and keeps wristband ${handoff.bandShortCode}. Confirm their age so we know whether they need Drop-Off or a Nanny.`,

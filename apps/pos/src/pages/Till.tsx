@@ -333,7 +333,8 @@ export default function Till() {
     () => (voucher.held ? [voucher.held.code] : []),
     [voucher.held],
   );
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
+  const fromPhoneCare = location === '/history/childcare';
   const [step, setStep] = useState<number>(recovered ? 7 : 1);
   /**
    * SCRUM-1203 — what the till's first step shows: Park Admission's phone step
@@ -964,19 +965,20 @@ export default function Till() {
     progress?: AdditionChargeProgress;
   } | null>(null);
   const [additionGatePending, setAdditionGatePending] = useState<string | null>(null);
+  const openedHistoryCare = useRef(false);
   const startSupervisionAddition = async (handoff: SupervisionAdditionHandoff) => {
     if (tillOffline()) {
       toast({ title: 'Add Drop-Off', description: SUPERVISION_ADDITION_REFUSALS.offline, variant: 'destructive' });
-      return;
+      return false;
     }
     if (handoff.branchId !== branch.apiId) {
       toast({ title: 'Switch to the park where this ticket was sold', variant: 'destructive' });
-      return;
+      return false;
     }
     // Never over a sale in progress on this till: it is finished or cancelled first.
     if (lines.length > 0 || saleWriter.committed) {
       toast({ title: 'Add Drop-Off', description: 'Finish or cancel the sale on this till first, then add the Drop-Off.', variant: 'destructive' });
-      return;
+      return false;
     }
     resetSale();
     // SCRUM-1203 — the Drop-Off form opens over Park Admission, never the Campaigns list.
@@ -995,7 +997,7 @@ export default function Till() {
     if (!ticket) {
       additionRef.current = null;
       toast({ title: 'Add Drop-Off', description: 'No ticket is set up at this park.', variant: 'destructive' });
-      return;
+      return false;
     }
     const line: CartLine = { id: Math.random().toString(36).substring(7), ticketType: ticket, tier: handoff.tier,
       kids: 1, adults: 0, socks: 0, addOns: [], lineTotal: 0 };
@@ -1007,6 +1009,7 @@ export default function Till() {
     setActiveLineId(null);
     setSupervisionResolved(false);
     setAdditionGatePending(line.id);
+    return true;
   };
   // The form opens on the render that holds the family and the child's place.
   useEffect(() => {
@@ -1019,7 +1022,12 @@ export default function Till() {
   }, [additionGatePending, lines, tier]);
   useEffect(() => {
     const handoff = takeSupervisionAdditionHandoff();
-    if (handoff) void startSupervisionAddition(handoff);
+    if (handoff) {
+      openedHistoryCare.current = true;
+      void startSupervisionAddition(handoff).then(opened => {
+        if (!opened && fromPhoneCare) navigate('/history');
+      });
+    } else if (fromPhoneCare && !openedHistoryCare.current) navigate('/history', { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -2833,6 +2841,7 @@ export default function Till() {
     if (additionRef.current) {
       additionRef.current = null;
       resetSale();
+      if (fromPhoneCare) navigate('/history');
       return;
     }
     // Return to the ticket grid to edit the cart; the draft stays in memory and
@@ -3156,6 +3165,9 @@ export default function Till() {
     }
     // SCRUM-1204 — a child already inside whose age needs no Drop-Off or
     // Nanny: said, and nothing is written or charged.
+    if (additionRef.current?.nannyHours !== undefined && !supervised.some(({ service }) => service === 'nanny')) {
+      return { ok: false, message: 'This child’s age and care selection do not qualify for nanny care under the park’s rules. Check the details or go back to the order.' };
+    }
     if (additionRef.current && !supervised.some(({ service }) => service !== 'none')) {
       toast({ title: 'No Drop-Off needed', description: SUPERVISION_ADDITION_REFUSALS.noService });
       additionRef.current = null;
@@ -5772,7 +5784,8 @@ export default function Till() {
       {/* SCRUM-1204 — the Drop-Off fee for a child already inside, after the form. */}
       {additionCharge && station?.stationId && <SupervisionAdditionPayment key={additionCharge.checkinId}
         handoff={additionCharge.handoff} registrationId={additionCharge.registrationId} checkinId={additionCharge.checkinId}
-        childName={additionCharge.childName} nannyCare={additionCharge.nannyCare} stationId={station.stationId} onClose={() => setAdditionCharge(null)}
+        childName={additionCharge.childName} nannyCare={additionCharge.nannyCare} stationId={station.stationId}
+        onClose={() => { setAdditionCharge(null); if (fromPhoneCare) navigate('/history'); }}
         displayHandoff={linkedDisplay.handover} progress={additionCharge.progress}
         onProgress={(patch) => setAdditionCharge((prev) => prev && prev.checkinId === additionCharge.checkinId
           ? { ...prev, progress: { ...prev.progress, ...patch } } : prev)} />}
