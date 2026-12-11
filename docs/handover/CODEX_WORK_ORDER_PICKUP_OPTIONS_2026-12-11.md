@@ -3,6 +3,10 @@
 Written 11 December 2026, 17:35, launch day. The owner's go, in his words:
 "Delegate it to codex". Relayed questions never narrow it.
 
+**This belongs to Agent A, the tills agent**, and follows
+`CODEX_PARALLEL_RULES_2026-12-11.md` (two Codex agents at once): claim the
+files there before editing, no migration for this ticket.
+
 This sits beside `CODEX_WORK_ORDER_TILLS_2026-12-11.md`. Its sections 6
 (how to work), 7 (staging rules) and 8 (gates) apply here unchanged. In
 particular: fresh worktree, never `git stash`, never release to production
