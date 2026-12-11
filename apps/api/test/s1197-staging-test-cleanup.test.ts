@@ -7,7 +7,7 @@ import { box, branch, product, station, ticketPackage } from '@oto/db';
 import { syncGoldenTicket } from '@oto/db/seed';
 import { businessDate, newId, parseDayStart } from '@oto/shared';
 import type { DirectoryEventEditAnswer, DirectoryEventEditBody, DirectoryOutcome, OtoAppDirectory } from '../src/services/otoapp-directory';
-import { ADMIN, BRANCH_MANAGER, RECEPTION, createTestContext, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
+import { ADMIN, BRANCH_MANAGER, RECEPTION, createTestContext, leaveTestStation, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
 
 /**
  * SCRUM-1197 — THE STAGING TEST-RECORD CLEAN-UP (tools/data/staging-test-cleanup.mjs), proved on a
@@ -110,7 +110,11 @@ async function recordsAt(o: { till: string; manager: string; stationId: string; 
   sales.push((await sell(o.till, o.stationId, { memberId: o.ticketMemberId, lines: [{ id: newId(), packageId: fullDay, kids: 1, adults: 1 }] })).id);
   const food = await sell(o.till, o.stationId, { memberId: o.memberId, channel: 'fnb', pickupCode: '77', items: [{ id: newId(), productId: hotdog, quantity: 1 }] });
   sales.push(food.id);
+  await leaveTestStation(ctx.app, o.till);
+  await takeStation(ctx.app, o.manager, o.stationId);
   await ok('POST', o.manager, `/sales/${food.id}/refunds`, { mode: 'whole', reason: 'ZZ TEST refund', actionId: newId() });
+  await leaveTestStation(ctx.app, o.manager);
+  await takeStation(ctx.app, o.till, o.stationId);
   sales.push((await sell(o.till, o.stationId, { memberId: o.memberId, items: [{ id: newId(), productId: plush, quantity: 1 }] })).id);
   const sold = await sell(o.till, o.stationId, { items: [{ id: newId(), productId: golden, quantity: 1 }] });
   sales.push(sold.id);
@@ -217,9 +221,7 @@ beforeAll(async () => {
   till2 = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
   await takeStation(ctx.app, till2, t2!.id);
   manager1 = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
-  await takeStation(ctx.app, manager1, t1!.id);
   manager2 = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
-  await takeStation(ctx.app, manager2, t2!.id);
   admin = await signInAs(ctx.app, ADMIN.phone, ADMIN.password);
 
   appPool = new pg.Pool({ connectionString: url, options: '-c search_path=otoapp', max: 4 });

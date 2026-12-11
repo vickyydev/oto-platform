@@ -46,7 +46,7 @@ it('waits for the session to be unlocked and for a required password change', as
 it('requires the account to have the app grant', async () => {
   session.has = () => false;
   await mount();
-  expect(document.body.textContent).toContain('unavailable');
+  expect(document.body.textContent).toContain('This account cannot open OTO App at this park. Ask an administrator for access.');
   expect(issue).not.toHaveBeenCalled();
 });
 it('honours maintenance before opening the staff page', async () => {

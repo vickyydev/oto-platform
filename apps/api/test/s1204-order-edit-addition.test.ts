@@ -2,7 +2,7 @@ import { and, asc, eq, ne } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auditLog, band, branch, member, sale, saleAddition, saleLine, station, ticketPackage } from '@oto/db';
 import { newId } from '@oto/shared';
-import { ADMIN, RECEPTION, createTestContext, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
+import { ADMIN, RECEPTION, createTestContext, leaveTestStation, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
 
 /**
  * SCRUM-1204 — "EDIT ORDER" ON A PAID SALE. Add to this order is an ordinary
@@ -150,6 +150,7 @@ describe('Edit order: Add to this order', () => {
 describe('Edit order: Replace an item', () => {
   it('refunds the chosen ticket by the existing rules, then the replacement leaves the rest of the order untouched', async () => {
     // Two ticket lines on one order: the second is replaced.
+    await leaveTestStation(ctx.app, cookie);
     await takeStation(ctx.app, admin, stationId);
     const made = await ctx.app.inject({ method: 'POST', url: '/sales', headers: { cookie: admin },
       payload: { stationId, id: newId(), memberId, lines: [
@@ -171,6 +172,7 @@ describe('Edit order: Replace an item', () => {
     expect(refund.statusCode, refund.body).toBe(200);
 
     // The replacement: an ordinary sale added to the order.
+    await leaveTestStation(ctx.app, admin);
     await takeStation(ctx.app, cookie, stationId);
     const replacementId = await paidSale(1, 1);
     expect((await link(sourceId, replacementId)).statusCode).toBe(200);

@@ -3,7 +3,7 @@ import { and, desc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { station, stationEvent } from '@oto/db';
 import { newId } from '@oto/shared';
-import { ADMIN, RECEPTION, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
+import { ADMIN, RECEPTION, createTestContext, leaveTestStation, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
 
 /**
  * SCRUM-870 — THE CLOUD STATION CLEARS THE DISPLAY WHEN THE TILL GIVES IT UP.
@@ -174,17 +174,23 @@ describe('SCRUM-870: a release resets the paired display on the cloud station', 
     await publish(first.leaseId, first.sequence, identifyFrame('request-3'));
     // A manager takes the station and shows the next sale; the displaced tab's late release changes nothing.
     expect((await ctx.app.inject({ method: 'PUT', url: '/me/session/station', headers: { cookie: manager },
-      payload: { stationId: tillId } })).statusCode).toBe(200);
+      payload: { stationId: tillId, takeover: true } })).statusCode).toBe(200);
     const taken = await ctx.app.inject({ method: 'POST', url: `/stations/${tillId}/lease`, headers: { cookie: manager },
       payload: { holder: 'manager-tab', takeover: true } });
     expect(taken.statusCode, taken.body).toBe(200);
     const shown = await publish(taken.json().lease.leaseId as string, taken.json().document.sequence as number, thankYouFrame(), manager);
-    expect(await release(first.leaseId)).toEqual({ released: false });
+    const displaced = await ctx.app.inject({ method: 'POST', url: `/stations/${tillId}/lease/release`,
+      headers: { cookie: staff }, payload: { leaseId: first.leaseId } });
+    expect(displaced.statusCode).toBe(403);
+    expect(displaced.json().error.code).toBe('FORBIDDEN');
+    expect(await release(first.leaseId, manager)).toEqual({ released: false });
     const kept = await displayRead();
     expect(kept.stage).toBe('thankyou');
     expect(kept.sequence).toBe(shown.sequence);
     expect(await release(taken.json().lease.leaseId as string, manager)).toEqual({ released: true });
     expect(screenOf(await displayRead())).toEqual(IDLE);
+    await leaveTestStation(ctx.app, manager);
+    await takeStation(ctx.app, staff, tillId);
   });
 
   it('sign-out with the lease hint clears the display too', async () => {

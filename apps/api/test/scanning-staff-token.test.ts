@@ -631,20 +631,19 @@ describe('a locked till unlocks with no internet (S2-06)', () => {
   });
 
   it('signing out ends the shift token as well as the session', async () => {
-    const cookie = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
+    const cookie = receptionCookie;
     const picked = await call('PUT', '/me/session/station', {
       cookie,
       payload: { stationId: tillId },
     });
+    expect(picked.statusCode).toBe(200);
     const jti = (picked.body.staffToken as { jti: string }).jti;
     await call('POST', '/auth/sign-out', { cookie });
     const [row] = await ctx.db.select().from(staffToken).where(eq(staffToken.jti, jti));
     expect(row!.revokedAt).not.toBeNull();
     expect(row!.revokedReason).toBe('sign_out');
 
-    // This file's own session was ended by the sign-out above only if it was
-    // the same one; it was not, so re-establish the till's session for the
-    // scanning cases below.
+    // Start a new screen session for the remaining scan cases.
     receptionCookie = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
     await pickTill();
   });

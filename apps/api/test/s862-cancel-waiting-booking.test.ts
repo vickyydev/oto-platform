@@ -366,7 +366,7 @@ describe('cancelling a waiting booking', () => {
   });
 
   it('is refused while the child is on a held sale, and goes through once that sale is voided', async () => {
-    const till = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
+    const till = reception;
     await takeStation(ctx.app, till, stationId);
     const reg = await register([childBody('ZZ TEST Held')]);
     const stayId = reg.children[0]!.id;
@@ -390,7 +390,7 @@ describe('cancelling a waiting booking', () => {
   });
 
   it('a held sale resumed after a cancel cannot take the money (hold, resume, cancel, pay)', async () => {
-    const till = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
+    const till = reception;
     await takeStation(ctx.app, till, stationId);
     const reg = await register([childBody('ZZ TEST Resumed')]);
     const stayId = reg.children[0]!.id;

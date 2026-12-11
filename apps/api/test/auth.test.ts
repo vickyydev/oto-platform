@@ -83,9 +83,9 @@ describe('SCRUM-24 — sign out', () => {
       codePrefix: `SO${++tillCount}`, paymentRouting: { card: 'manual', qr: 'none' } }).returning();
     return target!;
   };
-  const pick = async (cookie: string, stationId: string) => {
+  const pick = async (cookie: string, stationId: string, takeover = false) => {
     expect((await ctx.app.inject({ method: 'PUT', url: '/me/session/station', headers: { cookie },
-      payload: { stationId } })).statusCode).toBe(200);
+      payload: { stationId, takeover } })).statusCode).toBe(200);
   };
   const claim = async (cookie: string, stationId: string, takeover = false) => {
     const result = await ctx.app.inject({ method: 'POST', url: `/stations/${stationId}/lease`,
@@ -126,8 +126,10 @@ describe('SCRUM-24 — sign out', () => {
   it('does not release another account lease even when its current ID is supplied', async () => {
     const { cookie: holder, target, leaseId } = await publisher(ADMIN);
     const cookie = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
-    await pick(cookie, target.id);
-    await end(cookie, { stationLeaseId: leaseId });
+    const refused = await ctx.app.inject({ method: 'PUT', url: '/me/session/station', headers: { cookie }, payload: { stationId: target.id } });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error.code).toBe('STATION_IN_USE');
+    await end(cookie, { stationLeaseId: leaseId, stationId: target.id });
     expect((await boxStoreFor(ctx.db).readSession(target.id))?.lease?.leaseId).toBe(leaseId);
     expect((await ctx.app.inject({ method: 'GET', url: '/me', headers: { cookie: holder } })).statusCode).toBe(200);
   });
@@ -146,7 +148,7 @@ describe('SCRUM-24 — sign out', () => {
   it('leaves a replacement lease intact after a manager takeover', async () => {
     const { cookie, target, leaseId } = await publisher();
     const managerCookie = await signInAs(ctx.app, ADMIN.phone, ADMIN.password);
-    await pick(managerCookie, target.id);
+    await pick(managerCookie, target.id, true);
     const replacement = await claim(managerCookie, target.id, true);
     await end(cookie, { stationLeaseId: leaseId });
     expect((await boxStoreFor(ctx.db).readSession(target.id))?.lease?.leaseId).toBe(replacement);
