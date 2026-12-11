@@ -16,7 +16,9 @@ The release branch `lane/launch-followup-verification-20261211` combines six fix
 
 The browser sales walkthrough used a fresh local database and removed it after each run. The print images are actual simulator output. The Radar browser supplied only the candidate web assets and read the real staging API. The shared staging till stayed on its current release. The staged sales and printing suites work in job-owned disposable databases.
 
-The sales staging job `job-dcdv2ctg1s2s73fhd7cg` passed all four suites. The printing and Radar job `job-dcdv1956e07s73affsg0` passed the Radar source checks, shared print tests and wristband designs, plus 52 box checks. The local API pass covered 57 checks, including receipt and band endpoints. The four POS units passed 43 checks. Both nanny and pickup browser checks passed, as did the complimentary socks and full-day nanny chooser walkthrough. The production printers and payment terminals were outside the rehearsal.
+The sales staging job `job-dcdv2ctg1s2s73fhd7cg` passed 25 API checks in four suites. The printing and Radar staging job `job-dcdv2d6gekts73bq73sg` passed 32 API checks, 39 shared tests, 36 print layout tests and 52 box checks. The separate printing job `job-dcdv1956e07s73affsg0` also passed and is the source of the attached print and Radar test cards. Both nanny and pickup browser checks passed, as did the complimentary socks and full-day nanny chooser walkthrough. The production printers and payment terminals were outside the rehearsal.
+
+The full local POS suite passed 5,534 tests across 448 files, with 14 skipped, on the release revision. Fresh hosted CI was running at handover. The six candidate tickets are in Testing with images attached. The live menu ticket stays Deployed and carries separate evidence for the Pad Thai cart fix. The current main and candidate merge cleanly, with identical app and box source after the merge.
 
 ## Production preparation
 
