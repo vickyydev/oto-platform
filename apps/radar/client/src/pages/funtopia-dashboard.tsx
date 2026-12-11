@@ -8177,16 +8177,6 @@ function InParkPill({
   guestBreakdown: any;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setExpanded(false);
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
-
   if (!guestBreakdown) return null;
 
   const ongoingKids = guestBreakdown.ongoingKids || 0;
@@ -8203,55 +8193,61 @@ function InParkPill({
   const displayCount = ongoingTotal > 0 ? ongoingTotal : (isParkHours ? totalInPark : 0);
   const isOngoing = ongoingTotal > 0;
 
+  const panelTitle = isOngoing ? "Currently in Park" : "Total Guests Today";
   if (displayCount === 0) return null;
 
   return (
-    <div className="relative" ref={ref}>
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className={cn(
-          "text-[12px] sm:text-[11px] h-9 sm:h-6 px-3.5 sm:px-2.5 rounded-full transition-all duration-200 font-semibold sm:font-medium border whitespace-nowrap inline-flex items-center justify-center gap-1.5 shrink-0",
-          "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800",
-        )}
-        data-testid="btn-in-park"
-      >
-        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse ring-2 ring-emerald-500/30" />
-        <span className="font-bold tabular-nums">{displayCount}</span>
-        <span className="hidden sm:inline">{isOngoing ? "in park" : "guests"}</span>
-        <ChevronDown className={cn("h-3 w-3 transition-transform duration-200", expanded && "rotate-180")} />
-      </button>
-
-      {expanded && (
-        <div
-          className="absolute left-0 top-full mt-1.5 z-50 bg-card border rounded-xl shadow-xl p-3 w-[200px] animate-scale-in"
-          data-testid="in-park-panel"
+    <Popover open={expanded} onOpenChange={setExpanded}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={`${displayCount} ${isOngoing ? "guests in the park" : "guests today"}`}
+          className={cn(
+            "text-[12px] sm:text-[11px] h-9 sm:h-6 px-3.5 sm:px-2.5 rounded-full transition-all duration-200 font-semibold sm:font-medium border whitespace-nowrap inline-flex items-center justify-center gap-1.5 shrink-0",
+            "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800",
+          )}
+          data-testid="btn-in-park"
         >
-          <div className="space-y-2.5 text-xs">
-            <div className="flex items-center gap-2 mb-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                {isOngoing ? "Currently in Park" : "Total Guests Today"}
-              </span>
-            </div>
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse ring-2 ring-emerald-500/30" />
+          <span className="font-bold tabular-nums">{displayCount}</span>
+          <span className="hidden sm:inline">{isOngoing ? "in park" : "guests"}</span>
+          <ChevronDown className={cn("h-3 w-3 transition-transform duration-200", expanded && "rotate-180")} />
+        </button>
 
-            <div className="text-center py-1">
-              <span className="text-2xl font-bold text-foreground metric-value">{displayCount}</span>
-            </div>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        sideOffset={6}
+        collisionPadding={8}
+        className="w-[200px] rounded-xl border-card-border bg-card p-3 text-card-foreground shadow-lg"
+        aria-label={panelTitle}
+        data-testid="in-park-panel"
+      >
+        <div className="space-y-2.5 text-xs">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+              {panelTitle}
+            </span>
+          </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div className="neu-card-inner p-2 rounded-lg text-center">
-                <div className="text-[10px] text-muted-foreground mb-0.5">Kids</div>
-                <div className="text-sm font-bold text-blue-600 dark:text-blue-400">{isOngoing ? ongoingKids : guestBreakdown.kidTickets}</div>
-              </div>
-              <div className="neu-card-inner p-2 rounded-lg text-center">
-                <div className="text-[10px] text-muted-foreground mb-0.5">Adults</div>
-                <div className="text-sm font-bold text-green-600 dark:text-green-400">{isOngoing ? ongoingAdults : (guestBreakdown.estimatedTotalAdults || guestBreakdown.adultTickets)}</div>
-              </div>
+          <div className="text-center py-1">
+            <span className="text-2xl font-bold text-foreground metric-value">{displayCount}</span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div className="neu-card-inner p-2 rounded-lg text-center">
+              <div className="text-[10px] text-muted-foreground mb-0.5">Kids</div>
+              <div className="text-sm font-bold text-blue-600 dark:text-blue-400">{isOngoing ? ongoingKids : guestBreakdown.kidTickets}</div>
+            </div>
+            <div className="neu-card-inner p-2 rounded-lg text-center">
+              <div className="text-[10px] text-muted-foreground mb-0.5">Adults</div>
+              <div className="text-sm font-bold text-green-600 dark:text-green-400">{isOngoing ? ongoingAdults : (guestBreakdown.estimatedTotalAdults || guestBreakdown.adultTickets)}</div>
             </div>
           </div>
         </div>
-      )}
-    </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
