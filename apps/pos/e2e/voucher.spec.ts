@@ -362,6 +362,7 @@ test('L38 and C2 — a gift voucher on its own is a ฿0 sale that asks for no p
   await walkIn(page, { ticket: false });
   await typeVoucher(page, code!);
   await expect(page.getByTestId('voucher-free-item')).toBeVisible({ timeout: 15_000 });
+  await closeDiscountWindow(page);
   await expect(page.getByRole('button', { name: 'Pay ฿0' })).toBeEnabled({ timeout: 15_000 });
   const gift = await pay(page);
 
