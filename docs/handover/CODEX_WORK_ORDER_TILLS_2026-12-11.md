@@ -87,6 +87,12 @@ About 14:38: "you have my go, prepare a plan complete guide and handover for cod
 these tasks to codex with proper details and guide. Add 2 backup f&b stations for extra people who
 want to test and check things. keep the ones who have connected people locked."
 
+About 15:10, his ruling on the lock (it wins over anything less specific below): "no need to limit the
+tills, just make it occupied if someone is connected to it, when any staff logs out, free the
+station." So no named-staff lists on F&B 1 or F&B 2: every till stays open to all staff, is OCCUPIED
+while a signed-in screen stands at it, and is FREE the moment that person signs out (also when they
+change station or their sign-in ends). A lock screen is not a sign-out: the till stays occupied.
+
 Decisions that follow (the planner's reading, said back to the owner):
 1. A till in use cannot be picked by anyone else. The holder keeps it through a lock screen, a
    sleeping iPad, a reload and a network stall.
