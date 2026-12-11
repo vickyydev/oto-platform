@@ -22,14 +22,16 @@ Both lines added app migrations numbered 0069 to 0073 (`apps/oto-app/migrations`
 2. Carry main's changes that production lacks as NEW migrations after them, written so they also pass on staging, where main's versions are already applied (guard each statement: `if not exists`, or check before altering).
 3. Be proven on two databases: a copy shaped like production's ledger and a copy shaped like staging's. Say in the report exactly what each run applied.
 
-Do not guess which migrations production has applied. If you cannot read it from the repository's records, stop and ask: the lead session can read the ledger from production on the owner's word.
+What production has applied: the app checks at start-up that its ledger equals its journal, and the live app at `1162242e4` started, so the applied set is exactly `git show 1162242e4:apps/oto-app/migrations/meta/_journal.json`. Staging's applied set is main's journal. If anything contradicts this, stop and say so in the report.
 
 ## Method
 
 - Work on a new branch cut from `origin/main`, in your own worktree. Never `git stash`. Never force-push. Do not push to `main`; push the branch and report.
 - Merge `1162242e4` into it, resolve every conflict by keeping BOTH behaviours. Where the two lines disagree on a rule (manager HR access limits, accountant payroll access, who sees salary), the LIVE line's behaviour wins, because staff use it today; list every such choice in the report.
 - Run the HR app's own checks (`apps/oto-app`: typecheck, the `tests/*.check.ts` set, the view checks) and `apps/api`'s text pins that name HR files. Scoped runs only; do not wait on CI.
-- Do not deploy anywhere. Staging's HR app is in use for today's launch; the lead session deploys the branch there when the owner agrees.
+- Do not deploy anywhere. The lead session deploys the branch to staging, proves it, and releases it to production.
+- Write your report to `docs/progress/plans/till-on-production/reports/hr-join.md` on your branch and push after every finished stage (conflicts settled, migrations planned, checks run), so the lead session can follow by fetching the branch. Branch name: `codex/hr-join-20261211`.
+- Speed matters: staff use the live app today and the park opens at 10:00. Join first, prove the app builds and its migrations run on both ledger shapes, then the wider checks.
 
 ## Held features
 
@@ -40,6 +42,11 @@ Main's HR app carries work the owner had kept off production: the payroll incent
 - Commits per `CONTRIBUTING.md`: `type(scope): summary`, bullet body, `Refs:` footer, no attribution lines of any kind, write about the system and never about the commercial arrangement.
 - No staff names, phone numbers, salaries or children's details in commits, the report or tests.
 - The repository is public.
+
+## Working efficiently
+
+- Never wait on CI and do not run the long suites. Typecheck, the HR app's own check files that touch what you merged, and the two migration proof runs are the bar. Deploys go to Render directly by commit, without the CI flow.
+- Do not open a pull request. Push the branch and keep the report file current.
 
 ## Report (short)
 
