@@ -133,6 +133,26 @@ describe('the receipt', () => {
     }
   });
 
+  it('prints each admission’s own duration on the first receipt and every copy', () => {
+    const base = snapshot();
+    const [child, adult, socks] = base.lines;
+    const lines = [
+      { ...child!, label: 'Kids', stayDurationLabel: '1 Hour', stayHours: 1 },
+      { ...adult!, label: 'Adults', stayDurationLabel: null, stayHours: 2 },
+      { ...adult!, kind: 'adults_free', label: 'Adults (free)', stayDurationLabel: 'Full Day', stayHours: null },
+      { ...child!, label: '2 Hours Play — Kids' },
+      { ...adult!, label: 'Adults', stayHours: null, stayDurationLabel: null, packageName: null },
+      { ...socks!, stayDurationLabel: 'Full Day' },
+    ];
+    for (const copy of [false, true]) {
+      const receipt = saleReceiptDocument({ ...base, lines }, copy);
+      expect(receipt.lines.map(row => row.name)).toEqual([
+        'Kids · 1 Hour', 'Adults · 2 hours', 'Adults (free) · Full Day', '2 Hours Play — Kids', 'Adults', 'Grip Socks',
+      ]);
+      expect(receipt.lines.map(row => row.qty)).toEqual(lines.map(line => line.quantity));
+    }
+  });
+
   it('issues one opaque lookup for a numbered child-only sale and reproduces it on reprint', () => {
     const base = snapshot();
     const walkIn = base.lines[0]!;

@@ -515,6 +515,16 @@ function lineName(line: SalePrintLine): string {
   return extras.length ? `${line.label} (${extras.join(', ')})` : line.label;
 }
 
+/** The admission duration sold on this line, on the original receipt and on a copy. */
+function receiptLineName(line: SalePrintLine): string {
+  const name = lineName(line);
+  if (line.kind !== 'kids' && line.kind !== 'adults_paid' && line.kind !== 'adults_free') return name;
+  const duration = line.stayDurationLabel?.trim() ||
+    (line.stayHours && line.stayHours > 0 ? extraPlayLabel(Math.round(line.stayHours * 60)) : line.packageName?.trim());
+  if (!duration || name.toLowerCase().includes(duration.toLowerCase())) return name;
+  return `${name} · ${duration}`;
+}
+
 /** SCRUM-1208 — a prep slip's line: the printed line, and a dish's options one by one. */
 function prepLineOf(line: SalePrintLine): SalePrepLine {
   const options = lineOptions(line);
@@ -743,7 +753,7 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
     memberNickname: printedMemberName(snapshot),
     lines: snapshot.lines
       .filter((l) => l.quantity > 0)
-      .map((l) => ({ qty: l.quantity, name: lineName(l), price: formatTHB(l.grossSatang), note: lineNote(l) })),
+      .map((l) => ({ qty: l.quantity, name: receiptLineName(l), price: formatTHB(l.grossSatang), note: lineNote(l) })),
     subtotal: formatTHB(snapshot.subtotalSatang),
     ...(snapshot.discounts?.length ? { discounts: snapshot.discounts.map(receiptDiscountRow) } : {}),
     service: service > 0 ? formatTHB(service) : undefined,
