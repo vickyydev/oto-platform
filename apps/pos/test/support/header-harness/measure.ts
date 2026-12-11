@@ -156,7 +156,8 @@ export function readHeader(): HeaderReading {
     for (const el of Array.from(right.children)) if (visible(el)) controls.push(paintedBox(el, nameOf(el)));
 
     const navRect = nav.getBoundingClientRect();
-    const tabs = Array.from(nav.children).map((t) => t.getBoundingClientRect());
+    const tabElements = Array.from(nav.querySelectorAll(':scope > [data-tab]'));
+    const tabs = tabElements.map((t) => t.getBoundingClientRect());
     const labels = Array.from(nav.children).map((t) => t.querySelector('button') ?? t);
     // The active tab is the one drawn as a plain span; the others are links.
     const activeTab = Array.from(nav.children).find((t) => t.tagName === 'SPAN');
@@ -164,7 +165,7 @@ export function readHeader(): HeaderReading {
     navReading = {
       width: navRect.width,
       scrollWidth: nav.scrollWidth,
-      tabs: nav.querySelectorAll(':scope > [data-tab]').length,
+      tabs: tabElements.length,
       more: !!nav.querySelector(':scope > [data-testid="more-tabs"]'),
       wholeTabsVisible: tabs.filter((t) => t.left >= navRect.left - EPS && t.right <= navRect.right + EPS).length,
       widestTab: Math.max(...tabs.map((t) => t.width)),
