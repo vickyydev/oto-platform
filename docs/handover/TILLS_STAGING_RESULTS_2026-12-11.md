@@ -1,5 +1,15 @@
 # Till and box verification, 11 December 2026
 
+## SCRUM-1253, One screen per till
+
+Migration 0160 keeps the most recently seen eligible session when several screens already stand at one till. Ties use session creation time and then session ID. The other screens stay signed in and are sent back to the picker. The migration writes production data when applied, so the production release needs G2 as well as G1. The minimum production API revision remains `c4c8598a7`.
+
+An active session owns the station. Locking, sleeping or losing the network preserves it. Changing station, signing out, expiry or revocation frees it. A second iPad using the same login counts as another screen. On a locked iPad **Sign in as another person** presents the existing authenticated, locked session cookie when the next person signs in. The server verifies that session still holds the seat and checks the incoming person's eligibility. A manager or admin on another screen must confirm the takeover. Both operators are recorded. A login with the staff role cannot force a takeover. Shared manager logins retain the manager permission.
+
+For a displaced screen, an eligible saved ticket sale uses Held sales. Ticket drafts use the existing draft recovery where available. Shop and F&B orders distinguish an unsaved basket from a saved order or an uncertain payment. For an unsaved order the notice lists items to re-enter. An unanswered station recheck on the current screen keeps its sale mounted.
+
+The ten API review cases cover competing screens, revocation, expiry, same-screen sign-in, sale submission after displacement, and rehearsal of the migration with two sessions at one till. Combined station and network POS tests passed 239 checks.
+
 ## SCRUM-1254, Till never freezes on a network stall
 
 | Calls | Deadline and behavior |
