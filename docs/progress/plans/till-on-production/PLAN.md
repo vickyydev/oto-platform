@@ -182,3 +182,42 @@ The park has traded on production all morning. Three matters came up; each has a
   Not in this step: the words CHECK COPY on the paper (a box release), and sales a box makes offline.
   Undo order, if ever needed: take the job off the four tills first, and only then an older server;
   the older server cannot read a station that carries a job it does not know.
+
+## 11 December, 14:35: since 13:15
+
+- **The staff check printer is on (SCRUM-1246).** On the owner's word ("switch on the staff check
+  printer for all f&b orders") the server release c4c8598a7 went to production (live 14:18, healthy,
+  migration 0159 applied), then the printer was registered on both till boxes and given to Till 1,
+  Till 2, F&B 1 and F&B 2 (14:20). Both boxes read their new settings at 14:21; gates, scanners and
+  till screens did not restart. First real order: a drink at F&B 1 at 14:21:31; the box delivered the
+  bar slip and, under a second later, the copy. Still to confirm by eye: the paper, and the 80 mm
+  width. From now on production must not run a server older than c4c8598a7 while a till carries the
+  job; to undo, take the job off the four tills first.
+- **Slow slips at the F&B stations (SCRUM-1249), four causes, read only.** (1) A kitchen or bar slip
+  is written only when the whole order is paid; an order paid in two parts waited about nine minutes.
+  The owner's decision, not asked for a build. (2) A box prints one job at a time for all its tills
+  and printers; a kitchen slip waited 23 s behind three wristbands. Fix proposed and explained to the
+  owner: one line per printer in the box, receipts retried as fast as kitchen and bar slips, the box
+  asking for work again straight after it gets some; box software only, Till 2's box first, on his
+  word, after closing. (3) The two F&B receipt printers and the staff printer are reached over Wi-Fi:
+  the cable path set up on 10 Dec carries six printers, and these three were set up later and never
+  added to it. Adding them is proposed and waits for his yes. (4) The box that serves Till 2 and the
+  F&B stations lost the server at times. Found at 14:25: its Wi-Fi never disconnected, but the access
+  point it is attached to stopped passing traffic in about 30 separate minutes since the morning
+  start, with two bursts of about 45 s at 11:40 and 12:47, the two moments Till 2 froze. Till 1's box
+  is on another access point and had seven short ones. Proposed for after closing: the boxes' own
+  internet by cable first, Wi-Fi as stand-by.
+- **Till 2 under a staff sign-in (SCRUM-1247): the cause is not the role.** A reception-only sign-in
+  finalised a sale at Till 2 at 13:36. What the code and the logs show instead: the till's requests
+  have no time limit, so a network stall hangs the page; after each come-back the page asks its
+  station question again, tears the till down while it asks, and the sale in progress is gone; and
+  any number of people can stand at one station (at 14:29 three different sign-ins at F&B 1, two of
+  them working it in the same five minutes from two screens).
+- **The owner's rulings at 14:05, building since 14:30 in two parts.** A: one person per till. A till
+  in use cannot be picked by another staff account; an admin or manager can take it over on purpose,
+  recorded with both names (the existing `pos:station:takeover`); the person keeps the till through a
+  lock, a sleeping iPad, a reload and a network stall; the till never drops its sale when it re-checks
+  its station. B: time limits on the till's requests, a visible state when the customer display is
+  not connected, Void and Resume shown with their reason instead of vanishing, a role given during
+  the shift taking effect without a reload. Branches `lane/station-hold-20261211` and
+  `lane/till-resilience-20261211`. Staging first; the park's tills only on his word, after closing.
