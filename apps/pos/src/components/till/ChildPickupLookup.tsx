@@ -125,7 +125,7 @@ export function ChildPickupLookup({ saleId, branchId, timezone = getBranchTimezo
             {stay && <VisitTimes stay={stay} hours={line.stayHours} timezone={timezone} now={now} />}
           </li>;
         })}</ul>
-        <p className="text-sm text-muted-foreground">Verify the collecting guardian through the usual pickup procedure.</p>
+        <p className="text-sm text-muted-foreground">A manager verifies the collecting guardian in Check-in → In Park → Check Out.</p>
       </>}
     </DialogContent>
   </Dialog>;
