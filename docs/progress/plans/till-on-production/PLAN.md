@@ -72,3 +72,26 @@ The order put to the owner, each production step on his word:
 7. Not today: Inbox, booth, booking site, and party payments at the till, which wait for the joined HR release.
 
 The HR app is left as it is for the morning's clock-in. Estimated finish, if every step passes first time: 12:30 to 13:30.
+
+## 11 December, 08:30: what is on production
+
+The owner gave the go at 07:45 and set the opening on production for 10:00, with the tills on the test system working unchanged until production is proven. He added at 08:03 that the lucky wheel booth has been live on the test system's links all along, so its vouchers, spins and duty records move too and stay redeemable at the production till.
+
+Done and read back, in this order:
+
+- Backups: the production database exported at 07:45 and the test system's at 07:34; both restored locally and every step below rehearsed on the production copy first.
+- The production api runs the commit staging runs (`fdec23aec`); its database took platform migrations 0139 to 0158. The launcher was rebuilt with the new links.
+- New production services: the till (web and static), the Admin console and Radar. Radar has its own limited database login, made as `render.yaml` documents.
+- Payment settings are live on production with QR on; the first real payment is the owner's one-baht scan.
+- `tools/data/till-config-copy.mjs` put the menu, prices, ticket packages, tax, receipts, discounts and voucher types on production (08:11); the POS and Admin tiles are open. A second run changes nothing.
+- `tools/data/till-stations-copy.mjs` put Till 1, Till 2, both F&B stations, the gate stations, printers and routing on production (08:12), boxes unclaimed, card set to manual entry, no simulated terminal. The booth's box and station followed at 08:22.
+- `tools/data/booth-data-copy.mjs` put the booth's history on production (08:22): 12,193 vouchers, 12,193 spins, 12,215 print records, 21 published wheel versions, 10 prizes, the duty roster and each slip's staff label. Every voucher arrives as issued; none was redeemed. A later run tops up what the booth issued since and never touches a voucher production has changed.
+
+Found on the way:
+
+- Three free-item voucher types (bracelet workshop, kids pizza, mystery box; 4,706 vouchers) point at products archived on the test system. They are kept; the till refuses them until a live product is linked to each type in Admin, as the test system does today.
+- About 6,500 of the booth's vouchers are past their own expiry date.
+- A box that registers again under the same id onto a new store waits for a new journal epoch when the platform has never seen it registered. The move therefore sets the old store and credential aside by hand and makes a first claim.
+- The HR join by Codex (`codex/hr-join-20261211`) dropped the rule that a manager keeps their own payslips (SCRUM-1128); that goes back in before release.
+
+Still to do: the three addresses at the domain host (the owner), the Pis and the booth box at the park, staff access for reception, the company's tax details on the receipt, the HR release after the morning clock-in, Radar's first sign-in.
