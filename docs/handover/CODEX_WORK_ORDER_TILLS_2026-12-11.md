@@ -13,6 +13,8 @@ Three tickets, one stream each:
 | A | SCRUM-1253 | One screen per till: a till in use is locked, a manager can take it over, the sale is never dropped |
 | B | SCRUM-1254 | Till never freezes on a network stall: time limits, customer display state, Void and Resume say why |
 | C | SCRUM-1255 | Box prints with one line per printer, so wristbands never hold a kitchen slip |
+| D | SCRUM-1243, 1244, 1258, 1259 | Added 15:55: the launch-day defects nobody had yet (section 5a) |
+| E | SCRUM-1234, 1235, 1261, 1245, 1211, 1212, 1229, 1240, 1246 | Added 15:55: after A to D, in order (section 5a) |
 
 Background tickets: SCRUM-1247 (Till 2 under a staff sign-in, the findings), SCRUM-1249 (slow slips,
 four causes), SCRUM-1246 (the staff check printer, live since 14:20).
@@ -325,6 +327,72 @@ previous release on the box for going back.
 
 ---
 
+## 5a. Added 11 December, 15:55: streams D and E
+
+Owner, about 15:50: "yes add it in codex work order. make sure we dont miss any issue that we found
+during the live session so far without getting it fixed or without making a fix plan for it". The
+full register of launch-day issues, with what is fixed and what waits for him, is
+`docs/progress/plans/till-on-production/LAUNCH_ISSUES_2026-12-11.md`. Streams D and E are the code
+items of that register that were not yet anyone's. **D comes now, beside A; E after A to D**, in the
+order listed. Each item: read the ticket first (it has the findings), build, scoped tests, staging,
+picture, Deployed. Same gates as above: production and the park's boxes only on his go.
+
+### Stream D (now)
+- **D1. SCRUM-1243**, the box-lane note after every online sale is refused (86 times on 11 December,
+  `POST /box/v1/station/:stationId/intents` answering 503 `BOX_LANE_PAYMENT_UNAVAILABLE`, sent by
+  `apps/pos/src/api/boxSales.ts` `observeReceipt`). Read why the server's box route refuses it for a
+  real Pi box. Either deliver the note the way the box can take it (so the box's offline receipt
+  series never re-issues an online number) or stop sending it where it cannot work, and say which in
+  the report. No staff-visible change; the log line goes.
+- **D2. SCRUM-1244**, a customer display that cannot work says so. Three causes on 11 December, none
+  explained on the screen: the touch panel dropped off USB; no till page answered behind the display
+  (the iPad slept); the display was out of step for a minute after a server restart. Stream B shows
+  the till's side; D2 is the display's side (`apps/pos/src/pages/Display.tsx`): when no till has
+  answered the guest within a short time, the display tells the guest to ask at the counter and
+  keeps what they typed; after a refused `STATION_STALE` it re-reads and carries on without a
+  frozen look. Touch hardware itself is the counter's (register line 43).
+- **D3. SCRUM-1258**, reprinting an F&B receipt also sent the kitchen a second ticket (12:24 on
+  11 December, F&B 2). Read what the till sends on a receipt reprint and what
+  `apps/api/src/services/sale-printing.ts` writes for it. A receipt reprint prints the receipt only;
+  a kitchen or bar ticket prints again only when staff ask for that ticket (the existing re-send).
+  The staff check copy follows the same rule. Prove it with api tests; on staging do NOT press F&B
+  Charge (section 7).
+- **D4. SCRUM-1259**, staff are shown Admin and Inbox doors they cannot open, and the refusal is
+  silent (`POST /auth/handoff` 403 three times, `POST /inbox/pos-context` 403 four times at Till 2
+  on 11 December). Find what on the till and the launcher makes those calls. A door the person
+  cannot open is not offered, or says plainly why and who can open it; an automatic call the person
+  has no right to is not made.
+
+### Stream E (after A to D, in this order)
+- **E1. SCRUM-1234**, a receipt printer goes silent after a receipt is cut off mid-way: the box
+  clears it by itself (read the ticket's finding and plan). Box software; goes into the same Pi
+  package as C, gate G3.
+- **E2. SCRUM-1235**, printers on the cable fall back to Wi-Fi by themselves if the cable to the
+  park switch is pulled. Now NINE printers ride the cable on each box (Till 2's box: three more
+  since 14:42). The ticket's plan: a small watcher on the box checks the wired path every few
+  seconds; after three misses it takes the wired printer routes away so printing goes on over
+  Wi-Fi; when the wire answers for a minute it puts them back; never while a print is being sent
+  (`ss -Htn state established '( dport = :9100 )'` empty). It reads the routes from the box's own
+  `printer-link` profile; it must never rewrite that profile. Box installer; gate G3; the lead
+  session reviews it before any install, because it changes the Pis' routes.
+- **E3. SCRUM-1261**, the company's legal name, branch number and tax ID get their own fields in
+  the top tax block of every receipt (`packages/shared/src/sale-print.ts`, the operator and branch
+  lines), editable in Admin.
+- **E4. SCRUM-1245 follow-ups** (HR app): the Events page says when its list could not be read
+  instead of drawing an empty board; the HR release steps compare the database step list with the
+  journal before a release is called done. A lane that touches `apps/oto-app` runs apps/api's text
+  pins and the app's own view checks.
+- **E5. SCRUM-1211**, after a refunded settled party, a late guest already paid blocks Settle party.
+- **E6. SCRUM-1212**, a cancelled party still offers Edit party.
+- **E7. SCRUM-1229**, an adult's wristband gives the wrong reason for the locked Add Drop-Off. Use
+  the wording the owner gave on his questions page if he answered; otherwise: "Drop-Off is for a
+  child's wristband. Scan the child's wristband."
+- **E8. SCRUM-1240**, the drop-off photo on the staff iPad opens the back camera first.
+- **E9. SCRUM-1246 follow-ups**: the staff copy says "CHECK COPY" at the top (the slip templates
+  live in the box: Pi package, gate G3), and a sale a box makes offline also gets its staff copy.
+
+---
+
 ## 6. How to work
 
 - Fresh worktrees under `C:/oto-lanes/` from `origin/main`, one per stream (for example
@@ -364,11 +432,11 @@ bar printers). In the HR app on staging an "Approval needed" window is waiting: 
 - **G1** a production api or till release (A and B). Only after closing, both together when A's api
   and till change depend on each other. Read the live revision first; never older than `c4c8598a7`.
 - **G2** any production database write.
-- **G3** installing a box release on a park box (C).
+- **G3** installing a box release on a park box (C, E1, E2, E9).
 - **G4** anything this work order does not cover.
 
-Not yours: the gates' readers and screens, the Pis' network set-up (routes, `printer-link`
-profile, keepalived, USB bridges), the router, the staff check printer's settings, deleting or
+Not yours: the gates' readers and screens, the Pis' network set-up by hand (routes, `printer-link`
+profile, keepalived, USB bridges; E2 is box software, reviewed before install), the router, the staff check printer's settings, deleting or
 archiving stations. While the park trades, the owner's standing order holds: hands off the tills
 and the boxes.
 
