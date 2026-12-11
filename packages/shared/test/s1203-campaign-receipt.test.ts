@@ -112,7 +112,7 @@ describe('SCRUM-1203 — the voucher line on the receipt', () => {
       label: 'School Admission Ticket', quantity: 12, grossSatang: 12 * 20_000,
     };
     const printed = saleReceiptDocument(snapshot([school])).lines[0]!;
-    expect(printed).toMatchObject({ qty: 12, name: 'School Admission Ticket' });
+    expect(printed).toMatchObject({ qty: 12, name: 'School Admission Ticket · 2 Hours' });
     expect(printed.note).toBe('12 children × ฿200 per child');
     // A standard campaign ticket prints no group line.
     const emirates = ticketLine({ campaign: { name: 'Emirates Campaign', voucherRequired: false, mode: 'standard' } });
