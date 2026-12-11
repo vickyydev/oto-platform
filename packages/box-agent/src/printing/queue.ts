@@ -101,7 +101,7 @@ import {
   type PrintJob as RenderJob,
   type PrintTemplate as RenderTemplate,
 } from '@oto/print';
-import { PRINT_KINDS } from '@oto/shared';
+import { PRINT_KINDS, ticketBandPrintTimes } from '@oto/shared';
 import type { DeviceSettings, PrintKind, PrintTemplate } from '@oto/shared';
 import type { BoxConfigBundle, BoxConfigDevice, BoxConfigStation } from '../protocol';
 import type { BoxStore, PrintJobRecord, PrintJobStore } from '../store';
@@ -322,6 +322,7 @@ export interface PrintSubsystemOptions {
   /** How a socket is opened. Swapped for the simulator registry on a box with no hardware. */
   open?: ChannelFactory;
   now?: () => Date;
+  firstBandEntry?: (bandId: string) => Promise<string | null>;
   log?: (level: 'info' | 'warn' | 'error', msg: string, detail?: Record<string, unknown>) => void;
   /** Called on every terminal outcome, and on the first queued one. */
   report?: (outcome: PrintJobOutcome) => Promise<void> | void;
@@ -989,6 +990,35 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
     else busy.delete(deviceId);
   }
 
+  /** Stamp a ticket once it owns the printer, after any queue wait or print-set preflight. */
+  function sendPrepared(
+    request: PrintRequest, device: BoxConfigDevice, adapter: PrinterAdapter,
+    prepared: { bytes: Uint8Array; overflow: string[] }, templates: RenderTemplate[],
+    beforeSend?: () => Promise<void>,
+  ) {
+    return serialise(device.id, async () => {
+      let paper = prepared;
+      const job = request.job;
+      if ((job.kind === 'kids_wristband' || job.kind === 'adult_wristband') && job.data.ticketTiming) {
+        const timing = job.data.ticketTiming;
+        const entryStartedAt = timing.entryStartedAt ?? await options.firstBandEntry?.(timing.bandId) ?? null;
+        const words = ticketBandPrintTimes({ ...timing, entryStartedAt }, now());
+        if (job.data.printedTime !== words.printedTime || job.data.date !== words.date || job.data.timeRange !== words.timeRange) {
+          try {
+            paper = renderJob({ ...job, data: { ...job.data, ...words } }, {
+              device: profileFor(device), templates, finish: request.finish,
+            });
+          } catch (err) {
+            throw new PrinterError('RENDER_FAILED', err instanceof Error ? err.message : String(err));
+          }
+        }
+      }
+      await beforeSend?.();
+      const result = await adapter.print({ bytes: paper.bytes, copies: request.copies ?? 1 });
+      return { ...result, overflow: paper.overflow };
+    });
+  }
+
   /** Anything a print threw, as the printer error it is — a bare throw mid-job is a write that died. */
   function asPrinterError(err: unknown): PrinterError {
     return err instanceof PrinterError
@@ -1145,8 +1175,9 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
 
     let bytes: Uint8Array;
     let overflow: string[];
+    let templates: RenderTemplate[];
     try {
-      const templates = options.templates().map(toRenderTemplate);
+      templates = options.templates().map(toRenderTemplate);
       const rendered = renderJob(jobForRole(request.job, role), {
         device: profileFor(routed.device),
         templates,
@@ -1172,7 +1203,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
 
     pending.deviceId = routed.device.id;
     try {
-      const printing = serialise(routed.device.id, async () => {
+      const printing = sendPrepared(request, routed.device, adapter, { bytes, overflow }, templates, async () => {
         // Jobs waiting their turn remain queued on disk. Only the job about to
         // open the socket may have put ink on paper if the box loses power.
         await remember(request.id, 'mark a job as going to the printer', (jobs) =>
@@ -1182,7 +1213,6 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
             attempts: pending.attempts,
           }),
         );
-        return adapter.print({ bytes, copies: request.copies ?? 1 });
       });
       request.onPrinterQueued?.();
       const result = await printing;
@@ -1195,7 +1225,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
         deviceId: routed.device.id,
         errorCode: null,
         errorMessage: null,
-        overflow,
+        overflow: result.overflow,
         elapsedMs: result.elapsedMs,
       };
     } catch (err) {
@@ -1620,9 +1650,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
       for (const job of planned) {
         if (opts.signal?.aborted) return calledOff(job, printed);
         try {
-          const result = await serialise(job.device.id, () =>
-            job.adapter.print({ bytes: job.bytes, copies: job.request.copies ?? 1 }),
-          );
+          const result = await sendPrepared(job.request, job.device, job.adapter, job, templates);
           health[job.device.id] = result.health;
           printed += 1;
           const out: PrintJobOutcome = {
@@ -1632,7 +1660,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
             deviceId: job.device.id,
             errorCode: null,
             errorMessage: null,
-            overflow: job.overflow,
+            overflow: result.overflow,
             elapsedMs: result.elapsedMs,
           };
           outcomes.push(out);

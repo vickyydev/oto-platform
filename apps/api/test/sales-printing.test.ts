@@ -920,8 +920,8 @@ describe('SCRUM-1109 — what the platform hands the box for a band', () => {
     for (const kind of ['kids_wristband', 'adult_wristband']) {
       const doc = (await documentOf(jobsOf(done, kind)[0]!.id)).json();
       expect(doc.job.data.plan).toBe('2 Hours Play');
-      expect(doc.job.data.date).toMatch(/^\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/);
-      expect(doc.job.data.timeRange).toBe('Starts at entry');
+      expect(doc.job.data.date).toMatch(/^Printed \d{2}:\d{2} · \d{1,2} [A-Z][a-z]{2}$/);
+      expect(doc.job.data.timeRange).toMatch(/^Est\. end \d{2}:\d{2}/);
       expect(doc.job.data.duration).toMatch(/from entry$/);
       // No name and no receipt number in a name's place: the short code
       // under the QR is the band's only reference.

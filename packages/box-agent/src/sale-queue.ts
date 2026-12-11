@@ -1137,7 +1137,7 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
       const records: PrintJobRecord[] = [];
       const jobs: SalePrintLogJob[] = [];
       for (const printRequest of wanted) {
-        const document = salePrintDocumentOf(snapshot, printRequest, true);
+        const document = salePrintDocumentOf(snapshot, printRequest, true, new Date(at));
         if (!document) continue;
         const id = uuidv7();
         records.push(

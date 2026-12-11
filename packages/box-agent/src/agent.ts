@@ -20,7 +20,9 @@ import { createRefusalBackOff } from './reregister';
 import { generateSyncKeyPair, publicKeyFor, sealEnvelope, uuidv7 } from './signing';
 import {
   GATE_READER_DEFAULT_PORT,
+  GATE_PASSAGES_KEY,
   createGateHost,
+  firstEntryForBandPrint,
   gateSignature,
   gateStationsOf,
   gpiosetRelayDriver,
@@ -1757,6 +1759,14 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
        */
       templates: () => cachedTemplates,
       now: () => new Date(clock()),
+      firstBandEntry: async (id) => {
+        if (!store || !state.boxId) return null;
+        const [passages, bands] = await Promise.all([
+          store.readRuntimeValue(state.boxId, GATE_PASSAGES_KEY).catch(() => null),
+          store.readBundle(state.boxId, 'bands').catch(() => null),
+        ]);
+        return firstEntryForBandPrint(id, passages, bands?.payload);
+      },
       log: (level, msg, detail) => note(level, msg, detail),
       report: (outcome) => reportPrintJob(outcome),
       openReal: options.printing?.openReal,

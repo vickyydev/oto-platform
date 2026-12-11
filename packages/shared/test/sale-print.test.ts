@@ -101,6 +101,7 @@ const snapshot = (over: Partial<SalePrintSnapshot> = {}): SalePrintSnapshot => (
       kind: 'kid',
       code: mintBandCode('T1', ulidFromUuid('018f0000-0000-7000-8000-0000000b0001'), KEY),
       saleLineId: 'l-kids',
+      entryStartedAt: '2026-09-30T07:05:00.000Z',
       childName: 'Ploy',
       allergies: 'Peanuts',
       medicalNotes: 'Inhaler',
@@ -111,6 +112,7 @@ const snapshot = (over: Partial<SalePrintSnapshot> = {}): SalePrintSnapshot => (
       kind: 'adult',
       code: mintBandCode('T1', ulidFromUuid('018f0000-0000-7000-8000-0000000b0002'), KEY),
       saleLineId: 'l-adult',
+      entryStartedAt: '2026-09-30T07:05:00.000Z',
       childName: null,
       allergies: null,
       medicalNotes: null,
@@ -239,7 +241,9 @@ describe('the bands, the prep ticket and the voucher', () => {
       duration: '2 Hours · valid until 16:05',
       // SCRUM-1109 — the band's own lines, beside the old `duration`.
       plan: '2 Hours',
-      date: '30 Sep',
+      date: 'Printed 14:05 · 30 Sep',
+      printedTime: 'Printed 14:05',
+      ticketTiming: { bandId: s.bands[0]!.id, timezone: TZ, stayHours: 2, extraMinutes: 0, entryStartedAt: s.at },
       timeRange: '14:05 – 16:05',
       dietaryRequirement: 'No dairy',
       allergy: 'Peanuts; Inhaler',
@@ -285,12 +289,25 @@ describe('the bands, the prep ticket and the voucher', () => {
       expect(saleBandDocument(snapshot(), snapshot().bands[0]!).plan).toBe('2 Hours');
     });
 
-    it('prints the issue day for a future booking and the gate time after the child enters', () => {
+    it('reprints the same unused QR with a fresh estimate, then keeps the confirmed entry window', () => {
       const s = withPackage();
       const waiting = { ...s.bands[0]!, issuedAt: '2026-10-02T07:15:00Z', entryStartedAt: null };
-      expect(saleBandDocument(s, waiting)).toMatchObject({ date: '2 Oct', duration: '2 Hours from entry', timeRange: 'Starts at entry' });
-      expect(saleBandDocument(s, { ...waiting, entryStartedAt: '2026-10-02T07:50:00Z' }))
-        .toMatchObject({ date: '2 Oct', timeRange: '14:50 – 16:50' });
+      const first = saleBandDocument(s, waiting, new Date('2026-10-02T07:15:00Z'));
+      expect(first).toMatchObject({ date: 'Printed 14:15 · 2 Oct', duration: '2 Hours from entry', timeRange: 'Est. end 16:15' });
+      const later = saleBandDocument(s, waiting, new Date('2026-10-02T07:40:00Z'));
+      expect(later).toMatchObject({ printedTime: 'Printed 14:40', timeRange: 'Est. end 16:40', bandCode: first.bandCode });
+      expect(saleBandDocument(s, { ...waiting, entryStartedAt: '2026-10-02T07:50:00Z' }, new Date('2026-10-02T08:10:00Z')))
+        .toMatchObject({ date: 'Printed 15:10 · 2 Oct', timeRange: '14:50 – 16:50', bandCode: first.bandCode });
+    });
+
+    it('estimates across midnight with paid extra time for an old snapshot with no entry information', () => {
+      const s = withPackage();
+      const band = { ...s.bands[0]!, entryStartedAt: undefined, extraMinutes: 30 };
+      expect(saleBandDocument(s, band, new Date('2026-12-11T16:15:00Z'))).toMatchObject({
+        date: 'Printed 23:15 · 11 Dec', timeRange: 'Est. end 01:45 · 12 Dec',
+      });
+      const untimed = { ...s, lines: s.lines.map(line => ({ ...line, stayHours: null })) };
+      expect(saleBandDocument(untimed, band).timeRange).toBe('Starts at entry');
     });
 
     it('an Add time moves the window and says so on the plan; the old duration still reads as it did', () => {
@@ -310,10 +327,10 @@ describe('the bands, the prep ticket and the voucher', () => {
       expect(doc.plan).toBe('Day pass');
     });
 
-    it('the day is the sale’s day in the branch’s zone, written the same on any machine', () => {
+    it('the print date uses the branch’s zone regardless of the machine clock zone', () => {
       // 17:30 UTC on the 30th is 00:30 on 1 October in Bangkok.
       const s = snapshot({ at: '2026-09-30T17:30:00.000Z' });
-      expect(saleBandDocument(s, s.bands[0]!).date).toBe('1 Oct');
+      expect(saleBandDocument(s, s.bands[0]!).date).toBe('Printed 00:30 · 1 Oct');
       expect(bandDayLabel('2026-12-01')).toBe('1 Dec');
       expect(bandDayLabel('2027-01-31')).toBe('31 Jan');
       expect(bandDayLabel('not a date')).toBe('not a date');

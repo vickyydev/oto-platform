@@ -192,6 +192,15 @@ export interface BandData {
   plan?: string;
   date?: string;
   timeRange?: string;
+  printedTime?: string;
+  /** Ticket facts supplied by the sale composer. Event bands carry their scheduled times instead. */
+  ticketTiming?: {
+    bandId: string;
+    timezone: string;
+    stayHours: number | null;
+    extraMinutes: number;
+    entryStartedAt: string | null;
+  };
   partyName?: string;
   dietaryRequirement?: string;
   /** NOT PRINTED since 1 December 2026, as `holderName`. The NANNY badge stays. */

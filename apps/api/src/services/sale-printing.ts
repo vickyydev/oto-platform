@@ -1989,7 +1989,7 @@ export async function buildPrintDocument(
       (row.kind === 'receipt' || row.kind === 'kitchen_ticket' || row.kind === 'bar_ticket')) ||
     (row.subjectType === 'band' && (row.kind === 'kids_wristband' || row.kind === 'adult_wristband')) ||
     (row.subjectType === 'sale_line' && row.kind === 'item_voucher');
-  const document = shaped ? salePrintDocumentOf(snapshot, request, copy) : null;
+  const document = shaped ? salePrintDocumentOf(snapshot, request, copy, new Date()) : null;
   if (!document) throw noDocument();
   return { ...base, job: document as RenderJob };
 }

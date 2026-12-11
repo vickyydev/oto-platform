@@ -98,6 +98,8 @@ export interface BandGateDetails {
   childEntryAllowed?: boolean;
   /** Purchased timed play including paid extensions. The clock starts at first entry. */
   playMinutes?: number;
+  /** First credited Entrance, when known to the platform. Offline band reprints use the same start. */
+  entryStartedAt?: string;
   /** The ticket line's label ("2 Hours Play"); null for a band with no line. */
   ticketLabel?: string | null;
   /** The stay as the band prints it ("2 Hours"); null when the line sells none. */
