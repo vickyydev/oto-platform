@@ -97,19 +97,20 @@ try {
     fail(`search_path is "${active}" after setting it to "${SCHEMA}"; refusing to apply anything.`);
   }
 
+  let verified;
   if (verifyOnly) {
     await client.query("begin read only");
-    verifyMigrationLedger(expected, await readMigrationLedger(client));
+    verified = verifyMigrationLedger(expected, await readMigrationLedger(client));
     await client.query("commit");
   } else {
-    const before = new Set(await readMigrationLedger(client, true));
+    const before = new Set((await readMigrationLedger(client, true)).map(row => row.hash));
     await migrate(drizzle(client), { migrationsFolder: MIGRATIONS_DIR, migrationsSchema: SCHEMA });
-    verifyMigrationLedger(expected, await readMigrationLedger(client));
+    verified = verifyMigrationLedger(expected, await readMigrationLedger(client));
     for (const { hash, tag } of expected) {
       if (!before.has(hash)) console.log(`migrate: applied ${tag}`);
     }
   }
-  console.log(`migrate: verified ${expected.length} of ${expected.length} migration(s) by SQL content.`);
+  console.log(`migrate: verified ${verified.current} current migration(s) by SQL content and ${verified.historical} historical row(s), ${verified.total} recorded in total.`);
 } finally {
   await client.end();
 }
