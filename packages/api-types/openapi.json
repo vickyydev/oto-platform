@@ -10342,6 +10342,7 @@
               "type": "string",
               "enum": [
                 "tendering",
+                "on_tab",
                 "paid",
                 "finalised",
                 "voided",
@@ -96763,6 +96764,40 @@
                       ],
                       "additionalProperties": false
                     },
+                    "fnbTabsAtClose": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "reference": {
+                            "type": "integer"
+                          },
+                          "balanceSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "leftAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "departureSource": {
+                            "type": "string",
+                            "enum": [
+                              "staff",
+                              "exit_gate"
+                            ],
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "reference",
+                          "balanceSatang",
+                          "leftAt",
+                          "departureSource"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "override": {
                       "type": "object",
                       "properties": {
@@ -97767,6 +97802,40 @@
                         "items"
                       ],
                       "additionalProperties": false
+                    },
+                    "fnbTabsAtClose": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "reference": {
+                            "type": "integer"
+                          },
+                          "balanceSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "leftAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "departureSource": {
+                            "type": "string",
+                            "enum": [
+                              "staff",
+                              "exit_gate"
+                            ],
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "reference",
+                          "balanceSatang",
+                          "leftAt",
+                          "departureSource"
+                        ],
+                        "additionalProperties": false
+                      }
                     },
                     "override": {
                       "type": "object",
@@ -98932,6 +99001,40 @@
                       ],
                       "additionalProperties": false
                     },
+                    "fnbTabsAtClose": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "reference": {
+                            "type": "integer"
+                          },
+                          "balanceSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "leftAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "departureSource": {
+                            "type": "string",
+                            "enum": [
+                              "staff",
+                              "exit_gate"
+                            ],
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "reference",
+                          "balanceSatang",
+                          "leftAt",
+                          "departureSource"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "override": {
                       "type": "object",
                       "properties": {
@@ -99525,6 +99628,2155 @@
                   "required": [
                     "movement",
                     "replayed"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/fnb-tabs": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "in": "query",
+            "name": "search",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "in": "query",
+            "name": "band",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "admissionSaleId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "draftSaleId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "saleId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "branchId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "tabs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "reference": {
+                            "type": "integer"
+                          },
+                          "label": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "openedAt": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "collecting",
+                              "settled",
+                              "written_off",
+                              "cancelled"
+                            ]
+                          },
+                          "leftAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "departureSource": {
+                            "type": "string",
+                            "enum": [
+                              "staff",
+                              "exit_gate"
+                            ],
+                            "nullable": true
+                          },
+                          "settlementSaleId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "receipt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "totalSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "balanceSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "orderCount": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "reference",
+                          "label",
+                          "openedAt",
+                          "state",
+                          "leftAt",
+                          "departureSource",
+                          "settlementSaleId",
+                          "receipt",
+                          "totalSatang",
+                          "balanceSatang",
+                          "orderCount"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "tabs"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/fnb-tabs/lookup": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "search": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "band": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "admissionSaleId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "draftSaleId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "saleId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "branchId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "tabs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "reference": {
+                            "type": "integer"
+                          },
+                          "label": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "openedAt": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "collecting",
+                              "settled",
+                              "written_off",
+                              "cancelled"
+                            ]
+                          },
+                          "leftAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "departureSource": {
+                            "type": "string",
+                            "enum": [
+                              "staff",
+                              "exit_gate"
+                            ],
+                            "nullable": true
+                          },
+                          "settlementSaleId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "receipt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "totalSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "balanceSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "orderCount": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "reference",
+                          "label",
+                          "openedAt",
+                          "state",
+                          "leftAt",
+                          "departureSource",
+                          "settlementSaleId",
+                          "receipt",
+                          "totalSatang",
+                          "balanceSatang",
+                          "orderCount"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "tabs"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/fnb-tabs/settings": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "branchId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "enabled"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "branchId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "enabled"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/fnb-tabs/orders": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "saleId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "tabId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "create": {
+                    "type": "boolean"
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "band": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "pickupCode": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9-]{1,12}$"
+                  }
+                },
+                "required": [
+                  "saleId",
+                  "tabId",
+                  "create"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "branchId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tab": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "reference": {
+                          "type": "integer"
+                        },
+                        "label": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "openedAt": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "open",
+                            "collecting",
+                            "settled",
+                            "written_off",
+                            "cancelled"
+                          ]
+                        },
+                        "leftAt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "departureSource": {
+                          "type": "string",
+                          "enum": [
+                            "staff",
+                            "exit_gate"
+                          ],
+                          "nullable": true
+                        },
+                        "settlementSaleId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "receipt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "totalSatang": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "balanceSatang": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "orderCount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "label",
+                        "openedAt",
+                        "state",
+                        "leftAt",
+                        "departureSource",
+                        "settlementSaleId",
+                        "receipt",
+                        "totalSatang",
+                        "balanceSatang",
+                        "orderCount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "orders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "saleId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "number": {
+                            "type": "integer"
+                          },
+                          "addedAt": {
+                            "type": "string"
+                          },
+                          "cancelledAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "cashier": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "station": {
+                            "type": "string"
+                          },
+                          "amountSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "pickupCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "integer"
+                                },
+                                "amountSatang": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "quantity",
+                                "amountSatang"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "slips": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "kitchen_ticket",
+                                    "bar_ticket"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "variant": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "status",
+                                "variant"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "saleId",
+                          "number",
+                          "addedAt",
+                          "cancelledAt",
+                          "cashier",
+                          "station",
+                          "amountSatang",
+                          "pickupCode",
+                          "items",
+                          "slips"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "tab",
+                    "orders"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/fnb-tabs/{tabId}": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "tabId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tab": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "reference": {
+                          "type": "integer"
+                        },
+                        "label": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "openedAt": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "open",
+                            "collecting",
+                            "settled",
+                            "written_off",
+                            "cancelled"
+                          ]
+                        },
+                        "leftAt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "departureSource": {
+                          "type": "string",
+                          "enum": [
+                            "staff",
+                            "exit_gate"
+                          ],
+                          "nullable": true
+                        },
+                        "settlementSaleId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "receipt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "totalSatang": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "balanceSatang": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "orderCount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "label",
+                        "openedAt",
+                        "state",
+                        "leftAt",
+                        "departureSource",
+                        "settlementSaleId",
+                        "receipt",
+                        "totalSatang",
+                        "balanceSatang",
+                        "orderCount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "orders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "saleId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "number": {
+                            "type": "integer"
+                          },
+                          "addedAt": {
+                            "type": "string"
+                          },
+                          "cancelledAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "cashier": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "station": {
+                            "type": "string"
+                          },
+                          "amountSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "pickupCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "integer"
+                                },
+                                "amountSatang": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "quantity",
+                                "amountSatang"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "slips": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "kitchen_ticket",
+                                    "bar_ticket"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "variant": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "status",
+                                "variant"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "saleId",
+                          "number",
+                          "addedAt",
+                          "cancelledAt",
+                          "cashier",
+                          "station",
+                          "amountSatang",
+                          "pickupCode",
+                          "items",
+                          "slips"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "tab",
+                    "orders"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/fnb-tabs/{tabId}/settlement": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expectedTotalSatang": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "expectedTotalSatang"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "tabId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "saleId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "saleId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/fnb-tabs/{tabId}/release-collection": {
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "tabId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tab": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "reference": {
+                          "type": "integer"
+                        },
+                        "label": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "openedAt": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "open",
+                            "collecting",
+                            "settled",
+                            "written_off",
+                            "cancelled"
+                          ]
+                        },
+                        "leftAt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "departureSource": {
+                          "type": "string",
+                          "enum": [
+                            "staff",
+                            "exit_gate"
+                          ],
+                          "nullable": true
+                        },
+                        "settlementSaleId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "receipt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "totalSatang": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "balanceSatang": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "orderCount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "label",
+                        "openedAt",
+                        "state",
+                        "leftAt",
+                        "departureSource",
+                        "settlementSaleId",
+                        "receipt",
+                        "totalSatang",
+                        "balanceSatang",
+                        "orderCount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "orders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "saleId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "number": {
+                            "type": "integer"
+                          },
+                          "addedAt": {
+                            "type": "string"
+                          },
+                          "cancelledAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "cashier": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "station": {
+                            "type": "string"
+                          },
+                          "amountSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "pickupCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "integer"
+                                },
+                                "amountSatang": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "quantity",
+                                "amountSatang"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "slips": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "kitchen_ticket",
+                                    "bar_ticket"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "variant": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "status",
+                                "variant"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "saleId",
+                          "number",
+                          "addedAt",
+                          "cancelledAt",
+                          "cashier",
+                          "station",
+                          "amountSatang",
+                          "pickupCode",
+                          "items",
+                          "slips"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "tab",
+                    "orders"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/fnb-tabs/{tabId}/left-unpaid": {
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "tabId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tab": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "reference": {
+                          "type": "integer"
+                        },
+                        "label": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "openedAt": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "open",
+                            "collecting",
+                            "settled",
+                            "written_off",
+                            "cancelled"
+                          ]
+                        },
+                        "leftAt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "departureSource": {
+                          "type": "string",
+                          "enum": [
+                            "staff",
+                            "exit_gate"
+                          ],
+                          "nullable": true
+                        },
+                        "settlementSaleId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "receipt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "totalSatang": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "balanceSatang": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "orderCount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "label",
+                        "openedAt",
+                        "state",
+                        "leftAt",
+                        "departureSource",
+                        "settlementSaleId",
+                        "receipt",
+                        "totalSatang",
+                        "balanceSatang",
+                        "orderCount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "orders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "saleId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "number": {
+                            "type": "integer"
+                          },
+                          "addedAt": {
+                            "type": "string"
+                          },
+                          "cancelledAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "cashier": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "station": {
+                            "type": "string"
+                          },
+                          "amountSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "pickupCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "integer"
+                                },
+                                "amountSatang": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "quantity",
+                                "amountSatang"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "slips": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "kitchen_ticket",
+                                    "bar_ticket"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "variant": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "status",
+                                "variant"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "saleId",
+                          "number",
+                          "addedAt",
+                          "cancelledAt",
+                          "cashier",
+                          "station",
+                          "amountSatang",
+                          "pickupCode",
+                          "items",
+                          "slips"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "tab",
+                    "orders"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/fnb-tabs/{tabId}/write-off": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "tabId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tab": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "reference": {
+                          "type": "integer"
+                        },
+                        "label": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "openedAt": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "open",
+                            "collecting",
+                            "settled",
+                            "written_off",
+                            "cancelled"
+                          ]
+                        },
+                        "leftAt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "departureSource": {
+                          "type": "string",
+                          "enum": [
+                            "staff",
+                            "exit_gate"
+                          ],
+                          "nullable": true
+                        },
+                        "settlementSaleId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "receipt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "totalSatang": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "balanceSatang": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "orderCount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "label",
+                        "openedAt",
+                        "state",
+                        "leftAt",
+                        "departureSource",
+                        "settlementSaleId",
+                        "receipt",
+                        "totalSatang",
+                        "balanceSatang",
+                        "orderCount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "orders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "saleId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "number": {
+                            "type": "integer"
+                          },
+                          "addedAt": {
+                            "type": "string"
+                          },
+                          "cancelledAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "cashier": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "station": {
+                            "type": "string"
+                          },
+                          "amountSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "pickupCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "integer"
+                                },
+                                "amountSatang": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "quantity",
+                                "amountSatang"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "slips": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "kitchen_ticket",
+                                    "bar_ticket"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "variant": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "status",
+                                "variant"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "saleId",
+                          "number",
+                          "addedAt",
+                          "cancelledAt",
+                          "cashier",
+                          "station",
+                          "amountSatang",
+                          "pickupCode",
+                          "items",
+                          "slips"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "tab",
+                    "orders"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/fnb-tabs/{tabId}/orders/{saleId}/cancel": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "stock": {
+                    "type": "string",
+                    "enum": [
+                      "prepared",
+                      "returned"
+                    ]
+                  }
+                },
+                "required": [
+                  "reason",
+                  "stock"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "tabId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "saleId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tab": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "reference": {
+                          "type": "integer"
+                        },
+                        "label": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "openedAt": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "open",
+                            "collecting",
+                            "settled",
+                            "written_off",
+                            "cancelled"
+                          ]
+                        },
+                        "leftAt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "departureSource": {
+                          "type": "string",
+                          "enum": [
+                            "staff",
+                            "exit_gate"
+                          ],
+                          "nullable": true
+                        },
+                        "settlementSaleId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "receipt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "totalSatang": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "balanceSatang": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "orderCount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "label",
+                        "openedAt",
+                        "state",
+                        "leftAt",
+                        "departureSource",
+                        "settlementSaleId",
+                        "receipt",
+                        "totalSatang",
+                        "balanceSatang",
+                        "orderCount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "orders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "saleId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "number": {
+                            "type": "integer"
+                          },
+                          "addedAt": {
+                            "type": "string"
+                          },
+                          "cancelledAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "cashier": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "station": {
+                            "type": "string"
+                          },
+                          "amountSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "pickupCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "integer"
+                                },
+                                "amountSatang": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "quantity",
+                                "amountSatang"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "slips": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "kitchen_ticket",
+                                    "bar_ticket"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "variant": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "status",
+                                "variant"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "saleId",
+                          "number",
+                          "addedAt",
+                          "cancelledAt",
+                          "cashier",
+                          "station",
+                          "amountSatang",
+                          "pickupCode",
+                          "items",
+                          "slips"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "tab",
+                    "orders"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/fnb-tabs/{tabId}/orders/{saleId}/slips/{slipId}/reprint": {
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "tabId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "saleId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "slipId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tab": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "reference": {
+                          "type": "integer"
+                        },
+                        "label": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "openedAt": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "open",
+                            "collecting",
+                            "settled",
+                            "written_off",
+                            "cancelled"
+                          ]
+                        },
+                        "leftAt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "departureSource": {
+                          "type": "string",
+                          "enum": [
+                            "staff",
+                            "exit_gate"
+                          ],
+                          "nullable": true
+                        },
+                        "settlementSaleId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "receipt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "totalSatang": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "balanceSatang": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "orderCount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "label",
+                        "openedAt",
+                        "state",
+                        "leftAt",
+                        "departureSource",
+                        "settlementSaleId",
+                        "receipt",
+                        "totalSatang",
+                        "balanceSatang",
+                        "orderCount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "orders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "saleId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "number": {
+                            "type": "integer"
+                          },
+                          "addedAt": {
+                            "type": "string"
+                          },
+                          "cancelledAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "cashier": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "station": {
+                            "type": "string"
+                          },
+                          "amountSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "pickupCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "integer"
+                                },
+                                "amountSatang": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "quantity",
+                                "amountSatang"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "slips": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "kitchen_ticket",
+                                    "bar_ticket"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "variant": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "status",
+                                "variant"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "saleId",
+                          "number",
+                          "addedAt",
+                          "cancelledAt",
+                          "cashier",
+                          "station",
+                          "amountSatang",
+                          "pickupCode",
+                          "items",
+                          "slips"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "tab",
+                    "orders"
                   ],
                   "additionalProperties": false
                 }

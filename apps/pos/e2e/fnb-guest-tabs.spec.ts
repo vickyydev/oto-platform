@@ -10,7 +10,7 @@ async function ringUp(page: Page, pickup: string) {
   await page.getByRole('dialog').getByRole('button', { name: /^Add to order/ }).click();
   await page.getByRole('button', { name: /^Charge ฿/ }).click();
   for (const digit of pickup) await page.getByRole('button', { name: digit, exact: true }).click();
-  await page.getByRole('button', { name: /^Continue to Payment/ }).click();
+  await page.getByRole('button', { name: /^Continue to payment/i }).click();
   await page.getByRole('button', { name: 'Pay later', exact: true }).click();
 }
 

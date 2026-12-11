@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import { account, auditLog, employee, partySlipPrint, prepSlipPrint, printJob, sale, station } from '@oto/db';
 import {
   PRINTING_PREP_STATIONS,
@@ -22,6 +22,7 @@ import {
 import { AppError } from '../lib/errors';
 import { audit } from './audit';
 import { boxCompletedSale } from './band-food';
+import { tabRefundTargets } from './fnb-tab-slips';
 import { notOrderCheckCopy, salePrintSnapshotOf, writeJob, type JobScope, type SalePrintJobView } from './sale-printing';
 import type { Exec, Tx } from './tx';
 
@@ -71,9 +72,10 @@ export interface PrepSlipTarget {
 export interface WritePrepSlipsScope {
   operatorId: string;
   branchId: string;
-  source: PrepSlipSource;
+  source: PrepSlipSource | 'fnb_tab';
   saleId?: string | null;
   refundId?: string | null;
+  tabRefundId?: string;
   eventId?: string | null;
   partyDate?: string | null;
   run?: number | null;
@@ -133,6 +135,7 @@ export async function writePrepSlips(
         source: scope.source,
         saleId: scope.saleId ?? null,
         refundId: scope.refundId ?? null,
+        tabRefundId: scope.tabRefundId ?? null,
         eventId: scope.eventId ?? null,
         partyDate: scope.partyDate ?? null,
         run: scope.run ?? null,
@@ -265,6 +268,23 @@ export async function queueRefundPrepSlips(tx: Tx, input: RefundPrepSlipsInput):
   const { saleRow, refund, actor, now } = input;
   try {
     return await tx.transaction(async (sp) => {
+      if (saleRow.fnbTabBill) {
+        const groups = await tabRefundTargets(sp, input, await staffNameOf(sp, actor.accountId));
+        const rows: SlipRow[] = [];
+        const notes: string[] = [];
+        for (const group of groups) {
+          const saved = await writePrepSlips(sp, { source: 'fnb_tab', saleId: group.saleId, tabRefundId: refund.id,
+            operatorId: saleRow.operatorId, branchId: saleRow.branchId, actorAccountId: actor.accountId,
+            actionId: input.actionId ?? newId(), requestId: actor.requestId, now }, group.targets);
+          rows.push(...saved.rows);
+          for (const [i, row] of saved.rows.entries()) {
+            const note = prepSlipNote(row, group.targets[i]?.stationRow?.name ?? null);
+            if (note) notes.push(note);
+          }
+        }
+        if (rows.length) await recordRefundSlips(sp, input, rows, notes);
+        return { rows, notes };
+      }
       let snapshot: SalePrintSnapshot | null = null;
       const snapshotOf = async () => (snapshot ??= await salePrintSnapshotOf(sp, saleRow));
       const tickets: Partial<Record<PrintingPrepStation, { stationId: string | null }>> = {};
@@ -320,21 +340,7 @@ export async function queueRefundPrepSlips(tx: Tx, input: RefundPrepSlipsInput):
       const notes = rows
         .map((r, i) => prepSlipNote(r, targets[i]?.stationRow?.name ?? null))
         .filter((n): n is string => n !== null);
-      await audit.record(sp, {
-        actorAccountId: actor.accountId,
-        operatorId: actor.operatorId,
-        branchId: saleRow.branchId,
-        action: 'sale.void_slips',
-        entityType: 'sale',
-        entityId: saleRow.id,
-        actionId: input.actionId ?? null,
-        requestId: actor.requestId,
-        after: {
-          refundId: refund.id,
-          slips: rows.map((r) => ({ id: r.id, station: r.station, variant: r.variant, status: r.status, printJobId: r.printJobId })),
-          notes,
-        },
-      });
+      await recordRefundSlips(sp, input, rows, notes);
       return { rows, notes };
     });
   } catch (err) {
@@ -352,6 +358,15 @@ export async function queueRefundPrepSlips(tx: Tx, input: RefundPrepSlipsInput):
     });
     return { rows: [], notes: [VOID_SLIPS_UNQUEUED_NOTE] };
   }
+}
+
+function recordRefundSlips(tx: Tx, input: RefundPrepSlipsInput, rows: SlipRow[], notes: string[]) {
+  return audit.record(tx, {
+    actorAccountId: input.actor.accountId, operatorId: input.actor.operatorId, branchId: input.saleRow.branchId,
+    action: 'sale.void_slips', entityType: 'sale', entityId: input.saleRow.id, actionId: input.actionId ?? null,
+    requestId: input.actor.requestId, after: { refundId: input.refund.id, notes,
+      slips: rows.map(r => ({ id: r.id, station: r.station, variant: r.variant, status: r.status, printJobId: r.printJobId })) },
+  });
 }
 
 /**
@@ -444,7 +459,7 @@ export async function nextPartyChangeRun(db: Exec, q: { eventId: string; partyDa
 
 /** The slips of one refund, kitchen before bar, void before updated: for a read of the sale. */
 export async function prepSlipsOfRefund(db: Exec, refundId: string): Promise<SlipRow[]> {
-  const rows = await db.select().from(prepSlipPrint).where(eq(prepSlipPrint.refundId, refundId));
+  const rows = await db.select().from(prepSlipPrint).where(or(eq(prepSlipPrint.refundId, refundId), eq(prepSlipPrint.tabRefundId, refundId)));
   const order = (r: SlipRow) => (r.station === 'kitchen' ? 0 : 2) + (r.variant === 'void' ? 0 : 1);
   return rows.sort((a, b) => order(a) - order(b));
 }

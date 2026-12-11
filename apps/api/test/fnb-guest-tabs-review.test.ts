@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { band, bandEvent, paymentAttempt, prepSlipPrint, printJob, product, sale, saleLine, station, stationDevice, stockMovement, ticketPackage } from '@oto/db';
 import { newId, type FnbTabRead } from '@oto/shared';
@@ -143,6 +143,11 @@ describe('an F&B tab is collected once', () => {
     expect(refunded.statusCode, refunded.body).toBe(200);
     const returned = await ctx.db.select().from(stockMovement).where(eq(stockMovement.saleId, billId));
     expect(returned.map(m => [m.kind, m.quantity])).toEqual([['refund', 1]]);
+    const changes = await ctx.db.select({ id: prepSlipPrint.saleId, role: prepSlipPrint.station, counter: printJob.stationId })
+      .from(prepSlipPrint).innerJoin(printJob, eq(printJob.id, prepSlipPrint.printJobId))
+      .where(and(inArray(prepSlipPrint.saleId, [croissant, waffle]), eq(prepSlipPrint.variant, 'void'), isNotNull(prepSlipPrint.tabRefundId)));
+    expect(changes).toHaveLength(2);
+    expect(changes).toEqual(expect.arrayContaining([{ id: croissant, role: 'bar', counter: barTill.id }, { id: waffle, role: 'kitchen', counter: secondTill.id }]));
     expect((await read(tabId)).tab.balanceSatang).toBe(0);
   });
 
@@ -334,6 +339,38 @@ describe('an F&B tab is collected once', () => {
     await add(firstCashier, tabIds[0]!, await draft(firstCashier, barTill.id, bar), false);
     expect((await read(tabIds[0]!)).tab.balanceSatang).toBe(20000);
     expect((await read(tabIds[1]!)).tab.balanceSatang).toBe(8000);
+  });
+
+  it('sends the takeaway instruction to the bar and keeps a No Serve round off the printers', async () => {
+    const tabId = newId();
+    for (const [index, noServe] of [false, true].entries()) {
+      const saleId = newId();
+      const result = await post(firstCashier, '/sales', { id: saleId, stationId: barTill.id, channel: 'fnb',
+        pickupCode: String(81 + index), takeaway: true, noServe, items: [{ id: newId(), productId: bar, quantity: 1 }] });
+      expect(result.statusCode, result.body).toBe(200);
+      const saved = await add(firstCashier, tabId, saleId, index === 0);
+      const slips = await ctx.db.select().from(prepSlipPrint).where(eq(prepSlipPrint.saleId, saleId));
+      expect(slips.map(s => s.station)).toEqual(noServe ? [] : ['bar']);
+      if (!noServe) expect(slips[0]!.document).toMatchObject({ takeaway: true });
+      expect(saved.tab.balanceSatang).toBe(12000 * (index + 1));
+    }
+  });
+
+  it('prints separate corrections for two orders sent to the same bar when their bill is refunded', async () => {
+    const tabId = newId();
+    const orders = [await draft(firstCashier, barTill.id, bar), await draft(firstCashier, barTill.id, bar)];
+    await add(firstCashier, tabId, orders[0]!, true);
+    await add(firstCashier, tabId, orders[1]!, false);
+    const bill = (await post(secondCashier, base() + '/' + tabId + '/settlement', { expectedTotalSatang: 24000 })).json().saleId;
+    expect((await post(secondCashier, '/sales/' + bill + '/finalise', { method: 'cash' })).statusCode).toBe(200);
+    const actionId = newId();
+    const refund = () => post(secondCashier, '/sales/' + bill + '/refunds', { mode: 'whole', reason: 'ZZ TEST two bar orders', actionId });
+    expect((await refund()).statusCode).toBe(200);
+    expect((await refund()).statusCode).toBe(200);
+    const slips = await ctx.db.select().from(prepSlipPrint).where(and(inArray(prepSlipPrint.saleId, orders), isNotNull(prepSlipPrint.tabRefundId)));
+    expect(slips.map(s => s.saleId).sort()).toEqual([...orders].sort());
+    expect(slips.every(s => s.station === 'bar' && s.variant === 'void' && s.printJobId)).toBe(true);
+    expect(new Set(slips.map(s => (s.document as { orderRef: string }).orderRef)).size).toBe(2);
   });
 
   it('collects a carried tab the next trading day and preserves the signed unpaid balance', async () => {

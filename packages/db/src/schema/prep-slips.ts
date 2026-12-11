@@ -75,6 +75,8 @@ export const prepSlipPrint = pos.table(
     /** A refund's slip: the sale whose ticket it corrects, and the refund that sent it. */
     saleId: uuid('sale_id').references(() => sale.id, { onDelete: 'restrict' }),
     refundId: uuid('refund_id').references(() => refund.id, { onDelete: 'restrict' }),
+    /** A combined bill refund can correct several original food orders at the same station. */
+    tabRefundId: uuid('tab_refund_id').references(() => refund.id, { onDelete: 'restrict' }),
     /** A party's slip: the OTO App's party (no foreign key: the app's tables are its own, C10) and its day. */
     eventId: uuid('event_id'),
     partyDate: date('party_date', { mode: 'string' }),
@@ -124,7 +126,9 @@ export const prepSlipPrint = pos.table(
     uniqueIndex('prep_slip_print_party_charge_unique')
       .on(t.partyChargeId, t.station)
       .where(sql`party_charge_id is not null`),
-    uniqueIndex('prep_slip_print_fnb_tab_unique').on(t.saleId, t.station, t.variant).where(sql`source = 'fnb_tab'`),
+    uniqueIndex('prep_slip_print_fnb_tab_unique').on(t.saleId, t.station, t.variant).where(sql`source = 'fnb_tab' and tab_refund_id is null`),
+    uniqueIndex('prep_slip_print_tab_refund_unique').on(t.tabRefundId, t.saleId, t.station, t.variant).where(sql`tab_refund_id is not null`),
+    check('prep_slip_print_tab_refund_check', sql`${t.tabRefundId} is null or (${t.source} = 'fnb_tab' and ${t.variant} in ('void','updated'))`),
     check('prep_slip_print_source_check', sql`${t.source} in ('refund','party','party_order','fnb_tab')`),
     check('prep_slip_print_fnb_tab_check', sql`${t.source} <> 'fnb_tab' or (${t.saleId} is not null and ${t.refundId} is null and ${t.partyChargeId} is null and ${t.eventId} is null)`),
     check('prep_slip_print_station_check', sql`${t.station} in ('kitchen','bar')`),

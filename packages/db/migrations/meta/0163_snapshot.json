@@ -1,5 +1,5 @@
 {
-  "id": "bb46ddc2-3274-4278-b43a-417a8eb19bd5",
+  "id": "fa3d50f8-075a-4712-b31b-f5ebe3a01867",
   "prevId": "eb15e3b8-dc9b-44e9-87e7-f3f2efed3323",
   "version": "7",
   "dialect": "postgresql",
@@ -53606,6 +53606,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "tab_refund_id": {
+          "name": "tab_refund_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "event_id": {
           "name": "event_id",
           "type": "uuid",
@@ -53939,7 +53945,41 @@
             }
           ],
           "isUnique": true,
-          "where": "source = 'fnb_tab'",
+          "where": "source = 'fnb_tab' and tab_refund_id is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "prep_slip_print_tab_refund_unique": {
+          "name": "prep_slip_print_tab_refund_unique",
+          "columns": [
+            {
+              "expression": "tab_refund_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sale_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "station",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "variant",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "tab_refund_id is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -54002,6 +54042,20 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
+        "prep_slip_print_tab_refund_id_refund_id_fk": {
+          "name": "prep_slip_print_tab_refund_id_refund_id_fk",
+          "tableFrom": "prep_slip_print",
+          "tableTo": "refund",
+          "schemaTo": "pos",
+          "columnsFrom": [
+            "tab_refund_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
         "prep_slip_print_party_charge_id_party_charge_id_fk": {
           "name": "prep_slip_print_party_charge_id_party_charge_id_fk",
           "tableFrom": "prep_slip_print",
@@ -54035,6 +54089,10 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "prep_slip_print_tab_refund_check": {
+          "name": "prep_slip_print_tab_refund_check",
+          "value": "\"pos\".\"prep_slip_print\".\"tab_refund_id\" is null or (\"pos\".\"prep_slip_print\".\"source\" = 'fnb_tab' and \"pos\".\"prep_slip_print\".\"variant\" in ('void','updated'))"
+        },
         "prep_slip_print_source_check": {
           "name": "prep_slip_print_source_check",
           "value": "\"pos\".\"prep_slip_print\".\"source\" in ('refund','party','party_order','fnb_tab')"

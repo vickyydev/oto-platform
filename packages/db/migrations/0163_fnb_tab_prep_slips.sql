@@ -1,4 +1,8 @@
 ALTER TABLE "pos"."prep_slip_print" DROP CONSTRAINT "prep_slip_print_source_check";--> statement-breakpoint
-CREATE UNIQUE INDEX "prep_slip_print_fnb_tab_unique" ON "pos"."prep_slip_print" USING btree ("sale_id","station","variant") WHERE source = 'fnb_tab';--> statement-breakpoint
+ALTER TABLE "pos"."prep_slip_print" ADD COLUMN "tab_refund_id" uuid;--> statement-breakpoint
+ALTER TABLE "pos"."prep_slip_print" ADD CONSTRAINT "prep_slip_print_tab_refund_id_refund_id_fk" FOREIGN KEY ("tab_refund_id") REFERENCES "pos"."refund"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "prep_slip_print_fnb_tab_unique" ON "pos"."prep_slip_print" USING btree ("sale_id","station","variant") WHERE source = 'fnb_tab' and tab_refund_id is null;--> statement-breakpoint
+CREATE UNIQUE INDEX "prep_slip_print_tab_refund_unique" ON "pos"."prep_slip_print" USING btree ("tab_refund_id","sale_id","station","variant") WHERE tab_refund_id is not null;--> statement-breakpoint
+ALTER TABLE "pos"."prep_slip_print" ADD CONSTRAINT "prep_slip_print_tab_refund_check" CHECK ("pos"."prep_slip_print"."tab_refund_id" is null or ("pos"."prep_slip_print"."source" = 'fnb_tab' and "pos"."prep_slip_print"."variant" in ('void','updated')));--> statement-breakpoint
 ALTER TABLE "pos"."prep_slip_print" ADD CONSTRAINT "prep_slip_print_fnb_tab_check" CHECK ("pos"."prep_slip_print"."source" <> 'fnb_tab' or ("pos"."prep_slip_print"."sale_id" is not null and "pos"."prep_slip_print"."refund_id" is null and "pos"."prep_slip_print"."party_charge_id" is null and "pos"."prep_slip_print"."event_id" is null));--> statement-breakpoint
 ALTER TABLE "pos"."prep_slip_print" ADD CONSTRAINT "prep_slip_print_source_check" CHECK ("pos"."prep_slip_print"."source" in ('refund','party','party_order','fnb_tab'));

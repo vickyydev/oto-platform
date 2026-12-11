@@ -4602,7 +4602,7 @@ export interface paths {
                     waitingFoodPickup?: "true";
                     pickupSearch?: string;
                     memberId?: string;
-                    status?: "tendering" | "paid" | "finalised" | "voided" | "refunded";
+                    status?: "tendering" | "on_tab" | "paid" | "finalised" | "voided" | "refunded";
                     businessDate?: string;
                     from?: string;
                     to?: string;
@@ -35732,6 +35732,13 @@ export interface paths {
                                     receiptNumber: string | null;
                                 }[];
                             };
+                            fnbTabsAtClose?: {
+                                reference: number;
+                                balanceSatang: number;
+                                leftAt: string | null;
+                                /** @enum {string|null} */
+                                departureSource: "staff" | "exit_gate" | null;
+                            }[];
                             override?: {
                                 by: {
                                     /** Format: uuid */
@@ -36001,6 +36008,13 @@ export interface paths {
                                     receiptNumber: string | null;
                                 }[];
                             };
+                            fnbTabsAtClose?: {
+                                reference: number;
+                                balanceSatang: number;
+                                leftAt: string | null;
+                                /** @enum {string|null} */
+                                departureSource: "staff" | "exit_gate" | null;
+                            }[];
                             override?: {
                                 by: {
                                     /** Format: uuid */
@@ -36369,6 +36383,13 @@ export interface paths {
                                     receiptNumber: string | null;
                                 }[];
                             };
+                            fnbTabsAtClose?: {
+                                reference: number;
+                                balanceSatang: number;
+                                leftAt: string | null;
+                                /** @enum {string|null} */
+                                departureSource: "staff" | "exit_gate" | null;
+                            }[];
                             override?: {
                                 by: {
                                     /** Format: uuid */
@@ -36554,6 +36575,850 @@ export interface paths {
                                 createdAt: string;
                             };
                             replayed: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branchId}/fnb-tabs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    band?: string;
+                    admissionSaleId?: string;
+                    draftSaleId?: string;
+                    saleId?: string;
+                };
+                header?: never;
+                path: {
+                    branchId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            tabs: {
+                                /** Format: uuid */
+                                id: string;
+                                reference: number;
+                                label: string | null;
+                                openedAt: string;
+                                /** @enum {string} */
+                                state: "open" | "collecting" | "settled" | "written_off" | "cancelled";
+                                leftAt: string | null;
+                                /** @enum {string|null} */
+                                departureSource: "staff" | "exit_gate" | null;
+                                /** Format: uuid */
+                                settlementSaleId: string | null;
+                                receipt: string | null;
+                                totalSatang: number;
+                                balanceSatang: number;
+                                orderCount: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branchId}/fnb-tabs/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    branchId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        search?: string;
+                        band?: string;
+                        /** Format: uuid */
+                        admissionSaleId?: string;
+                        /** Format: uuid */
+                        draftSaleId?: string;
+                        /** Format: uuid */
+                        saleId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            tabs: {
+                                /** Format: uuid */
+                                id: string;
+                                reference: number;
+                                label: string | null;
+                                openedAt: string;
+                                /** @enum {string} */
+                                state: "open" | "collecting" | "settled" | "written_off" | "cancelled";
+                                leftAt: string | null;
+                                /** @enum {string|null} */
+                                departureSource: "staff" | "exit_gate" | null;
+                                /** Format: uuid */
+                                settlementSaleId: string | null;
+                                receipt: string | null;
+                                totalSatang: number;
+                                balanceSatang: number;
+                                orderCount: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branchId}/fnb-tabs/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    branchId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    branchId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branchId}/fnb-tabs/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    branchId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        saleId: string;
+                        /** Format: uuid */
+                        tabId: string;
+                        create: boolean;
+                        label?: string;
+                        band?: string;
+                        pickupCode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tab: {
+                                /** Format: uuid */
+                                id: string;
+                                reference: number;
+                                label: string | null;
+                                openedAt: string;
+                                /** @enum {string} */
+                                state: "open" | "collecting" | "settled" | "written_off" | "cancelled";
+                                leftAt: string | null;
+                                /** @enum {string|null} */
+                                departureSource: "staff" | "exit_gate" | null;
+                                /** Format: uuid */
+                                settlementSaleId: string | null;
+                                receipt: string | null;
+                                totalSatang: number;
+                                balanceSatang: number;
+                                orderCount: number;
+                            };
+                            orders: {
+                                /** Format: uuid */
+                                saleId: string;
+                                number: number;
+                                addedAt: string;
+                                cancelledAt: string | null;
+                                cashier: string | null;
+                                station: string;
+                                amountSatang: number;
+                                pickupCode: string | null;
+                                items: {
+                                    label: string;
+                                    quantity: number;
+                                    amountSatang: number;
+                                }[];
+                                slips: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "kitchen_ticket" | "bar_ticket";
+                                    status: string;
+                                    variant: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branchId}/fnb-tabs/{tabId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    branchId: string;
+                    tabId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tab: {
+                                /** Format: uuid */
+                                id: string;
+                                reference: number;
+                                label: string | null;
+                                openedAt: string;
+                                /** @enum {string} */
+                                state: "open" | "collecting" | "settled" | "written_off" | "cancelled";
+                                leftAt: string | null;
+                                /** @enum {string|null} */
+                                departureSource: "staff" | "exit_gate" | null;
+                                /** Format: uuid */
+                                settlementSaleId: string | null;
+                                receipt: string | null;
+                                totalSatang: number;
+                                balanceSatang: number;
+                                orderCount: number;
+                            };
+                            orders: {
+                                /** Format: uuid */
+                                saleId: string;
+                                number: number;
+                                addedAt: string;
+                                cancelledAt: string | null;
+                                cashier: string | null;
+                                station: string;
+                                amountSatang: number;
+                                pickupCode: string | null;
+                                items: {
+                                    label: string;
+                                    quantity: number;
+                                    amountSatang: number;
+                                }[];
+                                slips: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "kitchen_ticket" | "bar_ticket";
+                                    status: string;
+                                    variant: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branchId}/fnb-tabs/{tabId}/settlement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    branchId: string;
+                    tabId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        expectedTotalSatang: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            saleId: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branchId}/fnb-tabs/{tabId}/release-collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    branchId: string;
+                    tabId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tab: {
+                                /** Format: uuid */
+                                id: string;
+                                reference: number;
+                                label: string | null;
+                                openedAt: string;
+                                /** @enum {string} */
+                                state: "open" | "collecting" | "settled" | "written_off" | "cancelled";
+                                leftAt: string | null;
+                                /** @enum {string|null} */
+                                departureSource: "staff" | "exit_gate" | null;
+                                /** Format: uuid */
+                                settlementSaleId: string | null;
+                                receipt: string | null;
+                                totalSatang: number;
+                                balanceSatang: number;
+                                orderCount: number;
+                            };
+                            orders: {
+                                /** Format: uuid */
+                                saleId: string;
+                                number: number;
+                                addedAt: string;
+                                cancelledAt: string | null;
+                                cashier: string | null;
+                                station: string;
+                                amountSatang: number;
+                                pickupCode: string | null;
+                                items: {
+                                    label: string;
+                                    quantity: number;
+                                    amountSatang: number;
+                                }[];
+                                slips: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "kitchen_ticket" | "bar_ticket";
+                                    status: string;
+                                    variant: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branchId}/fnb-tabs/{tabId}/left-unpaid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    branchId: string;
+                    tabId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tab: {
+                                /** Format: uuid */
+                                id: string;
+                                reference: number;
+                                label: string | null;
+                                openedAt: string;
+                                /** @enum {string} */
+                                state: "open" | "collecting" | "settled" | "written_off" | "cancelled";
+                                leftAt: string | null;
+                                /** @enum {string|null} */
+                                departureSource: "staff" | "exit_gate" | null;
+                                /** Format: uuid */
+                                settlementSaleId: string | null;
+                                receipt: string | null;
+                                totalSatang: number;
+                                balanceSatang: number;
+                                orderCount: number;
+                            };
+                            orders: {
+                                /** Format: uuid */
+                                saleId: string;
+                                number: number;
+                                addedAt: string;
+                                cancelledAt: string | null;
+                                cashier: string | null;
+                                station: string;
+                                amountSatang: number;
+                                pickupCode: string | null;
+                                items: {
+                                    label: string;
+                                    quantity: number;
+                                    amountSatang: number;
+                                }[];
+                                slips: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "kitchen_ticket" | "bar_ticket";
+                                    status: string;
+                                    variant: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branchId}/fnb-tabs/{tabId}/write-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    branchId: string;
+                    tabId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tab: {
+                                /** Format: uuid */
+                                id: string;
+                                reference: number;
+                                label: string | null;
+                                openedAt: string;
+                                /** @enum {string} */
+                                state: "open" | "collecting" | "settled" | "written_off" | "cancelled";
+                                leftAt: string | null;
+                                /** @enum {string|null} */
+                                departureSource: "staff" | "exit_gate" | null;
+                                /** Format: uuid */
+                                settlementSaleId: string | null;
+                                receipt: string | null;
+                                totalSatang: number;
+                                balanceSatang: number;
+                                orderCount: number;
+                            };
+                            orders: {
+                                /** Format: uuid */
+                                saleId: string;
+                                number: number;
+                                addedAt: string;
+                                cancelledAt: string | null;
+                                cashier: string | null;
+                                station: string;
+                                amountSatang: number;
+                                pickupCode: string | null;
+                                items: {
+                                    label: string;
+                                    quantity: number;
+                                    amountSatang: number;
+                                }[];
+                                slips: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "kitchen_ticket" | "bar_ticket";
+                                    status: string;
+                                    variant: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branchId}/fnb-tabs/{tabId}/orders/{saleId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    branchId: string;
+                    tabId: string;
+                    saleId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                        /** @enum {string} */
+                        stock: "prepared" | "returned";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tab: {
+                                /** Format: uuid */
+                                id: string;
+                                reference: number;
+                                label: string | null;
+                                openedAt: string;
+                                /** @enum {string} */
+                                state: "open" | "collecting" | "settled" | "written_off" | "cancelled";
+                                leftAt: string | null;
+                                /** @enum {string|null} */
+                                departureSource: "staff" | "exit_gate" | null;
+                                /** Format: uuid */
+                                settlementSaleId: string | null;
+                                receipt: string | null;
+                                totalSatang: number;
+                                balanceSatang: number;
+                                orderCount: number;
+                            };
+                            orders: {
+                                /** Format: uuid */
+                                saleId: string;
+                                number: number;
+                                addedAt: string;
+                                cancelledAt: string | null;
+                                cashier: string | null;
+                                station: string;
+                                amountSatang: number;
+                                pickupCode: string | null;
+                                items: {
+                                    label: string;
+                                    quantity: number;
+                                    amountSatang: number;
+                                }[];
+                                slips: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "kitchen_ticket" | "bar_ticket";
+                                    status: string;
+                                    variant: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branchId}/fnb-tabs/{tabId}/orders/{saleId}/slips/{slipId}/reprint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    branchId: string;
+                    tabId: string;
+                    saleId: string;
+                    slipId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tab: {
+                                /** Format: uuid */
+                                id: string;
+                                reference: number;
+                                label: string | null;
+                                openedAt: string;
+                                /** @enum {string} */
+                                state: "open" | "collecting" | "settled" | "written_off" | "cancelled";
+                                leftAt: string | null;
+                                /** @enum {string|null} */
+                                departureSource: "staff" | "exit_gate" | null;
+                                /** Format: uuid */
+                                settlementSaleId: string | null;
+                                receipt: string | null;
+                                totalSatang: number;
+                                balanceSatang: number;
+                                orderCount: number;
+                            };
+                            orders: {
+                                /** Format: uuid */
+                                saleId: string;
+                                number: number;
+                                addedAt: string;
+                                cancelledAt: string | null;
+                                cashier: string | null;
+                                station: string;
+                                amountSatang: number;
+                                pickupCode: string | null;
+                                items: {
+                                    label: string;
+                                    quantity: number;
+                                    amountSatang: number;
+                                }[];
+                                slips: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "kitchen_ticket" | "bar_ticket";
+                                    status: string;
+                                    variant: string;
+                                }[];
+                            }[];
                         };
                     };
                 };
