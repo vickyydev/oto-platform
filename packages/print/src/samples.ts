@@ -91,9 +91,10 @@ const SIMPLE: PrintSampleSet = {
   kids_wristband: {
     kind: 'kids_wristband',
     data: {
-      plan: '2 Hours Play',
-      date: '20 Sep',
-      timeRange: '10:05 – 12:05',
+      plan: '1 Hour Play',
+      printedTime: 'Printed 14:05',
+      date: 'Printed 14:05 · 11 Dec',
+      timeRange: 'Est. end 15:05',
       bandCode: 'T1229E98P2DRXHTB6MKV5J2A7K3M1.Q4W8E2R6T0YP',
       shortCode: 'T1-A7K3M1',
     },
@@ -101,9 +102,10 @@ const SIMPLE: PrintSampleSet = {
   adult_wristband: {
     kind: 'adult_wristband',
     data: {
-      plan: '2 Hours Play',
-      date: '20 Sep',
-      timeRange: '10:05 – 12:05',
+      plan: '1 Hour Play',
+      printedTime: 'Printed 15:10',
+      date: 'Printed 15:10 · 11 Dec',
+      timeRange: '14:50 – 15:50',
       bandCode: 'T1229E98P2DRXHTB6MKV5J2B8N4P2.H3J5K7M9N1PQ',
       shortCode: 'T1-B8N4P2',
     },

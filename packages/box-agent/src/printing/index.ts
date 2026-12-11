@@ -39,6 +39,7 @@ export interface PrintingOptions {
   bundle: () => BoxConfigBundle | null;
   templates: () => readonly PrintTemplate[];
   now?: () => Date;
+  firstBandEntry?: PrintSubsystemOptions['firstBandEntry'];
   log?: (level: 'info' | 'warn' | 'error', msg: string, detail?: Record<string, unknown>) => void;
   report?: Parameters<typeof createPrintSubsystem>[0]['report'];
   retryDelayMs?: number;
@@ -153,6 +154,7 @@ export function createPrinting(options: PrintingOptions): PrintingController {
     templates: options.templates,
     open,
     now: options.now,
+    firstBandEntry: options.firstBandEntry,
     log: options.log,
     report: options.report,
     retryDelayMs: options.retryDelayMs,

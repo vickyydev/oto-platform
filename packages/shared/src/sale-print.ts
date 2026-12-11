@@ -427,8 +427,11 @@ export interface SaleBandDocument {
   duration?: string;
   /** SCRUM-1109 — the ticket plan as sold, "2 Hours Play" ("+ 1 hour" after an Add time). */
   plan?: string;
-  /** SCRUM-1109 — the day the band is for, "1 Dec", in the branch's zone. */
+  /** Printable stamp in the branch's zone. Older documents carry only the date. */
   date?: string;
+  /** The printer refreshes these words at dispatch, including on a retry. */
+  printedTime?: string;
+  ticketTiming?: TicketBandTiming;
   /** SCRUM-1109 — the play window, "14:05 – 16:05"; "From 14:05" for a ticket with no stay hours. */
   timeRange?: string;
   dietaryRequirement?: string;
@@ -832,6 +835,31 @@ export function bandDayLabel(isoDate: string): string {
   return m && month ? `${Number(m[3])} ${month}` : isoDate;
 }
 
+export interface TicketBandTiming {
+  bandId: string;
+  timezone: string;
+  stayHours: number | null;
+  extraMinutes: number;
+  entryStartedAt: string | null;
+}
+
+/** Only a credited entry fixes the end of play. An unused ticket can be printed again at any time. */
+export function ticketBandPrintTimes(timing: TicketBandTiming, printedAt: Date) {
+  const { timezone, stayHours, extraMinutes } = timing;
+  const day = isoDateInTz(printedAt, timezone);
+  const entered = timing.entryStartedAt ? new Date(timing.entryStartedAt) : null;
+  const end = bandValidUntil(entered ?? printedAt, stayHours, extraMinutes);
+  let timeRange = entered ? `From ${hhmm(entered, timezone)}` : 'Starts at entry';
+  if (end) {
+    const endDay = isoDateInTz(end, timezone);
+    const endTime = hhmm(end, timezone) + (endDay === day ? '' : ` · ${bandDayLabel(endDay)}`);
+    timeRange = entered ? `${hhmm(entered, timezone)} – ${endTime}` : `Est. end ${endTime}`;
+  }
+  const printedTime = `Printed ${hhmm(printedAt, timezone)}`;
+  // Boxes with the previous renderer already print the date line as supplied.
+  return { date: `${printedTime} · ${bandDayLabel(day)}`, printedTime, timeRange };
+}
+
 /**
  * One band's paper: for how long, what about the child needs care, what the
  * gate reads. Never who wears it.
@@ -844,7 +872,9 @@ export function bandDayLabel(isoDate: string): string {
  * child's or the member's name, not the nanny's, and not the adult's number
  * SCRUM-762 printed on a kids band (reversed on his word).
  */
-export function saleBandDocument(snapshot: SalePrintSnapshot, band: SalePrintBand): SaleBandDocument {
+export function saleBandDocument(
+  snapshot: SalePrintSnapshot, band: SalePrintBand, printedAt = new Date(snapshot.at),
+): SaleBandDocument {
   const line = band.saleLineId ? snapshot.lines.find((l) => l.id === band.saleLineId) : undefined;
   const start = new Date(band.entryStartedAt ?? band.issuedAt ?? snapshot.at);
   // SCRUM-861 — the extra play paid later moves the leave time, and the label
@@ -868,12 +898,15 @@ export function saleBandDocument(snapshot: SalePrintSnapshot, band: SalePrintBan
     line?.stayDurationLabel ?? (line?.stayHours && line.stayHours > 0 ? `${line.stayHours} hours` : undefined);
   const planName = line?.packageName?.trim() || stay;
   const plan = planName ? `${planName}${extraMinutes > 0 ? ` + ${extraPlayLabel(extraMinutes)}` : ''}` : undefined;
-  const from = hhmm(start, snapshot.timezone);
+  const ticketTiming: TicketBandTiming = {
+    bandId: band.id, timezone: snapshot.timezone, stayHours: line?.stayHours ?? null,
+    extraMinutes, entryStartedAt: band.entryStartedAt ?? null,
+  };
   return {
-    duration: band.entryStartedAt === null ? (stay ? `${stay} from entry` : 'Starts at entry') : duration,
+    duration: ticketTiming.entryStartedAt === null ? (stay ? `${stay} from entry` : 'Starts at entry') : duration,
     ...(plan ? { plan } : {}),
-    date: bandDayLabel(isoDateInTz(start, snapshot.timezone)),
-    timeRange: band.entryStartedAt === null ? 'Starts at entry' : until ? `${from} – ${hhmm(until, snapshot.timezone)}` : `From ${from}`,
+    ticketTiming,
+    ...ticketBandPrintTimes(ticketTiming, printedAt),
     dietaryRequirement: band.kind === 'kid' ? band.dietary?.trim() || undefined : undefined,
     allergy,
     ...(band.kind === 'kid' && band.supervisionBadge ? { supervisionMode: band.supervisionBadge } : {}),
@@ -939,6 +972,7 @@ export function salePrintDocumentOf(
   snapshot: SalePrintSnapshot,
   request: SalePrintRequest,
   copy = false,
+  printedAt?: Date,
 ): SalePrintDocument | null {
   switch (request.kind) {
     case 'receipt':
@@ -956,7 +990,7 @@ export function salePrintDocumentOf(
       return band
         ? {
             kind: band.kind === 'kid' ? 'kids_wristband' : 'adult_wristband',
-            data: saleBandDocument(snapshot, band),
+            data: saleBandDocument(snapshot, band, printedAt),
           }
         : null;
     }

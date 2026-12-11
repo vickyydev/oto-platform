@@ -233,6 +233,17 @@ function parsePassages(raw: string | null): PassageState {
   }
 }
 
+/** A delayed print can already have a credited entry on this box, or one synced from another gate. */
+export function firstEntryForBandPrint(bandId: string, passages: string | null, copy: unknown): string | null {
+  const items = (copy as { items?: unknown } | null)?.items;
+  const row = Array.isArray(items) ? items.find(item => item?.id === bandId) : undefined;
+  if (typeof row?.entryStartedAt === 'string' && Number.isFinite(Date.parse(row.entryStartedAt))) {
+    return row.entryStartedAt;
+  }
+  const local = parsePassages(passages).bands[bandId.toLowerCase()]?.firstEntryAt;
+  return typeof local === 'number' && Number.isFinite(local) ? new Date(local).toISOString() : null;
+}
+
 /**
  * SCRUM-1206 — the groups a band belongs to in the `bands` copy: its sale and
  * its event check-in (a party arrival), as the platform's count groups them.

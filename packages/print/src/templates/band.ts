@@ -192,6 +192,7 @@ export function buildBand({ template, type, data, device }: BandInput): PrintDoc
         .filter((part) => part.length > 0);
   const time = (data.timeRange ?? data.startEndTime)?.trim();
   const date = data.date?.trim();
+  const printed = data.printedTime?.trim();
   const party = data.partyName?.trim();
   const diet = data.dietaryRequirement?.trim();
   // An event band's plan is the event's title, which is also its party line.
@@ -218,7 +219,8 @@ export function buildBand({ template, type, data, device }: BandInput): PrintDoc
       for (const plan of planLines) when.push(line(plan, BAND_LINE.plan));
     }
     if (on('startEndTime')) {
-      if (keep.date && date) when.push(line(date, BAND_LINE.date));
+      const stamp = (keep.date && date) || printed;
+      if (stamp) when.push(line(stamp, BAND_LINE.date));
       if (time) when.push(line(time, BAND_LINE.time));
     }
     if (when.length > 0) {

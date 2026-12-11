@@ -98,6 +98,7 @@ export async function withBandGateDetails(
       (line?.stayHours && line.stayHours > 0 ? `${line.stayHours} hours` : null);
     return {
       ...r,
+      ...(start ? { entryStartedAt: start.toISOString() } : {}),
       ...(childEntryOfRow(r, facts, now) === 'allowed' && !dayOver ? { childEntryAllowed: true } : {}),
       ticketLabel: line ? (line.packageName ?? line.label) : null,
       stayLabel,

@@ -68,6 +68,16 @@ const before1Dec = {
 } as BandData;
 
 describe('the order on the band (D1, D5)', () => {
+  it.each(['kids_wristband', 'adult_wristband'] as const)('fits the print stamp and next-day estimate on a 25 mm %s', kind => {
+    const page = band(kind, {
+      ...typical, date: 'Printed 23:15 · 11 Dec', printedTime: 'Printed 23:15', timeRange: 'Est. end 01:45 · 12 Dec',
+    });
+    expect(words(page)).toContain('Printed 23:15 · 11 Dec');
+    expect(words(page)).toContain('Est. end 01:45 · 12 Dec');
+    expect(decodeQrMatrix(qrOf(page).matrix)).toBe(typical.bandCode);
+    expect(page.overflow).toEqual([]);
+  });
+
   it('mark, plan, day, time, then the QR, the short code and SCAN', () => {
     const job = band('kids_wristband', typical);
     expect(words(job)).toEqual(['K', '2 Hours Play', '1 Dec', '14:05 – 16:05', 'T1-A7K3M1', 'SCAN']);

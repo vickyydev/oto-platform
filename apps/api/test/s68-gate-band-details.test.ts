@@ -207,7 +207,12 @@ describe('the bands scope carries each band its ticket, stay and end (SCRUM-68)'
     const id = await admission();
     const [paid] = await db.select().from(sale).where(eq(sale.id, id));
     const snapshot = await salePrintSnapshotOf(db, paid!);
-    for (const worn of snapshot.bands) expect(saleBandDocument(snapshot, worn).timeRange).toBe('Starts at entry');
+    const beforeEntry = new Date('2026-12-11T07:05:00Z');
+    for (const worn of snapshot.bands) {
+      expect(saleBandDocument(snapshot, worn, beforeEntry)).toMatchObject({
+        printedTime: 'Printed 14:05', timeRange: 'Est. end 16:05',
+      });
+    }
     const adult = snapshot.bands.find(b => b.kind === 'adult')!;
     const at = new Date();
     await db.insert(bandEvent).values({ id: newId(), bandId: adult.id, stationId, kind: 'entry',
@@ -221,6 +226,11 @@ describe('the bands scope carries each band its ticket, stay and end (SCRUM-68)'
     const reopened = await salePrintSnapshotOf(db, paid!);
     expect(reopened.bands.find(b => b.id === adult.id)?.entryStartedAt).toBe(at.toISOString());
     expect(reopened.bands.find(b => b.kind === 'kid')?.entryStartedAt).toBeNull();
+    const details = await withBandGateDetails(db, await db.select().from(band).where(eq(band.saleId, id)));
+    expect(details.find(row => row.id === adult.id)?.entryStartedAt).toBe(at.toISOString());
+    const child = details.find(row => row.kind === 'kid')!;
+    expect(child.entryStartedAt).toBeUndefined();
+    expect(child.validUntil).toBeNull();
   });
 
   it('a band with no line or no sale has no end and no ticket made up; no stay hours, no end', async () => {
