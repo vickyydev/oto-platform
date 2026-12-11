@@ -21,6 +21,7 @@ import {
   BandDiscardViewSchema,
   TaxableCategorySchema,
   WalletTenderInstructionSchema,
+  BandCreditSelectionSchema,
   normaliseBandCode,
   normalizePhone,
   wholeSatangWhenMoney,
@@ -377,6 +378,7 @@ const Cart = z.object({
    * recorded one. The prep ticket prints that child's own allergy line.
    */
   bandHolder: CartBandHolderSchema.nullish(),
+  creditGuestWalletId: z.string().uuid().nullish(),
   /**
    * S2-21 round 3 — a colleague's staff benefit on this F&B order: the QR the
    * till scanned and the application id it minted for the scan. Verified and
@@ -447,7 +449,8 @@ const FinaliseBody = Tender.extend({
    * any, settles what is left (cash when it names no method).
    */
   wallet: WalletTenderInstructionSchema.optional(),
-}).nullish();
+  wallets: z.array(BandCreditSelectionSchema).min(1).optional(),
+}).refine(body => !(body.wallet && body.wallets), { message: 'Choose either one wallet or a list of wristbands.' }).nullish();
 
 /**
  * S2-11 — a refund, as History's Refund dialog sends it (`RefundModal.tsx`).
@@ -715,8 +718,9 @@ export async function saleRoutes(app: App): Promise<void> {
    * transaction. The branch is not in the URL — it is the sale's own — so the
    * scope check happens when the row is loaded, through `assertBranchAllowed`.
    */
-  app.post(
-    '/:id/finalise',
+  // The dedicated route lets a newer till recognise an older API before it records any money.
+  for (const path of ['/:id/finalise', '/:id/finalise-band-credit']) app.post(
+    path,
     {
       config: { permission: 'pos:sale:update', stationTrading: true },
       schema: {
@@ -737,9 +741,11 @@ export async function saleRoutes(app: App): Promise<void> {
     async (req, reply) => {
       const body = req.body ?? {};
       const saleActor = actorOf(req, 'pos:sale:update');
+      if (path.endsWith('band-credit') && !body.wallets) throw errors.badRequest('Scan the wristbands for this payment.');
       // S2-14a — spending a wallet needs `pos:wallet:spend` at the sale's own
       // branch as well, checked when the service has the row.
-      const actor: ActorContext = body.wallet
+      const hasCredit = Boolean(body.wallet || body.wallets);
+      const actor: ActorContext = hasCredit
         ? {
             ...saleActor,
             assertBranchAllowed: async (branchId: string) => {
@@ -761,7 +767,7 @@ export async function saleRoutes(app: App): Promise<void> {
       // S2-14a — a wallet press naming no tender at all spends the credit and
       // leaves the remainder owed; without a wallet, an empty body is cash.
       const namesTender = body.tender !== undefined || Object.values(flat).some((v) => v !== undefined);
-      const tender = body.tender ?? (namesTender || !body.wallet ? flat : undefined);
+      const tender = body.tender ?? (namesTender || !hasCredit ? flat : undefined);
       const headerActionId = req.headers['x-oto-action-id'];
       let drawerKick: DrawerKick | null = null;
       const answer = await withTx(app.db, opCtx(req), 'sale.finalise', async (tx) => {
@@ -773,6 +779,7 @@ export async function saleRoutes(app: App): Promise<void> {
           ...(body.noServe !== undefined && { noServe: body.noServe }),
           ...(body.pickupCode ? { pickupCode: body.pickupCode } : {}),
           ...(body.wallet ? { wallet: body.wallet } : {}),
+          ...(body.wallets ? { wallets: body.wallets } : {}),
           // SCRUM-494 — the counter is confirming now: a prepaid line it can no longer serve is refused.
           prepaidGate: 'refuse',
           // SCRUM-774 — a sale parked in Held sales is resumed to a till before money is taken on it.

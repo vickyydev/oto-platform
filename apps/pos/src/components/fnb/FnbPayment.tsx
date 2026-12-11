@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Wristband } from '@/types';
+import { OrderCreditBands } from '@/components/OrderCreditBands';
+import type { CreditBandList } from '@/lib/creditBands';
 import { isCreditSettlement, type PaymentSettlement, type usePaymentStage } from '@/lib/usePaymentStage';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -37,7 +39,7 @@ export function fnbPaymentResult(settlements: readonly PaymentSettlement[]): Fnb
 
 /** S2-14a — what the wallet held after this order's credit, the platform's figure; null with no credit. */
 export function walletBalanceAfter(settlements: readonly PaymentSettlement[]): number | null {
-  const credit = [...settlements].reverse().find((part) => isCreditSettlement(part) && part.walletBalanceAfterSatang !== undefined);
+  const credit = [...settlements].reverse().find((part) => isCreditSettlement(part) && part.walletWasOrderGuest !== false && part.walletBalanceAfterSatang !== undefined);
   return credit?.walletBalanceAfterSatang !== undefined ? credit.walletBalanceAfterSatang / 100 : null;
 }
 
@@ -50,6 +52,7 @@ interface FnbPaymentProps {
   onBack: () => void;
   creditLabel?: string;
   creditBalanceOverride?: number;
+  creditBands?: CreditBandList;
   /**
    * S2-14a round 2 — whether this order spends the scanned wallet. Preselected
    * by the station when the balance is above zero (the prototype's tender
@@ -127,9 +130,9 @@ function SavePartPaid({ stage, saleWriting, onSave, saleWord }: {
   );
 }
 
-export function FnbPayment({ total, wristband, pickupCode, stage, onBack, creditLabel = 'Credit', creditBalanceOverride, useCredit = false, onUseCreditChange, onSavePartPaid, saleWriting = false, saleWord = 'order', payLaterAction }: FnbPaymentProps) {
+export function FnbPayment({ total, wristband, pickupCode, stage, onBack, creditLabel = 'Credit', creditBalanceOverride, creditBands, useCredit = false, onUseCreditChange, onSavePartPaid, saleWriting = false, saleWord = 'order', payLaterAction }: FnbPaymentProps) {
   const methods = getEnabledPaymentMethods().filter((method) => ['cash', 'card', 'qr'].includes(method.kind));
-  const balance = creditBalanceOverride ?? wristband?.creditBalanceTHB ?? 0;
+  const balance = creditBands?.balance ?? creditBalanceOverride ?? wristband?.creditBalanceTHB ?? 0;
   const outstandingSatang = stage.state.outstandingSatang;
   const free = total === 0 && outstandingSatang === 0;
 
@@ -272,7 +275,7 @@ export function FnbPayment({ total, wristband, pickupCode, stage, onBack, credit
                   <Wallet className="w-6 h-6" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="font-bold text-lg">{creditLabel}</div>
+                  <div className="font-bold text-lg">{creditBands && creditBands.rows.length > 1 ? `Credit from ${creditBands.rows.length} wristbands` : creditLabel}</div>
                   <div className="text-sm text-muted-foreground tabular-nums">
                     {creditApplied
                       ? `฿${groupedSatangText(stage.state.creditSatang)} taken from credit`
@@ -310,6 +313,8 @@ export function FnbPayment({ total, wristband, pickupCode, stage, onBack, credit
             take here (the day's offline cap reached, the credit expired, no copy
             of the wallet): the box's words on the credit card, nothing to press.
           */}
+          {creditBands && !free && <OrderCreditBands bands={creditBands} onAdded={() => onUseCreditChange?.(true)}
+            disabled={stage.busy || stage.locked || Boolean(stage.state.creditSaleId) || Boolean(stage.state.attempt && !stage.canBack)} />}
           {!canTakeCredit && !free && balance === 0 && wristband?.creditNote && (
             <Card className="p-5 bg-muted/30 rounded-[14px] shadow-none @xl:col-span-3" data-testid="credit-note">
               <div className="flex items-center gap-4">

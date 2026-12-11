@@ -91,6 +91,13 @@ export const WalletTenderInstructionSchema = z
   });
 export type WalletTenderInstruction = z.infer<typeof WalletTenderInstructionSchema>;
 
+export const BandCreditSelectionSchema = z.object({
+  key: z.string().trim().min(1).max(200),
+  useCredit: z.literal(true).optional(),
+  amountSatang: z.number().int().positive().optional(),
+  playCreditOnly: z.boolean().optional(),
+});
+
 /**
  * Whether a tender is money the till itself took, for the till's cash-up and
  * takings (OD-A10). The paid-online tender is not: it was counted on the day

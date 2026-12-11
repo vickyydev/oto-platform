@@ -891,6 +891,8 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
         const bands = mintBands(printout?.bands ?? [], receipt.series, notes);
         await crash('after_bands');
 
+        // Settle the wallet counters before freezing the balances printed on this receipt.
+        const alongside = request.alongside ? await request.alongside(tx, { saleId, receipt, at }) : [];
         const snapshot: SalePrintSnapshot | null = printout
           ? {
               ...printout.snapshot,
@@ -952,7 +954,6 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
         }
         await crash('after_print_jobs');
 
-        const alongside = request.alongside ? await request.alongside(tx, { saleId, receipt, at }) : [];
         extraFacts = alongside.length;
         const queuedAll = await tx.enqueueMany(
           boxId,

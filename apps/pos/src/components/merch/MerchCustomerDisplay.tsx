@@ -1,3 +1,4 @@
+import { GuestCreditBands } from '@/components/GuestCreditBands';
 import { ManualDiscount, MerchOrder, MerchOrderLine, Wristband } from '@/types';
 import { summarizeTax, roundTHB, type TaxBreakdown } from '@/lib/tax';
 import { resolveRateToday } from '@/lib/pricingMode';
@@ -376,6 +377,7 @@ export function MerchCustomerDisplay({
               {t('merch.payment.paidFromCredit', { amount: bahtText(creditUsed) })}
             </p>
           )}
+          <GuestCreditBands rows={payment?.creditBands} />
           {payment && <PaymentExpiry expiresAt={payment.expiresAt} />}
           <p className="text-xl text-foreground/60 mt-4 max-w-md">
             {t('merch.payment.openBankingApp')}
@@ -407,6 +409,7 @@ export function MerchCustomerDisplay({
               <span className="text-2xl font-black text-primary tabular-nums">฿{bahtText(creditUsed)}</span>
             </div>
           )}
+          <GuestCreditBands rows={payment?.creditBands} />
           <div className="flex items-center justify-between bg-foreground/5 rounded-2xl px-6 py-4 border border-foreground/10">
             <span className="flex items-center gap-3 text-xl text-foreground/80">
               <Banknote className="w-6 h-6 text-foreground/60" />

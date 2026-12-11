@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { partyRefundBalanceOf } from './party-deposit-balance';
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import {
@@ -161,7 +162,7 @@ import { applyPartySettlementClose } from './party-settlement-close';
 import { releaseSettlementTabArrivals } from './party-tab-release';
 import { assertCartStock, assertRetailStockAtPayment, stockSharesForLines, takeStockForClose, type PrizeStockTake } from './stock';
 import { printJobsOfSale, routeSalePrinting, type SalePrintingResult } from './sale-printing';
-import { debitForSale, grantSaleCredit, grantsOfSale } from './wallet';
+import { debitForSale, debitWalletsForSale, grantSaleCredit, grantsOfSale, type SaleWalletSelection } from './wallet';
 import type { CartBandHolderInput, CartPrepaidInput, ExtraCreditFor, WalletGrantView, WalletTenderInstruction } from '@oto/shared';
 import { BAND_FOOD_REFUSALS, normalizePhone, readGuestLanguage } from '@oto/shared';
 import {
@@ -496,6 +497,7 @@ export interface CartInput {
    * authorise food, the design's food-consent override (`foodOverride`).
    */
   bandHolder?: CartBandHolderInput | null;
+  creditGuestWalletId?: string | null;
   /**
    * S2-20 E2 — AN EVENT PASS: one child's flat entry to a camp or a one-off
    * event, sold at the till (`sellEventPass`, lib/eventPass.ts 73-101).
@@ -934,6 +936,7 @@ async function resolveTier(
  * what the kitchen was asked to make.
  */
 export interface SaleLinePayload {
+  creditGuestWalletId?: string;
   /** SCRUM-1203 — the campaign this ticket unit was sold under (`services/campaigns.ts`). */
   campaign?: SaleLineCampaign;
   /** The service and assigned nanny selected before holding this supervised counter sale. */
@@ -1709,6 +1712,7 @@ async function resolveItemLines(
     );
     const note = (line.note ?? '').trim();
     const payload: SaleLinePayload = {
+      ...(input.creditGuestWalletId ? { creditGuestWalletId: input.creditGuestWalletId } : {}),
       ...(modifiers.length > 0 ? { modifiers } : {}),
       ...(note ? { note } : {}),
       ...(variant ? { variant: { variantId: variant.id, variantLabel: variant.label } } : {}),
@@ -4929,6 +4933,7 @@ export interface FinaliseSaleInput {
    * Online only: the box's replay never passes it (round 4).
    */
   wallet?: WalletTenderInstruction | null;
+  wallets?: SaleWalletSelection[];
   /**
    * SCRUM-494 — `refuse` when a counter is confirming the order now (the
    * sales route): a prepaid line that cannot be served any more refuses the
@@ -5004,6 +5009,8 @@ export interface FinaliseResult {
    */
   walletAttempt?: PaymentAttemptView | null;
   walletSpend?: { walletId: string; amountSatang: number; balanceAfterSatang: number } | null;
+  walletAttempts?: PaymentAttemptView[];
+  walletSpends?: NonNullable<FinaliseResult['walletSpend']>[];
   /**
    * SCRUM-798 — the gift vouchers this sale sold (a Golden Ticket per unit),
    * each with its whole code. Minted by the call that closes the sale, read
@@ -5013,6 +5020,30 @@ export interface FinaliseResult {
 }
 
 /** Which counter's word the wallet's ledger records a spend under — one pool, two sources. */
+function walletPressKey(action: string, index: number): string {
+  return index ? `${action}:wallet:${index + 1}` : `${action}:wallet`;
+}
+
+async function priorWallets(tx: Tx, row: { id: string; operatorId: string }, action: string, list: readonly SaleWalletSelection[], signature: string) {
+  const keys = list.map((_, i) => walletPressKey(action, i));
+  const attempts = await tx.select().from(paymentAttempt).where(and(eq(paymentAttempt.operatorId, row.operatorId), inArray(paymentAttempt.actionId, keys)));
+  if (!attempts.length) return null;
+  const ordered = new Map(attempts.map(a => [a.actionId, a]));
+  if (!ordered.has(keys[0]!) || attempts.some(a => a.saleId !== row.id || (a.payload as { bandList?: string } | null)?.bandList !== signature)) {
+    throw errors.conflict('ACTION_ID_REUSED', 'This credit press was recorded for a different order or list of wristbands.');
+  }
+  const entries = await tx.select().from(walletEntry).where(and(eq(walletEntry.saleId, row.id), eq(walletEntry.kind, 'spend'),
+    inArray(walletEntry.paymentAttemptId, attempts.map(a => a.id))));
+  const byAttempt = new Map(entries.map(e => [e.paymentAttemptId, e]));
+  const walletAttempts = keys.flatMap(key => ordered.has(key) ? [attemptView(ordered.get(key)!)] : []);
+  const walletSpends = walletAttempts.map(a => {
+    const e = byAttempt.get(a.id);
+    if (!e) throw errors.conflict('WALLET_LEDGER_MISSING', 'This recorded payment needs its wallet entry checked.');
+    return { walletId: e.walletId, amountSatang: -e.amountSatang, balanceAfterSatang: e.balanceAfter };
+  });
+  return { walletAttempts, walletSpends };
+}
+
 function walletSpendSource(row: { salesChannel: string | null }): 'fnb_order' | 'merch_order' {
   if (row.salesChannel === 'shop') return 'merch_order';
   if (row.salesChannel === 'fnb') return 'fnb_order';
@@ -5074,6 +5105,12 @@ export async function finaliseSale(
     .from(saleLine)
     .where(and(eq(saleLine.saleId, saleId), eq(saleLine.kind, 'fnb_item')));
   let pickupCode = recordedPickupCode(fnbLines);
+  if (input.wallets && (!input.actionId || !input.wallets.length || input.wallet)) {
+    throw errors.badRequest('A wristband payment needs one press ID and one list of bands.');
+  }
+  const signature = input.wallets ? createHash('sha256').update(JSON.stringify(input.wallets.map(w =>
+    [w.key.trim().toUpperCase(), w.amountSatang ?? null, Boolean(w.playCreditOnly)]))).digest('hex') : '';
+  const priorGroup = input.wallets ? await priorWallets(tx, row, input.actionId!, input.wallets, signature) : null;
   if (row.status === 'finalised') {
     return {
       replay: true,
@@ -5098,6 +5135,7 @@ export async function finaliseSale(
       grants: await grantsOfSale(tx, saleId),
       // SCRUM-798 — sold on the first answer too, and read back, never minted twice.
       issuedVouchers: await issuedVouchersOfSale(tx, saleId),
+      ...(input.wallets ? (priorGroup ?? { walletAttempts: [], walletSpends: [] }) : {}),
       ...(input.wallet
         ? {
             walletAttempt: input.actionId
@@ -5247,8 +5285,10 @@ export async function finaliseSale(
    */
   let walletAttempt: PaymentAttemptView | null = null;
   let walletSpend: FinaliseResult['walletSpend'] = null;
-  let walletReplayed = false;
-  if (input.wallet && owed > 0) {
+  let group = priorGroup;
+  let usedNow = 0;
+  let walletReplayed = Boolean(priorGroup);
+  if ((input.wallet || input.wallets) && !priorGroup && owed > 0) {
     const walletActionId = input.actionId ? `${input.actionId}:wallet` : null;
     const prior = walletActionId ? await findAttemptByAction(tx, row.operatorId, walletActionId) : null;
     if (prior) {
@@ -5263,14 +5303,8 @@ export async function finaliseSale(
     } else {
       await assertSaleVouchersHeld(tx, voucherScope, now);
       const source = walletSpendSource(row);
-      const instruction = input.wallet;
-      const spent = await debitForSale(
-        tx,
-        { accountId: actor.accountId, operatorId: actor.operatorId, requestId: actor.requestId ?? null },
-        {
-          key: instruction.key,
-          useCredit: instruction.useCredit,
-          amountSatang: instruction.amountSatang,
+      const creditActor = { accountId: actor.accountId, operatorId: actor.operatorId, requestId: actor.requestId ?? null };
+      const common = {
           outstandingSatang: owed,
           source,
           branchId: row.branchId,
@@ -5279,7 +5313,8 @@ export async function finaliseSale(
           boxId: row.boxId,
           businessDate: row.businessDate,
           now,
-          openAttempt: async (amountSatang, walletId) => {
+          openAttempt: async (amountSatang: number, walletId: string, index = 0) => {
+            const action = input.actionId ? walletPressKey(input.actionId, index) : null;
             const method = await tenderMethodOf(tx, row.operatorId, WALLET_TENDER_CODE, undefined, { platform: 'wallet' });
             const opened = await openAttempt(tx, {
               operatorId: row.operatorId,
@@ -5290,28 +5325,39 @@ export async function finaliseSale(
               method,
               methodCode: WALLET_TENDER_CODE,
               amountSatang,
-              actionId: walletActionId,
+              actionId: action,
               payload: {
                 platformWritten: true,
                 walletId,
                 source,
                 takenByAccountId: actor.accountId,
-                ...(walletActionId ? { actionId: walletActionId } : {}),
+                ...(action ? { actionId: action } : {}),
+                ...(input.wallets ? { bandList: signature, bandIndex: index } : {}),
               },
             });
             await settleAttempt(tx, opened.id, { paidAt: now });
             return opened;
           },
-        },
-      );
-      owed -= spent.amountSatang;
-      const [settled] = await tx.select().from(paymentAttempt).where(eq(paymentAttempt.id, spent.attemptId)).limit(1);
-      walletAttempt = settled ? attemptView(settled) : null;
-      walletSpend = { walletId: spent.walletId, amountSatang: spent.amountSatang, balanceAfterSatang: spent.balanceAfterSatang };
+      };
+      if (input.wallets) {
+        const guests = await tx.selectDistinct({ id: sql<string | null>`${saleLine.payload}->>'creditGuestWalletId'` }).from(saleLine)
+          .where(and(eq(saleLine.saleId, saleId), inArray(saleLine.kind, ['merch_item', 'fnb_item'])));
+        const guestWalletId = !row.fnbTabBill && guests.length === 1 ? guests[0]?.id : null;
+        const spent = await debitWalletsForSale(tx, creditActor, { ...common, wallets: input.wallets, guestWalletId });
+        usedNow = spent.reduce((sum, entry) => sum + entry.amountSatang, 0);
+        group = await priorWallets(tx, row, input.actionId!, input.wallets, signature);
+      } else {
+        const spent = await debitForSale(tx, creditActor, { ...common, ...input.wallet! });
+        usedNow = spent.amountSatang;
+        const [settled] = await tx.select().from(paymentAttempt).where(eq(paymentAttempt.id, spent.attemptId)).limit(1);
+        walletAttempt = settled ? attemptView(settled) : null;
+        walletSpend = { walletId: spent.walletId, amountSatang: spent.amountSatang, balanceAfterSatang: spent.balanceAfterSatang };
+      }
+      owed -= usedNow;
     }
   }
   // A wallet press with no tender leaves the remainder owed for the next press.
-  const takesTender = !(input.wallet && input.tender === undefined);
+  const takesTender = !((input.wallet || input.wallets) && input.tender === undefined);
 
   if (owed > 0 && takesTender) {
     // CALLING THIS ROUTE IS THE CONFIRMATION THAT THE MONEY WAS TAKEN — it is
@@ -5472,7 +5518,7 @@ export async function finaliseSale(
    */
   /** True when this press had already been recorded whole and this call wrote nothing. */
   const replayedCall = (replayedTender || walletReplayed) && taken === null && walletSpend === null;
-  const walletAnswer = input.wallet ? { walletAttempt, walletSpend } : {};
+  const walletAnswer = input.wallets ? group ?? { walletAttempts: [], walletSpends: [] } : input.wallet ? { walletAttempt, walletSpend } : {};
   if (owed > 0) {
     if (!replayedCall) {
       await audit.record(tx, {
@@ -5484,7 +5530,7 @@ export async function finaliseSale(
         entityId: saleId,
         actionId: input.actionId ?? null,
         requestId: actor.requestId,
-        before: { status: row.status, outstandingSatang: owed + (taken?.amountSatang ?? 0) + (walletSpend?.amountSatang ?? 0) },
+        before: { status: row.status, outstandingSatang: owed + (taken?.amountSatang ?? 0) + usedNow },
         after: {
           status: row.status,
           stationId: row.stationId,
@@ -5493,6 +5539,7 @@ export async function finaliseSale(
           outstandingSatang: owed,
           tender: taken,
           ...(walletSpend ? { wallet: walletSpend } : {}),
+          ...(group ? { wallets: group.walletSpends } : {}),
         },
       });
     }
@@ -5652,6 +5699,7 @@ export async function finaliseSale(
       // the log and not only from the payment row.
       tender: taken,
       ...(walletSpend ? { wallet: walletSpend } : {}),
+      ...(group ? { wallets: group.walletSpends } : {}),
       ...(pickupCode ? { pickupCode } : {}),
     },
   });

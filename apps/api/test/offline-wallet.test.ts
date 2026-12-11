@@ -462,3 +462,45 @@ describe('offline spend under the cap: grant online, two boxes spend to the cap,
 const receipts = new Map<string, string>();
 const sales: { box1?: string; box2?: string; whole?: string } = {};
 const presses: { box2?: string } = {};
+
+it('takes several bands within each offline cap, rolls back a refused group, and replays a held group once', async () => {
+  const keys: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    const key = mintVoucherQr();
+    await ctx.db.transaction(tx => createWalletWithGrant(tx, { operatorId, accountId: null }, {
+      actionId: newId(), branchId, source: i === 2 ? 'prepaid_food' : 'ticket_sale', amountSatang: 50_000,
+      keys: [{ kind: 'voucher_qr', value: key }],
+    }));
+    keys.push(key);
+  }
+  await agent1.syncWallets();
+  const order = await foodOrder(cookies.till1, till1, Math.floor(60_000 / unitSatang) + 1);
+  const ask = (keys: string[]) => keys.map(key => ({ key, useCredit: true, actionId: newId() }));
+  const wallets = ask(keys.slice(0, 2));
+  await agent1.setOffline(true, { reason: 'ZZ TEST grouped offline credit' });
+  link1.cut = true;
+  try {
+    for (const [scans, code] of [[ask([keys[0]!, keys[2]!]), 'WALLET_PREPAID_ONLY'], [ask([keys[0]!, keys[0]!]), 'WALLET_DUPLICATE']] as const) {
+      const refusal = await onBox(cookies.till1, till1, 'payment.wallet', { ...order, wallets: scans }, 409);
+      expect(refusal.body.error).toMatchObject({ code, details: { bandNumber: 2 } });
+    }
+    const partial = await onBox<BridgeWalletSpendAnswer>(cookies.till1, till1, 'payment.wallet', { ...order, wallets });
+    expect(partial.result.walletSpends?.map(s => s.amountSatang)).toEqual([30_000, 30_000]);
+    expect(partial.result.outstandingSatang).toBe(order.cart.expectedTotalSatang - 60_000);
+    const saved = await boxStoreFor(ctx.db).readRuntimeValue(box1Id, 'wallet_hold:' + order.saleId);
+    expect(JSON.parse(saved!).additional).toHaveLength(1);
+    const retry = await onBox<BridgeWalletSpendAnswer>(cookies.till1, till1, 'payment.wallet', { ...order, wallets });
+    expect(retry.result.walletAttempts).toEqual(partial.result.walletAttempts);
+    const finished = await onBox(cookies.till1, till1, 'sale.finalise', { ...order, tender: cash(partial.result.outstandingSatang) });
+    expect(finished.result.finalised).toBe(true);
+  } finally {
+    link1.cut = false;
+    await agent1.setOffline(false);
+  }
+  await drain(agent1);
+  await agent1.outbox()!.replayLastBatch(50);
+  await drain(agent1);
+  const recorded = await ctx.db.select().from(paymentAttempt).where(and(eq(paymentAttempt.saleId, order.saleId), eq(paymentAttempt.methodCode, 'wallet_credit')));
+  expect(recorded.map(p => p.amountSatang)).toEqual([30_000, 30_000]);
+  expect(await ctx.db.select().from(walletEntry).where(and(eq(walletEntry.saleId, order.saleId), eq(walletEntry.kind, 'spend')))).toHaveLength(2);
+});

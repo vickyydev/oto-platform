@@ -82,6 +82,9 @@ export function wristbandOfWallet(read: ApiWalletRead, scannedKey: string): Wris
   const qr = read.wallet.keys.find((k) => k.kind === 'voucher_qr')?.display;
   return {
     id: read.wallet.id,
+    creditWalletId: read.wallet.id,
+    creditBandShortCode: read.wallet.keys.find(k => k.kind === 'band')?.display,
+    shareableCreditSatang: Math.min(walletSpendableSatang(read.wallet), read.wallet.shareableCreditSatang ?? 0),
     code: scannedKey.trim(),
     ...(qr ? { qrCode: qr } : {}),
     ...(read.wallet.memberId ? { memberId: read.wallet.memberId } : {}),
@@ -278,8 +281,10 @@ export function wristbandOfBoxWallet(read: BridgeWalletBalance, scannedKey: stri
   return {
     ...(base ?? {}),
     id: read.walletId,
+    creditWalletId: read.walletId,
+    shareableCreditSatang: read.shareableCreditSatang ?? 0,
     code: scannedKey.trim(),
-    customerNickname: base?.customerNickname ?? 'Guest',
+    customerNickname: base?.customerNickname ?? read.holderName ?? 'Guest',
     creditBalanceTHB: read.spendableSatang / 100,
     gateAccess: false,
     ...(read.spendableSatang === 0 && read.balanceSatang > 0 ? { creditNote: walletOfflineCapMessage(read.capSatang) } : {}),

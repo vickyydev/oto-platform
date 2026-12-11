@@ -538,16 +538,33 @@ export interface SaleWalletSelection {
   playCreditOnly?: boolean;
 }
 
-type FoodLedgerRow = Pick<EntryRow, 'kind' | 'source' | 'amountSatang' | 'paymentAttemptId' | 'expiresAt' | 'createdAt'> & { playCreditOnly: boolean };
+type FoodLedgerRow = Pick<EntryRow, 'id' | 'kind' | 'source' | 'amountSatang' | 'paymentAttemptId' | 'expiresAt' | 'createdAt'> & {
+  playCreditOnly: boolean; expireEntryId: string | null;
+};
 
 /** Read the ledger in posting order. A refund restores the food portion of its original tender. */
 export function reservedFoodSatang(entries: readonly FoodLedgerRow[], now: Date): number {
   type Lot = { left: number; expiresAt: Date | null };
   const lots: Lot[] = [];
+  const expiredFood = new Map<string, number>();
   const spent = new Map<string, { lot: Lot; amount: number }[]>();
   for (const e of entries) {
     if (e.kind === 'grant' && e.source === 'prepaid_food') {
       lots.push({ left: e.amountSatang, expiresAt: e.expiresAt });
+    } else if (e.kind === 'expire') {
+      let remaining = -e.amountSatang;
+      for (const lot of lots) {
+        if (!lot.expiresAt || lot.expiresAt > e.createdAt) continue;
+        const expired = Math.min(lot.left, remaining);
+        lot.left -= expired;
+        remaining -= expired;
+      }
+      expiredFood.set(e.id, -e.amountSatang - remaining);
+    } else if (e.kind === 'reactivate' && e.expireEntryId) {
+      const reserved = expiredFood.get(e.expireEntryId) ?? 0;
+      const restored = Math.min(e.amountSatang, reserved);
+      if (restored) lots.push({ left: restored, expiresAt: e.expiresAt });
+      expiredFood.set(e.expireEntryId, reserved - restored);
     } else if (e.kind === 'spend' && !e.playCreditOnly) {
       let amount = -e.amountSatang;
       const parts = [];
@@ -573,11 +590,12 @@ export function reservedFoodSatang(entries: readonly FoodLedgerRow[], now: Date)
   return lots.reduce((sum, lot) => sum + (!lot.expiresAt || lot.expiresAt > now ? lot.left : 0), 0);
 }
 
-async function foodReservedForWallet(db: Exec, id: string, now: Date): Promise<number> {
+export async function foodReservedForWallet(db: Exec, id: string, now: Date): Promise<number> {
   const rows = await db.select({
-    kind: walletEntry.kind, source: walletEntry.source, amountSatang: walletEntry.amountSatang,
+    id: walletEntry.id, kind: walletEntry.kind, source: walletEntry.source, amountSatang: walletEntry.amountSatang,
     paymentAttemptId: walletEntry.paymentAttemptId, expiresAt: walletEntry.expiresAt, createdAt: walletEntry.createdAt,
     playCreditOnly: sql<boolean>`coalesce(${walletEntry.payload}->>'playCreditOnly' = 'true', false)`,
+    expireEntryId: sql<string | null>`${walletEntry.payload}->>'expireEntryId'`,
   }).from(walletEntry).where(eq(walletEntry.walletId, id)).orderBy(asc(walletEntry.createdAt), asc(walletEntry.id));
   return reservedFoodSatang(rows, now);
 }
@@ -637,7 +655,7 @@ async function availableForSale(tx: Tx, locked: WalletRow, now: Date, playOnly: 
 }
 
 async function spendLockedWallet(tx: Tx, actor: WalletActor, input: SaleSpendInput, locked: WalletRow,
-  balance: number, now: Date, playCreditOnly: boolean): Promise<SaleSpendResult> {
+  balance: number, now: Date, playCreditOnly: boolean, bandIndex?: number): Promise<SaleSpendResult> {
   if (input.outstandingSatang <= 0) throw errors.badRequest('This order owes nothing, so there is no credit to take');
   let amount: number;
   if (input.amountSatang !== undefined) {
@@ -677,7 +695,7 @@ async function spendLockedWallet(tx: Tx, actor: WalletActor, input: SaleSpendInp
     branchId: input.branchId,
     saleId: input.saleId,
     paymentAttemptId: attempt.id,
-    ...(playCreditOnly ? { payload: { playCreditOnly: true } } : {}),
+    ...(bandIndex !== undefined ? { payload: { bandIndex, playCreditOnly } } : {}),
     stationId: input.stationId ?? null,
     boxId: input.boxId ?? null,
     // The day the credit moves, not the sale's (`tradingDayAt`): the attempt
@@ -697,6 +715,7 @@ async function spendLockedWallet(tx: Tx, actor: WalletActor, input: SaleSpendInp
 
 type MultipleSpendInput = Omit<SaleSpendInput, 'key' | 'useCredit' | 'amountSatang' | 'openAttempt'> & {
   wallets: readonly SaleWalletSelection[];
+  guestWalletId?: string | null;
   openAttempt: (amount: number, walletId: string, index: number) => Promise<{ id: string }>;
 };
 
@@ -719,12 +738,15 @@ export async function debitWalletsForSale(tx: Tx, actor: WalletActor, input: Mul
   const rows = await tx.select().from(wallet).where(and(eq(wallet.operatorId, actor.operatorId),
     inArray(wallet.id, [...ids]))).orderBy(asc(wallet.id)).for('update');
   const locked = new Map(rows.map(row => [row.id, row]));
+  const prior = await tx.select({ id: walletEntry.walletId }).from(walletEntry).where(and(eq(walletEntry.saleId, input.saleId),
+    eq(walletEntry.kind, 'spend'), inArray(walletEntry.walletId, [...ids])));
+  if (prior.length) bandRefusal(errors.conflict('WALLET_DUPLICATE', 'This wristband has already paid towards this order.'), [...ids].indexOf(prior[0]!.id));
   const now = input.now ?? new Date();
   const spends = [];
   let outstanding = input.outstandingSatang;
   for (const [index, id] of [...ids].entries()) {
     const selection = input.wallets[index]!;
-    const playOnly = index > 0 || selection.playCreditOnly === true;
+    const playOnly = id !== input.guestWalletId || index > 0 || selection.playCreditOnly === true;
     try {
       const row = locked.get(id);
       if (!row) throw walletNotFound();
@@ -734,7 +756,7 @@ export async function debitWalletsForSale(tx: Tx, actor: WalletActor, input: Mul
         const spend = await spendLockedWallet(tx, actor, {
           ...input, ...selection, useCredit: selection.useCredit ?? true, outstandingSatang: outstanding,
           openAttempt: (amount, walletId) => input.openAttempt(amount, walletId, index),
-        }, row, available, now, playOnly);
+        }, row, available, now, playOnly, index);
         spends.push(spend);
         outstanding -= spend.amountSatang;
       }
@@ -804,7 +826,12 @@ export async function restoreForRefund(
   const tender = await walletTenderOf(tx, actor.operatorId, input.attemptId);
   if (!tender) return null;
   // Under the wallet's lock, so the cap is read with the balance it moves.
-  const [locked] = await tx.select().from(wallet).where(eq(wallet.id, tender.walletId)).for('update').limit(1);
+  // Two refunds of different sales can overlap on more than one wallet, in opposite scan orders.
+  const paidFrom = tx.select({ id: walletEntry.walletId }).from(walletEntry)
+    .where(and(eq(walletEntry.saleId, input.saleId), eq(walletEntry.kind, 'spend')));
+  const wallets = await tx.select().from(wallet).where(and(eq(wallet.operatorId, actor.operatorId), inArray(wallet.id, paidFrom)))
+    .orderBy(asc(wallet.id)).for('update');
+  const locked = wallets.find(w => w.id === tender.walletId);
   if (!locked) return null;
   const cap = Math.max(0, tender.usedSatang - tender.restoredSatang);
   const amount = Math.min(input.amountSatang, cap);
@@ -991,10 +1018,12 @@ export async function walletViewOf(db: Exec, row: WalletRow): Promise<WalletView
     .orderBy(asc(walletKey.createdAt));
   const expiresAt = await creditExpiresAt(db, row.id);
   const lapsedSatang = row.status === 'active' ? await lapsedCreditOf(db, row, new Date()) : 0;
+  const reserved = row.status === 'active' && row.balanceSatang > 0 ? await foodReservedForWallet(db, row.id, new Date()) : 0;
   return {
     id: row.id,
     expiresAt: expiresAt?.toISOString() ?? null,
     lapsedSatang,
+    shareableCreditSatang: row.status === 'active' ? Math.max(0, row.balanceSatang - lapsedSatang - reserved) : 0,
     branchId: row.branchId,
     memberId: row.memberId,
     // SCRUM-1200 — a member's band shows the member's name.
@@ -1485,7 +1514,8 @@ export async function saleCreditsOf(db: Exec, saleId: string): Promise<SalePrint
  */
 export async function saleWalletsLeftOf(db: Exec, saleId: string): Promise<SalePrintWalletLeft[]> {
   const spends = await db
-    .select({ walletId: walletEntry.walletId, balanceAfter: walletEntry.balanceAfter, holderName: wallet.holderName, memberId: wallet.memberId })
+    .select({ walletId: walletEntry.walletId, balanceAfter: walletEntry.balanceAfter, amount: walletEntry.amountSatang,
+      holderName: wallet.holderName, memberId: wallet.memberId })
     .from(walletEntry)
     .innerJoin(wallet, eq(wallet.id, walletEntry.walletId))
     .where(
@@ -1495,10 +1525,12 @@ export async function saleWalletsLeftOf(db: Exec, saleId: string): Promise<SaleP
         inArray(walletEntry.source, ['fnb_order', 'merch_order']),
       ),
     )
-    .orderBy(asc(walletEntry.createdAt), asc(walletEntry.id));
+    .orderBy(asc(walletEntry.createdAt), sql`coalesce((${walletEntry.payload}->>'bandIndex')::integer, 0)`, asc(walletEntry.id));
   if (spends.length === 0) return [];
   const last = new Map<string, (typeof spends)[number]>();
+  const used = new Map<string, number>();
   for (const row of spends) {
+    used.set(row.walletId, (used.get(row.walletId) ?? 0) - row.amount);
     last.delete(row.walletId);
     last.set(row.walletId, row);
   }
@@ -1515,6 +1547,7 @@ export async function saleWalletsLeftOf(db: Exec, saleId: string): Promise<SaleP
     const onBand = bands.filter((b) => b.walletId === row.walletId).at(-1);
     return {
       balanceAfterSatang: row.balanceAfter,
+      ...(last.size > 1 ? { usedSatang: used.get(row.walletId) } : {}),
       bandShortCode: onBand ? bandShortCode(onBand.value) : null,
       holderName: shown.get(row.walletId) ?? row.holderName,
     };

@@ -8735,6 +8735,11 @@
                     "additionalProperties": false,
                     "nullable": true
                   },
+                  "creditGuestWalletId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "nullable": true
+                  },
                   "benefit": {
                     "type": "object",
                     "properties": {
@@ -9480,6 +9485,11 @@
                     "additionalProperties": false,
                     "nullable": true
                   },
+                  "creditGuestWalletId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "nullable": true
+                  },
                   "benefit": {
                     "type": "object",
                     "properties": {
@@ -10214,6 +10224,11 @@
                         "additionalProperties": false,
                         "nullable": true
                       },
+                      "creditGuestWalletId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                      },
                       "benefit": {
                         "type": "object",
                         "properties": {
@@ -10513,6 +10528,202 @@
                           "key"
                         ],
                         "additionalProperties": false
+                      },
+                      "wallets": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "useCredit": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            },
+                            "amountSatang": {
+                              "type": "integer",
+                              "exclusiveMinimum": true,
+                              "minimum": 0
+                            },
+                            "playCreditOnly": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "nullable": true
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/sales/{id}/finalise-band-credit": {
+      "post": {
+        "description": "Take the tender and close the sale: record the payment attempt, allocate the receipt number, finalise. An empty body settles the balance in cash. A sale that owes nothing — a ฿0 comp, a voucher’s free item on its own — is closed with no payment recorded, and its voucher is used up here. The call that closes the sale also queues its paper (S2-11): `printing` carries the print jobs — a receipt; a kids band per child and an adult band per adult, each with its signed code; an item voucher per add-on; a prep ticket per kitchen or bar station — the bands issued, and the \"not printed\" notes for a station with no printer for a role. Printing never fails the sale.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "not": {}
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "method": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "kind": {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      "amountSatang": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "tenderedSatang": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "changeSatang": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "reference": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "tender": {
+                        "type": "object",
+                        "properties": {
+                          "method": {
+                            "type": "string",
+                            "maxLength": 40
+                          },
+                          "kind": {
+                            "type": "string",
+                            "maxLength": 20
+                          },
+                          "amountSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "tenderedSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "changeSatang": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "reference": {
+                            "type": "string",
+                            "maxLength": 120
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "actionId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "pickupCode": {
+                        "type": "string",
+                        "maxLength": 12
+                      },
+                      "takeaway": {
+                        "type": "boolean"
+                      },
+                      "noServe": {
+                        "type": "boolean"
+                      },
+                      "wallet": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "useCredit": {
+                            "type": "boolean"
+                          },
+                          "amountSatang": {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        },
+                        "required": [
+                          "key"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "wallets": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "useCredit": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            },
+                            "amountSatang": {
+                              "type": "integer",
+                              "exclusiveMinimum": true,
+                              "minimum": 0
+                            },
+                            "playCreditOnly": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1
                       }
                     },
                     "additionalProperties": false,
@@ -11644,6 +11855,11 @@
                       "checkinId"
                     ],
                     "additionalProperties": false,
+                    "nullable": true
+                  },
+                  "creditGuestWalletId": {
+                    "type": "string",
+                    "format": "uuid",
                     "nullable": true
                   },
                   "benefit": {
@@ -35227,6 +35443,28 @@
                                   "type": "integer",
                                   "minimum": 0,
                                   "maximum": 9007199254740991
+                                },
+                                "creditBands": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "shortCode": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z0-9]{1,6}-[A-Z0-9]{6}$",
+                                        "nullable": true
+                                      },
+                                      "amountSatang": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      }
+                                    },
+                                    "required": [
+                                      "shortCode",
+                                      "amountSatang"
+                                    ],
+                                    "additionalProperties": false
+                                  }
                                 },
                                 "hasQrPayload": {
                                   "type": "boolean"
@@ -67183,6 +67421,10 @@
                               "nullable": true
                             },
                             "lapsedSatang": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "shareableCreditSatang": {
                               "type": "integer",
                               "minimum": 0
                             }

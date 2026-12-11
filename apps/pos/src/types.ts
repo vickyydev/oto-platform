@@ -1205,6 +1205,9 @@ export interface Wristband {
    * SINGLE SOURCE OF TRUTH — `ledger` is the audit trail; this is the balance.
    */
   creditBalanceTHB: number;
+  creditWalletId?: string;
+  creditBandShortCode?: string;
+  shareableCreditSatang?: number;
   /**
    * Wallet audit ledger — every grant, spend, refund and expiry appended in order.
    * Never used to recompute the balance (creditBalanceTHB is always the source of

@@ -1,4 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
+import { createWalletWithGrant } from '../src/services/wallet';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { account, auditLog, band, branch, eventCheckin, partyCharge, partyGuestSale, sale, station } from '@oto/db';
 import {
@@ -7,6 +8,7 @@ import {
   businessDate,
   parseDayStart,
   mintBandCode,
+  mintVoucherQr,
   newId,
   partyOrderPayerOf,
   ulidFromUuid,
@@ -302,6 +304,32 @@ describe('the guest pays: a paid sale linked to the party, never on its bill', (
     expect(party.charges ?? []).toHaveLength(0);
     const [audit] = await ctx.db.select().from(auditLog).where(eq(auditLog.entityId, linkId));
     expect(audit!.action).toBe('party.guest_order.link');
+  });
+
+  it('pays one party guest order with two bands and links only the ordering guest to the party', async () => {
+    const partyId = newId();
+    await appParty(partyId, 'ZZ TEST wristband credit party', 'guests_pay');
+    const guest = await checkedIn(partyId);
+    const id = await foodSale(24_000, 'tendering');
+    await ctx.db.update(sale).set({ salesChannel: 'fnb' }).where(eq(sale.id, id));
+    const wallets = [];
+    for (const amount of [10_000, 18_000]) {
+      const key = mintVoucherQr();
+      await ctx.db.transaction(tx => createWalletWithGrant(tx, { accountId: null, operatorId },
+        { actionId: newId(), branchId: central, source: 'ticket_sale', amountSatang: amount, keys: [{ kind: 'voucher_qr', value: key }] }));
+      wallets.push({ key, playCreditOnly: true });
+    }
+    const before = (await getParty(partyId)).body.event.party!.bill;
+    const paid = await call<{ walletSpends: { amountSatang: number }[] }>('POST', '/sales/' + id + '/finalise', { actionId: newId(), wallets });
+    expect(paid.status, JSON.stringify(paid.body)).toBe(200);
+    expect(paid.body.walletSpends.map(w => w.amountSatang)).toEqual([10000, 14000]);
+    const bandId = guest.adult.id;
+    const link = await call<PartyGuestOrderAnswer>('POST', `/parties/${partyId}/guest-orders`, {
+      branchId: central, linkId: newId(), saleId: id, bandId, stationId: till, actionId: newId(),
+    });
+    expect(link.status, JSON.stringify(link.body)).toBe(200);
+    expect((await getParty(partyId)).body.event.party!.bill).toEqual(before);
+    expect(await ctx.db.select({ bandId: partyGuestSale.bandId }).from(partyGuestSale).where(eq(partyGuestSale.saleId, id))).toEqual([{ bandId }]);
   });
 
   it('refuses a sale already linked to another party, a band of another party, and a cancelled party', async () => {

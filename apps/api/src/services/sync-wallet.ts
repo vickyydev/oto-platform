@@ -20,6 +20,7 @@ import {
   formatTHB,
   newId,
   parseDayStart,
+  nameIsPhoneNumber,
   type OfflineWalletSpent,
   type WalletSnapshotEntry,
   type WalletSnapshotItem,
@@ -33,7 +34,7 @@ import { finaliseSale, type ActorContext } from './sale';
 import type { Exec, Tx } from './tx';
 // Read-only use of the landed wallet service: the policy, and the expiry rule
 // the online counter spends under, so the box and the counter agree.
-import { expiredCreditHeld, reservedFoodSatang, walletPolicyOf, type CreditLot } from './wallet';
+import { expiredCreditHeld, foodReservedForWallet, reservedFoodSatang, shownHolderNamesOf, walletPolicyOf, type CreditLot } from './wallet';
 import type { ApplyResult, BatchScope, EventHandler, PreparedEvent } from './sync';
 
 /**
@@ -149,7 +150,8 @@ async function walletCacheItemIn(db: Exec, auth: Pick<BoxAuth, 'boxId' | 'operat
     .limit(1);
   const today = br ? businessDateOf(now, br.timezone, parseDayStart(br.dayStart)) : now.toISOString().slice(0, 10);
   const rows = await db
-    .select({ id: wallet.id, status: wallet.status, balanceSatang: wallet.balanceSatang })
+    .select({ id: wallet.id, status: wallet.status, balanceSatang: wallet.balanceSatang,
+      holderName: wallet.holderName, memberId: wallet.memberId })
     .from(wallet)
     .where(
       and(
@@ -163,6 +165,7 @@ async function walletCacheItemIn(db: Exec, auth: Pick<BoxAuth, 'boxId' | 'operat
   const truncated = rows.length > WALLET_SNAPSHOT_LIMIT;
   const live = rows.slice(0, WALLET_SNAPSHOT_LIMIT);
   const ids = live.map((w) => w.id);
+  const shownNames = await shownHolderNamesOf(db, live);
 
   // THE LEDGER, per wallet, in the same instant as the balances: every entry
   // for the lapsed rule, and the credit entries for the expiry.
@@ -175,6 +178,7 @@ async function walletCacheItemIn(db: Exec, auth: Pick<BoxAuth, 'boxId' | 'operat
           source: walletEntry.source,
           paymentAttemptId: walletEntry.paymentAttemptId,
           playCreditOnly: sql<boolean>`coalesce(${walletEntry.payload}->>'playCreditOnly' = 'true', false)`,
+          expireEntryId: sql<string | null>`${walletEntry.payload}->>'expireEntryId'`,
           amountSatang: walletEntry.amountSatang,
           expiresAt: walletEntry.expiresAt,
           createdAt: walletEntry.createdAt,
@@ -224,6 +228,7 @@ async function walletCacheItemIn(db: Exec, auth: Pick<BoxAuth, 'boxId' | 'operat
         .select({
           walletId: sql<string>`${paymentAttempt.payload}->>'walletId'`,
           amount: sql<number>`coalesce(sum(${paymentAttempt.amountSatang}), 0)`,
+          food: sql<number>`coalesce(sum((${paymentAttempt.payload}->>'foodSpentSatang')::integer), 0)`,
         })
         .from(paymentAttempt)
         .where(
@@ -238,6 +243,7 @@ async function walletCacheItemIn(db: Exec, auth: Pick<BoxAuth, 'boxId' | 'operat
         .groupBy(sql`${paymentAttempt.payload}->>'walletId'`)
     : [];
   const filedOf = new Map(filed.map((f) => [f.walletId, Number(f.amount)]));
+  const filedFoodOf = new Map(filed.map(f => [f.walletId, Number(f.food)]));
   // ONLY CREDIT THAT CAN BE SPENT: the balance less what has already lapsed
   // by the clock and the day end has not taken yet — each credit by its own
   // date, the landed rule a counter online spends under (`lapsedCreditOf`).
@@ -245,9 +251,11 @@ async function walletCacheItemIn(db: Exec, auth: Pick<BoxAuth, 'boxId' | 'operat
   // give with the link down.
   const wallets: WalletSnapshotEntry[] = live.map((w) => ({
     id: w.id,
+    holderName: safeHolderName(shownNames.get(w.id) ?? w.holderName),
     status: w.status,
     balanceSatang: Math.max(0, w.balanceSatang - expiredCreditHeld(lotsOf.get(w.id) ?? [], now, w.balanceSatang)),
     reservedFoodSatang: reservedFoodSatang((historyOf.get(w.id) ?? []).reverse(), now),
+    boxFoodSpentSatang: filedFoodOf.get(w.id) ?? 0,
     expiresAt: expiryOf.get(w.id) ?? null,
     boxSpentSatang: filedOf.get(w.id) ?? 0,
     keys: (keysOf.get(w.id) ?? []).sort((a, b) => (a.k + a.d).localeCompare(b.k + b.d)),
@@ -261,6 +269,10 @@ async function walletCacheItemIn(db: Exec, auth: Pick<BoxAuth, 'boxId' | 'operat
 }
 
 // --- The `wallet.spent` handler -------------------------------------------------------
+
+function safeHolderName(name: string | null) {
+  return name && !nameIsPhoneNumber(name) ? name : 'Guest';
+}
 
 type WalletRow = typeof wallet.$inferSelect;
 
@@ -553,6 +565,7 @@ async function applyWalletSpent(
   scope: BatchScope,
   event: PreparedEvent,
   payload: OfflineWalletSpent,
+  bandIndex?: number,
 ): Promise<ApplyResult> {
   const operatorId = scope.auth.operatorId;
   const branchId = scope.auth.branchId;
@@ -637,7 +650,8 @@ async function applyWalletSpent(
   // 1. THE WALLET TENDER, as the box took it — the whole amount the guest was
   //    promised. Credit never counts as till takings (`countsAsTillTakings`).
   const method = await tenderMethodOf(tx, operatorId, WALLET_TENDER_CODE, undefined, { platform: 'wallet' });
-  const covered = Math.max(0, Math.min(payload.amountSatang, locked.balanceSatang + putBackSatang));
+  const reserved = payload.playCreditOnly ? await foodReservedForWallet(tx, locked.id, at) : 0;
+  const covered = Math.max(0, Math.min(payload.amountSatang, locked.balanceSatang + putBackSatang - reserved));
   const overdraftSatang = payload.amountSatang - covered;
   const attempt = await openAttempt(tx, {
     operatorId,
@@ -657,6 +671,7 @@ async function applyWalletSpent(
       boxId,
       source: payload.source,
       ...(payload.playCreditOnly ? { playCreditOnly: true } : {}),
+      ...(payload.foodSpentSatang ? { foodSpentSatang: payload.foodSpentSatang } : {}),
       spendId: payload.spendId,
       takenByAccountId: accountId,
       actionId: payload.actionId,
@@ -709,6 +724,7 @@ async function applyWalletSpent(
       actorAccountId: accountId,
       payload: {
         askedSatang: payload.amountSatang,
+        ...(bandIndex !== undefined ? { bandIndex } : {}),
         ...(payload.playCreditOnly ? { playCreditOnly: true } : {}),
         ...(overdraftSatang > 0 ? { overdraftSatang } : {}),
         ...(putBackSatang > 0 ? { unexpiredSatang: putBackSatang, unexpired } : {}),
@@ -832,13 +848,14 @@ async function applyWalletGroup(tx: Tx, scope: BatchScope, event: PreparedEvent,
   if (new Set(parts.map(p => p.walletId)).size !== parts.length || new Set(parts.map(p => p.actionId)).size !== parts.length) {
     throw conflict('WALLET_DUPLICATE', 'The same wristband or credit press appears twice in the offline order.', {});
   }
+  for (const action of parts.map(p => p.actionId).sort()) await lockKey(tx, scope.auth.operatorId, offlineSpendActionId(action));
   // All online and offline writers lock sale first and then wallets in id order.
   await tx.select({ id: sale.id }).from(sale).where(eq(sale.id, payload.saleId)).for('update');
   await tx.select({ id: wallet.id }).from(wallet).where(and(eq(wallet.operatorId, scope.auth.operatorId),
     inArray(wallet.id, parts.map(part => part.walletId)))).orderBy(wallet.id).for('update');
   const anomalies: NonNullable<ApplyResult['anomalies']> = [];
-  for (const part of parts) {
-    const answer = await applyWalletSpent(tx, scope, event, part);
+  for (const [index, part] of parts.entries()) {
+    const answer = await applyWalletSpent(tx, scope, event, part, index);
     if (answer.anomalies) anomalies.push(...answer.anomalies);
   }
   return { entityType: 'wallet', entityId: payload.walletId, ...(anomalies.length ? { anomalies } : {}) };

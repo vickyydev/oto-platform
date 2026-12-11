@@ -1,15 +1,34 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatTHB } from '@oto/shared';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScanWristband } from '@/components/fnb/ScanWristband';
 import type { CreditBandList } from '@/lib/creditBands';
+import { lookupWalletOnBox } from '@/api/wallet';
+import { laneStation, useLane } from '@/lib/lane';
 
 export function OrderCreditBands({ bands, disabled, onAdded }: {
   bands: CreditBandList; disabled: boolean; onAdded: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const lane = useLane();
+  const current = useRef({ bands, disabled });
+  current.current = { bands, disabled };
+  useEffect(() => {
+    const station = laneStation();
+    if (lane !== 'box' || !station || disabled) return;
+    let active = true;
+    for (const band of current.current.bands.rows.filter(row => row.playCreditOnly)) {
+      void lookupWalletOnBox(station, band.key).then(
+        wallet => Math.min(wallet.spendableSatang, wallet.shareableCreditSatang ?? 0),
+        () => 0,
+      ).then(available => {
+        if (active && !current.current.disabled) current.current.bands.setBoxPreview(band, available);
+      });
+    }
+    return () => { active = false; };
+  }, [lane, disabled]);
   return <div className="space-y-2" data-testid="order-credit-bands">
     {bands.rows.map((band, index) => <div key={band.id} className="flex items-center gap-2 text-sm">
       <span className="min-w-0 flex-1">{band.label}{band.shortCode && ` · ${band.shortCode}`}</span>

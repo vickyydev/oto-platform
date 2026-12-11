@@ -1,3 +1,4 @@
+import { GuestCreditBands } from '@/components/GuestCreditBands';
 import { ChargeTarget, FnbOrder, FnbOrderLine, ManualDiscount, Wristband } from '@/types';
 import type { DisplayFnbCart, DisplayTotals } from '@oto/shared';
 import { breakdownModifiers, describeModifiers } from '@/lib/fnb';
@@ -500,6 +501,7 @@ export function FnbCustomerDisplay({
               {t('fnb.payment.paidFromCredit', { amount: bahtText(creditUsed) })}
             </p>
           )}
+          <GuestCreditBands rows={payment.creditBands} />
           <PaymentExpiry expiresAt={payment.expiresAt} />
           <p className="text-xl text-foreground/60 mt-4 max-w-md">{t('fnb.payment.openBankingApp')}</p>
           <div className="flex items-center gap-3 mt-6 text-foreground/50 text-lg">
@@ -529,6 +531,7 @@ export function FnbCustomerDisplay({
               <span className="text-2xl font-black text-primary tabular-nums">฿{bahtText(creditUsed)}</span>
             </div>
           )}
+          <GuestCreditBands rows={payment?.creditBands} />
           <div className="flex items-center justify-between bg-foreground/5 rounded-2xl px-6 py-4 border border-foreground/10">
             <span className="flex items-center gap-3 text-xl text-foreground/80">
               <Banknote className="w-6 h-6 text-foreground/60" />

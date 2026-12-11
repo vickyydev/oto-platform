@@ -463,7 +463,8 @@ export function withBandFamily(tab: Wristband, family: BandFamilyRead): Wristban
     ...(kid?.allergiesMedical ? { allergiesMedical: kid.allergiesMedical } : {}),
     ...(kid?.foodRestrictions ? { foodRestrictions: kid.foodRestrictions } : {}),
     ...(credit && spendable > 0
-      ? { creditBalanceTHB: spendable / 100, ledger: walletEntriesOf(credit.ledger), creditKey: credit.key }
+      ? { creditBalanceTHB: spendable / 100, ledger: walletEntriesOf(credit.ledger), creditKey: credit.key,
+        creditWalletId: credit.wallet.id, shareableCreditSatang: Math.min(spendable, credit.wallet.shareableCreditSatang ?? 0) }
       : {}),
   };
 }

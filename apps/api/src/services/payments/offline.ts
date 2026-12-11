@@ -253,6 +253,7 @@ const OfflineCartSchema = z.object({
     .default([]),
   /** SCRUM-498 — the stay of the band the box took the F&B order against. */
   bandHolder: CartBandHolderSchema.nullish(),
+  creditGuestWalletId: z.string().uuid().nullish(),
   pickupCode: z.string().max(12).optional(),
   takeaway: z.boolean().optional(),
   noServe: z.boolean().optional(),
@@ -603,6 +604,7 @@ export async function replayOfflineSale(
     lines: cart.lines,
     items: cart.items,
     ...(cart.bandHolder ? { bandHolder: cart.bandHolder } : {}),
+    ...(cart.creditGuestWalletId ? { creditGuestWalletId: cart.creditGuestWalletId } : {}),
     ...(cart.takeaway && { takeaway: true }),
     ...(cart.noServe && { noServe: true }),
     ...(cart.pickupCode ? { pickupCode: cart.pickupCode } : {}),

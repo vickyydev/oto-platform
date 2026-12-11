@@ -321,7 +321,7 @@ export async function finaliseOnBox(
  */
 export async function spendWalletOnBox(
   sale: BoxLaneSale,
-  wallet: { key: string; actionId: string },
+  wallet: { actionId: string } & ({ key: string } | { wallets: { key: string; playCreditOnly?: boolean }[] }),
 ): Promise<BridgeWalletSpendAnswer> {
   // SCRUM-1203 — credit can close the sale on the box: the same refusal as the box's cash.
   refuseVoucherSaleOnBox(sale.cart);
@@ -331,7 +331,10 @@ export async function spendWalletOnBox(
     BRIDGE_WALLET_INTENTS.spend,
     {
       ...saleBody(sale),
-      wallet: { key: wallet.key.trim(), actionId: wallet.actionId.slice(0, 200), useCredit: true },
+      ...('wallets' in wallet
+        ? { wallets: wallet.wallets.map((w, index) => ({ ...w, key: w.key.trim(), useCredit: true,
+          actionId: index ? `${wallet.actionId}:wallet:${index + 1}` : wallet.actionId })) }
+        : { wallet: { key: wallet.key.trim(), actionId: wallet.actionId.slice(0, 200), useCredit: true } }),
     },
     { actionId: wallet.actionId },
   );

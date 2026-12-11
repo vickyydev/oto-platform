@@ -1,3 +1,4 @@
+import { GuestCreditBands } from '@/components/GuestCreditBands';
 import type { ReactNode } from 'react';
 import type { DisplayMerchCart, DisplayPayment, DisplayTotals } from '@oto/shared';
 import { taxRowsOf, type TaxBreakdownBaht } from '@/lib/cartWire';
@@ -174,7 +175,8 @@ export function PublicMerchCustomerDisplay({ stage, cart, totals, payment }: {
         <PaymentQr payload={payment.qrPayload} imageUrl={payment.qrImageUrl} className="w-64 h-64" label={t('display.qr.ready')} waitingLabel={t('display.qr.waiting')} /></div>, <>
         <div className="text-6xl font-black text-(--cd-violet) mt-8 tabular-nums">฿{bahtText(leftToPay)}</div>
         {creditUsed > 0 && <p className="text-lg text-foreground/60 mt-3">{t('merch.payment.paidFromCredit', { amount: bahtText(creditUsed) })}</p>}
-        <PaymentExpiry expiresAt={payment.expiresAt} />
+        <GuestCreditBands rows={payment.creditBands} />
+          <PaymentExpiry expiresAt={payment.expiresAt} />
         <p className="text-xl text-foreground/60 mt-4 max-w-md">{t('merch.payment.openBankingApp')}</p>
         <div className="flex items-center gap-3 mt-6 text-foreground/50 text-lg"><Loader2 className="w-5 h-5 animate-spin" />{t('merch.payment.waiting')}</div>
       </>);
@@ -187,6 +189,7 @@ export function PublicMerchCustomerDisplay({ stage, cart, totals, payment }: {
         {creditUsed > 0 && <div className="flex items-center justify-between bg-foreground/5 rounded-2xl px-6 py-4 border border-foreground/10">
           <span className="flex items-center gap-3 text-xl text-foreground/80"><Wallet className="w-6 h-6 text-primary" />{t('merch.payment.fromCredit')}</span>
           <span className="text-2xl font-black text-primary tabular-nums">฿{bahtText(creditUsed)}</span></div>}
+          <GuestCreditBands rows={payment?.creditBands} />
         <div className="flex items-center justify-between bg-foreground/5 rounded-2xl px-6 py-4 border border-foreground/10">
           <span className="flex items-center gap-3 text-xl text-foreground/80"><Banknote className="w-6 h-6 text-foreground/60" />
             {creditUsed > 0 ? t('merch.payment.leftToPay') : t('merch.payment.toPay')}</span>

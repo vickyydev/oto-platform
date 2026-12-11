@@ -95,6 +95,10 @@ export const DisplayPaymentSchema = z.object({
    * balance, which the display is not permitted to hold.
    */
   creditSatang: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+  creditBands: z.array(z.object({
+    shortCode: z.string().regex(/^[A-Z0-9]{1,6}-[A-Z0-9]{6}$/).nullable(),
+    amountSatang: z.number().int().nonnegative(),
+  })).optional(),
 });
 export type DisplayCart = z.infer<typeof DisplayCartSchema>;
 export type DisplayMember = z.infer<typeof DisplayMemberSchema>;

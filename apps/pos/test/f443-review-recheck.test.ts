@@ -101,7 +101,7 @@ describe('3 — only the two F&B stations draw the success screen', () => {
 describe('4 — a sale spends its credit once', () => {
   it('the payment stage takes credit only for a sale it has not spent on', () => {
     expect(read('../src/lib/usePaymentStage.ts')).toMatch(
-      /if \(wallet\?\.useCredit && wallet\.key && stateRef\.current\.creditSaleId !== sale\.id && stateRef\.current\.outstandingSatang > 0\)/,
+      /if \(wallets\.length && stateRef\.current\.creditSaleId !== sale\.id && stateRef\.current\.outstandingSatang > 0\)/,
     );
   });
 });

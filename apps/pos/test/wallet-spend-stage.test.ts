@@ -81,6 +81,21 @@ afterEach(() => {
 });
 
 describe('credit at the counter, through the payment stage', () => {
+  it('submits one group, shows both bands on the guest display and records both settled payments', async () => {
+    const test = mount(0, 54_000);
+    test.rerender({ ...test.options, wallets: [
+      { key: 'first', shortCode: 'T1-7KMQ4X', useCredit: true, previewSatang: 35_000 },
+      { key: 'second', shortCode: 'T1-7KMQ4Y', useCredit: true, previewSatang: 35_000, playCreditOnly: true },
+    ] });
+    expect(test.result.current.display.creditBands?.map(b => b.amountSatang)).toEqual([35_000, 19_000]);
+    spend.mockResolvedValueOnce({ ...spent(54_000, 0, 0), walletAttempts: [creditAttempt(35_000), { ...creditAttempt(19_000), id: 'second-attempt' }],
+      walletSpends: [{ walletId: 'first-wallet', amountSatang: 35_000, balanceAfterSatang: 0 },
+        { walletId: 'second-wallet', amountSatang: 19_000, balanceAfterSatang: 16_000 }] });
+    await test.result.current.submit();
+    expect(spend).toHaveBeenCalledTimes(1);
+    expect(spend.mock.calls[0]![2]).toEqual([{ key: 'first', useCredit: true }, { key: 'second', useCredit: true, playCreditOnly: true }]);
+    expect(test.onComplete.mock.calls[0]![1].map(s => [s.amountSatang, s.walletBalanceAfterSatang])).toEqual([[35_000, 0], [19_000, 16_000]]);
+  });
   it('credit covering the order: one press, no tender, the order closes — a ฿0-after-credit order needs no method', async () => {
     const test = mount(60_000);
     expect(test.result.current.creditCoversAll).toBe(true);

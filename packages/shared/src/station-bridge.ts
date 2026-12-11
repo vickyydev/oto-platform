@@ -638,6 +638,7 @@ const BridgeCartBodySchema = z.object({
   items: z.array(BridgeCartItemSchema).max(100).default([]),
   /** SCRUM-494 — the stay of the band the F&B order was taken against. */
   bandHolder: CartBandHolderSchema.nullish(),
+  creditGuestWalletId: Uuid.nullish(),
   pickupCode: z.string().max(12).optional(),
   takeaway: z.boolean().optional(),
   noServe: z.boolean().optional(),
@@ -1046,6 +1047,9 @@ export type WalletKeyDigestKind = (typeof WALLET_KEY_DIGEST_KINDS)[number];
 /** One spendable wallet as the `wallets` scope carries it. */
 export interface WalletSnapshotEntry {
   id: string;
+  holderName?: string;
+  reservedFoodSatang?: number;
+  boxFoodSpentSatang?: number;
   status: 'active' | 'expired';
   /** The balance the platform held when the snapshot was built. */
   balanceSatang: number;
@@ -1083,6 +1087,7 @@ const WalletInstructionSchema = z
     actionId: z.string().min(1).max(200),
     /** "Use credit": take what the wallet can spend here, up to what the order owes. */
     useCredit: z.boolean().optional(),
+    playCreditOnly: z.boolean().optional(),
     /** An exact figure instead — refused, never floored, above what can be spent here. */
     amountSatang: z.number().int().positive().max(100_000_000).optional(),
   })
@@ -1103,14 +1108,17 @@ export const BridgeWalletLookupSchema = z.object({
  * (`sale.finalise` with the remainder in cash).
  */
 export const BridgeWalletSpendSchema = BridgeSaleBaseSchema.extend({
-  wallet: WalletInstructionSchema,
+  wallet: WalletInstructionSchema.optional(),
+  wallets: z.array(WalletInstructionSchema).min(1).optional(),
   tender: BridgeTenderSchema.nullish(),
-});
+}).refine(b => Boolean(b.wallet) !== Boolean(b.wallets), { message: 'Select one wallet or a list of bands.' });
 export type BridgeWalletSpend = z.infer<typeof BridgeWalletSpendSchema>;
 
 /** What a box-lane wallet read answers. */
 export interface BridgeWalletBalance {
   walletId: string;
+  holderName?: string;
+  shareableCreditSatang?: number;
   /** What the snapshot held, less this box's spends it does not yet reflect. */
   balanceSatang: number;
   /** What this wallet may still spend on this box today under the cap. */
@@ -1136,6 +1144,8 @@ export interface BridgeWalletSpendView {
 export interface BridgeWalletSpendAnswer extends BridgeSaleAnswer {
   walletSpend: BridgeWalletSpendView;
   walletAttempt: PaymentAttemptView;
+  walletSpends?: BridgeWalletSpendView[];
+  walletAttempts?: PaymentAttemptView[];
 }
 
 /**
@@ -1145,15 +1155,13 @@ export interface BridgeWalletSpendAnswer extends BridgeSaleAnswer {
  * transaction as the `sale.finalised` it pays for, right behind it, so the
  * platform files the sale first and this closes it.
  */
-export const OfflineWalletSpentSchema = z.object({
+const OfflineWalletDebitSchema = z.object({
   spendId: Uuid,
   walletId: Uuid,
-  saleId: Uuid,
   actionId: z.string().min(1).max(200),
   amountSatang: z.number().int().positive().max(100_000_000),
-  source: z.enum(['fnb_order', 'merch_order']),
-  /** The box's trading day the spend was counted against. */
-  businessDate: IsoDate,
+  playCreditOnly: z.boolean().optional(),
+  foodSpentSatang: z.number().int().nonnegative().optional(),
   /** The snapshot balance the box spent from, the cap it held, and this wallet's day on this box including this spend. */
   snapshotBalanceSatang: z.number().int().min(0),
   capSatang: z.number().int().min(0),
@@ -1162,6 +1170,13 @@ export const OfflineWalletSpentSchema = z.object({
   spentOnBoxSatang: z.number().int().min(0).nullish(),
   snapshotVersion: z.string().max(64).nullish(),
   snapshotAt: z.string().max(40).nullish(),
+});
+
+export const OfflineWalletSpentSchema = OfflineWalletDebitSchema.extend({
+  saleId: Uuid,
+  source: z.enum(['fnb_order', 'merch_order']),
+  businessDate: IsoDate,
+  additionalSpends: z.array(OfflineWalletDebitSchema).optional(),
   /** The number the box printed for the sale, so the platform files it there when this spend closes it (OD-4). */
   receipt: z
     .object({ series: z.string().min(1).max(12), seq: z.number().int().min(1), number: z.string().min(1).max(40) })

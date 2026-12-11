@@ -233,6 +233,7 @@ export interface SalePrintSnapshot extends ReceiptCompanyDetails {
 
 /** SCRUM-1021 — one wallet a sale spent from, and what it held after the sale. */
 export interface SalePrintWalletLeft {
+  usedSatang?: number;
   /** The wallet's balance right after this sale's spend, not what it holds now. */
   balanceAfterSatang: number;
   /** The band it is on, as its short code; null for a wallet on no band. */
@@ -373,7 +374,7 @@ export function receiptCreditLeftRow(left: SalePrintWalletLeft): SaleReceiptCred
   return {
     label: RECEIPT_CREDIT_LEFT_LABEL,
     amount: formatTHB(Math.max(0, left.balanceAfterSatang)),
-    detail: whose ? `${RECEIPT_CREDIT_LEFT_LABEL_TH} · ${whose}` : RECEIPT_CREDIT_LEFT_LABEL_TH,
+    detail: [RECEIPT_CREDIT_LEFT_LABEL_TH, whose, left.usedSatang !== undefined ? `Used ${formatTHB(left.usedSatang)}` : null].filter(Boolean).join(' · '),
   };
 }
 

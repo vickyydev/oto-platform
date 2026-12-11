@@ -75,6 +75,7 @@ import {
   OfflineVisitCreatedSchema,
   OfflineVisitChildrenAddedSchema,
   bandShortCode,
+  parseBandShortCode,
   bridgeCartOf,
   fractionalMoneyRefusal,
   childPhotosEnabled,
@@ -711,7 +712,7 @@ interface SaleMemo {
   /** S2-13 round 4: the bands this sale left for "Check in now" (`checkin-desk.ts`). */
   deferredBands?: DeferredBand[];
   /** S2-14a round 4: the credit this sale took offline, answered again as it was the first time. */
-  wallet?: { spend: BridgeWalletSpendView; attempt: PaymentAttemptView };
+  wallet?: { spend: BridgeWalletSpendView; attempt: PaymentAttemptView; spends?: BridgeWalletSpendView[]; attempts?: PaymentAttemptView[] };
 }
 
 /**
@@ -723,6 +724,14 @@ interface SaleMemo {
  * the counter never moves twice.
  */
 interface WalletHold {
+  additional?: WalletHold[];
+  selectionHash?: string;
+  shortCode?: string | null;
+  holderName?: string;
+  reservedFoodSatang?: number;
+  reflectedFoodSatang?: number;
+  foodSpentSatang?: number;
+  playCreditOnly?: boolean;
   saleId: string;
   stationId: string;
   accountId: string;
@@ -752,6 +761,8 @@ interface WalletHold {
 }
 
 const walletHoldKey = (saleId: string) => `wallet_hold:${saleId}`;
+const heldWallets = (hold: WalletHold) => [hold, ...(hold.additional ?? [])];
+const heldCreditTotal = (hold: WalletHold) => heldWallets(hold).reduce((sum, part) => sum + part.amountSatang, 0);
 
 /** A wallet a scanned key names, with what it can spend at this counter now. */
 interface WalletAtCounter {
@@ -763,6 +774,7 @@ interface WalletAtCounter {
   spentTodaySatang: number;
   spentOnBoxSatang: number;
   reflectedSatang: number;
+  reservedFoodLeft: number;
   allowance: OfflineAllowance;
 }
 
@@ -3064,7 +3076,8 @@ export class StationBridge {
       .filter(job => job.subjectType === 'band' && !job.copy).map(job => [job.subjectId, job.id]));
     return {
       // S2-14a round 4: the credit it took, as the platform's wallet answer carries it.
-      ...(memo.wallet ? { walletSpend: memo.wallet.spend, walletAttempt: memo.wallet.attempt } : {}),
+      ...(memo.wallet ? { walletSpend: memo.wallet.spend, walletAttempt: memo.wallet.attempt,
+        ...(memo.wallet.spends ? { walletSpends: memo.wallet.spends, walletAttempts: memo.wallet.attempts } : {}) } : {}),
       sale: {
         ...memo.view,
         status: 'finalised',
@@ -3168,15 +3181,13 @@ export class StationBridge {
     // The credit prints above the cash, as the platform's receipt lists it.
     const printedTenders = [
       ...(opts.wallet
-        ? [
-            {
+        ? (opts.wallet.spends ?? [opts.wallet.spend]).map(spend => ({
               method: WALLET_TENDER_CODE,
               last4: null,
-              amountSatang: opts.wallet.spend.amountSatang,
+              amountSatang: spend.amountSatang,
               tenderedSatang: null,
               changeSatang: null,
-            },
-          ]
+            }))
         : []),
       ...tenders.map((tender) => ({
         method: tender.methodCode,
@@ -3458,6 +3469,11 @@ export class StationBridge {
     });
     // What the platform had filed from this box, on any day, when the copy was built.
     const reflectedSatang = wallet.boxSpentSatang;
+    const foodTaken = await this.host.store.readCounter(this.host.boxId, {
+      scope: 'wallet_offline_food_total', key: wallet.id, businessDate: WALLET_SPEND_TOTAL_DAY,
+    });
+    const reservedFoodLeft = Math.max(0, (wallet.reservedFoodSatang ?? wallet.balanceSatang)
+      - Math.max(0, foodTaken - (wallet.boxFoodSpentSatang ?? 0)));
     return {
       snapshot,
       snapshotAt: bundle.appliedAt,
@@ -3467,6 +3483,7 @@ export class StationBridge {
       spentTodaySatang,
       spentOnBoxSatang,
       reflectedSatang,
+      reservedFoodLeft,
       allowance: offlineWalletAllowance({
         snapshotBalanceSatang: wallet.balanceSatang,
         reflectedSatang,
@@ -3489,9 +3506,12 @@ export class StationBridge {
     return {
       walletId: at.wallet.id,
       balanceSatang: at.allowance.balanceLeftSatang,
+      ...(at.wallet.holderName ? { holderName: at.wallet.holderName } : {}),
       capLeftSatang: at.allowance.capLeftSatang,
       capSatang: at.capSatang,
       spendableSatang: at.allowance.allowedSatang,
+      shareableCreditSatang: Math.max(0, Math.min(at.allowance.capLeftSatang,
+        at.allowance.balanceLeftSatang - at.reservedFoodLeft)),
       snapshotAt: at.snapshotAt,
       source: 'snapshot',
     };
@@ -3545,18 +3565,42 @@ export class StationBridge {
         capLeftSatang: allowance.capLeftSatang,
       });
     }
-    if (hold.amountSatang > allowance.balanceLeftSatang) {
+    const foodKey = { scope: 'wallet_offline_food_total', key: hold.walletId, businessDate: WALLET_SPEND_TOTAL_DAY };
+    const foodTaken = await tx.readCounter(this.host.boxId, foodKey);
+    const reserved = Math.max(0, (hold.reservedFoodSatang ?? hold.snapshotBalanceSatang) - Math.max(0, foodTaken - (hold.reflectedFoodSatang ?? 0)));
+    const available = Math.max(0, allowance.balanceLeftSatang - (hold.playCreditOnly ? reserved : 0));
+    if (hold.amountSatang > available) {
       throw new BridgeError(
         409,
         'WALLET_INSUFFICIENT',
-        `This wallet has ${formatTHB(allowance.balanceLeftSatang)} left, not ${formatTHB(hold.amountSatang)}.`,
-        { walletId: hold.walletId, balanceSatang: allowance.balanceLeftSatang },
+        `This wallet has ${formatTHB(available)} available for this order.`,
+        { walletId: hold.walletId, balanceSatang: available },
       );
     }
+    const food = hold.playCreditOnly || hold.reservedFoodSatang === undefined ? 0 : Math.min(hold.amountSatang, reserved);
+    if (food) await tx.bumpCounter(this.host.boxId, foodKey, food, hold.at);
+    hold.foodSpentSatang = food;
     hold.spentTodaySatang = after;
     hold.spentOnBoxSatang = totalAfter;
     hold.balanceAfterSatang = allowance.balanceLeftSatang - hold.amountSatang;
     hold.capLeftSatang = allowance.capLeftSatang - hold.amountSatang;
+  }
+
+  private async countWalletGroup(tx: BoxStore, hold: WalletHold) {
+    const parts = heldWallets(hold);
+    for (const part of [...parts].sort((a, b) => a.walletId.localeCompare(b.walletId))) {
+      try {
+        await this.countCredit(tx, part);
+      } catch (e) {
+        this.bandRefusal(e, parts.indexOf(part), Boolean(hold.selectionHash));
+      }
+    }
+  }
+
+  private bandRefusal(e: unknown, index: number, group: boolean): never {
+    if (group && e instanceof BridgeError) throw new BridgeError(e.status, e.code,
+      `Wristband ${index + 1}: ${e.message}`, { bandNumber: index + 1 });
+    throw e;
   }
 
   /** The credit as the till's answer carries it. */
@@ -3601,20 +3645,23 @@ export class StationBridge {
     receipt: OfflineReceiptFact,
     at: string,
   ): QueuedFact {
-    const payload: OfflineWalletSpent = {
+    const part = (hold: WalletHold) => ({
       spendId: hold.spendId,
       walletId: hold.walletId,
-      saleId: hold.saleId,
       actionId: hold.actionId,
       amountSatang: hold.amountSatang,
-      source: hold.source,
-      businessDate: hold.businessDate,
+      ...(hold.playCreditOnly ? { playCreditOnly: true } : {}),
+      ...(hold.foodSpentSatang ? { foodSpentSatang: hold.foodSpentSatang } : {}),
       snapshotBalanceSatang: hold.snapshotBalanceSatang,
       capSatang: hold.capSatang,
       spentTodaySatang: hold.spentTodaySatang,
       spentOnBoxSatang: hold.spentOnBoxSatang ?? null,
       snapshotVersion: hold.snapshotVersion,
       snapshotAt: hold.snapshotAt,
+    });
+    const payload: OfflineWalletSpent = {
+      ...part(hold), saleId: hold.saleId, source: hold.source, businessDate: hold.businessDate,
+      ...(hold.additional?.length ? { additionalSpends: hold.additional.map(part) } : {}),
       receipt: { series: receipt.series, seq: receipt.seq, number: receipt.number },
       staffTokenJti: caller.jti,
       ...(caller.offlineFresh ? { offlineFresh: true } : {}),
@@ -3646,13 +3693,14 @@ export class StationBridge {
     tender: BridgeTender | null,
     fresh: boolean,
   ): Promise<BridgeSaleAnswer> {
-    const rest = sale.gross - hold.amountSatang;
+    const totalCredit = heldCreditTotal(hold);
+    const rest = sale.gross - totalCredit;
     if (rest < 0) {
       throw new BridgeError(
         409,
         'WALLET_CREDIT_OVER_ORDER',
-        `Credit of ${formatTHB(hold.amountSatang)} was already taken for this order, which now costs ${formatTHB(sale.gross)} — keep the order as it was rung up.`,
-        { creditSatang: hold.amountSatang, grossSatang: sale.gross },
+        `Credit of ${formatTHB(totalCredit)} was already taken for this order, which now costs ${formatTHB(sale.gross)} — keep the order as it was rung up.`,
+        { creditSatang: totalCredit, grossSatang: sale.gross },
       );
     }
     let fact: OfflineTenderFact | null = null;
@@ -3667,14 +3715,14 @@ export class StationBridge {
       this.refuseSharedPressKey(tender.actionId, hold.actionId);
       if (tender.kind !== 'cash' && tender.kind !== 'other') {
         // The box closes a sale in one go with one direct payment beside the credit.
-        this.refuse('split', { amountSatang: tender.amountSatang, outstandingSatang: rest, creditSatang: hold.amountSatang });
+        this.refuse('split', { amountSatang: tender.amountSatang, outstandingSatang: rest, creditSatang: totalCredit });
       }
       if (tender.kind === 'other' && (tender.method === 'cash' || tender.tenderedSatang !== undefined || tender.changeSatang !== undefined)) {
         throw new BridgeError(400, 'VALIDATION', 'Other payment must not carry cash received or change');
       }
       if (tender.kind === 'other') await this.assertOtherTender(tender.method);
       if (tender.amountSatang !== rest) {
-        this.refuse('split', { amountSatang: tender.amountSatang, outstandingSatang: rest, creditSatang: hold.amountSatang });
+        this.refuse('split', { amountSatang: tender.amountSatang, outstandingSatang: rest, creditSatang: totalCredit });
       }
       const handed = tender.kind === 'cash' ? (tender.tenderedSatang ?? rest) : null;
       if (handed !== null && handed < rest) {
@@ -3711,16 +3759,22 @@ export class StationBridge {
     const memoWallet: NonNullable<SaleMemo['wallet']> = {
       spend: this.walletSpendView(hold),
       attempt: this.walletAttemptView(hold),
+      ...(hold.selectionHash ? { spends: heldWallets(hold).map(p => this.walletSpendView(p)), attempts: heldWallets(hold).map(p => this.walletAttemptView(p)) } : {}),
     };
+    const left = heldWallets(hold).map((h, i) => ({ balanceAfterSatang: h.balanceAfterSatang, usedSatang: h.amountSatang,
+      bandShortCode: h.shortCode ?? null, holderName: h.holderName ?? `Wristband ${i + 1}` }));
+    sale.snapshot.walletsLeft = left;
     return this.closeSale(station, caller, body, sale, fact ? [fact] : [], tenderAttempt, {
       // The figures `countCredit` settles are only known inside the
       // transaction; the memo is read back from the log on a retry, so the
       // closed hold carries them too.
       alongside: async (tx, recorded) => {
-        if (fresh) await this.countCredit(tx, hold);
+        if (fresh) await this.countWalletGroup(tx, hold);
         const closed: WalletHold = { ...hold, closed: true };
         await tx.writeRuntimeValue(this.host.boxId, walletHoldKey(hold.saleId), JSON.stringify(closed), recorded.at);
         memoWallet.spend = this.walletSpendView(hold);
+        if (memoWallet.spends) memoWallet.spends = heldWallets(hold).map(p => this.walletSpendView(p));
+        for (const [i, part] of heldWallets(hold).entries()) left[i]!.balanceAfterSatang = part.balanceAfterSatang;
         return [this.walletSpentFact(caller, hold, recorded.receipt, recorded.at)];
       },
       wallet: memoWallet,
@@ -3748,7 +3802,7 @@ export class StationBridge {
         receiptSeq: null,
       },
       finalised: false,
-      outstandingSatang: Math.max(0, sale.gross - hold.amountSatang),
+      outstandingSatang: Math.max(0, sale.gross - heldCreditTotal(hold)),
       attempt: null,
       replay,
       printing: { jobs: [], notes: [] },
@@ -3756,6 +3810,8 @@ export class StationBridge {
       outboxDepth: depth.queued,
       walletSpend: this.walletSpendView(hold),
       walletAttempt: this.walletAttemptView(hold),
+      ...(hold.selectionHash ? { walletSpends: heldWallets(hold).map(p => this.walletSpendView(p)),
+        walletAttempts: heldWallets(hold).map(p => this.walletAttemptView(p)) } : {}),
     };
   }
 
@@ -3786,17 +3842,35 @@ export class StationBridge {
     this.require(caller, 'pos:sale:update');
     this.require(caller, 'pos:wallet:spend');
     const body: BridgeWalletSpend = this.parse(BridgeWalletSpendSchema, payload);
-    this.refuseSharedPressKey(body.actionId, body.wallet.actionId);
-    if (body.tender) this.refuseSharedPressKey(body.tender.actionId, body.wallet.actionId);
+    const instructions = body.wallets ?? [body.wallet!];
+    const grouped = Boolean(body.wallets);
+    const selectionHash = grouped ? createHash('sha256').update(JSON.stringify(instructions.map(w =>
+      [w.key.trim().toUpperCase(), w.amountSatang ?? null, Boolean(w.playCreditOnly)]))).digest('hex') : undefined;
+    for (const w of instructions) {
+      this.refuseSharedPressKey(body.actionId, w.actionId);
+      if (body.tender) this.refuseSharedPressKey(body.tender.actionId, w.actionId);
+    }
+    if (new Set(instructions.map(w => w.actionId)).size !== instructions.length) {
+      throw new BridgeError(409, 'ACTION_ID_REUSED', 'Each wristband payment needs its own action ID.');
+    }
+    const checkPrior = async () => {
+      const prior = await this.readWalletHold(body.saleId);
+      if ((prior?.selectionHash || selectionHash) && prior && prior.selectionHash !== selectionHash) {
+        throw new BridgeError(409, 'ACTION_ID_REUSED', 'This order already recorded a different list of wristbands.');
+      }
+      return prior;
+    };
     const queue = this.saleQueue();
     const answer = await this.holdingSale<BridgeSaleAnswer>(
       body.saleId,
       async () => {
+        await checkPrior();
         const again = await this.answerAgain(queue, body.saleId);
         if (again) return again;
         throw paymentInFlight();
       },
       async () => {
+        const earlier = await checkPrior();
         const again = await this.answerAgain(queue, body.saleId);
         if (again) return again;
         // Money already moving on the counter's terminal for this sale comes first.
@@ -3805,7 +3879,6 @@ export class StationBridge {
         // S2-14b round 3: credit already held for this sale was guarded for
         // stock when it was taken, so a press repeated after the shelf moved is
         // answered from the hold, not refused for stock.
-        const earlier = await this.readWalletHold(body.saleId);
         const sale = await this.prepareSale(station, caller, body, earlier && !earlier.closed ? { stockGuard: 'skip' } : {});
         const tender = body.tender ?? null;
         if (earlier && !earlier.closed) {
@@ -3828,44 +3901,64 @@ export class StationBridge {
             { salesChannel: channel ?? null },
           );
         }
-        const at = await this.walletAt(station, body.wallet.key);
-        const decision = decideOfflineSpend(at.allowance, {
-          ...(body.wallet.useCredit !== undefined ? { useCredit: body.wallet.useCredit } : {}),
-          ...(body.wallet.amountSatang !== undefined ? { amountSatang: body.wallet.amountSatang } : {}),
-          outstandingSatang: sale.gross,
-        });
-        if ('refusal' in decision) this.walletRefusal(decision.refusal, at, body.wallet.amountSatang);
         const now = this.host.now().toISOString();
         await this.checkCounterDay();
-        const hold: WalletHold = {
-          saleId: body.saleId,
-          stationId: station.id,
-          accountId: caller.accountId,
-          actionId: body.wallet.actionId,
-          attemptId: uuidv7(),
-          spendId: uuidv7(),
-          walletId: at.wallet.id,
-          amountSatang: decision.amountSatang,
-          source: channel === 'shop' ? 'merch_order' : 'fnb_order',
-          businessDate: at.businessDate,
-          snapshotBalanceSatang: at.wallet.balanceSatang,
-          reflectedSatang: at.reflectedSatang,
-          capSatang: at.capSatang,
-          spentTodaySatang: at.spentTodaySatang + decision.amountSatang,
-          spentOnBoxSatang: at.spentOnBoxSatang + decision.amountSatang,
-          balanceAfterSatang: at.allowance.balanceLeftSatang - decision.amountSatang,
-          capLeftSatang: at.allowance.capLeftSatang - decision.amountSatang,
-          snapshotVersion: at.snapshot.version || null,
-          snapshotAt: at.snapshotAt,
-          at: now,
-        };
-        if (hold.amountSatang === sale.gross || (tender && tender.amountSatang > 0)) {
+        const parts: WalletHold[] = [], ids = new Set<string>();
+        let owed = sale.gross;
+        for (const [index, w] of instructions.entries()) {
+          try {
+            const at = await this.walletAt(station, w.key);
+            if (ids.has(at.wallet.id)) throw new BridgeError(409, 'WALLET_DUPLICATE', 'This wristband is already on this order.');
+            ids.add(at.wallet.id);
+            const playCreditOnly = index > 0 || Boolean(w.playCreditOnly) || (grouped && at.wallet.id !== body.cart.creditGuestWalletId);
+            const reserved = at.reservedFoodLeft;
+            const balanceLeftSatang = Math.max(0, at.allowance.balanceLeftSatang - (playCreditOnly ? reserved : 0));
+            if (playCreditOnly && reserved && balanceLeftSatang === 0 && at.allowance.balanceLeftSatang > 0) {
+              throw new BridgeError(409, 'WALLET_PREPAID_ONLY', at.wallet.reservedFoodSatang === undefined
+                ? 'Reconnect this box to refresh the play credit available on this band.' : 'This credit is reserved for this guest’s prepaid food.');
+            }
+            const allowance = { ...at.allowance, balanceLeftSatang, allowedSatang: Math.min(balanceLeftSatang, at.allowance.capLeftSatang) };
+            const decision = decideOfflineSpend(allowance, { ...w, outstandingSatang: owed || (w.amountSatang === undefined ? 1 : 0) });
+            if ('refusal' in decision) this.walletRefusal(decision.refusal, { ...at, allowance }, w.amountSatang);
+            if (!owed) continue;
+            const short = parseBandShortCode(w.key);
+            parts.push({
+                saleId: body.saleId,
+                stationId: station.id,
+                accountId: caller.accountId,
+                actionId: w.actionId,
+                attemptId: uuidv7(),
+                spendId: uuidv7(),
+                walletId: at.wallet.id,
+                holderName: at.wallet.holderName,
+                playCreditOnly, reservedFoodSatang: at.wallet.reservedFoodSatang, reflectedFoodSatang: at.wallet.boxFoodSpentSatang,
+                shortCode: bandShortCode(w.key) ?? (short ? `${short.prefix}-${short.tail}` : null),
+                amountSatang: decision.amountSatang,
+                source: channel === 'shop' ? 'merch_order' : 'fnb_order',
+                businessDate: at.businessDate,
+                snapshotBalanceSatang: at.wallet.balanceSatang,
+                reflectedSatang: at.reflectedSatang,
+                capSatang: at.capSatang,
+                spentTodaySatang: at.spentTodaySatang + decision.amountSatang,
+                spentOnBoxSatang: at.spentOnBoxSatang + decision.amountSatang,
+                balanceAfterSatang: at.allowance.balanceLeftSatang - decision.amountSatang,
+                capLeftSatang: at.allowance.capLeftSatang - decision.amountSatang,
+                snapshotVersion: at.snapshot.version || null,
+                snapshotAt: at.snapshotAt,
+                at: now,
+            });
+            owed -= decision.amountSatang;
+          } catch (e) { this.bandRefusal(e, index, grouped); }
+        }
+        const hold = parts[0]!;
+        if (grouped) { hold.additional = parts.slice(1); hold.selectionHash = selectionHash; }
+        if (owed === 0 || (tender && tender.amountSatang > 0)) {
           return this.closeWithCredit(station, caller, body, sale, hold, tender, true);
         }
         // The rest is owed to the next press: the credit is counted and held
         // for this sale, on disk, before the till is told.
         await this.host.store.atomically(async (tx) => {
-          await this.countCredit(tx, hold);
+          await this.countWalletGroup(tx, hold);
           await tx.writeRuntimeValue(this.host.boxId, walletHoldKey(hold.saleId), JSON.stringify(hold), now);
         });
         this.log.info(
@@ -4234,8 +4327,8 @@ export class StationBridge {
         if (credit && !credit.closed) {
           this.refuse('split', {
             amountSatang: body.tender.amountSatang,
-            outstandingSatang: sale.gross - credit.amountSatang,
-            creditSatang: credit.amountSatang,
+            outstandingSatang: sale.gross - heldCreditTotal(credit),
+            creditSatang: heldCreditTotal(credit),
           });
         }
         if (sale.gross === 0) {

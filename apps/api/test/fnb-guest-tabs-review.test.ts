@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { band, bandEvent, paymentAttempt, prepSlipPrint, printJob, product, sale, saleLine, station, stationDevice, stockMovement, ticketPackage } from '@oto/db';
-import { newId, type FnbTabRead } from '@oto/shared';
+import { mintVoucherQr, newId, type FnbTabRead } from '@oto/shared';
+import { createWalletWithGrant } from '../src/services/wallet';
 import { prepareTabSettlement } from '../src/services/fnb-tab-settlement';
 import { finaliseSale } from '../src/services/sale';
 import { buildPrintDocument } from '../src/services/sale-printing';
@@ -297,6 +298,25 @@ describe('an F&B tab is collected once', () => {
     expect(finish.statusCode, finish.body).toBe(200);
     const attempts = await ctx.db.select().from(paymentAttempt).where(eq(paymentAttempt.saleId, bill));
     expect(attempts.map(a => [a.method, a.amountSatang, a.stationId])).toEqual([['card', 20000, secondTill.id]]);
+    expect((await read(tabId)).tab.state).toBe('settled');
+  });
+
+  it('collects two food orders for a guest tab with two wristbands in scan order', async () => {
+    const tabId = newId();
+    await add(firstCashier, tabId, await draft(firstCashier, barTill.id, bar), true);
+    await add(secondCashier, tabId, await draft(secondCashier, secondTill.id, kitchen), false);
+    const result = await post(secondCashier, base() + '/' + tabId + '/settlement', { expectedTotalSatang: 20000 });
+    expect(result.statusCode, result.body).toBe(200);
+    const wallets = [];
+    for (const amount of [6500, 18000]) {
+      const key = mintVoucherQr();
+      await ctx.db.transaction(tx => createWalletWithGrant(tx, { operatorId: barTill.operatorId, accountId: null },
+        { actionId: newId(), branchId: park, source: 'ticket_sale', amountSatang: amount, keys: [{ kind: 'voucher_qr', value: key }] }));
+      wallets.push({ key, playCreditOnly: true });
+    }
+    const paid = await post(secondCashier, '/sales/' + result.json().saleId + '/finalise', { wallets, actionId: newId() });
+    expect(paid.statusCode, paid.body).toBe(200);
+    expect(paid.json().walletSpends.map((w: { amountSatang: number }) => w.amountSatang)).toEqual([6500, 13500]);
     expect((await read(tabId)).tab.state).toBe('settled');
   });
 

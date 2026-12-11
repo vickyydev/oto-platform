@@ -251,13 +251,14 @@ export default function MerchStation() {
       channel: 'shop',
       // SCRUM-1204 — an addition to an order is that order's customer's sale.
       memberId: orderCustomer?.memberId ?? null,
+      creditGuestWalletId: wristband?.creditWalletId,
       customerPhone: orderCustomer?.phone ?? null,
       customerNickname: orderCustomer?.name ?? null,
       accountId: operator.id,
       accountName: operator.name,
       ...(addToSaleId ? { addToSaleId } : {}),
     };
-  }, [branch.id, station?.stationId, operator, orderCustomer, addToSaleId]);
+  }, [branch.id, station?.stationId, operator, orderCustomer, addToSaleId, wristband?.creditWalletId]);
 
   /**
    * THE PRICE THE PLATFORM QUOTES FOR THIS SALE. The prototype totalled the

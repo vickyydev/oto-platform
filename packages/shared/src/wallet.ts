@@ -491,6 +491,7 @@ export const WalletViewSchema = z.object({
    * so an answer from before the fix still parses (read as 0).
    */
   lapsedSatang: z.number().int().min(0).optional(),
+  shareableCreditSatang: z.number().int().min(0).optional(),
 });
 export type WalletView = z.infer<typeof WalletViewSchema>;
 

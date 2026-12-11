@@ -564,12 +564,14 @@ describe('SCRUM-897 (2) — credit: no sale is held online where credit is spent
     const at = till.indexOf('const paymentStage = usePaymentStage({');
     const stage = till.slice(at, till.indexOf('\n  });', at));
     expect(at).toBeGreaterThan(-1);
-    expect(stage).not.toMatch(/\bwallet\b/);
+    expect(stage).not.toMatch(/\bwallets?\b/);
     for (const station of ['pages/OrderStation.tsx', 'pages/MerchStation.tsx', 'components/mobile/order-station/MobileOrderStation.tsx']) {
-      expect(src(station), station).toMatch(/\n {4}wallet: wristband && wristband\.creditBalanceTHB > 0/);
+      expect(src(station), station).toContain('wallets: creditBands.wallets(useCredit)');
       expect(src(station), station).not.toContain('gateOnline');
     }
-    expect(using('wallet: wristband && wristband.creditBalanceTHB > 0')).toEqual([
+    expect(src('components/fnb/GuestTabCollection.tsx')).not.toContain('gateOnline');
+    expect(using('.wallets(useCredit)')).toEqual([
+      'components/fnb/GuestTabCollection.tsx',
       'components/mobile/order-station/MobileOrderStation.tsx',
       'pages/MerchStation.tsx',
       'pages/OrderStation.tsx',

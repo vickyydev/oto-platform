@@ -49,7 +49,7 @@ import { FoodSafetyBanner } from '@/components/fnb/FoodSafetyBanner';
 import { MenuGrid } from '@/components/fnb/MenuGrid';
 import { ModifierSheet } from '@/components/fnb/ModifierSheet';
 import { FnbPayment, fnbPaymentResult, walletBalanceAfter } from '@/components/fnb/FnbPayment';
-import { walletKeyOf } from '@/api/wallet';
+import { useCreditBands } from '@/lib/creditBands';
 import { FnbConfirmation } from '@/components/fnb/FnbConfirmation';
 import { FoodConsentModal } from '@/components/fnb/FoodConsentModal';
 import { effectivePrepStation } from '@/lib/menu';
@@ -157,6 +157,7 @@ export function MobileOrderStation() {
       accountId: operator.id, accountName: operator.name,
       // SCRUM-494 — the band's child: their own allergy line on the prep ticket, their prepaid items.
       bandHolder: bandHolderOf(wristband, foodOverride),
+      creditGuestWalletId: wristband?.creditWalletId,
     };
   }, [branch.id, station?.stationId, operator, pickupOptions, pickupCode, pickupClaimId, wristband, foodOverride]);
   const foodRecovery = useRecalledFoodPayment(orderIdentity?.branchId, orderIdentity?.stationId, operator?.id);
@@ -480,6 +481,7 @@ export function MobileOrderStation() {
   if (stage === 'payment') {
     paymentSnapshotRef.current = { epoch: paymentEpoch, scope: paymentScope, prepare: () => recordOrderOnPlatform(paymentEpoch), complete: handleConfirmPayment };
   }
+  const creditBands = useCreditBands(paymentScope, wristband);
   const paymentStage = usePaymentStage({
     resumeSaleId: recordedPayments.resumeSaleId(saleWriter.committed, paymentScope),
     scope: paymentScope, isCurrentScope: (scope) => !staffLocked.current && scope === paymentScopeRef.current.scope && paymentScopeRef.current.epoch === orderEpochRef.current,
@@ -488,9 +490,7 @@ export function MobileOrderStation() {
     onComplete: (sale, settlements) => paymentSnapshotRef.current?.complete(sale, settlements),
     onLeftBehind: notePaymentLeftBehind,
     // S2-14a round 2 — the scanned wallet, spent first by the platform on the confirm press.
-    wallet: wristband && wristband.creditBalanceTHB > 0
-      ? { key: walletKeyOf(wristband), useCredit, previewSatang: Math.round(wristband.creditBalanceTHB * 100) }
-      : null,
+    wallets: creditBands.wallets(useCredit),
   });
   // SCRUM-483 — the counter moved to its box with a band held: read the band
   // again there, so the credit offered is what the box will take. Not once the
@@ -707,7 +707,8 @@ export function MobileOrderStation() {
             stage={paymentStage}
             onBack={backFromPayment}
             useCredit={useCredit}
-            onUseCreditChange={setUseCredit}
+              onUseCreditChange={setUseCredit}
+              creditBands={creditBands}
             // SCRUM-960 — the order stays part-paid on the platform; the phone starts afresh.
             onSavePartPaid={resetOrder}
             payLaterAction={<GuestTabs park={apiBranchIdForSlug(branch.id)} order={{ saleId: saleWriter.committed?.id ?? paymentStage.state.saleId,

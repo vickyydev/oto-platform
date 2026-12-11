@@ -4560,6 +4560,8 @@ export interface paths {
                             checkinId: string;
                             foodOverride?: boolean;
                         } | null;
+                        /** Format: uuid */
+                        creditGuestWalletId?: string | null;
                         benefit?: {
                             /** Format: uuid */
                             applicationId: string;
@@ -4806,6 +4808,8 @@ export interface paths {
                             checkinId: string;
                             foodOverride?: boolean;
                         } | null;
+                        /** Format: uuid */
+                        creditGuestWalletId?: string | null;
                         benefit?: {
                             /** Format: uuid */
                             applicationId: string;
@@ -4986,6 +4990,8 @@ export interface paths {
                                 checkinId: string;
                                 foodOverride?: boolean;
                             } | null;
+                            /** Format: uuid */
+                            creditGuestWalletId?: string | null;
                             benefit?: {
                                 /** Format: uuid */
                                 applicationId: string;
@@ -5064,6 +5070,84 @@ export interface paths {
                             useCredit?: boolean;
                             amountSatang?: number;
                         };
+                        wallets?: {
+                            key: string;
+                            /** @enum {boolean} */
+                            useCredit?: true;
+                            amountSatang?: number;
+                            playCreditOnly?: boolean;
+                        }[];
+                    } | null);
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/{id}/finalise-band-credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Take the tender and close the sale: record the payment attempt, allocate the receipt number, finalise. An empty body settles the balance in cash. A sale that owes nothing — a ฿0 comp, a voucher’s free item on its own — is closed with no payment recorded, and its voucher is used up here. The call that closes the sale also queues its paper (S2-11): `printing` carries the print jobs — a receipt; a kids band per child and an adult band per adult, each with its signed code; an item voucher per add-on; a prep ticket per kitchen or bar station — the bands issued, and the "not printed" notes for a station with no printer for a role. Printing never fails the sale. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": unknown | ({
+                        method?: string;
+                        kind?: string;
+                        amountSatang?: number;
+                        tenderedSatang?: number;
+                        changeSatang?: number;
+                        reference?: string;
+                        tender?: {
+                            method?: string;
+                            kind?: string;
+                            amountSatang?: number;
+                            tenderedSatang?: number;
+                            changeSatang?: number;
+                            reference?: string;
+                        };
+                        actionId?: string;
+                        pickupCode?: string;
+                        takeaway?: boolean;
+                        noServe?: boolean;
+                        wallet?: {
+                            key: string;
+                            useCredit?: boolean;
+                            amountSatang?: number;
+                        };
+                        wallets?: {
+                            key: string;
+                            /** @enum {boolean} */
+                            useCredit?: true;
+                            amountSatang?: number;
+                            playCreditOnly?: boolean;
+                        }[];
                     } | null);
                 };
             };
@@ -5507,6 +5591,8 @@ export interface paths {
                             checkinId: string;
                             foodOverride?: boolean;
                         } | null;
+                        /** Format: uuid */
+                        creditGuestWalletId?: string | null;
                         benefit: {
                             /** Format: uuid */
                             applicationId: string;
@@ -15555,6 +15641,10 @@ export interface paths {
                                         offline: boolean;
                                         online: boolean;
                                         creditSatang?: number;
+                                        creditBands?: {
+                                            shortCode: string | null;
+                                            amountSatang: number;
+                                        }[];
                                         hasQrPayload: boolean;
                                         hasQrImage: boolean;
                                     } | null;
@@ -27533,6 +27623,7 @@ export interface paths {
                                     createdAt: string;
                                     expiresAt?: string | null;
                                     lapsedSatang?: number;
+                                    shareableCreditSatang?: number;
                                 };
                                 ledger: {
                                     /** Format: uuid */

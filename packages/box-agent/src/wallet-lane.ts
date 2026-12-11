@@ -123,7 +123,10 @@ export function readWalletSnapshot(payload: unknown): WalletSnapshotItem | null 
     wallets.push({
       id,
       status: w.status === 'expired' ? 'expired' : 'active',
+      ...(typeof w.holderName === 'string' ? { holderName: w.holderName } : {}),
       balanceSatang: balance,
+      ...(int(w.reservedFoodSatang) !== null ? { reservedFoodSatang: Math.max(0, int(w.reservedFoodSatang)!) } : {}),
+      ...(int(w.boxFoodSpentSatang) !== null ? { boxFoodSpentSatang: Math.max(0, int(w.boxFoodSpentSatang)!) } : {}),
       expiresAt: typeof w.expiresAt === 'string' ? w.expiresAt : null,
       boxSpentSatang: Math.max(0, int(w.boxSpentSatang) ?? 0),
       keys,

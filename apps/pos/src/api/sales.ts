@@ -311,6 +311,7 @@ export interface SaleCartPayload {
    * ticket and serves the prepaid lines from it.
    */
   bandHolder?: { checkinId: string; foodOverride?: boolean };
+  creditGuestWalletId?: string;
   /**
    * S2-21 round 3 — a colleague's staff benefit QR on this F&B order, and the
    * application id this till minted when it was scanned. The platform verifies
@@ -666,6 +667,8 @@ export interface SaleFinaliseResult {
   /** S2-14a round 2 — the wallet tender the platform wrote for this press, when it carried a wallet. */
   walletAttempt?: PaymentAttemptView | null;
   walletSpend?: { walletId: string; amountSatang: number; balanceAfterSatang: number } | null;
+  walletAttempts?: PaymentAttemptView[];
+  walletSpends?: NonNullable<SaleFinaliseResult['walletSpend']>[];
 }
 
 /**
@@ -677,6 +680,7 @@ export interface SaleFinaliseResult {
  */
 export interface SaleWalletPayload {
   key: string;
+  playCreditOnly?: boolean;
   useCredit?: boolean;
   amountSatang?: number;
 }
@@ -852,8 +856,8 @@ export const salesApi = {
    * and leaves any remainder owed for the tender that follows. Its own key,
    * so a retry replays the spend and never repeats it.
    */
-  spendWallet: (saleId: string, body: { actionId: string; wallet: SaleWalletPayload }) =>
-    heldAware(saleId, api.post<SaleFinaliseResult>(`/sales/${encodeURIComponent(saleId)}/finalise`, body, {
+  spendWallet: (saleId: string, body: { actionId: string } & ({ wallet: SaleWalletPayload } | { wallets: SaleWalletPayload[] })) =>
+    heldAware(saleId, api.post<SaleFinaliseResult>(`/sales/${encodeURIComponent(saleId)}/${'wallets' in body ? 'finalise-band-credit' : 'finalise'}`, body, {
       idempotencyKey: `sale:${saleId}:wallet:${body.actionId}`,
       headers: { 'x-oto-action-id': body.actionId },
     })),
@@ -1109,6 +1113,7 @@ export interface ItemCartIdentity extends CartIdentity {
   pickupClaimId?: string | null;
   /** SCRUM-494 — the scanned band's stay (`Wristband.stayId`) and the food-consent override. */
   bandHolder?: { checkinId: string; foodOverride?: boolean } | null;
+  creditGuestWalletId?: string | null;
 }
 
 /**
@@ -1208,6 +1213,7 @@ export function buildItemCartPayload(
     customerNickname: identity.customerNickname ?? null,
     ...(identity.addToSaleId ? { addToSaleId: identity.addToSaleId } : {}),
     expectedTotalSatang: toSatang(shownTotal),
+    ...(identity.creditGuestWalletId ? { creditGuestWalletId: identity.creditGuestWalletId } : {}),
     ...(identity.bandHolder
       ? {
           bandHolder: {
@@ -1817,9 +1823,9 @@ export async function finaliseSale(
 export async function spendWalletOnSale(
   saleId: string,
   actionId: string,
-  wallet: SaleWalletPayload,
+  wallet: SaleWalletPayload | SaleWalletPayload[],
 ): Promise<SaleFinaliseResult> {
-  return salesApi.spendWallet(saleId, { actionId, wallet });
+  return salesApi.spendWallet(saleId, Array.isArray(wallet) ? { actionId, wallets: wallet } : { actionId, wallet });
 }
 
 /** The local engine's figures in the platform's own totals shape, for a sale that was not written. */
