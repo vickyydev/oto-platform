@@ -170,7 +170,7 @@ export function SupervisionAdditionPayment({
     onComplete: () => {
       toast({
         title: `${service} added for ${childName}`,
-        description: `${childName} keeps wristband ${handoff.bandShortCode}. The child is on the Drop-Off board now.`,
+        description: `${childName} keeps wristband ${handoff.bandShortCode}. A manager can find the booking in Check-in.`,
       });
       if (current.current) onClose();
     },

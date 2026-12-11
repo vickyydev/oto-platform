@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
+import { releaseLocalTill } from './release-local-till';
 
 /**
  * SCRUM-766 — A WRISTBAND SCANNED FROM ANYWHERE ON THE SCREEN.
@@ -28,7 +29,9 @@ const PHONE = process.env.POS_E2E_PHONE ?? '';
 const PASSWORD = process.env.POS_E2E_PASSWORD ?? '';
 const DATABASE_URL = process.env.POS_E2E_DATABASE_URL ?? '';
 const root = resolve(import.meta.dirname, '../../..');
-const PROOF = resolve(root, 'docs/qa/proof-2026-11-09/SCRUM-766/local');
+const PROOF = process.env.POS_E2E_EVIDENCE_DIR
+  ? resolve(process.env.POS_E2E_EVIDENCE_DIR, 'band-scan')
+  : resolve(root, 'docs/qa/proof-2026-11-09/SCRUM-766/local');
 
 test.use({
   trace: 'off',
@@ -38,6 +41,7 @@ test.use({
   permissions: ['clipboard-read', 'clipboard-write'],
 });
 test.setTimeout(300_000);
+test.afterEach(releaseLocalTill);
 
 const requireDb = createRequire(resolve(root, 'packages/db/package.json'));
 const { Pool } = requireDb('pg') as {
@@ -145,14 +149,29 @@ async function childInPark(page: Page): Promise<{ bandCode: string; saleId: stri
 }
 
 test('nanny pickup works from the paid addition and from the admission reprint', async ({ page, baseURL }) => {
+  test.setTimeout(120_000);
   test.skip(!PHONE || !PASSWORD || !DATABASE_URL || !baseURL || !['localhost', '127.0.0.1'].includes(new URL(baseURL).hostname), 'Disposable local checkout only');
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 320;
+      canvas.height = 240;
+      const context = canvas.getContext('2d')!;
+      context.fillStyle = '#4a6357';
+      const stream = canvas.captureStream(5);
+      const frame = window.setInterval(() => context.fillRect(0, 0, 320, 240), 100);
+      stream.getVideoTracks()[0]!.addEventListener('ended', () => clearInterval(frame), { once: true });
+      return stream;
+    } });
+  });
   await page.clock.install();
   await signIn(page);
   const station = await fromDatabase(async pool => (await pool.query(
     "select s.id, s.branch_id, p.id as package_id from core.station s join pos.ticket_package p on p.branch_id=s.branch_id where s.name='Reception Till 1' and p.name='2 Hours Play' and p.archived_at is null limit 1",
   )).rows[0]!);
   const saleId = randomUUID();
-  await post(page, '/sales', { id: saleId, stationId: station.id, lines: [{ id: randomUUID(), packageId: station.package_id, kids: 2, adults: 1 }] });
+  await post(page, '/sales', { id: saleId, stationId: station.id, customerPhone: '+66812345678',
+    lines: [{ id: randomUUID(), packageId: station.package_id, kids: 2, adults: 1 }] });
   const paid = await post<{ sale: { receiptNumber: string } }>(page, `/sales/${saleId}/finalise`, {});
   await page.goto('/history');
   await page.getByText(paid.sale.receiptNumber, { exact: true }).first().click();
@@ -166,20 +185,44 @@ test('nanny pickup works from the paid addition and from the admission reprint',
   await expect(chooser.getByRole('combobox').locator('option')).toHaveText(['1 hour', '2 hours']);
   await expect(chooser.getByRole('combobox')).toHaveValue('1');
   await chooser.getByTestId('add-dropoff-open-form').click();
-  await expect(page.getByText(/Who is dropping off|Nanny details|Add nanny/i).first()).toBeVisible();
-
-  const registrationId = randomUUID();
-  const checkinId = randomUUID();
-  await post(page, '/checkin/registrations', { id: registrationId, stationId: station.id, branchId: station.branch_id,
-    guardianName: 'ZZ TEST Pickup Guardian', guardianPhone: '0812345678', contactChannel: 'whatsapp',
-    consentAcknowledged: true, acknowledgedConfirmationIds: ['confirm-15min', 'confirm-no-refund', 'confirm-evac'],
-    children: [{ checkinId, ageYears: 2, service: 'nanny', name: 'ZZ TEST Nanny Child', foodProvision: { mode: 'none', paidSatang: 0 } }],
-  });
-  const charge = await post<{ sale: { id: string } }>(page, `/sales/${saleId}/supervision-additions`, {
-    actionId: randomUUID(), stationId: station.id, registrationId, checkinId, bandId: band.id, nannyHours: 1,
-  });
-  await post(page, '/payments/manual', { saleId: charge.sale.id, method: 'card', amountSatang: 33_000, approvalCode: 'TEST', actionId: randomUUID() });
-  await post(page, `/sales/${charge.sale.id}/finalise`, {});
+  await expect(page.getByRole('heading', { name: 'Add nanny care' })).toBeVisible();
+  await page.getByTestId('edit-details-open').click();
+  const form = page.getByTestId('edit-details');
+  await form.getByTestId('consent-child-name').fill('ZZ TEST Nanny Child');
+  await form.getByRole('button', { name: /Tap to set age/i }).click();
+  const dob = page.getByRole('dialog').last();
+  for (const name of ['2', 'Jan', '15', 'Confirm']) await dob.getByRole('button', { name, exact: true }).click();
+  await form.getByTestId('consent-guardian').fill('ZZ TEST Pickup Guardian');
+  const guardianNumber = form.locator('input[type="tel"]');
+  if (await guardianNumber.isVisible()) await guardianNumber.fill('812345678');
+  await form.getByRole('button', { name: /Use this tablet.s camera|Start camera/ }).click();
+  await form.getByRole('button', { name: 'Take photo', exact: true }).click();
+  await expect(form.getByAltText('Captured', { exact: true })).toBeVisible();
+  await form.getByRole('button', { name: 'Close', exact: true }).click();
+  // On an unpaired till, the family gives the agreements on its half of the screen.
+  await expect(form).toBeHidden();
+  await page.getByTestId('customer-screen-offer').getByRole('button', { name: 'Show customer display', exact: true }).click();
+  const guestForm = page.getByTestId('consent-form-body');
+  await expect(guestForm.getByTestId('consent-ack')).toBeEnabled();
+  const agreements = guestForm.getByTestId(/^consent-(ack|confirmation|contact-confirm|allergies-none)$/);
+  for (const agreement of await agreements.all()) if (!await agreement.isChecked()) await agreement.check();
+  const continueToPayment = page.getByRole('button', { name: 'Continue to payment', exact: true });
+  const messages = await page.getByTestId('gate-scroll').getByRole('listitem').allTextContents();
+  await expect(continueToPayment, messages.join(' ')).toBeEnabled();
+  await continueToPayment.click();
+  const prepare = page.getByTestId('supervision-addition-continue');
+  await expect(prepare).toBeVisible();
+  const prepared = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === `/api/sales/${saleId}/supervision-additions`);
+  await prepare.click();
+  const response = await prepared;
+  expect(response.status()).toBe(200);
+  const charge = await response.json() as { sale: { id: string }; addition: { checkinId: string; amountSatang: number; hours: number; bandId: string } };
+  expect(charge.addition).toMatchObject({ amountSatang: 33_000, hours: 1, bandId: band.id });
+  const checkinId = charge.addition.checkinId;
+  const paidDialog = page.getByTestId('supervision-addition-payment');
+  await paidDialog.getByRole('button', { name: 'Cash', exact: true }).click();
+  await paidDialog.getByRole('button', { name: 'Record cash', exact: true }).click();
+  await expect(paidDialog).toBeHidden();
   await page.goto('/');
   await expect(page.getByText('Membership Check', { exact: true })).toBeVisible();
   for (const id of [charge.sale.id, saleId]) {
@@ -188,6 +231,7 @@ test('nanny pickup works from the paid addition and from the admission reprint',
     const pickup = page.getByTestId('child-pickup-lookup');
     await expect(pickup).toContainText('ZZ TEST Nanny Child');
     await expect(pickup).toContainText('60 min');
+    await expect(pickup).toContainText('Check-in → In Park → Check Out');
     await expect(pickup.getByRole('listitem')).toHaveCount(1);
     await expect(pickup.getByRole('button', { name: /release|check out/i })).toHaveCount(0);
     const evidence = process.env.POS_E2E_EVIDENCE_DIR;
