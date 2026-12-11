@@ -4439,6 +4439,7 @@ export interface paths {
                             doorChoice?: {
                                 /** @enum {string} */
                                 service: "drop_off" | "nanny" | "none";
+                                nannyHours?: number;
                                 /** Format: uuid */
                                 nannyId?: string;
                                 /** @enum {string} */
@@ -4687,6 +4688,7 @@ export interface paths {
                             doorChoice?: {
                                 /** @enum {string} */
                                 service: "drop_off" | "nanny" | "none";
+                                nannyHours?: number;
                                 /** Format: uuid */
                                 nannyId?: string;
                                 /** @enum {string} */
@@ -4869,6 +4871,7 @@ export interface paths {
                                 doorChoice?: {
                                     /** @enum {string} */
                                     service: "drop_off" | "nanny" | "none";
+                                    nannyHours?: number;
                                     /** Format: uuid */
                                     nannyId?: string;
                                     /** @enum {string} */
@@ -5470,6 +5473,7 @@ export interface paths {
                             doorChoice?: {
                                 /** @enum {string} */
                                 service: "drop_off" | "nanny" | "none";
+                                nannyHours?: number;
                                 /** Format: uuid */
                                 nannyId?: string;
                                 /** @enum {string} */
@@ -6198,6 +6202,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sales/{id}/lines/{lineId}/remove-free-socks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Remove a manually added complimentary socks line from a paid order */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    lineId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        returnToStock: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            saleLineId: string;
+                            quantityRemoved: number;
+                            stockUnitsRestored: number;
+                            replay: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sales/{id}/extensions": {
         parameters: {
             query?: never;
@@ -6414,6 +6469,7 @@ export interface paths {
                         registrationId: string;
                         /** Format: uuid */
                         checkinId: string;
+                        nannyHours?: number;
                     };
                 };
             };
