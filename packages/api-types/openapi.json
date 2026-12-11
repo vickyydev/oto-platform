@@ -102519,6 +102519,65 @@
                     "salesInsights": {
                       "type": "object",
                       "properties": {
+                        "customerTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string"
+                              },
+                              "kids": {
+                                "type": "integer"
+                              },
+                              "adults": {
+                                "type": "integer"
+                              },
+                              "paidKids": {
+                                "type": "integer"
+                              },
+                              "freeKids": {
+                                "type": "integer"
+                              },
+                              "paidAdults": {
+                                "type": "integer"
+                              },
+                              "freeAdults": {
+                                "type": "integer"
+                              },
+                              "paidGuests": {
+                                "type": "integer"
+                              },
+                              "freeGuests": {
+                                "type": "integer"
+                              },
+                              "kidRevenueSatang": {
+                                "type": "integer"
+                              },
+                              "adultRevenueSatang": {
+                                "type": "integer"
+                              },
+                              "revenueSatang": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "kids",
+                              "adults",
+                              "paidKids",
+                              "freeKids",
+                              "paidAdults",
+                              "freeAdults",
+                              "paidGuests",
+                              "freeGuests",
+                              "kidRevenueSatang",
+                              "adultRevenueSatang",
+                              "revenueSatang"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "payments": {
                           "type": "array",
                           "items": {

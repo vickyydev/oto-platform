@@ -37769,6 +37769,20 @@ export interface paths {
                     content: {
                         "application/json": {
                             salesInsights?: {
+                                customerTypes?: {
+                                    type: string;
+                                    kids: number;
+                                    adults: number;
+                                    paidKids: number;
+                                    freeKids: number;
+                                    paidAdults: number;
+                                    freeAdults: number;
+                                    paidGuests: number;
+                                    freeGuests: number;
+                                    kidRevenueSatang: number;
+                                    adultRevenueSatang: number;
+                                    revenueSatang: number;
+                                }[];
                                 payments: {
                                     /** @enum {string} */
                                     method: "cash" | "qr" | "card" | "voucher" | "other";
