@@ -187,7 +187,7 @@ describe('the F&B and Shop customer displays write the figure the staff cart wri
   });
 
   it("the pickup-code dialog's Continue and a voucher's wallet credit line", () => {
-    expect(src('components/fnb/PickupCodeModal.tsx')).toContain('Continue to Payment • ฿{bahtText(total)}');
+    expect(src('components/fnb/PickupCodeModal.tsx')).toContain('Continue to payment · ฿{bahtText(total)}');
     expect(src('pages/OrderStation.tsx')).toContain('`฿${satangText(effect.valueSatang)} wallet credit`');
     expect(satangText(50_050)).toBe('500.50');
     expect(satangText(50_000)).toBe('500');
