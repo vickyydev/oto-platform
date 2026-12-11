@@ -210,6 +210,10 @@ const MACHINE_CALLERS: Array<{ prefix: string; exact?: boolean; except?: string;
  * caller fails until its line is removed, so the list stays the truth.
  */
 const NOT_YET_CALLED = new Map<string, string>([
+  [
+    'PUT /branches/{branchId}/fnb-tabs/settings',
+    'SCRUM-1266: the branch pilot flag is set through the approved park enablement procedure. The till only reads the flag.',
+  ],
   // 2026-12-02, SCRUM-1100 H4: the OTO App's server reads it with its provision key once its Events cards and month totals read the POS (story H5).
   ['GET /otoapp/parties/billing', "the OTO App's Events cards and month totals (SCRUM-1100 H5) are its caller, with the operator-bound provision key; not wired yet"],
   ['POST /auth/unlock-offline', '2026-11-03 SCRUM-728: deprecated compatibility route for older virtual tills; the current till authenticates its box directly, and removal waits for verified retirement of older clients'],

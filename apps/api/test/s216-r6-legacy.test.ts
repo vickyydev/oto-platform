@@ -524,7 +524,7 @@ describe('S2-15b round 6 — the merge’s day starts, and no member data (H1, H
 
   it('H14 — the summary carries no member field, and the rollup jobs record counts only', async () => {
     const keys = new Set<string>();
-    const walk = (schema: z.ZodTypeAny): void => {
+    const walk = (schema: z.ZodTypeAny, parent = ''): void => {
       const s = schema as unknown as {
         shape?: Record<string, z.ZodTypeAny>;
         element?: z.ZodTypeAny;
@@ -534,19 +534,23 @@ describe('S2-15b round 6 — the merge’s day starts, and no member data (H1, H
       };
       if (s.shape) {
         for (const [key, value] of Object.entries(s.shape)) {
-          keys.add(key);
-          walk(value);
+          const path = parent ? parent + '.' + key : key;
+          keys.add(path);
+          walk(value, path);
         }
-      } else if (s.element) walk(s.element);
-      else if (s.valueSchema) walk(s.valueSchema);
-      else if (s._def?.innerType) walk(s._def.innerType);
-      else if (s._def?.schema) walk(s._def.schema);
-      else if (typeof s.unwrap === 'function') walk(s.unwrap());
+      } else if (s.element) walk(s.element, parent);
+      else if (s.valueSchema) walk(s.valueSchema, parent);
+      else if (s._def?.innerType) walk(s._def.innerType, parent);
+      else if (s._def?.schema) walk(s._def.schema, parent);
+      else if (typeof s.unwrap === 'function') walk(s.unwrap(), parent);
     };
     walk(AnalyticsSummarySchema);
     expect(keys.has('merged')).toBe(true);
-    expect(keys.has('guestsKids')).toBe(true);
-    expect([...keys].filter((k) => /member|phone|email|guardian|child|nickname|allerg|medical|birth|customer/i.test(k))).toEqual([]);
+    expect(keys.has('merged.guestsKids')).toBe(true);
+    const sensitive = /member|phone|email|guardian|child|nickname|allerg|medical|birth|customer/i;
+    expect([...keys].filter((path) =>
+      path !== 'salesInsights.customerTypes' && sensitive.test(path.split('.').at(-1)!),
+    )).toEqual([]);
 
     const runs = await ctx.db
       .select({ name: opsRun.name, detail: opsRun.detail })

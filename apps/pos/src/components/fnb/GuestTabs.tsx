@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { deriveId, newId, parseBandCode, parseBandShortCode, type FnbTabRead, type FnbTabRow } from '@oto/shared';
-import { changeFnbTab, collectFnbTab, findFnbTabs, readFnbTab, sendFnbTabOrder, tabSettings } from '@/api/fnbTabs';
+import {
+  cancelFnbTabOrder, collectFnbTab, findFnbTabs, leaveFnbTabUnpaid, readFnbTab,
+  releaseFnbTabCollection, reprintFnbTabSlip, sendFnbTabOrder, tabSettings, writeOffFnbTab,
+} from '@/api/fnbTabs';
 import { useOperator } from '@/auth/OperatorContext';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -107,7 +110,7 @@ export function GuestTabs({ park, order, admission, saleId, dayClose }: Props) {
             <p className="text-xs text-muted-foreground">{new Date(o.addedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {o.station}{o.cashier && ' · ' + o.cashier}</p>
             {o.items.map((l, i) => <div key={i} className="flex justify-between gap-2"><span>{l.quantity} × {l.label}</span><span>{price(l.amountSatang)}</span></div>)}
             {o.slips.map(s => <div key={s.id} className="flex items-center justify-between text-xs"><span>{s.kind === 'bar_ticket' ? 'Bar' : 'Kitchen'} {s.variant === 'void' ? 'cancellation' : 'slip'} · {s.status === 'no_printer' ? 'Needs printer' : s.status}</span>
-              {!order && can('pos:print:reprint') && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void act(async () => { setDetail(await changeFnbTab(park, detail.tab.id, `orders/${o.saleId}/slips/${s.id}/reprint`)); })}>Reprint</Button>}</div>)}
+              {!order && can('pos:print:reprint') && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void act(async () => { setDetail(await reprintFnbTabSlip(park, detail.tab.id, o.saleId, s.id)); })}>Reprint</Button>}</div>)}
             {!order && !o.cancelledAt && detail.tab.state === 'open' && can('pos:cash:approve') &&
               <Button size="sm" variant="ghost" onClick={() => { setCorrection(o.saleId); setReason(''); }}>Cancel order {o.number}</Button>}
           </div>)}</div><strong className="flex justify-between">Balance due <span>{price(detail.tab.balanceSatang)}</span></strong>
@@ -116,15 +119,18 @@ export function GuestTabs({ park, order, admission, saleId, dayClose }: Props) {
             <Button disabled={busy || order.disabled || Boolean(detail && (detail.tab.state !== 'open' || detail.tab.leftAt))} onClick={() => void act(send)}>Add to tab &amp; send order</Button></>}
           {!order && detail && (detail.tab.state === 'open' || detail.tab.state === 'collecting') && <>
             <Button disabled={busy} onClick={() => void act(async () => { const result = await collectFnbTab(park, detail.tab.id, detail.tab.totalSatang, newId()); setPay(result.saleId); })}>Settle tab</Button>
-            {detail.tab.state === 'collecting' && <Button variant="outline" disabled={busy} onClick={() => void act(async () => setDetail(await changeFnbTab(park, detail.tab.id, 'release-collection')))}>Release unpaid collection</Button>}
-            {detail.tab.balanceSatang > 0 && !detail.tab.leftAt && <Button variant="outline" disabled={busy} onClick={() => void act(async () => setDetail(await changeFnbTab(park, detail.tab.id, 'left-unpaid')))}>Left unpaid</Button>}
+            {detail.tab.state === 'collecting' && <Button variant="outline" disabled={busy} onClick={() => void act(async () => setDetail(await releaseFnbTabCollection(park, detail.tab.id)))}>Release unpaid collection</Button>}
+            {detail.tab.balanceSatang > 0 && !detail.tab.leftAt && <Button variant="outline" disabled={busy} onClick={() => void act(async () => setDetail(await leaveFnbTabUnpaid(park, detail.tab.id)))}>Left unpaid</Button>}
             {dayClose && can('pos:cash:approve') && <Button variant="ghost" onClick={() => { setCorrection('write-off'); setReason(''); }}>Write off balance</Button>}
           </>}
           {correction && detail && <div className="space-y-2"><Input aria-label="Reason for correction" placeholder="Reason" value={reason} maxLength={240} onChange={e => setReason(e.target.value)} />
             {correction !== 'write-off' && <select aria-label="Stock disposition" value={stock} onChange={e => setStock(e.target.value as typeof stock)}>
               <option value="prepared">Already prepared · keep stock used</option><option value="returned">Returned to stock</option></select>}
             <Button variant="destructive" disabled={!reason.trim() || busy} onClick={() => void act(async () => {
-              setDetail(await changeFnbTab(park, detail.tab.id, correction === 'write-off' ? 'write-off' : `orders/${correction}/cancel`, { reason, stock }));
+              const updated = correction === 'write-off'
+                ? await writeOffFnbTab(park, detail.tab.id, reason)
+                : await cancelFnbTabOrder(park, detail.tab.id, correction, reason, stock);
+              setDetail(updated);
               setCorrection(null);
             })}>Confirm {correction === 'write-off' ? 'write-off' : 'cancellation'}</Button></div>}
           {(detail || creating) && <Button variant="ghost" disabled={busy} onClick={() => { setDetail(null); setCreating(false); setCorrection(null); }}>Back to tabs</Button>}

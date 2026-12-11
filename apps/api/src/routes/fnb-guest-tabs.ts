@@ -14,11 +14,7 @@ import { opCtx, withTx } from '../services/tx';
 const branchParams = z.object({ branchId: z.string().uuid() });
 const tabParams = branchParams.extend({ tabId: z.string().uuid() });
 const orderParams = tabParams.extend({ saleId: z.string().uuid() });
-const prefix = '/branches/:branchId/fnb-tabs';
 const target = { branchId: 'params.branchId' } as const;
-const read = { permission: 'pos:sale:read' as const, target };
-const write = { permission: 'pos:sale:update' as const, target };
-const approve = { permission: 'pos:cash:approve' as const, target };
 const settings = z.object({ enabled: z.boolean() });
 const detail = { 200: FnbTabDetail };
 
@@ -28,14 +24,14 @@ function actor(req: FastifyRequest, branchId: string): TabActor {
 }
 
 export async function fnbGuestTabRoutes(app: App) {
-  app.get(prefix, { config: read, schema: { params: branchParams, querystring: FnbTabSearch, response: { 200: FnbTabList } } },
+  app.get('/branches/:branchId/fnb-tabs', { config: { permission: 'pos:sale:read', target }, schema: { params: branchParams, querystring: FnbTabSearch, response: { 200: FnbTabList } } },
     req => listGuestTabs(app.db, actor(req, req.params.branchId), req.query));
   // A scanned credential or a customer's phone belongs in the body, outside request URLs.
-  app.post(prefix + '/lookup', { config: read, schema: { params: branchParams, body: FnbTabSearch, response: { 200: FnbTabList } } },
+  app.post('/branches/:branchId/fnb-tabs/lookup', { config: { permission: 'pos:sale:read', target }, schema: { params: branchParams, body: FnbTabSearch, response: { 200: FnbTabList } } },
     req => listGuestTabs(app.db, actor(req, req.params.branchId), req.body));
-  app.get(prefix + '/settings', { config: read, schema: { params: branchParams, response: { 200: settings } } },
+  app.get('/branches/:branchId/fnb-tabs/settings', { config: { permission: 'pos:sale:read', target }, schema: { params: branchParams, response: { 200: settings } } },
     req => tabSettings(app.db, actor(req, req.params.branchId)));
-  app.put(prefix + '/settings', { config: approve, schema: { params: branchParams, body: settings, response: { 200: settings } } },
+  app.put('/branches/:branchId/fnb-tabs/settings', { config: { permission: 'pos:cash:approve', target }, schema: { params: branchParams, body: settings, response: { 200: settings } } },
     req => withTx(app.db, opCtx(req), 'fnb_tab.setting', async tx => {
       const who = actor(req, req.params.branchId);
       const [park] = await tx.update(branch).set({ fnbGuestTabsEnabled: req.body.enabled })
@@ -44,24 +40,24 @@ export async function fnbGuestTabRoutes(app: App) {
       await tabAudit(tx, who, 'fnb_tab.setting', who.branchId, park);
       return park;
     }));
-  app.post(prefix + '/orders', { config: write, schema: { params: branchParams, body: FnbTabOrderBody, response: detail } },
+  app.post('/branches/:branchId/fnb-tabs/orders', { config: { permission: 'pos:sale:update', target }, schema: { params: branchParams, body: FnbTabOrderBody, response: detail } },
     req => withTx(app.db, opCtx(req), 'fnb_tab.order', tx => addFnbTabOrder(tx, actor(req, req.params.branchId), req.body)));
-  app.get(prefix + '/:tabId', { config: read, schema: { params: tabParams, response: detail } },
+  app.get('/branches/:branchId/fnb-tabs/:tabId', { config: { permission: 'pos:sale:read', target }, schema: { params: tabParams, response: detail } },
     req => readGuestTab(app.db, actor(req, req.params.branchId), req.params.tabId));
-  app.post(prefix + '/:tabId/settlement', { config: write, schema: { params: tabParams,
+  app.post('/branches/:branchId/fnb-tabs/:tabId/settlement', { config: { permission: 'pos:sale:update', target }, schema: { params: tabParams,
     body: z.object({ expectedTotalSatang: z.number().int().nonnegative() }), response: { 200: z.object({ saleId: z.string().uuid() }) } } },
     req => withTx(app.db, opCtx(req), 'fnb_tab.collection', tx =>
       prepareTabSettlement(tx, actor(req, req.params.branchId), req.params.tabId, req.body.expectedTotalSatang)));
-  app.post(prefix + '/:tabId/release-collection', { config: write, schema: { params: tabParams, response: detail } },
+  app.post('/branches/:branchId/fnb-tabs/:tabId/release-collection', { config: { permission: 'pos:sale:update', target }, schema: { params: tabParams, response: detail } },
     req => withTx(app.db, opCtx(req), 'fnb_tab.collection_released', tx => releaseTabCollection(tx, actor(req, req.params.branchId), req.params.tabId)));
-  app.post(prefix + '/:tabId/left-unpaid', { config: write, schema: { params: tabParams, response: detail } },
+  app.post('/branches/:branchId/fnb-tabs/:tabId/left-unpaid', { config: { permission: 'pos:sale:update', target }, schema: { params: tabParams, response: detail } },
     req => withTx(app.db, opCtx(req), 'fnb_tab.left_unpaid', tx => leaveTabUnpaid(tx, actor(req, req.params.branchId), req.params.tabId)));
-  app.post(prefix + '/:tabId/write-off', { config: approve, schema: { params: tabParams, body: FnbTabReason, response: detail } },
+  app.post('/branches/:branchId/fnb-tabs/:tabId/write-off', { config: { permission: 'pos:cash:approve', target }, schema: { params: tabParams, body: FnbTabReason, response: detail } },
     req => withTx(app.db, opCtx(req), 'fnb_tab.write_off', tx => writeOffTab(tx, actor(req, req.params.branchId), req.params.tabId, req.body.reason)));
-  app.post(prefix + '/:tabId/orders/:saleId/cancel', { config: approve, schema: { params: orderParams,
+  app.post('/branches/:branchId/fnb-tabs/:tabId/orders/:saleId/cancel', { config: { permission: 'pos:cash:approve', target }, schema: { params: orderParams,
     body: FnbTabReason.extend({ stock: z.enum(['prepared', 'returned']) }), response: detail } },
     req => withTx(app.db, opCtx(req), 'fnb_tab.order_cancelled', tx => cancelTabOrder(tx, actor(req, req.params.branchId), req.params.tabId, req.params.saleId, req.body)));
-  app.post(prefix + '/:tabId/orders/:saleId/slips/:slipId/reprint', { config: { permission: 'pos:print:reprint', target },
+  app.post('/branches/:branchId/fnb-tabs/:tabId/orders/:saleId/slips/:slipId/reprint', { config: { permission: 'pos:print:reprint', target },
     schema: { params: orderParams.extend({ slipId: z.string().uuid() }), response: detail } },
   req => withTx(app.db, opCtx(req), 'fnb_tab.prep_reprint', async tx => {
     const who = actor(req, req.params.branchId);

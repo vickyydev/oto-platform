@@ -498,6 +498,8 @@ const NO_DIRECT_WRITE = [
   // second step, `POST /branches/:branchId/menu/import`, does the writing and
   // is transacted.
   'POST /branches/:branchId/menu/import/preview',
+  // SCRUM-1266: lookup keeps the scanned credential out of the URL and only reads the tab.
+  'POST /branches/:branchId/fnb-tabs/lookup',
   'POST /print-templates/:id/preview.png',
   // SCRUM-471: the booth voucher slip's live preview draws a sample and saves nothing.
   'POST /booths/:id/voucher-preview.png',

@@ -244,6 +244,21 @@ const stripQuotes = (text: string): string | null => {
 // --- Where each route file is mounted ---------------------------------------
 
 /**
+ * A bare route registration may be repeated by an immediately enclosing loop
+ * over a literal list of aliases. Resolve only that static form. The live
+ * registry comparison still fails if the full set cannot be read.
+ */
+function routePaths(source: string, callStart: number, firstArg: string): string[] {
+  const literal = stripQuotes(firstArg);
+  if (literal !== null) return [literal];
+  const loop = /for\s*\(\s*const\s+(\w+)\s+of\s+\[([^\[\]]+)\]\s*\)\s*$/
+    .exec(source.slice(Math.max(0, callStart - 500), callStart));
+  if (!loop || firstArg.trim() !== loop[1]) return [];
+  const paths = loop[2]!.split(',').map(stripQuotes);
+  return paths.every((path): path is string => path !== null) ? paths : [];
+}
+
+/**
  * The prefix every route file is registered under, derived from `app.ts`
  * rather than restated here — a second copy of that mapping would go stale the
  * first time a prefix moved, and every path in this module would be quietly
@@ -292,26 +307,20 @@ export function readRoutes(): SourceRoute[] {
       }
       const open = i + `app.${method}`.length;
       const args = splitArgs(src, open);
-      const sourcePath = stripQuotes(args[0] ?? '');
-      if (sourcePath === null) {
-        // A route whose path is not a literal cannot be resolved here. The
-        // count assertion in each test is what makes that visible rather than
-        // silently dropped.
-        i = matchDelimiter(src, open);
-        prev = 'x';
-        continue;
-      }
+      const paths = routePaths(src, i, args[0] ?? '');
       const optionsText = args.length >= 3 ? args[1]! : '';
-      routes.push({
-        file: `routes/${file}`,
-        line: src.slice(0, i).split('\n').length,
-        method: method.toUpperCase(),
-        sourcePath,
-        path: sourcePath === '/' ? prefix || '/' : `${prefix}${sourcePath}`,
-        optionsText,
-        configText: objectProperty(optionsText, 'config'),
-        handlerText: args.at(-1) ?? '',
-      });
+      for (const sourcePath of paths) {
+        routes.push({
+          file: `routes/${file}`,
+          line: src.slice(0, i).split('\n').length,
+          method: method.toUpperCase(),
+          sourcePath,
+          path: sourcePath === '/' ? prefix || '/' : `${prefix}${sourcePath}`,
+          optionsText,
+          configText: objectProperty(optionsText, 'config'),
+          handlerText: args.at(-1) ?? '',
+        });
+      }
       i = matchDelimiter(src, open);
       prev = 'x';
     }
