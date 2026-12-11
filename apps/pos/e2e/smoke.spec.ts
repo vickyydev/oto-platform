@@ -2,6 +2,7 @@ import { expect, request, test, type Browser, type Locator, type Page, type Requ
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chooseLanguageFirst } from './walk-in';
+import { releaseLocalTill } from './release-local-till';
 
 const PHONE = process.env.POS_E2E_PHONE ?? '';
 const PASSWORD = process.env.POS_E2E_PASSWORD ?? '';
@@ -17,6 +18,7 @@ const signedOutPages = new WeakSet<Page>();
 process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
 test.setTimeout(120_000);
+test.afterEach(releaseLocalTill);
 
 function requireLocalFixture(baseURL: string | undefined): asserts baseURL is string {
   if (process.env.POS_E2E_DATABASE_URL && (!PHONE || !PASSWORD || !ADMIN_PHONE || !ADMIN_PASSWORD)) {
@@ -861,10 +863,10 @@ test('separate display guest F&B uses the captured order through lock, cash paym
 
     const payment = fnbSession('payment');
     await page.getByRole('button', { name: `Charge ฿${document.totals.total}`, exact: true }).click();
-    const pickup = page.getByRole('dialog', { name: 'Pick-up Code', exact: true });
+    const pickup = page.getByRole('dialog', { name: 'Pick-up code', exact: true });
     await pickup.getByRole('button', { name: '1', exact: true }).click();
     await pickup.getByRole('button', { name: '2', exact: true }).click();
-    await pickup.getByRole('button', { name: /^Continue to Payment/ }).click();
+    await pickup.getByRole('button', { name: /^Continue to payment/ }).click();
     const paymentDocument = (await (await payment).json()).document;
     expect(paymentDocument.cart.completion === null && paymentDocument.prompt === null
       && paymentDocument.payment.amountSatang === Math.round(document.totals.total * 100)).toBe(true);
