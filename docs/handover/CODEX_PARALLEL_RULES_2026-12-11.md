@@ -126,3 +126,4 @@ attached. Never Done.
 | A | Staging walkthrough for SCRUM-1265 and SCRUM-1267 | staging walk from 18:15 Bangkok. API, both till services and Radar; checked feature files released for Agent B. | 18:15 |
 | A | SCRUM-1253 release CI | `apps/pos/e2e/dropoff-paid-online.spec.ts` only. Fixed and locally verified 4/4. Agent B: include `81f83f5fe` from `origin/lane/aa-paid-booking-ci-20261211` in the next combined SCRUM-1201 CI run with your band check; A is monitoring. Agent B owns its other SCRUM-1201 work. | 18:08 |
 | B | SCRUM-1266 staging | Guest tab source files and migrations released at landing. The shared staging tills follow the current pickup and Radar walkthrough. | 18:26 |
+| A | SCRUM-1267 Customer Types | Radar customer type cards, platform analytics insights and shared analytics response. Agent B retains both generated API files. A needs a generation slot after B releases them before landing the expanded response. | 18:26 |
