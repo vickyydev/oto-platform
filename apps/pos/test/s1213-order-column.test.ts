@@ -368,10 +368,10 @@ describe('the unpaid-sale bar', () => {
     expect(bar).toMatch(/<button[^>]*class="[^"]*h-11 w-11[^"]*"[^>]*aria-label="Dismiss"/);
   });
 
-  it('without the void permission the bar says why there is no void', () => {
+  it('without the void permission the bar disables Void and explains why', () => {
     const bar = html(React.createElement(LeftBehindSaleNotice, { sale, onDismiss: noop, bar: true }));
     expect(bar).toContain('Voiding a sale needs the till');
-    expect(bar).not.toContain('Void that unpaid sale');
+    expect(bar).toMatch(/<button[^>]*disabled=""[^>]*>Void that unpaid sale<\/button>/);
   });
 
   it('an Add Drop-Off charge: Resume then Cancel, both waiting while Resume reads it', () => {

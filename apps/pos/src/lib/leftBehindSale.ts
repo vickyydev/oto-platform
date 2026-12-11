@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError } from '@/api/client';
+import { ApiError, NetworkError } from '@/api/client';
 import { salesApi, type ApiSale } from '@/api/sales';
 import type { RungUpSale } from '@/lib/tillVoucher';
 import { branchTradingDate } from '@/lib/pricingMode';
@@ -116,6 +116,24 @@ export interface LeftBehindSales {
   dismissRefusal: () => void;
 }
 
+export function unpaidSaleReasons(sale: LeftBehindSale, at: {
+  canVoid: boolean; canCreate: boolean; resumed: boolean; chargeOpen: boolean; chargeRefusal: string | null;
+}): { resume: string | null; void: string | null } {
+  if (sale.dropOffCharge) {
+    const cancel = !at.canCreate || !at.canVoid ? 'Cancelling this charge needs permission to create sales and void them. Ask a manager.' : null;
+    let resume = at.chargeRefusal;
+    if (!resume) {
+      if (!sale.dropOffCharge.mayResume) resume = 'Resume an unpaid charge at the till where it was opened.';
+      else if (!at.canCreate) resume = 'Resuming this charge needs permission to create sales. Ask a manager.';
+      else if (at.resumed || at.chargeOpen) resume = 'Finish the open sale or charge first.';
+    }
+    return { void: cancel, resume };
+  }
+  const resume = !sale.resumable ? 'Ask the person who opened or resumed this sale at this till to finish it.'
+    : at.resumed ? 'Finish the sale already resumed at this till first.' : null;
+  return { resume, void: at.canVoid ? null : "Voiding a sale needs the till's void permission. Ask a manager." };
+}
+
 /**
  * Whether a sale the platform listed is one THIS screen may continue: still
  * unpaid, at this station, rung up by this account. The list is asked for
@@ -173,15 +191,19 @@ export function useLeftBehindSales(opts: {
   const [resumeId, setResumeId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
-  const asked = useRef<string | null>(null);
+  const answered = useRef<string | null>(null);
+  const [retry, setRetry] = useState(0);
   const ownsRef = useRef(ownsSale);
   ownsRef.current = ownsSale;
 
   useEffect(() => {
     if (!enabled || !branchId || !stationId) return;
-    const key = `${branchId}:${stationId}`;
-    if (asked.current === key) return;
-    asked.current = key;
+    const key = `${branchId}:${stationId}:${accountId}`;
+    if (answered.current === key) return;
+    answered.current = null;
+    setSales([]);
+    setResumeId(null);
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let cancelled = false;
     salesApi
       .list({ branchId, stationId, status: 'tendering', businessDate: branchTradingDate(), limit: 10 })
@@ -209,16 +231,20 @@ export function useLeftBehindSales(opts: {
               ...(dropOff ? { dropOffCharge: { mayResume: dropOffResumableHere(s, stationId) } } : {}),
             };
           });
+        answered.current = key;
         setSales(listed);
         setResumeId(pickResumeId(listed, saleOnScreen(stationId)));
       })
-      // Nothing to offer is the quiet answer: an older platform, a dropped
-      // link or a refused read leaves the till exactly as it was.
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        if (!cancelled && (error instanceof NetworkError || (error instanceof ApiError && error.status >= 500))) {
+          timer = setTimeout(() => setRetry(value => value + 1), 20_000);
+        }
+      });
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [enabled, branchId, stationId, stationName, accountId]);
+  }, [enabled, branchId, stationId, stationName, accountId, retry]);
 
   const dismiss = useCallback((saleId: string) => {
     setSales((prev) => prev.filter((s) => s.saleId !== saleId));

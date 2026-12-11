@@ -12,6 +12,7 @@ import {
   type StationSessionDocument,
 } from '@oto/shared';
 import { ApiError, NetworkError } from './client';
+import { fetchWithDeadline, LONG_DEADLINE_MS, READ_DEADLINE_MS, readJson } from './deadline';
 import type { ApiResponse } from '@oto/api-types';
 
 /**
@@ -129,28 +130,25 @@ async function request<T>(
   opts: { bearer?: string | null; signal?: AbortSignal; actionId?: string } = {},
 ): Promise<T> {
   const bearer = opts.bearer !== undefined ? opts.bearer : boxSession;
-  let res: Response;
-  try {
-    res = await fetch(bridgeUrl(stationId, rest), {
-      method,
-      // The platform cookie on a virtual box; nothing ambient on a Pi.
-      credentials: origin || rest.startsWith('display/') ? 'omit' : 'same-origin',
-      cache: 'no-store',
-      // A trusted box must not redirect the password to a different origin.
-      ...(origin ? { redirect: 'error' as const } : {}),
-      headers: {
-        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
-        ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
-        ...(opts.actionId ? { 'x-oto-action-id': opts.actionId } : {}),
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal: opts.signal,
-    });
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') throw err;
-    throw new NetworkError(err);
-  }
-  const data = (await res.json().catch(() => null)) as {
+  const intent = rest === 'intents' ? (body as { type?: string })?.type : null;
+  const quick = method === 'GET' || ['lease', 'lease/renew', 'lease/release', 'lock', 'unlock'].includes(rest)
+    || intent === 'session.publish_display' || intent === 'member.create' || intent === 'cart.quote';
+  const { res, body: answer } = await fetchWithDeadline(bridgeUrl(stationId, rest), {
+    method,
+    // The platform cookie on a virtual box; nothing ambient on a Pi.
+    credentials: origin || rest.startsWith('display/') ? 'omit' : 'same-origin',
+    cache: 'no-store',
+    // A trusted box must not redirect the password to a different origin.
+    ...(origin ? { redirect: 'error' as const } : {}),
+    headers: {
+      ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+      ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
+      ...(opts.actionId ? { 'x-oto-action-id': opts.actionId } : {}),
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal: opts.signal,
+  }, quick ? READ_DEADLINE_MS : LONG_DEADLINE_MS, async res => ({ res, body: await readJson(res) }), true);
+  const data = answer as {
     error?: { code: string; message: string; details?: unknown };
   } | null;
   if (!res.ok) {

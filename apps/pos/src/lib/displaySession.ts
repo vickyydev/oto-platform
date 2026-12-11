@@ -777,6 +777,7 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
   const [connected, setConnected] = useState<ConnectedDisplay[]>([]);
   const [coach, setCoach] = useState<{ key: string; stationId: string; value: IdentifyProgress } | null>(null);
   /** SCRUM-1041 — every display paired here, connected or not; null while the list cannot be read. */
+  const [presenceUnavailable, setPresenceUnavailable] = useState(false);
   const [paired, setPaired] = useState<PairedDisplay[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // SCRUM-780 — on a counter box a lock ends the box session and the unlock
@@ -785,6 +786,7 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
   useEffect(() => { if (!active && hasBridgeOrigin()) setError(null); }, [active]);
   useEffect(() => {
     setConnected([]);
+    setPresenceUnavailable(false);
     setPaired(null);
     setError(null);
     if (!stationId) return;
@@ -830,7 +832,7 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
      */
     const listed = (displays: readonly (ConnectedDisplay & { lastSeenAt?: string | null })[]): ConnectedDisplay[] => {
       const shown = pairedRows(displays, hasBridgeOrigin());
-      if (!paused()) setPaired(shown);
+      if (!paused()) { setPaired(shown); setPresenceUnavailable(false); }
       return shown.filter(display => display.connected).map(({ id, name, connected }) => ({ id, name, connected }));
     };
     const watching = async (): Promise<ConnectedDisplay[] | 'unknown'> => {
@@ -838,7 +840,7 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
         try { return listed((await bridgeApi.displays(stationId)).displays); }
         catch (failure) {
           // Older bundles have no presence read; keep their existing publisher.
-          if (failure instanceof ApiError && failure.status === 404 && failure.code === 'NOT_FOUND') { setPaired(null); return 'unknown'; }
+          if (failure instanceof ApiError && failure.status === 404 && failure.code === 'NOT_FOUND') { if (!paused()) setPaired(null); return 'unknown'; }
           throw failure;
         }
       }
@@ -849,7 +851,7 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
       } catch (failure) {
         if (!isBoxLaneTrigger(failure)) throw failure;
         noteLaneFailure(failure);
-        setPaired(null);
+        if (!paused()) { setPaired(null); setPresenceUnavailable(true); }
         return 'unknown';
       }
     };
@@ -1180,5 +1182,6 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
     };
   }, [stationId, publishing]);
   const identifyProgress = active && connected.length > 0 && coach?.key === shown.key && coach.stationId === stationId ? coach.value : null;
-  return { connected, paired, error, supported: shown.supported, handover, identifyProgress };
+  const disconnected = paired !== null && paired.every(display => !display.connected);
+  return { connected, paired, disconnected, presenceUnavailable, error, supported: shown.supported, handover, identifyProgress };
 }

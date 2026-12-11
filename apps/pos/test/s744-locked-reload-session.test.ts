@@ -13,7 +13,7 @@ import { ApiError } from '@/api/client';
  * not an answer. The till reads the whole session again at the unlock, or it
  * keeps the POS's built-in sample park with its sample tickets and prices. A
  * lock in the middle of a shift read everything before it locked, so its
- * unlock reads nothing again and the sale under the lock is untouched.
+ * unlock refreshes only permissions and keeps the sale under the lock.
  */
 
 const seam = vi.hoisted(() => {
@@ -87,7 +87,7 @@ describe('SCRUM-744: the session a locked reload reads', () => {
       expect(value().can('pos:sale:read')).toBe(true);
       expect(seam.prepared).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'zz-test-person' }), true);
 
-      // Read once: the next lock and unlock read nothing again.
+      // Read once: the next unlock reads only permissions.
       value().lockNow();
       await vi.waitFor(() => expect(seam.serverLocked).toBe(true));
       await value().unlock('ZZ TEST synthetic input');
@@ -97,12 +97,13 @@ describe('SCRUM-744: the session a locked reload reads', () => {
     } finally { hook.unmount(); }
   });
 
-  it('HIGH: a lock in the middle of a shift reads nothing again at the unlock', async () => {
+  it('HIGH: a mid-shift unlock refreshes permissions while keeping the operator and catalogue', async () => {
     const { hook, value } = mount();
     try {
       await vi.waitFor(() => expect(value().sessionResolved).toBe(true));
       expect(value().locked).toBe(false);
       const operator = value().operator;
+      seam.permissions.mockResolvedValue({ permissions: [{ permission: 'pos:sale:void' }] });
       expect(seam.catalog).toHaveBeenCalledTimes(1);
 
       value().lockNow();
@@ -111,11 +112,34 @@ describe('SCRUM-744: the session a locked reload reads', () => {
       await value().unlock('ZZ TEST synthetic input');
       expect(value().locked).toBe(false);
       expect(seam.me).toHaveBeenCalledTimes(1);
-      expect(seam.permissions).toHaveBeenCalledTimes(1);
+      expect(seam.permissions).toHaveBeenCalledTimes(2);
       expect(seam.catalog).toHaveBeenCalledTimes(1);
+      expect(value().can('pos:sale:void')).toBe(true);
+      expect(value().can('pos:sale:read')).toBe(false);
       // The same operator, so nothing keyed on it starts again.
       expect(value().operator).toBe(operator);
     } finally { hook.unmount(); }
+  });
+
+  it('reads a changed grant on a permission refusal at most once per minute', async () => {
+    const { hook, value } = mount();
+    try {
+      await vi.waitFor(() => expect(value().sessionResolved).toBe(true));
+      const seat = value().tillSeat;
+      const now = vi.spyOn(Date, 'now');
+      now.mockReturnValue(100_000);
+      seam.permissions.mockResolvedValue({ permissions: [{ permission: 'pos:sale:void' }] });
+      const refuse = () => seam.browser.dispatchEvent(new CustomEvent('oto:permission-denied', { detail: { sentAt: Date.now() } }));
+      refuse();
+      refuse();
+      await vi.waitFor(() => expect(value().can('pos:sale:void')).toBe(true));
+      expect(seam.permissions).toHaveBeenCalledTimes(2);
+      now.mockReturnValue(160_000);
+      refuse();
+      expect(seam.permissions).toHaveBeenCalledTimes(3);
+      expect(value().tillSeat).toBe(seat);
+      expect(seam.catalog).toHaveBeenCalledTimes(1);
+    } finally { vi.restoreAllMocks(); hook.unmount(); }
   });
 
   it('an unlock whose session read cannot finish stays locked and reads again at the next unlock', async () => {

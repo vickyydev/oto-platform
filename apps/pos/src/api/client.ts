@@ -2,6 +2,10 @@
 // proxy (session cookie flows automatically). Every mutating helper can carry
 // an Idempotency-Key.
 
+import { fetchWithDeadline, LONG_DEADLINE_MS, READ_DEADLINE_MS, readJson } from './deadline';
+
+export { NetworkError } from './deadline';
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -34,32 +38,29 @@ export function isMissingRoute(err: unknown): boolean {
   return err instanceof ApiError && err.status === 404 && (err.code === 'UNKNOWN' || err.code === 'ROUTE_NOT_FOUND');
 }
 
-/**
- * Nothing answered at all — the request never reached a server.
- *
- * DELIBERATELY NOT AN `ApiError`. The two are different facts and the till
- * tells them apart in two places that matter: the offline banner counts a
- * no-answer as a miss and an ApiError as proof the platform is reachable
- * (`components/shared/StationLinkBanner.tsx`), and the lock screen shows an
- * error's message to somebody standing at the counter. `fetch` rejects with
- * "Failed to fetch", which is the browser's words for its own plumbing and
- * tells a person on reception nothing; this says what happened in theirs.
- *
- * It matters most on the one screen the service worker can serve with no
- * network at all: the shell comes up, the sign-in is typed, and the only
- * honest answer is that nothing is there to check it against.
- */
-export class NetworkError extends Error {
-  constructor(public readonly cause?: unknown) {
-    super('No answer from the platform. This screen has no connection.');
-    this.name = 'NetworkError';
-  }
-}
-
 export interface ApiRequestOptions {
   idempotencyKey?: string;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+}
+
+function refuse(res: Response, body: unknown, path: string, sentAt: number): never {
+  const data = body as { error?: { code: string; message: string; details?: unknown } } | null;
+  const err = data?.error;
+  // Session died mid-use (expiry, deactivation, reset elsewhere): tell the
+  // shell so the POS returns to the lock screen instead of failing quietly.
+  if (res.status === 401 && !path.startsWith('/auth') && !path.startsWith('/public')) {
+    window.dispatchEvent(new CustomEvent('oto:unauthorized', { detail: { sentAt } }));
+  }
+  // 423: the session is alive but locked (another tab, or the box). Show
+  // the lock screen rather than an error the operator cannot act on.
+  if (res.status === 423) {
+    window.dispatchEvent(new CustomEvent('oto:session-locked'));
+  }
+  if (res.status === 403 && err?.code === 'FORBIDDEN' && err.message?.startsWith('Missing permission ')) {
+    window.dispatchEvent(new CustomEvent('oto:permission-denied', { detail: { sentAt } }));
+  }
+  throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? res.statusText, err?.details);
 }
 
 async function request<T>(
@@ -68,48 +69,35 @@ async function request<T>(
   body?: unknown,
   opts: ApiRequestOptions = {},
 ): Promise<T> {
-  let res: Response;
   const binary = body instanceof Blob;
   // SCRUM-878 — when it was sent: a refusal of a request sent before the
   // latest sign-in is about the session before it.
   const sentAt = Date.now();
-  try {
-    res = await fetch(`/api${path}`, {
-      method,
-      credentials: 'same-origin',
-      headers: {
-        ...(binary ? { 'content-type': body.type } : body !== undefined ? { 'content-type': 'application/json' } : {}),
-        ...(opts.idempotencyKey ? { 'idempotency-key': opts.idempotencyKey } : {}),
-        // Route-specific correlation headers — `x-oto-action-id` on a sale, so
-        // one press of Pay carries one action id however many times the request
-        // is retried.
-        ...(opts.headers ?? {}),
-      },
-      body: binary ? body : body !== undefined ? JSON.stringify(body) : undefined,
-      signal: opts.signal,
-    });
-  } catch (err) {
-    throw new NetworkError(err);
-  }
+  const [pathname] = path.split('?');
+  const ordinaryRead = (method === 'GET' && !pathname.startsWith('/analytics/') && !pathname.startsWith('/reports/'))
+    || (method === 'POST' && pathname === '/sales/quote');
+  const memberCreate = method === 'POST' && pathname === '/members' && !!opts.idempotencyKey;
+  const stationOrLock = ['/me/station/heartbeat', '/me/session/station', '/auth/lock', '/auth/unlock'].includes(pathname);
+  const timeoutMs = !binary && (ordinaryRead || memberCreate || stationOrLock) ? READ_DEADLINE_MS : LONG_DEADLINE_MS;
+  const { res, body: answer } = await fetchWithDeadline(`/api${path}`, {
+    method,
+    credentials: 'same-origin',
+    headers: {
+      ...(binary ? { 'content-type': body.type } : body !== undefined ? { 'content-type': 'application/json' } : {}),
+      ...(opts.idempotencyKey ? { 'idempotency-key': opts.idempotencyKey } : {}),
+      // Route-specific correlation headers — `x-oto-action-id` on a sale, so
+      // one press of Pay carries one action id however many times the request
+      // is retried.
+      ...(opts.headers ?? {}),
+    },
+    body: binary ? body : body !== undefined ? JSON.stringify(body) : undefined,
+    signal: opts.signal,
+  }, timeoutMs, async res => ({
+    res, body: res.status === 204 ? null : await readJson(res),
+  }));
   if (res.status === 204) return undefined as T;
-  const data = (await res.json().catch(() => null)) as
-    | { error?: { code: string; message: string; details?: unknown } }
-    | null;
-  if (!res.ok) {
-    const err = data?.error;
-    // Session died mid-use (expiry, deactivation, reset elsewhere): tell the
-    // shell so the POS returns to the lock screen instead of failing quietly.
-    if (res.status === 401 && !path.startsWith('/auth') && !path.startsWith('/public')) {
-      window.dispatchEvent(new CustomEvent('oto:unauthorized', { detail: { sentAt } }));
-    }
-    // 423: the session is alive but locked (another tab, or the box). Show
-    // the lock screen rather than an error the operator cannot act on.
-    if (res.status === 423) {
-      window.dispatchEvent(new CustomEvent('oto:session-locked'));
-    }
-    throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? res.statusText, err?.details);
-  }
-  return data as T;
+  if (!res.ok) refuse(res, answer, path, sentAt);
+  return answer as T;
 }
 
 /**
@@ -127,35 +115,19 @@ async function requestFile(
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<{ blob: Blob; filename: string | null; contentType: string | null }> {
-  let res: Response;
   const sentAt = Date.now();
-  try {
-    res = await fetch(`/api${path}`, {
-      method,
-      credentials: 'same-origin',
-      headers: body !== undefined ? { 'content-type': 'application/json' } : {},
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal,
-    });
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') throw err;
-    throw new NetworkError(err);
-  }
-  if (!res.ok) {
-    const data = (await res.json().catch(() => null)) as
-      | { error?: { code: string; message: string; details?: unknown } }
-      | null;
-    const err = data?.error;
-    if (res.status === 401 && !path.startsWith('/auth') && !path.startsWith('/public')) {
-      window.dispatchEvent(new CustomEvent('oto:unauthorized', { detail: { sentAt } }));
-    }
-    if (res.status === 423) {
-      window.dispatchEvent(new CustomEvent('oto:session-locked'));
-    }
-    throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? res.statusText, err?.details);
-  }
+  const { res, blob, error } = await fetchWithDeadline(`/api${path}`, {
+    method,
+    credentials: 'same-origin',
+    headers: body !== undefined ? { 'content-type': 'application/json' } : {},
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal,
+  }, LONG_DEADLINE_MS, async res => ({
+    res, blob: res.ok ? await res.blob() : null, error: res.ok ? null : await readJson(res),
+  }), true);
+  if (!res.ok) refuse(res, error, path, sentAt);
   return {
-    blob: await res.blob(),
+    blob: blob!,
     filename: filenameFrom(res.headers.get('content-disposition')),
     contentType: res.headers.get('content-type'),
   };

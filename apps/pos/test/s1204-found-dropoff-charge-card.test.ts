@@ -38,10 +38,10 @@ describe('the left-behind card for an Add Drop-Off charge', () => {
     expect(html.indexOf('>Resume<')).toBeLessThan(html.indexOf('>Cancel<'));
   });
 
-  it('a staff member without the Add Drop-Off permission sees neither action', () => {
+  it('a staff member without the Add Drop-Off permission sees both actions disabled with a reason', () => {
     const html = markup(createElement(LeftBehindSaleNotice, { sale, onDismiss: noop }));
-    expect(html).not.toContain('data-testid="resume-dropoff-charge"');
-    expect(html).not.toMatch(/>Cancel<\/button>/);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*data-testid="resume-dropoff-charge"/);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Cancel<\/button>/);
     expect(html).toContain('Voiding a sale needs the till');
   });
 
@@ -49,7 +49,7 @@ describe('the left-behind card for an Add Drop-Off charge', () => {
     const why = "ZZ TEST Child's wristband is no longer active: the child has left or the wristband was replaced. Cancel this charge.";
     const html = markup(createElement(LeftBehindSaleNotice, { sale, onDismiss: noop, onVoid: noop, onResumeDropOff: noop, resumeRefusal: why }));
     expect(html).toContain(why);
-    expect(html).not.toContain('data-testid="resume-dropoff-charge"');
+    expect(html).toMatch(/<button[^>]*disabled[^>]*data-testid="resume-dropoff-charge"/);
     expect(html).toMatch(/>Cancel<\/button>/);
   });
 

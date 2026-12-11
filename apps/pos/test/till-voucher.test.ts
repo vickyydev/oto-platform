@@ -654,6 +654,19 @@ describe('formatVoucherStamp — a date on the branch clock', () => {
 describe('SCRUM-407 — an unpaid sale left at the counter till by a reload', () => {
   const listSales = vi.mocked(salesApi.list);
 
+  it('re-reads unpaid sales after a lost answer without retrying any write', async () => {
+    vi.useFakeTimers();
+    listSales.mockRejectedValueOnce(new NetworkError()).mockResolvedValue({ sales: [apiSale({ id: 'left', stationId: 'station-1' })] });
+    const view = renderHook(() => useLeftBehindSales({ branchId: 'branch-1', stationId: 'station-1',
+      stationName: 'ZZ TEST Till', enabled: true, ownsSale: () => false }));
+    try {
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(view.result.current.sales.map(sale => sale.saleId)).toEqual(['left']);
+      expect(listSales).toHaveBeenCalledTimes(2);
+      expect(voidSale).not.toHaveBeenCalled();
+    } finally { view.unmount(); vi.useRealTimers(); }
+  });
+
   it('offers this station’s unpaid sales the screen did not ring up, asked once, and voids one with its reason', async () => {
     listSales.mockResolvedValue({
       sales: [

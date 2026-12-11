@@ -364,13 +364,15 @@ function minutesAgo(ms: number): string {
  * `RECENT_SALE_MS` ago says it may still be being paid for on another screen.
  *
  * `onVoid` is absent for an account without the void permission; the card then
- * says why there is no button.
+ * keeps the disabled button and explains which permission it needs.
  */
 function RungUpSaleOffer({
   sale,
   busy,
   onVoid,
   onResume,
+  resumeReason,
+  voidReason,
   voidLabel = 'Void that unpaid sale and use the voucher here',
   onPay,
   payLabel = 'Pay it',
@@ -395,13 +397,15 @@ function RungUpSaleOffer({
    * a reload took from under the person paying for it.
    */
   onResume?: () => void;
+  resumeReason?: string | null;
+  voidReason?: string | null;
   /** SCRUM-407 — the press's words where no voucher is waiting on the void. */
   voidLabel?: string;
   /** SCRUM-1204 — Resume, on a found Add Drop-Off charge: its own form and payment window, the same charge. */
   onPay?: () => void;
   /** SCRUM-1204 — the words on that press. */
   payLabel?: string;
-  /** SCRUM-1204 — why that charge cannot be resumed, in the platform's plain words; hides the press. */
+  /** SCRUM-1204 — why that charge cannot be resumed, in the platform's plain words. */
   payRefusal?: string | null;
 }) {
   const facts = [
@@ -431,43 +435,29 @@ function RungUpSaleOffer({
   );
   const presses = (
     <>
-      {onPay && !payRefusal && (
-        <Button
-          size="sm"
-          className={press}
-          disabled={busy || paying}
-          onClick={onPay}
-          data-testid="resume-dropoff-charge"
-        >
-          {payLabel}
-        </Button>
+      {(onPay || payRefusal) && (
+        <Button size="sm" className={press} disabled={!onPay || !!payRefusal || busy || paying}
+          onClick={onPay} data-testid="resume-dropoff-charge">{payLabel}</Button>
       )}
-      {onResume && (
-        <Button
-          size="sm"
-          className={press}
-          disabled={busy}
-          onClick={onResume}
-          data-testid="resume-sale"
-        >
-          Resume this sale
-        </Button>
+      {(onResume || resumeReason) && (
+        <Button size="sm" className={press} disabled={!onResume || busy || paying}
+          onClick={onResume} data-testid="resume-sale">Resume this sale</Button>
       )}
-      {onVoid ? (
-        <Button
-          size="sm"
-          variant="outline"
-          className={`${press} ${bar ? '' : 'text-left '}border-rose-500/40 text-rose-700 hover:bg-rose-500/20 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200`}
-          disabled={busy || paying}
-          onClick={onVoid}
-        >
-          {busy ? 'Voiding the sale…' : voidLabel}
-        </Button>
-      ) : (
-        <div className="text-xs leading-snug text-rose-700/70 dark:text-rose-300/70">
-          Voiding a sale needs the till&apos;s void permission.
-        </div>
+      {resumeReason && <span className="text-xs leading-snug">{resumeReason}</span>}
+      <Button
+        size="sm" variant="outline"
+        className={`${press} ${bar ? '' : 'text-left '}border-rose-500/40 text-rose-700 hover:bg-rose-500/20 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200`}
+        disabled={!onVoid || busy || paying}
+        onClick={onVoid}
+      >
+        {busy ? 'Voiding the sale…' : voidLabel}
+      </Button>
+      {!onVoid && (
+        <span className="text-xs leading-snug text-rose-700/70 dark:text-rose-300/70">
+          {voidReason ?? "Voiding a sale needs the till's void permission. Ask a manager."}
+        </span>
       )}
+      {paying && <span className="text-xs leading-snug">Opening the charge. Wait for it to load.</span>}
     </>
   );
   if (bar) {
@@ -500,6 +490,7 @@ export function LeftBehindSaleNotice({
   onOpenParty,
   onResumeDropOff,
   resumeRefusal,
+  voidReason,
   paying,
   onDismiss,
   bar = false,
@@ -516,6 +507,7 @@ export function LeftBehindSaleNotice({
   onResumeDropOff?: () => void;
   /** SCRUM-1204 — why the found Add Drop-Off charge cannot be resumed, in plain words. */
   resumeRefusal?: string | null;
+  voidReason?: string | null;
   /** SCRUM-1204 — Resume is reading the charge. */
   paying?: boolean;
   onDismiss: () => void;
@@ -540,7 +532,8 @@ export function LeftBehindSaleNotice({
           bar={bar}
           voidLabel="Cancel"
           payLabel="Resume"
-          payRefusal={resumeRefusal ?? null}
+          payRefusal={resumeRefusal ?? (onResumeDropOff ? null : 'Ask a manager to resume this charge.')}
+          voidReason={voidReason ?? null}
           paying={paying === true}
           {...(busy !== undefined ? { busy } : {})}
           {...(onVoid ? { onVoid } : {})}
@@ -559,6 +552,7 @@ export function LeftBehindSaleNotice({
       <RungUpSaleOffer
         sale={sale}
         bar={bar}
+        resumeReason={resumeRefusal ?? null}
         voidLabel="Void that unpaid sale"
         {...(busy !== undefined ? { busy } : {})}
         {...(onVoid ? { onVoid } : {})}

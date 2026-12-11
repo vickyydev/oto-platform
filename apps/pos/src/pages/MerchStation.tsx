@@ -1,3 +1,4 @@
+import { CustomerDisplayNotice } from '@/components/shared/CustomerDisplayNotice';
 import { useBandHandoff } from '@/lib/bandHandoff';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { DISPLAY_HANDOVER_WAIT } from '@/lib/displaySession';
@@ -1094,6 +1095,8 @@ export default function MerchStation() {
           onDisplay: customerScreenOnDisplay(separateDisplay),
         }}
       /></div>
+      {!separateDisplay.error && <CustomerDisplayNotice disconnected={separateDisplay.disconnected}
+        unavailable={separateDisplay.presenceUnavailable} />}
       {!separateDisplay.connected.length && separateDisplay.error && <p role="status" className="shrink-0 flex items-center gap-2 bg-amber-100 px-4 py-2 text-sm text-amber-950"><Monitor className="w-4 h-4 shrink-0" />{separateDisplay.error === DISPLAY_HANDOVER_WAIT ? DISPLAY_HANDOVER_WAIT : 'Separate display unavailable — use the inline customer display.'}</p>}
       </>}
 

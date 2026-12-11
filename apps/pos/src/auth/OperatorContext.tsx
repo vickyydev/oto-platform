@@ -262,6 +262,10 @@ async function stillOpenAt(saleId: string, stationId: string | null): Promise<bo
   }
 }
 
+function managerPermissions(permissions: readonly string[]): boolean {
+  return permissions.some(permission => permission.startsWith('admin:') && permission !== 'admin:branch:read');
+}
+
 /** Map the API session to the prototype's Operator shape the whole UI reads. */
 function toOperator(me: Awaited<ReturnType<typeof authApi.me>>, isManager: boolean): Operator {
   return {
@@ -359,7 +363,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
    * The last session read had its catalogue refused by the lock (SCRUM-744),
    * so the next platform unlock reads the whole session again. Set by each
    * read; a lock in the middle of a shift read everything before it locked,
-   * so its unlock reads nothing and the sale under the lock is left alone.
+   * so its unlock refreshes only permissions and keeps the sale under the lock.
    */
   const readAgainAtUnlock = useRef(false);
 
@@ -373,6 +377,36 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const can = useCallback((permission: Permission) => held.has(permission), [held]);
+
+  const permissionRead = useRef(0);
+  const applyPermissions = useCallback((permissions: string[]) => {
+    setHeld(new Set(permissions));
+    const role = managerPermissions(permissions) ? 'manager' : 'staff';
+    setOperator(current => current && current.role !== role ? { ...current, role } : current);
+  }, []);
+  const refreshPermissions = useCallback(async () => {
+    const request = ++permissionRead.current;
+    const session = signedInAt.current;
+    const seat = tillSeatRef.current;
+    const { permissions } = await authApi.permissions();
+    if (request === permissionRead.current && session === signedInAt.current && seat !== null && seat === tillSeatRef.current && operatorRef.current) {
+      applyPermissions(permissions.map(p => p.permission));
+    }
+  }, [applyPermissions]);
+
+  useEffect(() => {
+    if (!operator?.id) return;
+    let lastRead = -Infinity;
+    const refused = (event: Event) => {
+      const now = Date.now();
+      const sentAt = (event as CustomEvent<{ sentAt: number }>).detail?.sentAt;
+      if (sentAt < signedInAt.current || now - lastRead < 60_000) return;
+      lastRead = now;
+      void refreshPermissions().catch(() => undefined);
+    };
+    window.addEventListener('oto:permission-denied', refused);
+    return () => window.removeEventListener('oto:permission-denied', refused);
+  }, [operator?.id, refreshPermissions]);
 
   const logout = useCallback(() => {
     clearTicketGateDraft();
@@ -588,10 +622,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
     const { permissions } = await authApi.permissions();
     // Manager gating mirrors the prototype's role flag: any admin-side
     // permission beyond branch reads marks the operator as manager.
-    const isManager = permissions.some(
-      (p) => p.permission.startsWith('admin:') && p.permission !== 'admin:branch:read',
-    );
-    const op = toOperator(me, isManager);
+    const op = toOperator(me, managerPermissions(permissions.map(p => p.permission)));
     // Hydrate branches + wired catalog collections from the API before the
     // till renders, so pricing/packages come from the database.
     let catalogReady = true;
@@ -790,7 +821,10 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
         holdBoxSession(null);
         throw new Error('That unlock belongs to another operator. Sign in again.');
       }
-      if (answer.permissions) setHeld(new Set(answer.permissions));
+      if (answer.permissions) {
+        ++permissionRead.current;
+        applyPermissions(answer.permissions);
+      }
       setMustChangePassword(answer.mustChangePassword);
       setOfflineUnlock({ method: answer.method, cacheAgeSeconds: answer.cacheAgeSeconds });
       reopen();
@@ -815,8 +849,11 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
         else reopen();
         return;
       }
+      // Authentication succeeded. A permission read that loses its answer must
+      // not turn a successful unlock into a second password attempt on the box.
       setOfflineUnlock(null);
       reopen();
+      await refreshPermissions().catch(() => undefined);
       return;
     } catch (err) {
       // SCRUM-878 — no session behind this lock any more (its twelve hours ran
@@ -831,7 +868,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
       noteLaneFailure(err);
     }
     return throughBox(station!);
-  }, [operator?.id, offlinePreparation, hydrate, endSession]);
+  }, [operator?.id, offlinePreparation, hydrate, endSession, refreshPermissions, applyPermissions]);
 
   // (Re)arm the inactivity countdown. Called on login and on every interaction.
   const armTimers = useCallback(() => {

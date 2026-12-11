@@ -41,7 +41,6 @@ export function useHeldSales(opts: { branchId: string | null; enabled: boolean }
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [tick, setTick] = useState(0);
-  const seq = useRef(0);
   /** SCRUM-897 — the last read met no connection: the platform's next answer reads again. */
   const unreached = useRef(false);
 
@@ -49,11 +48,11 @@ export function useHeldSales(opts: { branchId: string | null; enabled: boolean }
 
   useEffect(() => {
     if (!enabled || !branchId) return;
-    const mine = ++seq.current;
+    let cancelled = false;
     heldSalesApi
       .list(branchId)
       .then((answer) => {
-        if (mine !== seq.current) return;
+        if (cancelled) return;
         unreached.current = false;
         setSales(answer.sales);
         setCounts(answer.counts);
@@ -61,11 +60,12 @@ export function useHeldSales(opts: { branchId: string | null; enabled: boolean }
         setLoaded(true);
       })
       .catch((err: unknown) => {
-        if (mine !== seq.current) return;
+        if (cancelled) return;
         unreached.current = isBoxLaneTrigger(err);
         setError(err instanceof Error ? err.message : 'The Held sales list could not be read');
         setLoaded(true);
       });
+    return () => { cancelled = true; };
   }, [enabled, branchId, tick]);
 
   useEffect(() => {

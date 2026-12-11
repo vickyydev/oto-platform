@@ -358,9 +358,11 @@ describe('SCRUM-720 the staff stream follows the display', () => {
     const hook = await mount();
     await vi.advanceTimersByTimeAsync(10_000);
     expect(mock.watch).not.toHaveBeenCalled();
+    expect(hook.result.current.disconnected).toBe(true);
     mock.get.mockResolvedValue({ displays: [{ id: 'display', name: 'ZZ TEST', connected: true }] });
     await vi.advanceTimersByTimeAsync(1_500);
     expect(mock.watch).toHaveBeenCalledOnce();
+    expect(hook.result.current.disconnected).toBe(false);
     await vi.advanceTimersByTimeAsync(5_000);
     expect(mock.watch).toHaveBeenCalledOnce();
     stream.onState(true);

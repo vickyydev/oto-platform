@@ -1,3 +1,4 @@
+import { CustomerDisplayNotice } from '@/components/shared/CustomerDisplayNotice';
 import { isNannyOnShift, useLiveNannyRoster } from '@/lib/nannyRoster';
 import { clearTicketGateDraft, readTicketGateDraft, writeTicketGateDraft } from '@/lib/ticketGateDraft';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
@@ -192,7 +193,7 @@ import {
   type GiftTicketRequest,
 } from '@/lib/giftTicket';
 import { PriceSourceNote, SaleNotSavedNotice, SaleWriteFailure } from '@/components/till/SaleWriteStatus';
-import { partyPageHref, useLeftBehindSales } from '@/lib/leftBehindSale';
+import { partyPageHref, unpaidSaleReasons, useLeftBehindSales } from '@/lib/leftBehindSale';
 import { isPartySettlementDetail, payNamesBalance, rebuildResumedSale, resumedPayLabel } from '@/lib/resumeSale';
 import { forgetSaleOnScreen, rememberSaleOnScreen } from '@/lib/saleOnScreen';
 import { getSale, newActionId, resumeSupervisionAdditionCharge } from '@/api/history';
@@ -5091,27 +5092,27 @@ export default function Till() {
             payment step holds it. */}
         {step < 6 && (leftBehind.sales.length > 0 || leftBehind.refusal) && (
           <div className="shrink-0 space-y-2 px-(--pad) pt-(--pad)" inert={step === 5 && (completionRetry !== null || !paymentStage.canBack)} data-testid="unpaid-sale-bar">
-            {leftBehind.sales.map((left) => (
-              <LeftBehindSaleNotice
+            {leftBehind.sales.map((left) => {
+              const reason = unpaidSaleReasons(left, {
+                canVoid: can('pos:sale:void'), canCreate: can('pos:sale:create'), resumed: !!resumed,
+                chargeOpen: !!(additionCharge || foundChargeForm),
+                chargeRefusal: foundChargeRefusal?.saleId === left.saleId ? foundChargeRefusal.message : null,
+              });
+              return <LeftBehindSaleNotice
                 key={left.saleId}
                 bar
                 sale={left}
                 busy={leftBehind.busyId === left.saleId}
                 paying={foundChargePaying === left.saleId}
                 onDismiss={() => leftBehind.dismiss(left.saleId)}
-                {...(can('pos:sale:void') && (!left.dropOffCharge || can('pos:sale:create'))
-                  ? { onVoid: () => void leftBehind.voidSale(left.saleId) }
-                  : {})}
-                {...(left.resumable && !resumed
-                  ? { onResume: () => void resumeSale(left.saleId) }
-                  : {})}
-                {...(left.dropOffCharge?.mayResume && can('pos:sale:create') && !resumed && !additionCharge && !foundChargeForm
-                  ? { onResumeDropOff: () => void resumeFoundDropOffCharge(left.saleId) }
-                  : {})}
-                resumeRefusal={foundChargeRefusal?.saleId === left.saleId ? foundChargeRefusal.message : null}
+                {...(!reason.void ? { onVoid: () => void leftBehind.voidSale(left.saleId) } : {})}
+                {...(!reason.resume && !left.dropOffCharge ? { onResume: () => void resumeSale(left.saleId) } : {})}
+                {...(!reason.resume && left.dropOffCharge ? { onResumeDropOff: () => void resumeFoundDropOffCharge(left.saleId) } : {})}
+                voidReason={reason.void}
+                resumeRefusal={reason.resume}
                 onOpenParty={() => navigate(partyPageHref(left))}
-              />
-            ))}
+              />;
+            })}
             {leftBehind.refusal && (
               <TillRefusalNotice
                 bar
@@ -5640,7 +5641,12 @@ export default function Till() {
         />
       </div>
 
-      {linkedDisplay.error && <p role="status" className="shrink-0 bg-amber-100 px-4 py-2 text-sm text-amber-950">Display connection: {linkedDisplay.error} The team can continue using this screen.</p>}
+      <CustomerDisplayNotice
+        error={linkedDisplay.error ? `Display connection: ${linkedDisplay.error}` : null}
+        disconnected={linkedDisplay.disconnected} unavailable={linkedDisplay.presenceUnavailable}
+        numberStep={step === 1 && !birthday}
+        {...(!inlineDisplay ? { onEnterNumber: () => setShowCustomerDisplay(true) } : {})}
+      />
 
       <div className="flex-1 flex min-h-0">
         <div className={`${inlineDisplay ? 'w-1/2 border-r border-foreground/10' : 'w-full'} h-full min-w-0`}>

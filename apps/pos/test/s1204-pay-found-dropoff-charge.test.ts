@@ -192,7 +192,7 @@ describe('the till and the window', () => {
     expect(till).toContain('const plan = foundDropOffPayment(await getSale(saleId), foundChargeAt());');
     expect(till).toContain('if (plan.form) { setFoundChargeForm({ saleId, charge: plan.charge, form: plan.form }); return; }');
     expect(till).toContain('setAdditionCharge(plan.charge);');
-    expect(till).toContain('resumeRefusal={foundChargeRefusal?.saleId === left.saleId ? foundChargeRefusal.message : null}');
+    expect(till).toContain('foundChargeRefusal?.saleId === left.saleId ? foundChargeRefusal.message');
   });
 
   it('Resume is recorded on the platform, which checks who may resume it, before the form or the payment opens', () => {
@@ -202,9 +202,9 @@ describe('the till and the window', () => {
   });
 
   it('Resume and Cancel are for staff at this till who may add a Drop-Off, whoever rang the charge up', () => {
-    expect(till).toContain("{...(left.dropOffCharge?.mayResume && can('pos:sale:create') && !resumed && !additionCharge && !foundChargeForm");
+    expect(till).toContain("canVoid: can('pos:sale:void'), canCreate: can('pos:sale:create'), resumed: !!resumed");
     expect(till).toContain('? { onResumeDropOff: () => void resumeFoundDropOffCharge(left.saleId) }');
-    expect(till).toContain("{...(can('pos:sale:void') && (!left.dropOffCharge || can('pos:sale:create'))");
+    expect(till).toContain("{...(!reason.void ? { onVoid: () => void leftBehind.voidSale");
     // A colleague signing in over an open form sees it only with the same permission.
     expect(till).toContain("{foundChargeForm && !additionCharge && !locked && can('pos:sale:create') && <FoundDropOffForm");
   });
