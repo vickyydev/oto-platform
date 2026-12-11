@@ -275,7 +275,15 @@ describe('SCRUM-640 expand-only session override and Q22 audit context migration
       expect((await c.query('select id, operator_override from core.session where id = any($1::uuid[]) order by id', [[seated, branchless]])).rows)
         .toEqual([seated, branchless].sort().map(id => ({ id, operator_override: null })));
       const currentRows = await Promise.all([seated, branchless].map(id => rowOf(c, id)));
-      expect(currentRows.map(row => { const original = { ...row }; delete original.operator_override; return fingerprint(original); }))
+      expect(currentRows.map(row => [row.previous_locked_session_id, row.station_displacement]))
+        .toEqual(previousRows.map(() => [null, null]));
+      expect(currentRows.map(row => {
+        const original = { ...row };
+        delete original.operator_override;
+        delete original.previous_locked_session_id;
+        delete original.station_displacement;
+        return fingerprint(original);
+      }))
         .toEqual(previousRows.map(fingerprint));
       expect(fingerprint((await c.query('select to_jsonb(a) as row from core.account a where id = $1', [old.account])).rows[0]!.row)).toBe(previousAccount);
       expect((await c.query(`select id, home_operator_id, effective_operator_id from core.audit_log
