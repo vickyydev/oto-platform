@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**11 December 2026, SCRUM-1261, Company details in the receipt tax block.** The staging editor preserved the legal name, branch number and tax ID on reopen. A staging job using a disposable database confirmed the receipt content. The walkthrough used invented company details. [Staging results](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)
+
 **11 December 2026, SCRUM-1211, A paid late guest still blocks Settle party after a refund.** The independent guest label now uses the same balance calculation as wristband discard. Take balance and excess deposit cases both showed already paid and removed no guest charge in the disposable database. The separate settlement rule awaits the owner's decision. This ticket stays in Testing. [Verification report](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)
 
 **11 December 2026, SCRUM-1245, HR Events list and migration verification.** An unreadable Events list now shows a retry button. The HR release compares every migration's SQL with the ledger, including duplicates, and provides a read-only verification command. The local browser recovered from a simulated failed read. A disposable database passed 77 migrations and refused a mismatched ledger. Named HR staging and a browser walk are next. [Verification report](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)

@@ -39,7 +39,7 @@ Deployed with a picture.
 | 17 | Staff are shown Admin and Inbox doors they cannot open; the refusal is silent (7 today) | SCRUM-1259 | D | Staging verified at eb6d52c62. See the till and box verification report. |
 | 18 | A receipt printer goes silent after a receipt is cut off; the box should clear it | SCRUM-1234 | E | Simulated receipt recovery and restart passed on staging at b6dc33136. Physical install awaits G3. |
 | 19 | Printers on the cable do not fall back to Wi-Fi if the cable is pulled (now nine printers) | SCRUM-1235 | E | Nine route simulations passed on staging. Lead source review complete. Physical failover awaits G3. |
-| 20 | The receipt's legal name, branch number and tax ID need their own fields | SCRUM-1261 | E | Local editor, receipt and migration checks passed. Staging pending. |
+| 20 | The receipt's legal name, branch number and tax ID need their own fields | SCRUM-1261 | E | Staging editor reopen, receipt generation and branch routes passed at 7b27664d8. Production fields await G1/G2. |
 | 21 | HR app: the Events page should say when its list cannot be read; each HR release compares its database steps with the list | SCRUM-1245 | E | Events error state and read-only migration verification passed locally. Staging pending. |
 | 22 | After a refunded settled party, a late guest already paid blocks Settle party | SCRUM-1211 | E | Paid/unpaid display corrected locally. Settlement policy awaits the owner. Staging walkthrough pending. |
 | 23 | A cancelled party still offers Edit party | SCRUM-1212 | E | planned |
