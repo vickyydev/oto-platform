@@ -73,7 +73,7 @@ async function request<T>(
   // SCRUM-878 — when it was sent: a refusal of a request sent before the
   // latest sign-in is about the session before it.
   const sentAt = Date.now();
-  const [pathname] = path.split('?');
+  const [pathname = ''] = path.split('?');
   const ordinaryRead = (method === 'GET' && !pathname.startsWith('/analytics/') && !pathname.startsWith('/reports/'))
     || (method === 'POST' && pathname === '/sales/quote');
   const memberCreate = method === 'POST' && pathname === '/members' && !!opts.idempotencyKey;
