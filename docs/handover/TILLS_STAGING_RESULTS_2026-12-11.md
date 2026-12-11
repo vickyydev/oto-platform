@@ -96,3 +96,13 @@ The Events page now distinguishes an unreadable list from a successful empty lis
 ### SCRUM-1211, A paid late guest still blocks Settle party after a refund
 
 The guest charge label and discard action now share the same balance calculation. A charge covered by Take balance or an oversized deposit reads as already paid and discarding the wristband removes no charge. A pending payment is identified separately. Eight arrival/refund cases, eight discard cases and four shared label cases passed. The existing settlement guard stays in place pending the owner's rule. The recommendation is to allow settlement once every late guest is already paid while preserving the separate payment and preventing a second charge.
+
+### Existing till changes verified in stream E
+
+All three source fixes were already on main. The normal staging till at `7b27664d8f1d06a5bfa4c770d6564c5a675ca884` was exercised in a browser with a synthetic session, records and camera.
+
+| Ticket | Result |
+| --- | --- |
+| SCRUM-1212, A cancelled party still offers Edit party | The cancellation reason remained visible. Both Edit party and Message parent were absent. The unrelated bill read was outside the fixture. Eleven focused cases passed. [Cancelled party](../qa/jira-comments/attachments/SCRUM-1212/staging-cancelled-party.png) |
+| SCRUM-1229, Adult wristband gives the wrong reason for locked Add Drop-Off | A synthetic adult band opened the wristband window. Add Drop-Off was disabled and the approved wording asked staff to scan the child's wristband. Seventeen focused cases passed. [Adult wristband](../qa/jira-comments/attachments/SCRUM-1229/staging-adult-wristband.png) |
+| SCRUM-1240, Drop-off photo on the staff iPad opens the back camera | From the booked child's screen, the first camera request preferred the rear camera and the native preview rendered a synthetic feed. Three focused cases passed. The physical camera, check-in and upload were outside the walkthrough. [Staff camera](../qa/jira-comments/attachments/SCRUM-1240/staging-staff-camera.png) |
