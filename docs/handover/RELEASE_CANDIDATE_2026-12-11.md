@@ -25,3 +25,20 @@ The clean source archive is `C:/oto-lanes/codex-launch-defects-20261211/packages
 5. With G3, check the batch and checksum and install the matching archive on Till 2 first. Verify box revision, queue health, station connectivity and offline sync. Till 1 follows after one clean day. Existing park restrictions on real equipment and receipts apply.
 
 Production HR already runs its joined branch at `5ac0def61b7654a14f6c1c5777f31a520e193f2c`. That branch is outside this candidate's ancestry. The joined version stays in place until a separately approved HR release carries it forward. The old-voucher data rehearsal stays separate. Radar's locked-session prompt remains a proposed follow-up.
+
+## Production release, 11 December 2026
+
+The owner confirmed closing and approved G1 for the API, tills and Radar, G2 for the configured platform database preparation, and G3 for Till 2 after cloud verification. The owner authorized the rollout with full CI still in progress after the local checks. The candidate also passed an isolated staging job `job-dcdvi5ff3r2c73ennllg` on the exact application source. This was approval for this release.
+
+| Production service | Verified deployment on `09576cd73` |
+| --- | --- |
+| API | `dep-dcdvjvek1f9s73a2ming`, verified live before the tills, health 200 |
+| Web till | `dep-dcdvmmd6e07s73ahhsa0`, live, public assets returned 200 |
+| Static till | `dep-dcdvmm8u01pc73bs6t60`, live |
+| Radar | `dep-dcdvmmegekts73brumu0`, live, public assets returned 200 and a signed-in Today figures read returned 200 |
+
+A read-only production ledger check `job-dcdvnp2fngtc73b6t5h0` matched the expected file hash and journal timestamp for migrations 0160, 0161, 0162 and 0163 after the release. The production applications were all verified live by 20:36. The software smoke checks made no sales, charges or physical print requests.
+
+Till 2's Pi passed the on-device SHA-256 check and switched only the box runtime. The existing box configuration, identity and local store were kept. The previous build `22a31b22b` remains available. The new build was active, registered and online, with zero outbox items. The approved release was installed after cloud verification. The printer failover timer was absent in the preflight and was left inactive. Router, network profiles, keepalived and printer bridges were outside the install. Till 1 remains on its previous release until Till 2 has had a clean day. No physical printing or failover attempt was made.
+
+Production HR, Console and Launcher were outside today's named rollout. The configured production HR branch and the held old-voucher work retain their separate release paths. Full hosted CI remains tracked on the exact released source. [Release CI](https://github.com/vickyydev/oto-platform/actions/runs/48790742529)

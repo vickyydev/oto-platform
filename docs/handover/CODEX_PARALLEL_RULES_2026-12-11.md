@@ -122,5 +122,3 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
-| A | SCRUM-1201 release repair | Guest-tab route contract and POS client, route audit and API seams tests, database schema ownership test, Radar analytics privacy test, generated OpenAPI. Agent A owns tonight's integrated release CI. | 20:08 |
-| A | Tonight's integrated release candidate | Integration of reviewed launch follow-up commits a88b185a7 through 750e451a7, including their shared files. HR join and old vouchers stay on their rehearsal branches. | 20:11 |
