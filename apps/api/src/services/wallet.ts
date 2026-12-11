@@ -530,6 +530,58 @@ export interface SaleSpendResult {
   entryId: string;
 }
 
+/** The scan identifies a wallet. Only the order guest may use their own prepaid meals. */
+export interface SaleWalletSelection {
+  key: string;
+  useCredit?: boolean;
+  amountSatang?: number;
+  playCreditOnly?: boolean;
+}
+
+type FoodLedgerRow = Pick<EntryRow, 'kind' | 'source' | 'amountSatang' | 'paymentAttemptId' | 'expiresAt' | 'createdAt'> & { playCreditOnly: boolean };
+
+/** Read the ledger in posting order. A refund restores the food portion of its original tender. */
+export function reservedFoodSatang(entries: readonly FoodLedgerRow[], now: Date): number {
+  type Lot = { left: number; expiresAt: Date | null };
+  const lots: Lot[] = [];
+  const spent = new Map<string, { lot: Lot; amount: number }[]>();
+  for (const e of entries) {
+    if (e.kind === 'grant' && e.source === 'prepaid_food') {
+      lots.push({ left: e.amountSatang, expiresAt: e.expiresAt });
+    } else if (e.kind === 'spend' && !e.playCreditOnly) {
+      let amount = -e.amountSatang;
+      const parts = [];
+      for (const lot of lots) {
+        if (!amount) break;
+        if (lot.expiresAt && lot.expiresAt <= e.createdAt) continue;
+        const used = Math.min(lot.left, amount);
+        if (used) parts.push({ lot, amount: used });
+        lot.left -= used;
+        amount -= used;
+      }
+      if (e.paymentAttemptId) spent.set(e.paymentAttemptId, parts);
+    } else if (e.kind === 'refund' && e.paymentAttemptId) {
+      let amount = e.amountSatang;
+      for (const part of spent.get(e.paymentAttemptId) ?? []) {
+        const restored = Math.min(part.amount, amount);
+        part.lot.left += restored;
+        part.amount -= restored;
+        amount -= restored;
+      }
+    }
+  }
+  return lots.reduce((sum, lot) => sum + (!lot.expiresAt || lot.expiresAt > now ? lot.left : 0), 0);
+}
+
+async function foodReservedForWallet(db: Exec, id: string, now: Date): Promise<number> {
+  const rows = await db.select({
+    kind: walletEntry.kind, source: walletEntry.source, amountSatang: walletEntry.amountSatang,
+    paymentAttemptId: walletEntry.paymentAttemptId, expiresAt: walletEntry.expiresAt, createdAt: walletEntry.createdAt,
+    playCreditOnly: sql<boolean>`coalesce(${walletEntry.payload}->>'playCreditOnly' = 'true', false)`,
+  }).from(walletEntry).where(eq(walletEntry.walletId, id)).orderBy(asc(walletEntry.createdAt), asc(walletEntry.id));
+  return reservedFoodSatang(rows, now);
+}
+
 /**
  * SPEND A WALLET ON A SALE (plan §2.3) — the platform's half of the till's
  * "use credit". Inside the caller's transaction, which already holds the sale:
@@ -555,6 +607,11 @@ export async function debitForSale(tx: Tx, actor: WalletActor, input: SaleSpendI
   const [locked] = await tx.select().from(wallet).where(eq(wallet.id, found.id)).for('update').limit(1);
   if (!locked || locked.operatorId !== actor.operatorId) throw walletNotFound();
   const now = input.now ?? new Date();
+  const balance = await availableForSale(tx, locked, now, false);
+  return spendLockedWallet(tx, actor, input, locked, balance, now, false);
+}
+
+async function availableForSale(tx: Tx, locked: WalletRow, now: Date, playOnly: boolean): Promise<number> {
   // Round 3: expired by its status (the end-of-day job has run) OR by the
   // clock (credit whose expiry has passed and the job has not taken yet) —
   // the same refusal either way, so no counter spends credit in the gap
@@ -571,6 +628,16 @@ export async function debitForSale(tx: Tx, actor: WalletActor, input: SaleSpendI
       { walletId: locked.id, balanceSatang: locked.balanceSatang, lapsedSatang: lapsed },
     );
   }
+  if (!playOnly) return balance;
+  const reserved = await foodReservedForWallet(tx, locked.id, now);
+  if (reserved && balance <= reserved) {
+    throw errors.conflict('WALLET_PREPAID_ONLY', "This wristband has only prepaid food for its own guest.");
+  }
+  return Math.max(0, balance - reserved);
+}
+
+async function spendLockedWallet(tx: Tx, actor: WalletActor, input: SaleSpendInput, locked: WalletRow,
+  balance: number, now: Date, playCreditOnly: boolean): Promise<SaleSpendResult> {
   if (input.outstandingSatang <= 0) throw errors.badRequest('This order owes nothing, so there is no credit to take');
   let amount: number;
   if (input.amountSatang !== undefined) {
@@ -610,6 +677,7 @@ export async function debitForSale(tx: Tx, actor: WalletActor, input: SaleSpendI
     branchId: input.branchId,
     saleId: input.saleId,
     paymentAttemptId: attempt.id,
+    ...(playCreditOnly ? { payload: { playCreditOnly: true } } : {}),
     stationId: input.stationId ?? null,
     boxId: input.boxId ?? null,
     // The day the credit moves, not the sale's (`tradingDayAt`): the attempt
@@ -627,14 +695,64 @@ export async function debitForSale(tx: Tx, actor: WalletActor, input: SaleSpendI
   };
 }
 
+type MultipleSpendInput = Omit<SaleSpendInput, 'key' | 'useCredit' | 'amountSatang' | 'openAttempt'> & {
+  wallets: readonly SaleWalletSelection[];
+  openAttempt: (amount: number, walletId: string, index: number) => Promise<{ id: string }>;
+};
+
+function bandRefusal(err: unknown, index: number): never {
+  if (err instanceof AppError) throw new AppError(err.statusCode, err.code,
+    `Wristband ${index + 1}: ${err.message}`, { bandNumber: index + 1 });
+  throw err;
+}
+
+/** The sale lock is already held. All wallets lock by id, then pay in scan order. */
+export async function debitWalletsForSale(tx: Tx, actor: WalletActor, input: MultipleSpendInput): Promise<SaleSpendResult[]> {
+  if (!input.wallets.length || input.outstandingSatang <= 0) throw errors.badRequest('Select credit for an order with a balance.');
+  const ids = new Set<string>();
+  for (const [index, selection] of input.wallets.entries()) {
+    const found = await walletFor(tx, actor.operatorId, selection.key);
+    if (!found) bandRefusal(walletNotFound(), index);
+    if (ids.has(found.id)) bandRefusal(errors.conflict('WALLET_DUPLICATE', 'This wristband is already on this order.'), index);
+    ids.add(found.id);
+  }
+  const rows = await tx.select().from(wallet).where(and(eq(wallet.operatorId, actor.operatorId),
+    inArray(wallet.id, [...ids]))).orderBy(asc(wallet.id)).for('update');
+  const locked = new Map(rows.map(row => [row.id, row]));
+  const now = input.now ?? new Date();
+  const spends = [];
+  let outstanding = input.outstandingSatang;
+  for (const [index, id] of [...ids].entries()) {
+    const selection = input.wallets[index]!;
+    const playOnly = index > 0 || selection.playCreditOnly === true;
+    try {
+      const row = locked.get(id);
+      if (!row) throw walletNotFound();
+      const available = await availableForSale(tx, row, now, playOnly);
+      if (available <= 0) throw errors.conflict('WALLET_EMPTY', 'This wristband has no credit left.');
+      if (outstanding > 0 || selection.amountSatang !== undefined) {
+        const spend = await spendLockedWallet(tx, actor, {
+          ...input, ...selection, useCredit: selection.useCredit ?? true, outstandingSatang: outstanding,
+          openAttempt: (amount, walletId) => input.openAttempt(amount, walletId, index),
+        }, row, available, now, playOnly);
+        spends.push(spend);
+        outstanding -= spend.amountSatang;
+      }
+    } catch (err) {
+      bandRefusal(err, index);
+    }
+  }
+  return spends;
+}
+
 /** The spend one wallet tender made, with what refunds already put back through it. */
 export async function walletTenderOf(
   db: Exec,
   operatorId: string,
   attemptId: string,
-): Promise<{ walletId: string; usedSatang: number; restoredSatang: number } | null> {
+): Promise<{ walletId: string; usedSatang: number; restoredSatang: number; playCreditOnly: boolean } | null> {
   const rows = await db
-    .select({ walletId: walletEntry.walletId, kind: walletEntry.kind, amount: walletEntry.amountSatang })
+    .select({ walletId: walletEntry.walletId, kind: walletEntry.kind, amount: walletEntry.amountSatang, payload: walletEntry.payload })
     .from(walletEntry)
     .where(and(eq(walletEntry.operatorId, operatorId), eq(walletEntry.paymentAttemptId, attemptId)));
   const spend = rows.find((r) => r.kind === 'spend');
@@ -642,7 +760,8 @@ export async function walletTenderOf(
   const restored = rows
     .filter((r) => r.kind === 'refund' && r.walletId === spend.walletId)
     .reduce((sum, r) => sum + r.amount, 0);
-  return { walletId: spend.walletId, usedSatang: -spend.amount, restoredSatang: restored };
+  return { walletId: spend.walletId, usedSatang: -spend.amount, restoredSatang: restored,
+    playCreditOnly: (spend.payload as { playCreditOnly?: boolean } | null)?.playCreditOnly === true };
 }
 
 export interface RestoreResult {
@@ -701,6 +820,7 @@ export async function restoreForRefund(
     saleId: input.saleId,
     refundId: input.refundId,
     paymentAttemptId: input.attemptId,
+    ...(tender.playCreditOnly ? { payload: { playCreditOnly: true } } : {}),
     stationId: input.stationId ?? null,
     now: input.now,
   });
@@ -2055,6 +2175,7 @@ async function heldOfLoad(
       and(
         eq(walletEntry.walletId, row.id),
         sql`((${walletEntry.kind} = 'spend' and ${walletEntry.source} in ('fnb_order','merch_order')) or (${walletEntry.kind} = 'refund' and ${walletEntry.source} = 'refund'))`,
+        sql`coalesce(${walletEntry.payload}->>'playCreditOnly', 'false') <> 'true'`,
       ),
     );
   const spentSatang = since

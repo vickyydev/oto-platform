@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/api/client';
 import { finaliseSale, salesApi } from '@/api/sales';
 import { useOperator } from '@/auth/OperatorContext';
 import { usePaymentStage } from '@/lib/usePaymentStage';
+import { useCreditBands } from '@/lib/creditBands';
 import { FnbPayment } from './FnbPayment';
 
 export function GuestTabCollection({ saleId, total, onPaid, onBack }: {
@@ -10,10 +11,13 @@ export function GuestTabCollection({ saleId, total, onPaid, onBack }: {
 }) {
   const { locked, offlineUnlock } = useOperator();
   const current = useRef(true);
+  const bands = useCreditBands(saleId, null);
+  const [useCredit, setUseCredit] = useState(true);
   useEffect(() => { current.current = true; return () => { current.current = false; }; }, []);
   const stage = usePaymentStage({
     scope: saleId, isCurrentScope: () => current.current, totalSatang: total, resumeSaleId: saleId,
     paused: locked || Boolean(offlineUnlock),
+    wallets: bands.wallets(useCredit),
     prepareSale: async () => ({ ok: true, written: true, saleId, sale: (await salesApi.get(saleId)).sale, replay: true }),
     finaliseSale: async (tender, actionId) => {
       try {
@@ -27,5 +31,6 @@ export function GuestTabCollection({ saleId, total, onPaid, onBack }: {
     },
     onComplete: onPaid,
   });
-  return <FnbPayment total={total / 100} wristband={null} pickupCode="" stage={stage} onBack={onBack} />;
+  return <FnbPayment total={total / 100} wristband={null} pickupCode="" stage={stage} onBack={onBack}
+    creditBands={bands} useCredit={useCredit} onUseCreditChange={setUseCredit} />;
 }

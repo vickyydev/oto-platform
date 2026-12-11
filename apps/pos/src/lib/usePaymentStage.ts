@@ -18,6 +18,7 @@ export interface PaymentSettlement extends SaleTenderPayload {
   attemptId: string;
   /** S2-14a — on the credit settlement only: what the wallet held after it, the platform's figure. */
   walletBalanceAfterSatang?: number;
+  walletShortCode?: string | null;
   /**
    * SCRUM-916 — a party's deposit, recorded on its settlement sale as paid in
    * advance (`PaymentAttemptView.partyDeposit`): not taken on this screen, so
@@ -35,6 +36,8 @@ export interface PaymentStageWallet {
   key: string;
   useCredit: boolean;
   previewSatang: number;
+  playCreditOnly?: boolean;
+  shortCode?: string | null;
 }
 
 /** True for the credit settlement the platform wrote — never a tender from the grid. */
@@ -50,6 +53,7 @@ export interface PaymentDisplayState {
   online: boolean;
   /** S2-14a — credit taken, or about to be, on this order; the display's "from your credit". */
   creditSatang?: number;
+  creditBands?: { shortCode: string | null; amountSatang: number }[];
 }
 export interface PaymentStageState {
   phase: 'ready' | 'busy' | 'pending' | 'manual' | 'blocked' | 'failed' | 'complete';
@@ -122,6 +126,7 @@ export interface PaymentStageOptions {
   onStockShort?: () => void;
   /** S2-14a round 2 — spend this wallet first, on the confirm press. Null for no credit. */
   wallet?: PaymentStageWallet | null;
+  wallets?: PaymentStageWallet[];
   /**
    * Staff cancelled the pending gateway QR and the stage is back at "choose a
    * payment method": a station that keeps its own copy of the chosen method
@@ -217,7 +222,7 @@ export const CASH_SHORT_REFUSAL = 'Cash received must cover this payment.';
  * comes off, the whole amount is owed, CASH is preselected (OD-W3) — so the
  * next press takes the money instead of asking the wallet again.
  */
-const WALLET_REFUSAL_CODES: readonly string[] = ['WALLET_EMPTY', 'WALLET_INSUFFICIENT', 'WALLET_EXPIRED'];
+const WALLET_REFUSAL_CODES: readonly string[] = ['WALLET_EMPTY', 'WALLET_INSUFFICIENT', 'WALLET_EXPIRED', 'WALLET_NOT_FOUND', 'WALLET_DUPLICATE', 'WALLET_PREPAID_ONLY'];
 /**
  * Staging F3 — THE BOX'S REFUSALS of a credit press on the box lane, said on
  * the card in its words exactly as the platform's are: the day's offline cap
@@ -268,6 +273,8 @@ const boxCreditAnswer = (answer: Awaited<ReturnType<typeof spendWalletOnBox>>): 
   outstandingSatang: answer.outstandingSatang,
   attempt: answer.attempt,
   walletAttempt: answer.walletAttempt ?? null,
+  walletAttempts: answer.walletAttempts,
+  walletSpends: answer.walletSpends,
   walletSpend: answer.walletSpend
     ? { walletId: answer.walletSpend.walletId, amountSatang: answer.walletSpend.amountSatang, balanceAfterSatang: answer.walletSpend.balanceAfterSatang }
     : null,
@@ -504,7 +511,8 @@ export function usePaymentStage(supplied: PaymentStageOptions): PaymentStageCont
     const actionId = newId();
     let amount = snapshot.amountSatang;
     const tendered = snapshot.tenderedSatang;
-    const wallet = optionsRef.current.wallet ?? null;
+    const selected = optionsRef.current.wallets ?? (optionsRef.current.wallet ? [optionsRef.current.wallet] : []);
+    const wallets = selected.filter(w => w.useCredit && w.key);
     const walletAction = newId();
     let preparedSale: ApiSale | null = null;
     return perform(async (ctx) => {
@@ -521,7 +529,7 @@ export function usePaymentStage(supplied: PaymentStageOptions): PaymentStageCont
        * (OD-W3). A refusal (`WALLET_EMPTY`, `WALLET_INSUFFICIENT`) stops here,
        * having taken nothing, in the platform's words.
        */
-      if (wallet?.useCredit && wallet.key && stateRef.current.creditSaleId !== sale.id && stateRef.current.outstandingSatang > 0) {
+      if (wallets.length && stateRef.current.creditSaleId !== sale.id && stateRef.current.outstandingSatang > 0) {
         // Staging F3 — the box lane spends through the box; once sent, a sale's
         // credit stays on the lane it was sent on (a retry, a second press).
         const sent = creditLane.current.get(sale.id);
@@ -545,12 +553,14 @@ export function usePaymentStage(supplied: PaymentStageOptions): PaymentStageCont
         let answer: SaleFinaliseResult;
         try {
           creditLane.current.set(sale.id, onBox ? 'box' : 'platform');
+          const selections = wallets.map(w => ({ key: w.key, useCredit: true, ...(w.playCreditOnly ? { playCreditOnly: true } : {}) }));
+          const single = selections.length === 1 && !selections[0]!.playCreditOnly ? selections[0]! : null;
           if (onBox) {
             const held = boxSale ?? laneSale(sale.id);
             if (!held) throw new Error('This sale’s credit was sent to the counter’s box, which no longer holds it.');
-            answer = boxCreditAnswer(await spendWalletOnBox(held, { key: wallet.key, actionId: walletAction }));
+            answer = boxCreditAnswer(await spendWalletOnBox(held, single ? { key: single.key, actionId: walletAction } : { wallets: selections, actionId: walletAction }));
           } else {
-            answer = await spendWalletOnSale(sale.id, walletAction, { key: wallet.key, useCredit: true });
+            answer = await spendWalletOnSale(sale.id, walletAction, single ?? selections);
           }
         } catch (err) {
           // A refusal took nothing, so the sale's credit is not held to the lane
@@ -574,7 +584,8 @@ export function usePaymentStage(supplied: PaymentStageOptions): PaymentStageCont
         }
         if (!current(ctx)) { retain(ctx, { saleId: sale.id }); return; }
         update({ creditSaleId: sale.id });
-        const credit = answer.walletAttempt ?? null;
+        const credits = answer.walletAttempts ?? (answer.walletAttempt ? [answer.walletAttempt] : []);
+        const spends = answer.walletSpends ?? (answer.walletSpend ? [answer.walletSpend] : []);
         /**
          * S2-14a round 3 — THE CREDIT FIGURE IS THE SETTLED ATTEMPT'S. A press
          * retried after a lost answer comes back as a replay: `walletSpend` is
@@ -584,17 +595,20 @@ export function usePaymentStage(supplied: PaymentStageOptions): PaymentStageCont
          * your credit" row read the same figure as the settlement.
          */
         let credited = 0;
-        if (credit && taken(credit) && !stateRef.current.settlements.some((part) => part.attemptId === credit.id)) {
-          update({ settlements: [...stateRef.current.settlements, {
+        const settlements = [...stateRef.current.settlements];
+        for (const [index, credit] of credits.entries()) {
+          if (!taken(credit) || settlements.some(part => part.attemptId === credit.id)) continue;
+          const spend = spends[index];
+          settlements.push({
             attemptId: credit.id, method: WALLET_TENDER_CODE, kind: 'other',
             amountSatang: credit.amountSatang, tenderedSatang: credit.amountSatang, changeSatang: 0,
-            ...(answer.walletSpend ? { walletBalanceAfterSatang: answer.walletSpend.balanceAfterSatang } : {}),
-          }] });
-          credited = credit.amountSatang;
-        } else if (!credit) {
-          credited = answer.walletSpend?.amountSatang ?? 0;
+            ...(spend ? { walletBalanceAfterSatang: spend.balanceAfterSatang } : {}),
+            walletShortCode: wallets[index]?.shortCode ?? null,
+          });
+          credited += credit.amountSatang;
         }
-        update({ creditSatang: stateRef.current.creditSatang + credited });
+        if (!credits.length) credited = spends.reduce((sum, spend) => sum + spend.amountSatang, 0);
+        update({ settlements, creditSatang: stateRef.current.creditSatang + credited });
         if (answer.finalised || answer.sale.status === 'finalised') { await finish(ctx, answer.sale); return; }
         const remaining = answer.outstandingSatang;
         if (remaining === undefined || !money(remaining)) {
@@ -947,10 +961,18 @@ export function usePaymentStage(supplied: PaymentStageOptions): PaymentStageCont
   const recovering = Boolean(options.resumeSaleId && resumedSale.current !== options.resumeSaleId);
   const locked = recovering || Boolean(options.paused) || busy || unresolved(state.attempt) || state.phase === 'blocked';
   const method = state.method ? findPaymentMethod(state.method) : undefined;
-  const walletOption = options.wallet ?? null;
+  const walletOptions = (options.wallets ?? (options.wallet ? [options.wallet] : [])).filter(w => w.useCredit && w.key);
   const creditRefusal = state.saleId && state.creditRefusedSaleId === state.saleId ? (state.creditRefusalMessage ?? null) : null;
-  const creditPendingSatang = walletOption?.useCredit && walletOption.key && !creditRefusal && (!state.saleId || state.creditSaleId !== state.saleId)
-    ? Math.max(0, Math.min(walletOption.previewSatang, state.outstandingSatang)) : 0;
+  const creditPendingSatang = !creditRefusal && (!state.saleId || state.creditSaleId !== state.saleId)
+    ? Math.max(0, Math.min(walletOptions.reduce((sum, w) => sum + w.previewSatang, 0), state.outstandingSatang)) : 0;
+  let left = creditPendingSatang;
+  const creditBands = state.creditSatang ? state.settlements.filter(isCreditSettlement).map(s => ({
+    shortCode: s.walletShortCode ?? null, amountSatang: s.amountSatang,
+  })) : walletOptions.map(w => {
+    const amountSatang = Math.min(left, w.previewSatang);
+    left -= amountSatang;
+    return { shortCode: w.shortCode ?? null, amountSatang };
+  });
   const creditCoversAll = creditPendingSatang > 0 && creditPendingSatang >= state.outstandingSatang;
   // A gateway QR on the display with no money on it. A terminal's tender (card,
   // or the PAX's own QR) is the box's flow and is never offered this.
@@ -972,7 +994,7 @@ export function usePaymentStage(supplied: PaymentStageOptions): PaymentStageCont
       ?? (creditPendingSatang > 0 ? Math.min(state.amountSatang, Math.max(0, state.outstandingSatang - creditPendingSatang)) : state.amountSatang),
       qrPayload: state.qr.qrPayload, qrImageUrl: state.qr.qrImageUrl, expiresAt: state.qr.expiresAt,
       status: state.phase === 'complete' ? 'paid' : locked ? state.phase === 'blocked' ? 'blocked' : 'pending' : state.phase === 'failed' ? 'failed' : 'idle',
-      offline: state.attempt?.offline ?? false, online, creditSatang: state.creditSatang + creditPendingSatang },
+      offline: state.attempt?.offline ?? false, online, creditSatang: state.creditSatang + creditPendingSatang, creditBands },
     selectMethod: (token) => {
       if ((optionsRef.current.resumeSaleId && resumedSale.current !== optionsRef.current.resumeSaleId) || optionsRef.current.paused || stateRef.current.phase === 'busy' || stateRef.current.phase === 'blocked' || unresolved(stateRef.current.attempt) || stateRef.current.phase === 'complete') return;
       const selected = findPaymentMethod(token);

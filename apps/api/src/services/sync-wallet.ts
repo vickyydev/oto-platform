@@ -33,7 +33,7 @@ import { finaliseSale, type ActorContext } from './sale';
 import type { Exec, Tx } from './tx';
 // Read-only use of the landed wallet service: the policy, and the expiry rule
 // the online counter spends under, so the box and the counter agree.
-import { expiredCreditHeld, walletPolicyOf, type CreditLot } from './wallet';
+import { expiredCreditHeld, reservedFoodSatang, walletPolicyOf, type CreditLot } from './wallet';
 import type { ApplyResult, BatchScope, EventHandler, PreparedEvent } from './sync';
 
 /**
@@ -172,6 +172,9 @@ async function walletCacheItemIn(db: Exec, auth: Pick<BoxAuth, 'boxId' | 'operat
           id: walletEntry.id,
           walletId: walletEntry.walletId,
           kind: walletEntry.kind,
+          source: walletEntry.source,
+          paymentAttemptId: walletEntry.paymentAttemptId,
+          playCreditOnly: sql<boolean>`coalesce(${walletEntry.payload}->>'playCreditOnly' = 'true', false)`,
           amountSatang: walletEntry.amountSatang,
           expiresAt: walletEntry.expiresAt,
           createdAt: walletEntry.createdAt,
@@ -182,6 +185,7 @@ async function walletCacheItemIn(db: Exec, auth: Pick<BoxAuth, 'boxId' | 'operat
         .orderBy(desc(walletEntry.createdAt), desc(walletEntry.id))
     : [];
   const lotsOf = new Map<string, CreditLot[]>();
+  const historyOf = new Map<string, typeof lots>();
   // Expiry: what the online counter shows (`creditExpiresAt`) — the `expires_at`
   // the wallet's LATEST credit recorded, a grant or a manager's reactivation,
   // null for `never`. A wallet a manager brought back is live on its
@@ -191,6 +195,9 @@ async function walletCacheItemIn(db: Exec, auth: Pick<BoxAuth, 'boxId' | 'operat
   // life. Rows are newest first, so the first credit seen per wallet is the latest.
   const expiryOf = new Map<string, string | null>();
   for (const e of lots) {
+    const history = historyOf.get(e.walletId) ?? [];
+    history.push(e);
+    historyOf.set(e.walletId, history);
     lotsOf.set(e.walletId, [...(lotsOf.get(e.walletId) ?? []), { kind: e.kind, amountSatang: e.amountSatang, expiresAt: e.expiresAt }]);
     if ((e.kind === 'grant' || e.kind === 'reactivate') && !e.unexpire && !expiryOf.has(e.walletId)) {
       expiryOf.set(e.walletId, e.expiresAt?.toISOString() ?? null);
@@ -240,6 +247,7 @@ async function walletCacheItemIn(db: Exec, auth: Pick<BoxAuth, 'boxId' | 'operat
     id: w.id,
     status: w.status,
     balanceSatang: Math.max(0, w.balanceSatang - expiredCreditHeld(lotsOf.get(w.id) ?? [], now, w.balanceSatang)),
+    reservedFoodSatang: reservedFoodSatang((historyOf.get(w.id) ?? []).reverse(), now),
     expiresAt: expiryOf.get(w.id) ?? null,
     boxSpentSatang: filedOf.get(w.id) ?? 0,
     keys: (keysOf.get(w.id) ?? []).sort((a, b) => (a.k + a.d).localeCompare(b.k + b.d)),
@@ -576,6 +584,9 @@ async function applyWalletSpent(
         saleId: already.saleId,
       });
     }
+    if ((already.payload as { walletId?: string } | null)?.walletId !== payload.walletId || already.amountSatang !== payload.amountSatang) {
+      throw conflict('ACTION_ID_REUSED', 'That credit press already recorded a different wristband or amount', {});
+    }
     // Filed before. The sale may still be open if the close was what failed.
     const anomalies = await closeIfCovered(tx, scope, event, accountId, payload.saleId, payload.receipt, at);
     return { ...done, ...(anomalies?.length ? { anomalies } : {}) };
@@ -645,6 +656,7 @@ async function applyWalletSpent(
       walletId: locked.id,
       boxId,
       source: payload.source,
+      ...(payload.playCreditOnly ? { playCreditOnly: true } : {}),
       spendId: payload.spendId,
       takenByAccountId: accountId,
       actionId: payload.actionId,
@@ -697,6 +709,7 @@ async function applyWalletSpent(
       actorAccountId: accountId,
       payload: {
         askedSatang: payload.amountSatang,
+        ...(payload.playCreditOnly ? { playCreditOnly: true } : {}),
         ...(overdraftSatang > 0 ? { overdraftSatang } : {}),
         ...(putBackSatang > 0 ? { unexpiredSatang: putBackSatang, unexpired } : {}),
         spendId: payload.spendId,
@@ -813,6 +826,24 @@ async function applyWalletSpent(
   return { ...done, ...(anomalies.length ? { anomalies } : {}) };
 }
 
+async function applyWalletGroup(tx: Tx, scope: BatchScope, event: PreparedEvent, payload: OfflineWalletSpent): Promise<ApplyResult> {
+  if (!payload.additionalSpends?.length) return applyWalletSpent(tx, scope, event, payload);
+  const parts = [payload, ...payload.additionalSpends.map(part => ({ ...payload, ...part, playCreditOnly: true }))];
+  if (new Set(parts.map(p => p.walletId)).size !== parts.length || new Set(parts.map(p => p.actionId)).size !== parts.length) {
+    throw conflict('WALLET_DUPLICATE', 'The same wristband or credit press appears twice in the offline order.', {});
+  }
+  // All online and offline writers lock sale first and then wallets in id order.
+  await tx.select({ id: sale.id }).from(sale).where(eq(sale.id, payload.saleId)).for('update');
+  await tx.select({ id: wallet.id }).from(wallet).where(and(eq(wallet.operatorId, scope.auth.operatorId),
+    inArray(wallet.id, parts.map(part => part.walletId)))).orderBy(wallet.id).for('update');
+  const anomalies: NonNullable<ApplyResult['anomalies']> = [];
+  for (const part of parts) {
+    const answer = await applyWalletSpent(tx, scope, event, part);
+    if (answer.anomalies) anomalies.push(...answer.anomalies);
+  }
+  return { entityType: 'wallet', entityId: payload.walletId, ...(anomalies.length ? { anomalies } : {}) };
+}
+
 export const WALLET_HANDLERS: Record<string, EventHandler> = {
   /**
    * A CREDIT A BOX TOOK WITH THE LINK DOWN (S2-14a round 4). Filed once, keyed
@@ -821,7 +852,7 @@ export const WALLET_HANDLERS: Record<string, EventHandler> = {
    */
   [WALLET_SPENT_FACT]: {
     schema: OfflineWalletSpentSchema,
-    apply: (tx, scope, event, payload: OfflineWalletSpent) => applyWalletSpent(tx, scope, event, payload),
+    apply: applyWalletGroup,
   },
 };
 
