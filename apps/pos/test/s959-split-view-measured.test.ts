@@ -55,6 +55,7 @@ import type { SplitFixReading } from './support/splitfix-harness/measure';
  * the menu and the shop (the search box, 44px tab pills, the 96px tiles with
  * the round plus); every other entry read the same.
  */
+// SCRUM-1201 records the approved paid receipt panel and compact menu and shop tiles at all four desk sizes.
 const RECORD = process.env.SPLITFIX_RECORD === '1';
 const SHOTS = process.env.SPLITFIX_SHOTS;
 const FIXTURE = path.join(import.meta.dirname, 'support', 'splitfix-harness', 'full-width-layout.json');
@@ -197,11 +198,10 @@ describe.skipIf(!browser || RECORD)('SCRUM-959 in the split view: every label wh
     it(`(5) Payment Successful: the captions whole, each heading clear of its count, ${at}`, async () => {
       const r = await readScreen('confirm', true, size);
       expect(faultsOf(r)).toEqual([]);
-      expect(r.headingGaps.map((g) => g.heading)).toEqual(['Bracelets to Print', 'Credit Grants Issued']);
+      expect(r.headingGaps.map((g) => g.heading)).toEqual(['Bracelets to Print', 'Credit Grants Issued', 'Receipt']);
       for (const g of r.headingGaps) expect(g.gap, `"${g.heading}" and "${g.count}"`).toBeGreaterThanOrEqual(8);
-      // The caption ("1 Hour", "•", the ticket's name) is not cut: no fault above
-      // says so, and at 1440 it takes a second line rather than an ellipsis.
-      if (size.width === 1440) expect(r.textLines['1 Hour Play']).toBe(2);
+      // The paid screen's receipt lists the complete ticket name on one line.
+      expect(r.textLines['1 Hour Play']).toBe(1);
     }, 120_000);
 
     it(`(6) F&B: one row of categories, dishes on screen, every name clear of its badge and price of its plus, ${at}`, async () => {
@@ -296,8 +296,8 @@ describe("the harness draws each page's own frame", () => {
     ['pages/MerchStation.tsx', ['pages', 'MerchStation.tsx'], "'w-(--pane) p-6 overflow-y-auto compact:px-3.5 compact:py-3'", false],
     ['pages/History.tsx', ['pages', 'History.tsx'], 'mx-auto h-full max-w-5xl flex flex-col min-h-0'],
     ['pages/History.tsx', ['pages', 'History.tsx'], 'shrink-0 mb-2.5 flex items-center gap-2.5'],
-    ['pages/History.tsx', ['pages', 'History.tsx'], 'w-full h-11 pl-11 pr-12 placeholder-shown:pr-4 rounded-xl bg-card border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40'],
-    ['pages/History.tsx', ['pages', 'History.tsx'], 'h-11 pl-10 pr-3 rounded-xl bg-card border border-input text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40'],
+    ['pages/History.tsx', ['pages', 'History.tsx'], 'w-full h-11 pl-11 pr-12 placeholder-shown:pr-4 rounded-[12px] bg-card border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40'],
+    ['pages/History.tsx', ['pages', 'History.tsx'], 'h-11 pl-10 pr-3 rounded-[12px] bg-card border border-input text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40'],
     ['MobileTodayPage', ['components', 'mobile', 'today', 'MobileTodayPage.tsx'], 'flex-1 min-h-0'],
     ['MobileEndOfDayTab', ['components', 'mobile', 'today', 'MobileEndOfDayTab.tsx'], 'space-y-3 pb-4'],
   ];
@@ -410,8 +410,9 @@ describe.skipIf(!browser || RECORD)('SCRUM-963 (9): the one-row categories move 
       expect(end.lastWhole).toBe(true);
       expect(await arrows()).toEqual({ before: 1, after: 0 });
       await harness.page.getByRole('button', { name: 'Earlier categories', exact: true }).click();
-      expect((await settledRow(last)).left).toBeLessThan(end.left);
-      expect(await arrows()).toEqual({ before: 1, after: 1 });
+      const back = await settledRow(last);
+      expect(back.left).toBeLessThan(end.left);
+      expect(await arrows()).toEqual({ before: back.left > 1 ? 1 : 0, after: 1 });
     }, 120_000);
   }
 

@@ -2063,6 +2063,7 @@ describe('the seam between this and the till', () => {
       '/sales/{id}',
       '/sales/{id}/extensions',
       '/sales/{id}/extensions/{extensionId}/bands',
+      '/sales/{id}/extensions/{extensionId}/pay-later',
       // SCRUM-1204 — Add Drop-Off for a child already inside, and its list on the sale.
       '/sales/{id}/supervision-additions',
       // SCRUM-1204 — an abandoned Add Drop-Off resumed by any staff member at that till.

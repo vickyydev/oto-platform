@@ -145,7 +145,9 @@ describe('6 — a prepaid meal’s name on the order panel is legible', () => {
     expect(prepaid).toEqual(expect.arrayContaining(['truncate', 'text-foreground', 'dark:text-violet-100']));
     expect(prepaid).not.toContain('text-violet-100');
     // Its sibling line's name: the same ink, by inheritance.
-    expect(out).toMatch(/<span class="truncate">Juice<\/span>/);
+    const nameClasses = /<span class="([^"]*)">Juice<\/span>/.exec(out)?.[1]?.split(' ');
+    expect(nameClasses).toContain('truncate');
+    expect(nameClasses?.filter((cls) => /(?:^|:)text-(?:violet|foreground)/.test(cls))).toEqual([]);
     // The prepaid look itself is unchanged: the tinted row, the gift, the badge and the ฿0.
     expect(out).toContain('bg-violet-500/10 border-violet-500/40');
     expect(out).toContain('Already paid at check-in');

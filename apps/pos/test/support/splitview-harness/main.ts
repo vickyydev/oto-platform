@@ -120,7 +120,7 @@ function PaymentScreen() {
     total: 1040, selectedMethod: stage.state.method, onSelectMethod: noop, onComplete: noop, onBack: noop,
     paymentStage: stage,
     // As the counter till passes them (`pages/Till.tsx`): Save as partly paid once Partial payment is on.
-    holdControls: h(HoldSaleButtons, { holdReason: null, partPaidReason: null, showPartPaid: partPaidShown(stage.state.partial, 0), onHold: noop, onSavePartPaid: noop }),
+    headerActions: h(HoldSaleButtons, { compact: true, holdReason: null, partPaidReason: null, showPartPaid: partPaidShown(stage.state.partial, 0), onHold: noop, onSavePartPaid: noop }),
   });
 }
 

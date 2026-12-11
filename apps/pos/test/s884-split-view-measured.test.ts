@@ -47,6 +47,7 @@ import type { Box, Reading } from './support/splitview-harness/measure';
  * layout only for a deliberate change to it, on Windows, from the commit
  * before the change: SPLITVIEW_RECORD=1.
  */
+// SCRUM-1201 records the live till's compact Hold action in the payment heading.
 const RECORD = process.env.SPLITVIEW_RECORD === '1';
 const REPORT = process.env.SPLITVIEW_REPORT;
 /** A folder to save a picture of every screen read into, for a person to look at. */
@@ -429,7 +430,7 @@ describe("the harness draws the till's own frame", () => {
         }));
         return /<div class="(mt-auto pt-6 [^"]*)"><button/.exec(html)?.[1] ?? '';
       };
-      const prototypeRow = 'mt-auto pt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4';
+      const prototypeRow = 'mt-auto pt-6 compact:pt-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4';
       expect(foot(false)).toBe(prototypeRow);
       expect(foot()).toBe(`${prototypeRow} md:@max-xl:sticky md:@max-xl:bottom-0 md:@max-xl:z-10 md:@max-xl:pb-1 md:@max-xl:bg-background md:@max-xl:bg-linear-to-b md:@max-xl:from-card/30 md:@max-xl:to-card/30`
         // SCRUM-1203: and in a window 768 to 1279 wide (an iPad held sideways).
