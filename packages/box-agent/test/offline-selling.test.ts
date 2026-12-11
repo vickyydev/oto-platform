@@ -860,6 +860,34 @@ test('SCRUM-1246: an offline sale and its requested prep reprint each send one l
   }
 });
 
+test('SCRUM-1265: an offline No Serve order keeps both flags, its receipt and no prep copies on retry', async () => {
+  const box = await openSellingBox({ staffCheck: true });
+  try {
+    const cart = { channel: 'fnb', pickupCode: '5', takeaway: true, noServe: true,
+      items: [{ id: uuidv7(), productId: LATTE, quantity: 1, modifiers: [{ groupId: MILK, optionIds: [OAT] }] }] };
+    const total = await quote(box, cart);
+    assert.equal(total, await quote(box, { ...cart, takeaway: false, noServe: false }));
+    const saleId = uuidv7();
+    const actionId = uuidv7();
+    const body = { saleId, actionId, cart: { ...cart, expectedTotalSatang: total },
+      tender: { actionId, method: 'cash', kind: 'cash', amountSatang: total, tenderedSatang: total } };
+    const answer = await send(box, 'sale.finalise', body);
+    assert.deepEqual(answer.printing.jobs.map(j => j.kind), ['receipt']);
+    const saved = await box.agent.sales()!.recorded(saleId);
+    const line = saved!.snapshot!.lines[0]!;
+    assert.equal(line.payload?.pickupCode, '5');
+    assert.equal(line.payload?.takeaway, true);
+    assert.equal(line.payload?.noServe, true);
+    await send(box, 'sale.finalise', body);
+    await assert.rejects(box.bridge.intent(STATION_ID, box.caller, intent('sale.reprint', { saleId, kind: 'prep', reason: 'ZZ TEST no serve' })),
+      { code: 'REPRINT_NOTHING_TO_REPRINT' });
+    assert.equal(box.agent.printing()!.printouts(ZZ_BAR).length, 0);
+    assert.equal(box.agent.printing()!.printouts(ZZ_CHECK).length, 0);
+  } finally {
+    box.close();
+  }
+});
+
 test('an F&B order prints its prep ticket at its station with the pick-up code', async () => {
   const box = await openSellingBox();
   try {

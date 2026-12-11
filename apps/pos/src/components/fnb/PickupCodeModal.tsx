@@ -10,7 +10,8 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { NumberKeypad } from '@/components/till/NumberKeypad';
-import { Hash } from 'lucide-react';
+import { Box, CupSoda, Hash } from 'lucide-react';
+import type { FoodPickupOptions } from '@oto/shared';
 import { bahtText } from '@/lib/bahtText';
 
 /**
@@ -43,21 +44,28 @@ interface PickupCodeModalProps {
   open: boolean;
   total: number;
   initialCode?: string;
+  initialOptions?: FoodPickupOptions;
+  hasPrepItems?: boolean;
   initialClaimId?: string | null;
   stationId?: string | null;
   onOpenChange: (open: boolean) => void;
-  onConfirm: (code: string, claimId?: string) => void;
+  onConfirm: (code: string, claimId: string | undefined, options: FoodPickupOptions) => void;
 }
 
 export function PickupCodeModal({
   open,
   total,
   initialCode = '',
+  initialOptions,
+  hasPrepItems = false,
   initialClaimId,
   stationId,
   onOpenChange,
   onConfirm,
 }: PickupCodeModalProps) {
+  const initialTakeaway = initialOptions?.takeaway === true;
+  const initialNoServe = initialOptions?.noServe === true;
+  const [options, setOptions] = useState({ takeaway: initialTakeaway, noServe: initialNoServe });
   const [code, setCode] = useState(initialCode);
   const [message, setMessage] = useState('');
   const [checking, setChecking] = useState(false);
@@ -68,23 +76,24 @@ export function PickupCodeModal({
     if (!open) return;
     claim.current = initialClaimId || idemKey();
     setCode(initialCode);
+    setOptions({ takeaway: initialTakeaway, noServe: initialNoServe });
     setMessage('');
     setChecking(false);
     return () => { pending.current = null; };
-  }, [open, initialCode, initialClaimId, stationId]);
+  }, [open, initialCode, initialClaimId, initialTakeaway, initialNoServe, stationId]);
 
   const canConfirm = code.trim().length > 0;
 
   const handleConfirm = async () => {
     if (!canConfirm || checking) return;
-    if (!stationId) { onConfirm(code.trim()); return; }
+    if (!stationId) { onConfirm(code.trim(), undefined, options); return; }
     const request = {};
     pending.current = request;
     setChecking(true);
     try {
       const outcome = await confirmPickupCode(code.trim(), claim.current);
       if (request !== pending.current) return;
-      if (outcome.go) onConfirm(code.trim(), outcome.claimId);
+      if (outcome.go) onConfirm(code.trim(), outcome.claimId, options);
       else setMessage(outcome.message);
     } finally { if (request === pending.current) setChecking(false); }
   };
@@ -96,21 +105,37 @@ export function PickupCodeModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[440px] max-h-[90dvh] overflow-y-auto rounded-[20px] bg-background">
         <DialogHeader>
-          <DialogTitle className="text-[22px] font-extrabold">Pick-up Code</DialogTitle>
+          <DialogTitle className="text-[22px] font-extrabold">Pick-up code</DialogTitle>
           <DialogDescription>
-            Key in the pick-up code for this order. It prints on the receipt and goes to the
-            kitchen &amp; bar.
+            Prints on the receipt and goes to the kitchen &amp; bar.
           </DialogDescription>
         </DialogHeader>
 
+        <div className="grid grid-cols-2 gap-2">
+          {([{ name: 'takeaway', label: 'Takeaway', Icon: Box }, { name: 'noServe', label: 'No Serve', Icon: CupSoda }] as const)
+            .map(({ name, label, Icon }) => (
+              <button key={name} type="button" role="switch" aria-label={label} aria-checked={options[name]} disabled={checking}
+                onClick={() => setOptions(current => ({ ...current, [name]: !current[name] }))}
+                className={`flex min-w-0 items-center gap-2 rounded-xl border p-2.5 text-sm font-bold ${options[name] ? 'border-primary bg-primary/5' : 'bg-card'}`}>
+                <span className="rounded-lg bg-muted p-2"><Icon className="size-4" /></span>
+                <span>{label}</span>
+                <span aria-hidden="true" className={`ml-auto flex h-5 w-9 shrink-0 items-center rounded-full px-0.5 ${options[name] ? 'justify-end bg-primary' : 'bg-muted-foreground/40'}`}>
+                  <span className="size-4 rounded-full bg-white" />
+                </span>
+              </button>
+            ))}
+        </div>
+        {options.noServe && hasPrepItems && <p role="status" className="text-sm text-muted-foreground">No kitchen or bar slip will print for this order.</p>}
+
         <div className="flex items-center justify-center my-1">
-          <div className="flex w-full items-center gap-2.5 min-h-16 px-6 rounded-[14px] border-[1.5px] border-primary bg-card justify-center">
+          <div className="relative flex w-full items-center gap-2.5 min-h-16 px-6 rounded-[14px] border-[1.5px] border-primary bg-card justify-center">
             <Hash className="w-6 h-6 text-primary shrink-0" />
             {code ? (
               <span className="text-[32px] font-extrabold tabular-nums tracking-widest">{code}</span>
             ) : (
               <span className="text-2xl text-muted-foreground">enter code</span>
             )}
+            {options.takeaway && <span className="absolute right-3 rounded-full bg-primary/10 px-2 py-1 text-xs font-bold text-primary">TAKEAWAY</span>}
           </div>
         </div>
 
@@ -138,7 +163,7 @@ export function PickupCodeModal({
             disabled={!canConfirm || checking}
             onClick={handleConfirm}
           >
-            {checking ? 'Saving the number…' : <>Continue to Payment • ฿{bahtText(total)}</>}
+            {checking ? 'Saving the number…' : <>Continue to payment · ฿{bahtText(total)}</>}
           </Button>
         </div>
       </DialogContent>

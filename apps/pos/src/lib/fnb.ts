@@ -140,6 +140,7 @@ export function buildPrepTickets(
   order: FnbOrder,
   categories: MenuCategoryDef[] = getMenuCategories()
 ): PrepTicket[] {
+  if (order.noServe) return [];
   const byStation: Record<PrintingStation, FnbOrderLine[]> = { kitchen: [], bar: [] };
   for (const line of order.lines) {
     const station = effectivePrepStation(line.menuItem, categories);

@@ -69,6 +69,8 @@ export interface SalePrintLine {
     note?: string;
     prepStation?: string;
     pickupCode?: string;
+    takeaway?: boolean;
+    noServe?: boolean;
     doorChoice?: { service: string; arrival?: string };
     /** SCRUM-1203 — the campaign the line was sold under (api `services/campaigns.ts`). */
     campaign?: { name?: string; voucherRequired?: boolean; mode?: string; goldenOption?: string | null; goldenSoldNow?: boolean };
@@ -298,7 +300,19 @@ export interface SalePrepLine extends SalePrintedLine {
   options?: string[];
 }
 
+export interface FoodPickupOptions {
+  takeaway?: boolean;
+  noServe?: boolean;
+}
+
+/** The options apply to the whole order. Every F&B line stores them with its pickup number. */
+export function foodPickupOptionsOf(lines: readonly { kind: string; payload?: unknown }[]): FoodPickupOptions {
+  const payload = lines.find(line => line.kind === 'fnb_item')?.payload as FoodPickupOptions | null | undefined;
+  return { ...(payload?.takeaway === true && { takeaway: true }), ...(payload?.noServe === true && { noServe: true }) };
+}
+
 export interface SaleReceiptDocument {
+  foodPickupLabel?: string;
   childPickupReference?: string;
   childPickupTimes?: string[];
   title: string;
@@ -373,6 +387,7 @@ export interface SaleReceiptDiscountRow {
 export interface SalePrepDocument {
   title: string;
   orderRef: string;
+  takeaway?: boolean;
   time: string;
   holderName?: string;
   allergiesMedical?: string;
@@ -705,6 +720,7 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
   const pickupTimes = snapshot.receiptNumber && (childOnlyAdmission(snapshot.lines.filter(line => line.ticket))
     || snapshot.lines.some(line => line.kind === 'service_fee' && line.pickupStay))
     ? childPickupTimes(snapshot) : [];
+  const food = snapshot.lines.find(line => line.kind === 'fnb_item')?.payload;
   const named = snapshot.operatorName && snapshot.branchName;
   return {
     title: copy ? 'Receipt (copy)' : 'Receipt',
@@ -716,6 +732,7 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
       ...(included > 0 ? ['VAT included'] : []),
     ],
     receiptNumber: snapshot.receiptNumber ?? undefined,
+    ...(food?.pickupCode ? { foodPickupLabel: food.takeaway ? `TAKEAWAY - #${food.pickupCode}` : `Pick-up #${food.pickupCode}` } : {}),
     ...(pickupTimes.length ? { childPickupReference: childPickupReference(snapshot.saleId) ?? undefined, childPickupTimes: pickupTimes } : {}),
     dateTime: stampIn(new Date(snapshot.at), snapshot.timezone),
     staffName: snapshot.staffName ?? undefined,
@@ -755,6 +772,7 @@ export function salePrepDocument(
   const holder = snapshot.bandHolder ?? null;
   return {
     title: ticket?.title ?? (station === 'kitchen' ? 'Kitchen' : 'Bar'),
+    ...(pickup && foodPickupOptionsOf(lines).takeaway ? { takeaway: true } : {}),
     orderRef: pickup ?? snapshot.receiptNumber ?? snapshot.saleId.slice(-6),
     time: hhmm(at, snapshot.timezone),
     holderName: holder ? holder.name || undefined : printedMemberName(snapshot),
@@ -902,6 +920,7 @@ export function salePrintRequests(snapshot: SalePrintSnapshot): SalePrintRequest
     }
   }
   const fnb = snapshot.lines.filter((l) => l.kind === 'fnb_item');
+  if (foodPickupOptionsOf(fnb).noServe) return requests;
   for (const ticket of groupPrepTickets(
     fnb.map((l) => ({ id: l.id, prepStation: l.payload?.prepStation ?? null })),
   )) {
@@ -925,6 +944,7 @@ export function salePrintDocumentOf(
       return { kind: 'receipt', data: saleReceiptDocument(snapshot, copy) };
     case 'kitchen_ticket':
     case 'bar_ticket':
+      if (foodPickupOptionsOf(snapshot.lines).noServe) return null;
       return {
         kind: request.kind,
         data: salePrepDocument(snapshot, request.kind === 'kitchen_ticket' ? 'kitchen' : 'bar', copy),

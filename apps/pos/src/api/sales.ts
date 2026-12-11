@@ -278,6 +278,8 @@ export interface SaleCartPayload {
    * platform writes carries it too.
    */
   pickupCode?: string | null;
+  takeaway?: boolean;
+  noServe?: boolean;
   pickupClaimId?: string;
   promos: SaleCartPromoPayload[];
   /**
@@ -1102,6 +1104,8 @@ export function buildCartPayload(
 export interface ItemCartIdentity extends CartIdentity {
   channel: 'fnb' | 'shop';
   pickupCode?: string | null;
+  takeaway?: boolean;
+  noServe?: boolean;
   pickupClaimId?: string | null;
   /** SCRUM-494 — the scanned band's stay (`Wristband.stayId`) and the food-consent override. */
   bandHolder?: { checkinId: string; foodOverride?: boolean } | null;
@@ -1175,6 +1179,8 @@ export function buildItemCartPayload(
     items,
     // Omitted rather than sent as null: the route declares it optional, not
     // nullable, and a null would be refused by the schema before anything read it.
+    ...(identity.takeaway && { takeaway: true }),
+    ...(identity.noServe && { noServe: true }),
     ...(identity.pickupCode ? { pickupCode: identity.pickupCode } : {}),
     ...(identity.pickupClaimId ? { pickupClaimId: identity.pickupClaimId } : {}),
     // The codes this station holds, in the engine's terms. Empty when it holds

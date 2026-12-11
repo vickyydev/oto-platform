@@ -566,7 +566,7 @@ describe('an order with food on it is not closed without a pick-up code', () => 
     expect(committed.statusCode).toBe(200);
     expect(committed.json().pickupCode).toBeNull();
 
-    const refused = await finalise(saleId, { method: 'cash' });
+    const refused = await finalise(saleId, { method: 'cash', noServe: true });
     expect(refused.statusCode).toBe(409);
     expect(refused.json().error.code).toBe('PICKUP_CODE_REQUIRED');
 
@@ -589,6 +589,31 @@ describe('an order with food on it is not closed without a pick-up code', () => 
     expect(detail.json().pickupCode).toBe('42');
     const lines = await linesOf(saleId);
     expect((lines[0]!.payload as { pickupCode?: string }).pickupCode).toBe('42');
+  });
+
+  it('keeps both pickup options through save, edit, finalise and History without changing totals or routing prep', async () => {
+    const id = newId();
+    const items = [itemLine('FB-FRIES', 1, { modifiers: [choose('FB-FRIES', 'Sauces', 'Ketchup')] }),
+      itemLine('FB-SODA', 1, { modifiers: [choose('FB-SODA', 'Ice', 'Normal ice')] })];
+    const control = await commit({ id: newId(), pickupCode: '5', items });
+    const committed = await commit({ id, pickupCode: '5', takeaway: true, items });
+    expect(committed.statusCode).toBe(200);
+    expect(committed.json().sale.totals).toEqual(control.json().sale.totals);
+    const detail = async () => (await ctx.app.inject({ method: 'GET', url: `/sales/${id}`, headers: { cookie } })).json();
+    expect(await detail()).toMatchObject({ pickupCode: '5', takeaway: true });
+    const closed = await finalise(id, { method: 'cash', noServe: true });
+    expect(closed.statusCode, closed.body).toBe(200);
+    const saved = await detail();
+    expect(saved).toMatchObject({ pickupCode: '5', takeaway: true, noServe: true, sale: { totals: control.json().sale.totals } });
+    expect(saved.printJobs.map((j: { kind: string }) => j.kind)).toContain('receipt');
+    expect(saved.printJobs.map((j: { kind: string }) => j.kind)).not.toEqual(expect.arrayContaining(['kitchen_ticket']));
+    expect(saved.printJobs.map((j: { kind: string }) => j.kind)).not.toEqual(expect.arrayContaining(['bar_ticket']));
+    const food = (await linesOf(id)).filter(line => line.kind === 'fnb_item');
+    expect(food).toHaveLength(2);
+    for (const line of food) expect(line.payload).toMatchObject({ pickupCode: '5', takeaway: true, noServe: true });
+    const replay = await finalise(id, { method: 'cash', takeaway: false, noServe: false });
+    expect(replay.statusCode).toBe(200);
+    expect(await detail()).toMatchObject({ takeaway: true, noServe: true });
   });
 
   it('closes an order whose cart carried the code, with nothing typed at the cash step', async () => {

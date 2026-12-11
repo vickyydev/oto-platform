@@ -353,6 +353,8 @@ const Cart = z.object({
    * step for a sale committed without one.
    */
   pickupCode: z.string().max(12).optional(),
+  takeaway: z.boolean().optional(),
+  noServe: z.boolean().optional(),
   pickupClaimId: z.string().uuid().optional(),
   manualDiscounts: z.array(ManualDiscount).max(20).default([]),
   promos: z.array(Promo).max(10).default([]),
@@ -437,6 +439,8 @@ const FinaliseBody = Tender.extend({
   actionId: z.string().min(1).max(200).optional(),
   /** S2-09b — the pick-up code, for a food order committed without one. */
   pickupCode: z.string().max(12).optional(),
+  takeaway: z.boolean().optional(),
+  noServe: z.boolean().optional(),
   /**
    * S2-14a round 2 — the scanned wallet and "use credit" (or an exact figure).
    * The platform writes the wallet tender itself, first; the tender above, if
@@ -764,6 +768,8 @@ export async function saleRoutes(app: App): Promise<void> {
           tender,
           actionId:
             body.actionId ?? (typeof headerActionId === 'string' ? headerActionId : null) ?? null,
+          ...(body.takeaway !== undefined && { takeaway: body.takeaway }),
+          ...(body.noServe !== undefined && { noServe: body.noServe }),
           ...(body.pickupCode ? { pickupCode: body.pickupCode } : {}),
           ...(body.wallet ? { wallet: body.wallet } : {}),
           // SCRUM-494 — the counter is confirming now: a prepaid line it can no longer serve is refused.

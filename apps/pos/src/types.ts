@@ -1322,6 +1322,8 @@ export interface FnbOrder {
   discounts?: Discount[];
   total: number;
   pickupCode: string;
+  takeaway?: boolean;
+  noServe?: boolean;
   // Free-text whole-order note (e.g. "birthday — bring a sparkler"). Shown on the
   // customer display, the receipt, and BOTH prep tickets (kitchen + bar).
   orderNote?: string;

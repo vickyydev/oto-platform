@@ -39,6 +39,8 @@ describe('Add to this order', () => {
   it('opens the food station or the shop empty, linked to the order', () => {
     const target = additionTargetOf(detail(), null);
     expect(additionHandoff(detail(), 'fnb', target)).toMatchObject({ kind: 'fnb', lines: [], addTo: target });
+    const food = { ...detail(), pickupCode: '5', takeaway: true, noServe: true };
+    expect(additionHandoff(food, 'fnb', target)).toMatchObject({ kind: 'fnb', pickupCode: '5', takeaway: true, noServe: true });
     // The shop carries the order's customer over, as the window says.
     expect(additionHandoff(detail(), 'shop', target, member)).toEqual({
       kind: 'shop', branchId: BRANCH, addTo: target,

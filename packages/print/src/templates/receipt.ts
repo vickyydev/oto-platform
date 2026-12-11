@@ -94,6 +94,7 @@ export function buildReceipt({ template, creditTemplate, data, device }: Receipt
     blocks.push(divider(T.ruleDots));
     blocks.push(...receiptNumberRow(data, device.widthDots));
   }
+  if (data.foodPickupLabel) blocks.push(text(data.foodPickupLabel, T.heading, 'center'));
   if (data.staffName) blocks.push(text(`Served by ${data.staffName}`, T.small));
   if (data.memberNickname) blocks.push(text(`Member: ${data.memberNickname}`, T.small));
 

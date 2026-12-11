@@ -37,6 +37,7 @@ import {
   extraCreditForOf,
   isPartyDepositAttempt,
   eventBandDocument,
+  foodPickupOptionsOf,
   groupPrepTickets,
   missedPrepJobs,
   isPartyTicketLine,
@@ -1190,7 +1191,7 @@ export async function reprintSale(
       reprintOf: job.id, reprintReason: 'Missed prep ticket' } });
   } else if (input.kind === 'prep') {
     // A prepaid line set aside at the close was never served: no prep ticket names it.
-    const fnb = lines.filter((l) => l.kind === 'fnb_item' && !isPrepaidSetAside(l));
+    const fnb = foodPickupOptionsOf(lines).noServe ? [] : lines.filter((l) => l.kind === 'fnb_item' && !isPrepaidSetAside(l));
     for (const ticket of groupPrepTickets(fnb.map((l) => ({ id: l.id, prepStation: prepStationOf(l) })))) {
       const kind: PrintKind = ticket.station === 'kitchen' ? 'kitchen_ticket' : 'bar_ticket';
       requests.push({

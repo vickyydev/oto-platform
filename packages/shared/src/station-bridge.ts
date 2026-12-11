@@ -639,6 +639,8 @@ const BridgeCartBodySchema = z.object({
   /** SCRUM-494 — the stay of the band the F&B order was taken against. */
   bandHolder: CartBandHolderSchema.nullish(),
   pickupCode: z.string().max(12).optional(),
+  takeaway: z.boolean().optional(),
+  noServe: z.boolean().optional(),
   manualDiscounts: z.array(BridgeManualDiscountSchema).max(20).default([]),
   promos: z.array(BridgePromoSchema).max(10).default([]),
   promoCodes: z.array(z.string().min(1).max(40)).max(10).default([]),

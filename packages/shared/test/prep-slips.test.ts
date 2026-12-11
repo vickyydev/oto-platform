@@ -229,3 +229,14 @@ describe("a party's slips after a change", () => {
     expect(prepSlipTargets(slips)).toEqual([]);
   });
 });
+
+it('preserves takeaway on refund slips and suppresses every No Serve correction', () => {
+  const order = snapshot();
+  for (const item of order.lines) item.payload = { ...item.payload, takeaway: true };
+  const input = { snapshot: order, refund: { number: 'ZZ TEST', coveredLineIds: ['l1'], earlierLineIds: [], full: false, byName: 'ZZ TEST' }, time: '14:00' };
+  const rendered = refundPrepSlips(input);
+  expect(rendered.kitchen.void).toMatchObject({ takeaway: true, orderRef: '42' });
+  expect(rendered.kitchen.updated).toMatchObject({ takeaway: true, orderRef: '42' });
+  for (const item of order.lines) item.payload = { ...item.payload, noServe: true };
+  expect(prepSlipTargets(refundPrepSlips(input))).toEqual([]);
+});

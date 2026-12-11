@@ -51,6 +51,8 @@ import { FnbPayment, fnbPaymentResult, walletBalanceAfter } from '@/components/f
 import { walletKeyOf } from '@/api/wallet';
 import { FnbConfirmation } from '@/components/fnb/FnbConfirmation';
 import { FoodConsentModal } from '@/components/fnb/FoodConsentModal';
+import { effectivePrepStation } from '@/lib/menu';
+import type { FoodPickupOptions } from '@oto/shared';
 import { PickupCodeModal } from '@/components/fnb/PickupCodeModal';
 import { ManualDiscountModal } from '@/components/shared/ManualDiscountModal';
 import { HandToCustomer } from '@/components/mobile/HandToCustomer';
@@ -109,6 +111,8 @@ export function MobileOrderStation() {
     }
     setWristband(correction.wristband ?? null);
     setCart(correction.lines.map((line) => ({ ...line, id: `line-${lineCounter++}` })));
+    setPickupOptions({ takeaway: correction.takeaway, noServe: correction.noServe });
+    setPickupCode(correction.pickupCode ?? '');
     setOrderNote(correction.note ?? '');
     if (correction.notice) toast({ title: 'Complete the corrected order', description: correction.notice, duration: 20000 });
     setStage('order');
@@ -122,6 +126,7 @@ export function MobileOrderStation() {
   const [receiptNumber, setReceiptNumber] = useState<string | null>(null);
   const [platformPrintJobs, setPlatformPrintJobs] = useState<ApiSalePrintJob[] | null>(null);
   const [newBalance, setNewBalance] = useState<number | null>(null);
+  const [pickupOptions, setPickupOptions] = useState<FoodPickupOptions>({});
   const [pickupCode, setPickupCode] = useState('');
   const [pickupClaimId, setPickupClaimId] = useState<string | null>(null);
   const [showPickupModal, setShowPickupModal] = useState(false);
@@ -145,13 +150,14 @@ export function MobileOrderStation() {
     if (!branchId || !station?.stationId || !operator) return null;
     return {
       branchId, stationId: station.stationId, tier: getDefaultTier()?.id ?? 'tourist', channel: 'fnb',
+      ...pickupOptions,
       pickupCode: pickupCode || null, memberId: null, customerPhone: null, customerNickname: null,
       pickupClaimId,
       accountId: operator.id, accountName: operator.name,
       // SCRUM-494 — the band's child: their own allergy line on the prep ticket, their prepaid items.
       bandHolder: bandHolderOf(wristband, foodOverride),
     };
-  }, [branch.id, station?.stationId, operator, pickupCode, pickupClaimId, wristband, foodOverride]);
+  }, [branch.id, station?.stationId, operator, pickupOptions, pickupCode, pickupClaimId, wristband, foodOverride]);
   const foodRecovery = useRecalledFoodPayment(orderIdentity?.branchId, orderIdentity?.stationId, operator?.id);
   const orderQuote = useItemCartQuote({ kind: 'fnb', lines, manualDiscounts, identity: orderIdentity, enabled: !locked && stage !== 'confirmation' });
   const { total, manualAmounts } = orderQuote.totals;
@@ -370,6 +376,7 @@ export function MobileOrderStation() {
     setReceiptNumber(null);
     setPlatformPrintJobs(null);
     setNewBalance(null);
+    setPickupOptions({});
     setPickupCode('');
     setPickupClaimId(null);
     setShowPickupModal(false);
@@ -382,7 +389,8 @@ export function MobileOrderStation() {
   };
 
   // Pickup code confirmed → show customer review via HandToCustomer
-  const handlePickupConfirm = (code: string, claimId?: string) => {
+  const handlePickupConfirm = (code: string, claimId: string | undefined, options: FoodPickupOptions) => {
+    setPickupOptions(options);
     setPickupClaimId(claimId ?? null);
     setPickupCode(code);
     setShowPickupModal(false);
@@ -445,6 +453,7 @@ export function MobileOrderStation() {
       lines: displayLines,
       manualDiscounts,
       total: written.totals.grossSatang / 100,
+      ...pickupOptions,
       pickupCode,
       orderNote: orderNote.trim() || undefined,
       payment,
@@ -751,6 +760,8 @@ export function MobileOrderStation() {
       <PickupCodeModal
         open={showPickupModal}
         total={total}
+        initialOptions={pickupOptions}
+        hasPrepItems={lines.some(line => effectivePrepStation(line.menuItem) !== 'none')}
         initialCode={pickupCode}
         initialClaimId={pickupClaimId}
         stationId={station?.stationId}

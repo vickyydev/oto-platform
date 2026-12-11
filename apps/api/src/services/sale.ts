@@ -43,6 +43,8 @@ import {
   type StationKind,
 } from '@oto/db';
 import {
+  foodPickupOptionsOf,
+  type FoodPickupOptions,
   addOnUnitPrice,
   businessDate,
   cartUnits,
@@ -420,6 +422,8 @@ export interface CartInput {
    * F&B line can be finalised — see `assertPickupCode`.
    */
   pickupCode?: string;
+  takeaway?: boolean;
+  noServe?: boolean;
   pickupClaimId?: string;
   manualDiscounts?: ManualDiscountInput[];
   /**
@@ -967,6 +971,8 @@ export interface SaleLinePayload {
   prepStation?: PrepStation;
   /** The order's pick-up code, on every F&B line so each prep ticket carries it. */
   pickupCode?: string;
+  takeaway?: boolean;
+  noServe?: boolean;
   /**
    * S2-10b — on the free item a voucher put on the bill: which voucher, so the
    * receipt, a refund and a report can say why this line cost nothing.
@@ -2544,6 +2550,7 @@ export async function priceCart(
     snapshotPriced,
     new Map(itemLines.map((item) => [item.cartLineId, item])),
     pickupCode,
+    { takeaway: input.takeaway, noServe: input.noServe },
     voucherLines,
     extraCredits,
     new Map((input.lines ?? []).flatMap(line => line.doorChoice ? [[line.id, line.doorChoice] as const] : [])),
@@ -2706,6 +2713,7 @@ function buildPricedLines(
   /** S2-09b — the F&B and shop lines, by cart line id. See `resolveItemLines`. */
   itemLines: ReadonlyMap<string, ResolvedItemLine>,
   pickupCode: string | null,
+  pickupOptions: FoodPickupOptions,
   /** S2-10b — the free item a voucher put on the bill, by cart line id. */
   voucherLines: ReadonlyMap<string, { id: string; code: string; productId: string }> = new Map(),
   /** SCRUM-1048 — the extra food credit lines, by cart line id. See `extraCreditLinesOf`. */
@@ -2805,7 +2813,11 @@ function buildPricedLines(
               // The pick-up code is the ORDER's, and it is stamped on every F&B
               // line because each prep station's ticket is built from the lines
               // that route to it and has to print the code the guest holds.
-              ...(item.kind === 'fnb_item' && pickupCode ? { pickupCode } : {}),
+              ...(item.kind === 'fnb_item' && {
+                ...(pickupCode && { pickupCode }),
+                ...(pickupOptions.takeaway && { takeaway: true }),
+                ...(pickupOptions.noServe && { noServe: true }),
+              }),
             }
           : creditFor
             ? { ...plain, creditFor }
@@ -4873,6 +4885,8 @@ export interface FinaliseSaleInput {
    * the trap the station's code prefix already taught this file.
    */
   pickupCode?: string;
+  takeaway?: boolean;
+  noServe?: boolean;
   /**
    * S2-11 — `skip` for a sale whose paper was already printed where it was
    * taken (the offline replay). Everything else routes its printing.
@@ -5116,13 +5130,16 @@ export async function finaliseSale(
    * moves, so writing the code onto the lines is not caught by
    * `pos.sale_line_freeze`.
    */
-  if (fnbLines.length > 0 && !pickupCode) {
-    pickupCode = normalisePickupCode(input.pickupCode);
+  if (fnbLines.length > 0 && (!pickupCode || input.takeaway !== undefined || input.noServe !== undefined)) {
+    pickupCode ??= normalisePickupCode(input.pickupCode);
     if (!pickupCode) pickupCodeRequired();
     for (const line of fnbLines) {
       await tx
         .update(saleLine)
-        .set({ payload: { ...((line.payload as SaleLinePayload | null) ?? {}), pickupCode } })
+        .set({ payload: { ...((line.payload as SaleLinePayload | null) ?? {}), pickupCode,
+          ...(input.takeaway !== undefined && { takeaway: input.takeaway }),
+          ...(input.noServe !== undefined && { noServe: input.noServe }),
+        } })
         .where(eq(saleLine.id, line.id));
     }
   }
@@ -6363,6 +6380,7 @@ export async function getSaleDetail(
      */
     issuedVouchers: await issuedVouchersOfSale(db, saleId),
     /** S2-09b — the code the guest holds, from the F&B lines that carry it. */
+    ...foodPickupOptionsOf(lines),
     pickupCode: recordedPickupCode(lines.filter((line) => line.kind === 'fnb_item')),
     attempts,
     taxBreakdown: row.taxBreakdown,

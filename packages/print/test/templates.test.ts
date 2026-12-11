@@ -165,6 +165,15 @@ describe('toggling a field changes the next printout', () => {
     creditGrants: ['฿100 credit'],
   };
 
+  it('shows food pickup instructions on the receipt and its copy, separate from the receipt number', () => {
+    for (const copy of [false, true]) {
+      const data = { ...receiptData, copy, receiptNumber: 'ZZ TEST 42', foodPickupLabel: 'TAKEAWAY - #5' };
+      const paper = renderJob({ kind: 'receipt', data }, { device: escpos576, templates: TEMPLATES });
+      expect(textOf(paper).join(' ')).toContain('TAKEAWAY - #5');
+      expect(textOf(paper).join(' ')).toContain('ZZ TEST 42');
+    }
+  });
+
   it('drops the itemised lines when itemizedLines is off', () => {
     const on = renderJob({ kind: 'receipt', data: receiptData }, { device: escpos576, templates: TEMPLATES });
     expect(textOf(on).join('\n')).toContain('Adult Pass');

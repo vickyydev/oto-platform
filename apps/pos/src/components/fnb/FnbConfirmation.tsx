@@ -206,7 +206,7 @@ export function FnbConfirmation({
             </div>
           </div>
           <div className="text-3xl font-bold text-primary tabular-nums tracking-widest">
-            {order.pickupCode}
+            {order.takeaway ? `TAKEAWAY - #${order.pickupCode}` : order.pickupCode}
           </div>
         </Card>
 
@@ -340,6 +340,7 @@ export function FnbConfirmation({
                   className="p-4 bg-card/50 border-dashed flex flex-col"
                 >
                   <div className="flex items-center gap-2 mb-2 text-sm font-bold">
+                    {order.takeaway && <span className="rounded bg-foreground px-2 text-background">TAKEAWAY - #{order.pickupCode}</span>}
                     {ticket.station === 'kitchen' ? (
                       <ChefHat className="w-4 h-4 text-primary" />
                     ) : (

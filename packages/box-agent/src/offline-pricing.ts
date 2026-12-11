@@ -1174,6 +1174,7 @@ export function offlineLedgerLines(
   catalogue: OfflineCatalogue,
   pricing: Pick<OfflineSalePricing, 'cartLines' | 'ctx' | 'totals' | 'items'>,
   pickupCode: string | null,
+  pickupOptions: { takeaway?: boolean; noServe?: boolean } = {},
 ): OfflineLedgerLine[] {
   const units = cartUnits(pricing.cartLines, pricing.ctx);
   const money = splitLedgerUnitMoney(units, pricing.totals);
@@ -1201,7 +1202,11 @@ export function offlineLedgerLines(
         ? {
             ...item.payload,
             // The order's pick-up code, on every F&B line, as the platform stamps it.
-            ...(item.kind === 'fnb_item' && pickupCode ? { pickupCode } : {}),
+            ...(item.kind === 'fnb_item' && {
+              ...(pickupCode && { pickupCode }),
+              ...(pickupOptions.takeaway && { takeaway: true }),
+              ...(pickupOptions.noServe && { noServe: true }),
+            }),
           }
         : null,
       stayHours: pkg?.hours ?? null,

@@ -1,6 +1,6 @@
 import { PARTY_SLIP_HEADING, type PartySlipDocument, type PartySlipLine, type PartySlipStation } from './party-slips';
 import { PREP_TICKET_TITLE, PRINTING_PREP_STATIONS, type PrintingPrepStation } from './print';
-import { salePrepDocument, type SalePrintSnapshot } from './sale-print';
+import { foodPickupOptionsOf, salePrepDocument, type SalePrintSnapshot } from './sale-print';
 
 /**
  * SCRUM-861 — A VOID SLIP AND AN UPDATED-ITEMS SLIP REACH THE KITCHEN AND THE
@@ -70,6 +70,7 @@ export interface PrepSlipDocument {
   heading?: string;
   /** The original order's number (its pickup code, else its receipt number), or the party's name. */
   orderRef: string;
+  takeaway?: boolean;
   /** When the void or the change was made, "HH:MM" on the park's clock. */
   time: string;
   holderName?: string;
@@ -149,6 +150,7 @@ function stationOfLine(line: SalePrintSnapshot['lines'][number]): PrintingPrepSt
  */
 export function refundPrepSlips(input: RefundPrepSlipsInput): PrepSlipsByStation {
   const { snapshot, refund } = input;
+  if (foodPickupOptionsOf(snapshot.lines).noServe) return { kitchen: emptyPair(), bar: emptyPair() };
   const covered = new Set(refund.coveredLineIds);
   const earlier = new Set(refund.earlierLineIds);
   const fnb = snapshot.lines.filter((l) => l.kind === 'fnb_item' && stationOfLine(l) !== null);

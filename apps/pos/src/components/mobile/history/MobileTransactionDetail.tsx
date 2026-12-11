@@ -245,9 +245,11 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
             </Card>
           )}
           {detail?.pickupCode && (
-            <Card className="p-4 bg-card/50 flex justify-between">
+            <Card className="p-4 bg-card/50 flex flex-wrap items-center justify-between gap-2">
               <span>Pickup ticket</span>
               <strong>#{detail.pickupCode}</strong>
+              {detail.takeaway && <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-bold">Takeaway</span>}
+              {detail.noServe && <span className="rounded-full bg-muted px-2 py-1 text-xs font-bold">No Serve</span>}
               <FoodPickupHandoff key={txn.id} saleId={txn.id} />
             </Card>
           )}

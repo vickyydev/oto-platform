@@ -21,6 +21,7 @@ export interface PrintLine {
 
 export interface ReceiptData {
   /** Staff lookup QR printed at the bottom of a child-only sale receipt. */
+  foodPickupLabel?: string;
   childPickupReference?: string;
   childPickupTimes?: string[];
   /** The caps sub-title under the header, e.g. "Receipt". */
@@ -85,6 +86,7 @@ export interface PrepTicketData {
   /** `Kitchen` or `Bar` — the titles `lib/fnb.ts:204` gives them. */
   title: string;
   orderRef: string;
+  takeaway?: boolean;
   time: string;
   holderName?: string;
   /** The band's allergy/medical text, before the "⚠ ALLERGY (name):" wrapper. */

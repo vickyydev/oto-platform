@@ -2594,7 +2594,7 @@ export class StationBridge {
       );
     }
 
-    const lines = offlineLedgerLines(body.saleId, catalogue, pricing, pickupCode);
+    const lines = offlineLedgerLines(body.saleId, catalogue, pricing, pickupCode, cart);
     const shown = owner ? await this.present(owner.member, [], owner.source) : null;
     const byId = new Map((shown?.children ?? []).map((c) => [c.id, c]));
     const visitChildIds = await this.visitChildIds(body.visitId ?? null, body.visitChildIds);

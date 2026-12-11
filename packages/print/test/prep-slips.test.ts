@@ -42,6 +42,25 @@ describe('a void or updated slip on the prep ticket', () => {
     orderNote: 'Birthday table',
   };
 
+  it('bands the pickup number before each station on original, staff, void and updated takeaway slips', () => {
+    for (const kind of ['kitchen_ticket', 'bar_ticket'] as const) {
+      const station = kind === 'kitchen_ticket' ? 'KITCHEN' : 'BAR';
+      for (const variant of [undefined, 'void', 'updated'] as const) {
+        for (const checkCopy of [false, true]) {
+          const paper = { ...voided, variant, orderRef: '5', takeaway: true, checkCopy };
+          const words = textOf(paper, kind);
+          const takeaway = words.indexOf('TAKEAWAY - #5');
+          expect(takeaway).toBeGreaterThanOrEqual(0);
+          expect(takeaway).toBeLessThan(words.indexOf(station));
+          if (variant) expect(words.indexOf(variant.toUpperCase())).toBeLessThan(takeaway);
+          if (checkCopy) expect(words.indexOf('CHECK COPY')).toBeLessThan(takeaway);
+          expect(bandsOf(paper, kind)).toHaveLength(2 + Number(checkCopy) + Number(Boolean(variant)));
+          expect(textOf({ ...paper, takeaway: false }, kind)).not.toContain('TAKEAWAY');
+        }
+      }
+    }
+  });
+
   it('puts CHECK COPY above the station and any void or update only on staff copies', () => {
     for (const kind of ['kitchen_ticket', 'bar_ticket'] as const) {
       for (const variant of [undefined, 'void', 'updated'] as const) {

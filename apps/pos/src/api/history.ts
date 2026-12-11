@@ -338,6 +338,8 @@ export interface ApiSaleDetail {
   bands?: ApiSaleBand[];
   /** S2-09b — the code the guest holds for an F&B order. */
   pickupCode?: string | null;
+  takeaway?: boolean;
+  noServe?: boolean;
   /**
    * SCRUM-798 — the gift vouchers this sale sold (a Golden Ticket per unit),
    * each with its whole code, as its receipt prints it. Absent on a deployment
@@ -1070,7 +1072,7 @@ export interface ReprintOption {
 }
 
 export function reprintOptions(
-  detail: Pick<ApiSaleDetail, 'lines' | 'bands' | 'printJobs' | 'pickupCode'> & Pick<Partial<ApiSaleDetail>, 'issuedVouchers'>,
+  detail: Pick<ApiSaleDetail, 'lines' | 'bands' | 'printJobs' | 'pickupCode' | 'noServe'> & Pick<Partial<ApiSaleDetail>, 'issuedVouchers'>,
   kind: TxnKind,
 ): ReprintOption[] {
   // SCRUM-1203 — a Golden Ticket's code prints on the receipt, under its item:
@@ -1103,7 +1105,7 @@ export function reprintOptions(
   const hasPrep =
     (detail.printJobs ?? []).some((j) => j.kind === 'kitchen_ticket' || j.kind === 'bar_ticket') ||
     (kind === 'fnb' && detail.lines.some((line) => line.kind === 'fnb_item'));
-  if (hasPrep) {
+  if (hasPrep && !detail.noServe) {
     options.push({
       kind: 'prep',
       label: 'Re-send kitchen / bar tickets',

@@ -53,7 +53,7 @@ export function additionTargetOf(detail: Pick<ApiSaleDetail, 'sale'>, read: Sale
  * offered exactly as on a sale started by scanning that bracelet there.
  */
 export function additionHandoff(
-  detail: Pick<ApiSaleDetail, 'sale'>,
+  detail: Pick<ApiSaleDetail, 'sale' | 'takeaway' | 'noServe' | 'pickupCode'>,
   destination: AddDestination,
   target: OrderAdditionTarget,
   member?: Member | null,
@@ -69,7 +69,8 @@ export function additionHandoff(
     return { kind: 'shop', ...(branchId ? { branchId } : {}), addTo: target, ...(customer ? { customer } : {}), ...(wristband ? { wristband } : {}) };
   }
   if (destination === 'fnb') {
-    return { kind: 'fnb', ...(branchId ? { branchId } : {}), lines: [], notice, addTo: target, ...(wristband ? { wristband } : {}) };
+    return { kind: 'fnb', ...(detail.pickupCode && { pickupCode: detail.pickupCode }),
+      ...(detail.takeaway && { takeaway: true }), ...(detail.noServe && { noServe: true }), ...(branchId ? { branchId } : {}), lines: [], notice, addTo: target, ...(wristband ? { wristband } : {}) };
   }
   return {
     kind: 'ticket',

@@ -52,6 +52,6 @@ describe('SCRUM-1233: the pick-up number is taken at once', () => {
     expect(source).not.toContain('Use this number anyway');
     expect(source).not.toContain('Choose another number');
     expect(source).not.toContain('Continue after checking');
-    expect(source).toContain('Continue to Payment');
+    expect(source).toContain('Continue to payment');
   });
 });

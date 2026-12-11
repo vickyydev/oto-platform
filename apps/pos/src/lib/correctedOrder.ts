@@ -27,6 +27,9 @@ export interface TicketCorrection {
 
 export interface FnbCorrection {
   kind: 'fnb';
+  pickupCode?: string;
+  takeaway?: boolean;
+  noServe?: boolean;
   branchId?: string;
   note?: string;
   notice?: string;
@@ -134,6 +137,9 @@ export function correctionFromSale(
       kind,
       branchId: detail.sale.branchId,
       lines,
+      ...(detail.pickupCode && { pickupCode: detail.pickupCode }),
+      ...(detail.takeaway && { takeaway: true }),
+      ...(detail.noServe && { noServe: true }),
       ...(detail.sale.note ? { note: detail.sale.note } : {}),
       ...(notices.size ? { notice: [...notices].join(' ') } : {}),
     };

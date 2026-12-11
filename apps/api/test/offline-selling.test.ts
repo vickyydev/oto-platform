@@ -10,6 +10,7 @@ import {
   member,
   paymentAttempt,
   printJob,
+  product,
   sale,
   saleExtension,
   saleExtensionBand,
@@ -344,6 +345,26 @@ describe('a forced-offline virtual station sells, prints from the box queue, and
       expect(document).not.toHaveProperty('guardianPhone');
       expect(JSON.stringify(document)).not.toContain('234 5678');
     }
+  });
+
+  it('syncs an offline No Serve order with its receipt, pickup number and takeaway instruction intact', async () => {
+    const [item] = await ctx.db.select({ id: product.id }).from(product).where(eq(product.code, 'FB-MOJITO'));
+    const cart = { channel: 'fnb', pickupCode: '5', noServe: true, takeaway: true, items: [{ id: newId(), productId: item!.id, quantity: 1 }] };
+    const total = await platformTotal(cart);
+    await goOffline();
+    let sold: BridgeSaleAnswer;
+    try {
+      sold = await onBox('sale.finalise', saleBody(cart, total, cash(total)));
+      expect(sold.printing?.jobs.map(job => job.kind)).toEqual(['receipt']);
+    } finally {
+      await goOnline();
+    }
+    const row = await saleRow(sold.sale.id);
+    const snapshot = await salePrintSnapshotOf(ctx.db, row!);
+    expect(snapshot.lines[0]!.payload).toMatchObject({ pickupCode: '5', noServe: true, takeaway: true });
+    const saved = await agent.sales()!.recorded(sold.sale.id);
+    expect(saleReceiptDocument(snapshot)).toEqual(saleReceiptDocument(saved!.snapshot!));
+    expect(saleReceiptDocument(snapshot).foodPickupLabel).toBe('TAKEAWAY - #5');
   });
 
   it('SCRUM-1077: the language the guest chose lands with a sale rung up offline; one not of the five is kept as none', async () => {

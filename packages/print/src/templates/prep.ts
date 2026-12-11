@@ -210,6 +210,11 @@ export function buildPrepTicket({ template, type, data, device }: PrepInput): Pr
     blocks.push(space(PREP_GAP.section));
   }
 
+  if (data.takeaway) {
+    blocks.push(band(`TAKEAWAY - #${data.orderRef}`, PREP_SIZE.variant, 4, PREP_GAP.band));
+    blocks.push(space(PREP_GAP.section));
+  }
+
   // SCRUM-1208 — the station, unmissable.
   blocks.push(band(STATION_WORD[type], PREP_SIZE.station, 8, PREP_GAP.band));
   blocks.push(space(PREP_GAP.section));

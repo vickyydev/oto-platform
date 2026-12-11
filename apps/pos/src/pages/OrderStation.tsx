@@ -102,6 +102,7 @@ import { effectivePrepStation, effectiveTaxCategory } from '@/lib/menu';
 import { bandHolderOf, withPrepaidServed } from '@/lib/bandFood';
 import { FnbConfirmation } from '@/components/fnb/FnbConfirmation';
 import { RecoveredFoodOrder } from '@/components/fnb/RecoveredFoodOrder';
+import type { FoodPickupOptions } from '@oto/shared';
 import { PickupCodeModal } from '@/components/fnb/PickupCodeModal';
 import { ModifierSheet } from '@/components/fnb/ModifierSheet';
 import { ManualDiscountModal } from '@/components/shared/ManualDiscountModal';
@@ -242,6 +243,7 @@ export default function OrderStation() {
     setSaleRungUp('order-station', rungUpNow);
     return () => setSaleRungUp('order-station', null);
   }, [rungUpNow]);
+  const [pickupOptions, setPickupOptions] = useState<FoodPickupOptions>({});
   const [pickupCode, setPickupCode] = useState('');
   const [pickupClaimId, setPickupClaimId] = useState<string | null>(null);
   const [showPickupModal, setShowPickupModal] = useState(false);
@@ -289,6 +291,8 @@ export default function OrderStation() {
       toast({ title: 'Switch to the original park before correcting this sale', variant: 'destructive' });
       return;
     }
+    setPickupOptions({ takeaway: correction.takeaway, noServe: correction.noServe });
+    setPickupCode(correction.pickupCode ?? '');
     setOrderNote(correction.note ?? '');
     addedSaleLink.arm(correction.addTo);
     if (correction.notice) toast({ title: correction.addTo ? 'Add to this order' : 'Complete the corrected order', description: correction.notice, duration: 20000 });
@@ -324,6 +328,7 @@ export default function OrderStation() {
       // the field is the ticket cart's and the platform ignores it here.
       tier: getDefaultTier()?.id ?? 'tourist',
       channel: 'fnb',
+      ...pickupOptions,
       pickupCode: pickupCode || null,
       pickupClaimId,
       // SCRUM-208 — name the band's member to the platform where the tab has
@@ -339,7 +344,7 @@ export default function OrderStation() {
       bandHolder: bandHolderOf(wristband, foodOverride),
       ...(addToSaleId ? { addToSaleId } : {}),
     };
-  }, [branch.id, station?.stationId, operator, pickupCode, pickupClaimId, wristband, foodOverride, addToSaleId]);
+  }, [branch.id, station?.stationId, operator, pickupOptions, pickupCode, pickupClaimId, wristband, foodOverride, addToSaleId]);
   const foodRecovery = useRecalledFoodPayment(orderIdentity?.branchId, orderIdentity?.stationId, operator?.id);
   /**
    * SCRUM-1200 — a party wristband on this order: who pays by the host's
@@ -1208,6 +1213,7 @@ export default function OrderStation() {
     setCompletedOrder(null);
     setOrderChange(null);
     setNewBalance(null);
+    setPickupOptions({});
     setPickupCode('');
     setPickupClaimId(null);
     setShowPickupModal(false);
@@ -1282,7 +1288,8 @@ export default function OrderStation() {
     if (await letOrderGo()) handleClearCart();
   };
 
-  const handlePickupConfirm = (code: string, claimId?: string) => {
+  const handlePickupConfirm = (code: string, claimId: string | undefined, options: FoodPickupOptions) => {
+    setPickupOptions(options);
     setPickupClaimId(claimId ?? null);
     setPickupCode(code);
     setShowPickupModal(false);
@@ -1507,6 +1514,7 @@ export default function OrderStation() {
       // this confirmation re-total the order with them, as the platform did.
       ...(promoCodes.length > 0 ? { discounts: promoCodes } : {}),
       total: written.totals.grossSatang / 100,
+      ...pickupOptions,
       pickupCode,
       orderNote: orderNote.trim() || undefined,
       payment,
@@ -1990,6 +1998,8 @@ export default function OrderStation() {
       <PickupCodeModal
         open={showPickupModal}
         total={total}
+        initialOptions={pickupOptions}
+        hasPrepItems={lines.some(line => effectivePrepStation(line.menuItem) !== 'none')}
         initialCode={pickupCode}
         initialClaimId={pickupClaimId}
         stationId={station?.stationId}

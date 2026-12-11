@@ -484,3 +484,20 @@ describe('the ledger’s lines, shared with the box', () => {
     ]);
   });
 });
+
+it('keeps the receipt and pickup number for every combination of food service options', () => {
+  const source = snapshot().lines.find(line => line.kind === 'fnb_item')!;
+  for (const takeaway of [false, true]) {
+    for (const noServe of [false, true]) {
+      const order = snapshot({ lines: ['kitchen', 'bar'].map(prepStation => ({
+        ...source, id: prepStation, payload: { ...source.payload, prepStation, pickupCode: '5', takeaway, noServe },
+      })), bands: [] });
+      const jobs = salePrintRequests(order).map(j => j.kind);
+      expect(jobs).toContain('receipt');
+      expect(jobs.includes('kitchen_ticket')).toBe(!noServe);
+      expect(jobs.includes('bar_ticket')).toBe(!noServe);
+      expect(saleReceiptDocument(order).foodPickupLabel).toBe(takeaway ? 'TAKEAWAY - #5' : 'Pick-up #5');
+      if (noServe) expect(salePrintDocumentOf(order, { kind: 'bar_ticket', subjectType: 'sale', subjectId: order.saleId }, true)).toBeNull();
+    }
+  }
+});

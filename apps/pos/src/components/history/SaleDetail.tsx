@@ -1711,13 +1711,16 @@ export function SaleDetail(props: SaleDetailProps) {
           })}
         </div>
       </div>
-    ) : detail?.pickupCode && txn.kind === 'fnb' ? (
+    ) : null;
+  const foodPickup = detail?.pickupCode && (txn.kind === 'fnb' || detail.takeaway || detail.noServe) ? (
       <div className="shrink-0 rounded-[12px] border bg-card px-3.5 py-3 flex items-center gap-3 flex-wrap">
         <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
           <Hash className="w-4 h-4 text-primary" />
           Pickup ticket
         </div>
         <span className="text-3xl font-black tabular-nums">#{detail.pickupCode}</span>
+        {detail.takeaway && <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-bold">Takeaway</span>}
+        {detail.noServe && <span className="rounded-full bg-muted px-2 py-1 text-xs font-bold">No Serve</span>}
         <div className="ml-auto">
           <FoodPickupHandoff key={txn.id} saleId={txn.id} />
         </div>
@@ -1813,6 +1816,7 @@ export function SaleDetail(props: SaleDetailProps) {
           {contents}
 
           {issued}
+          {foodPickup}
         </div>
 
         {/* Right: money + refunds + actions. In the two-column layout this column
