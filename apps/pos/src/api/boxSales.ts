@@ -8,7 +8,7 @@ import {
   type BridgeWalletSpendAnswer,
 } from '@oto/shared';
 import { getMerchItems } from '@/store/catalogStore';
-import { bridgeApi, bridgeStaffName } from './bridge';
+import { bridgeApi, bridgeStaffName, canObserveReceipt } from './bridge';
 import type { ApiSaleBand, ApiSaleLine } from './history';
 import type { PaymentAttemptRead, PaymentConfirmationBody, PaymentStartBody, PaymentStartResult } from './payments';
 import type { ApiSale, ApiSaleQuote, SaleCartPayload, SaleTenderPayload } from './sales';
@@ -430,7 +430,7 @@ export async function confirmOnBox(attemptId: string, body: PaymentConfirmationB
  * cannot be told now is told by the next online sale.
  */
 export function observeReceipt(stationId: string | null, receiptNumber: string | null | undefined): void {
-  if (!stationId || !receiptNumber) return;
+  if (!stationId || !receiptNumber || !canObserveReceipt()) return;
   void bridgeApi
     .intent(stationId, BRIDGE_RECEIPT_OBSERVED_INTENT, { receiptNumber })
     .catch(() => undefined);

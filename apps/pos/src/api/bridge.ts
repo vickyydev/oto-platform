@@ -35,6 +35,7 @@ import type { ApiResponse } from '@oto/api-types';
  */
 
 let origin: string | null = null;
+let platformReceiptNotes = true;
 let boxSession: string | null = null;
 let sessionRevision = 0;
 const sessionListeners = new Set<() => void>();
@@ -64,7 +65,8 @@ export function answeredByBox(err: unknown): boolean {
  * Where this till's box answers: null for this page's own origin (a virtual
  * box), or a Pi's LAN origin once the platform names one.
  */
-export function setBridgeOrigin(value: string | null): void {
+export function setBridgeOrigin(value: string | null, virtualBox = true): void {
+  platformReceiptNotes = virtualBox;
   const next = trustedBoxBridgeOrigin(value, import.meta.env.VITE_BOX_BRIDGE_ZONE,
     import.meta.env.VITE_BOX_BRIDGE_ALLOW_LOOPBACK === 'true');
   if (next !== origin) holdBoxSession(null);
@@ -79,6 +81,9 @@ export function bridgeConfigurationWarning(value: string | null | undefined): st
 }
 
 export function hasBridgeOrigin(): boolean { return origin !== null; }
+
+/** A physical box observes an online number only through its own trusted bridge. */
+export function canObserveReceipt(): boolean { return origin !== null || platformReceiptNotes; }
 
 /** The box session from the last unlock, held in memory only: a lock or a reload ends it. */
 export function holdBoxSession(value: string | null): void {

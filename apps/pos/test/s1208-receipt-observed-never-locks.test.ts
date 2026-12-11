@@ -30,6 +30,28 @@ afterEach(() => {
 });
 
 describe('receipt.observed after an online sale, with no box session', () => {
+  it('sends no receipt note to the platform for a physical box with no trusted bridge', () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    setBridgeOrigin(null, false);
+    observeReceipt(station, 'ZZ-000123');
+    setBridgeOrigin('https://untrusted.example.invalid', false);
+    observeReceipt(station, 'ZZ-000124');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('continues to observe directly on the physical bridge and through the platform for a virtual box', async () => {
+    const fetch = vi.fn(async (_url: string) => Response.json({ document: {}, result: {} }));
+    vi.stubGlobal('fetch', fetch);
+    setBridgeOrigin('https://counter.example.test', false);
+    observeReceipt(station, 'ZZ-000123');
+    setBridgeOrigin(null, true);
+    observeReceipt(station, 'ZZ-000124');
+    expect(fetch.mock.calls.map(call => String(call[0]))).toEqual([
+      `https://counter.example.test/box/v1/station/${station}/intents`, `/api/box/v1/station/${station}/intents`,
+    ]);
+  });
+
   it('never opens the password screen', async () => {
     const locked = vi.fn(); window.addEventListener('oto:session-locked', locked);
     const fetch = refuse();

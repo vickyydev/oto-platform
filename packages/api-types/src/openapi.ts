@@ -12249,6 +12249,7 @@ export interface paths {
                                 boxName: string | null;
                                 /** @enum {string|null} */
                                 boxStatus: "unclaimed" | "online" | "offline" | "disabled" | null;
+                                virtualBox?: boolean;
                                 /** @default null */
                                 bridgeOrigin: string | null;
                                 capabilities: ("tickets" | "fnb" | "dropoff" | "parties")[];
@@ -12375,6 +12376,7 @@ export interface paths {
                                 boxName: string | null;
                                 /** @enum {string|null} */
                                 boxStatus: "unclaimed" | "online" | "offline" | "disabled" | null;
+                                virtualBox?: boolean;
                                 /** @default null */
                                 bridgeOrigin: string | null;
                                 capabilities: ("tickets" | "fnb" | "dropoff" | "parties")[];
@@ -12496,6 +12498,7 @@ export interface paths {
                                 boxName: string | null;
                                 /** @enum {string|null} */
                                 boxStatus: "unclaimed" | "online" | "offline" | "disabled" | null;
+                                virtualBox?: boolean;
                                 /** @default null */
                                 bridgeOrigin: string | null;
                                 capabilities: ("tickets" | "fnb" | "dropoff" | "parties")[];
@@ -12589,6 +12592,7 @@ export interface paths {
                                 boxName: string | null;
                                 /** @enum {string|null} */
                                 boxStatus: "unclaimed" | "online" | "offline" | "disabled" | null;
+                                virtualBox?: boolean;
                                 /** @default null */
                                 bridgeOrigin: string | null;
                                 capabilities: ("tickets" | "fnb" | "dropoff" | "parties")[];
@@ -12738,6 +12742,7 @@ export interface paths {
                                 boxName: string | null;
                                 /** @enum {string|null} */
                                 boxStatus: "unclaimed" | "online" | "offline" | "disabled" | null;
+                                virtualBox?: boolean;
                                 /** @default null */
                                 bridgeOrigin: string | null;
                                 capabilities: ("tickets" | "fnb" | "dropoff" | "parties")[];

@@ -26655,6 +26655,9 @@
                           ],
                           "nullable": true
                         },
+                        "virtualBox": {
+                          "type": "boolean"
+                        },
                         "bridgeOrigin": {
                           "type": "string",
                           "nullable": true,
@@ -27020,6 +27023,9 @@
                               "disabled"
                             ],
                             "nullable": true
+                          },
+                          "virtualBox": {
+                            "type": "boolean"
                           },
                           "bridgeOrigin": {
                             "type": "string",
@@ -27454,6 +27460,9 @@
                           ],
                           "nullable": true
                         },
+                        "virtualBox": {
+                          "type": "boolean"
+                        },
                         "bridgeOrigin": {
                           "type": "string",
                           "nullable": true,
@@ -27742,6 +27751,9 @@
                             "disabled"
                           ],
                           "nullable": true
+                        },
+                        "virtualBox": {
+                          "type": "boolean"
                         },
                         "bridgeOrigin": {
                           "type": "string",
@@ -28169,6 +28181,9 @@
                             "disabled"
                           ],
                           "nullable": true
+                        },
+                        "virtualBox": {
+                          "type": "boolean"
                         },
                         "bridgeOrigin": {
                           "type": "string",

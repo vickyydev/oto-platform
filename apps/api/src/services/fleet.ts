@@ -149,6 +149,7 @@ export interface StationView {
   boxId: string | null;
   boxName: string | null;
   boxStatus: BoxStatus | null;
+  virtualBox: boolean;
   bridgeOrigin: string | null;
   capabilities: StationCapability[];
   accessScope: StationAccessScope;
@@ -1062,6 +1063,7 @@ async function stationViews(
       boxId: r.boxId,
       boxName: b?.name ?? null,
       boxStatus: b?.status ?? null,
+      virtualBox: b?.role === 'virtual',
       bridgeOrigin: b?.role === 'virtual' ? null : readBoxBridgeOrigin(b?.bridgeOrigin, env),
       capabilities: (r.capabilities ?? []) as StationCapability[],
       accessScope: r.accessScope,

@@ -57,7 +57,8 @@ describe('SCRUM-713 fleet writes and station contract', () => {
     expect(stored!.bridgeOrigin).toBeNull();
     const list = await ctx.app.inject({ method: 'GET', url: `/branches/${branchId}/stations`, headers: { cookie: admin } });
     expect(list.statusCode).toBe(200);
-    const virtualStations = (list.json().stations as Array<{ boxId: string; bridgeOrigin: string | null }>).filter(s => s.boxId === virtualId);
+    const virtualStations = (list.json().stations as Array<{ boxId: string; virtualBox: boolean; bridgeOrigin: string | null }>).filter(s => s.boxId === virtualId);
+    expect(virtualStations.every(station => station.virtualBox)).toBe(true);
     expect(virtualStations.length).toBeGreaterThan(0);
     expect(virtualStations.every(s => s.bridgeOrigin === null)).toBe(true);
   });
@@ -68,6 +69,7 @@ describe('SCRUM-713 fleet writes and station contract', () => {
     const id = created.json().box.id as string;
     const made = await ctx.app.inject({ method: 'POST', url: `/branches/${branchId}/stations`, headers: { cookie: admin }, payload: { name: 'ZZ TEST bridge till', kind: 'till', boxId: id, codePrefix: 'Z713' } });
     expect(made.statusCode).toBe(200);
+    expect(made.json().station.virtualBox).toBe(false);
     expect(made.json().station.bridgeOrigin).toBe('https://counter.example.test:8471');
     const denied = await ctx.app.inject({ method: 'PATCH', url: `/boxes/${id}`, headers: { cookie: reception }, payload: { bridgeOrigin: 'https://wrong.example.test' } });
     expect(denied.statusCode).toBe(403);

@@ -142,6 +142,7 @@ const StationBaseSchema = z.object({
   boxId: z.string().uuid().nullable(),
   boxName: z.string().nullable(),
   boxStatus: z.enum(BOX_STATUSES).nullable(),
+  virtualBox: z.boolean().optional(),
   bridgeOrigin: z.string().nullable().default(null),
   capabilities: z.array(z.enum(STATION_CAPABILITIES)),
   accessScope: z.enum(STATION_ACCESS_SCOPES),

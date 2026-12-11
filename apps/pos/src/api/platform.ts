@@ -872,6 +872,8 @@ export interface ApiStation {
   boxId: string | null;
   boxName?: string | null;
   boxStatus?: BoxStatus | string | null;
+  /** Whether the platform can host this station's local sale queue. */
+  virtualBox?: boolean;
   /** Missing on older deployments and null for a virtual box. */
   bridgeOrigin?: string | null;
   name: string;

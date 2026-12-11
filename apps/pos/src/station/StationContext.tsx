@@ -72,6 +72,7 @@ interface RememberedStation {
   id: string;
   name: string;
   bridgeOrigin?: string | null;
+  virtualBox?: boolean;
   /**
    * Camera, or a scanner paired to this iPad. A scanner plugged into the box
    * belongs to the station and comes back from the API with it; these two are
@@ -89,7 +90,7 @@ function readRemembered(branchId: string): RememberedStation | null {
     const parsed = JSON.parse(raw) as Partial<RememberedStation>;
     return parsed.id && parsed.name
       ? { id: parsed.id, name: parsed.name, scannerMode: parsed.scannerMode,
-        bridgeOrigin: typeof parsed.bridgeOrigin === 'string' ? parsed.bridgeOrigin : null }
+        bridgeOrigin: typeof parsed.bridgeOrigin === 'string' ? parsed.bridgeOrigin : null, virtualBox: parsed.virtualBox !== false }
       : null;
   } catch {
     // Private browsing, blocked site data, or a value from an older shape:
@@ -227,12 +228,12 @@ export function StationProvider({ children }: { children: ReactNode }) {
       }
       const mode = scannerMode ?? readRemembered(branch.id)?.scannerMode;
       rememberStation(station);
-      setBridgeOrigin(station.bridgeOrigin ?? null);
+      setBridgeOrigin(station.bridgeOrigin ?? null, station.virtualBox);
       if (pickedRef.current?.stationId !== station.id) holdBoxSession(null);
       setLaneStation(station.id);
       setActive(station);
       setPicked(toStationProfile(station, branch.id, mode));
-      writeRemembered(branch.id, { id: station.id, name: station.name, scannerMode: mode, bridgeOrigin: station.bridgeOrigin ?? null });
+      writeRemembered(branch.id, { id: station.id, name: station.name, scannerMode: mode, bridgeOrigin: station.bridgeOrigin ?? null, virtualBox: station.virtualBox !== false });
       if (online) prepareOfflineStation(station, branch.id, mode);
       setNotice(null);
     },
@@ -436,7 +437,7 @@ export function StationProvider({ children }: { children: ReactNode }) {
             // Not a refusal — the API did not answer at all. Keep working the
             // station this device remembers rather than stopping the counter
             // over a network that may already be back.
-            setBridgeOrigin(remembered.bridgeOrigin ?? null);
+            setBridgeOrigin(remembered.bridgeOrigin ?? null, remembered.virtualBox);
             setLaneStation(remembered.id);
             setPicked({
               stationId: remembered.id,
