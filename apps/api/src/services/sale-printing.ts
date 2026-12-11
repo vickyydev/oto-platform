@@ -84,6 +84,7 @@ import { tillVoucherDocumentOf } from './voucher-promotions';
 import { maskedVoucherLineLabel, saleVoucherCodes } from './vouchers';
 import { issuedVouchersOfSale } from './voucher-sale-issue';
 import type { Exec, Tx } from './tx';
+import { effectiveSaleLines } from './sale-free-socks';
 import { checkInNow } from './checkin';
 import type { SaleLinePayload } from './sale';
 
@@ -560,7 +561,7 @@ function noteFor(job: SalePrintJobView): string | null {
 }
 
 async function linesOf(db: Exec, saleId: string): Promise<SaleLineRow[]> {
-  return db.select().from(saleLine).where(eq(saleLine.saleId, saleId)).orderBy(asc(saleLine.lineNo));
+  return effectiveSaleLines(db, saleId);
 }
 
 /**

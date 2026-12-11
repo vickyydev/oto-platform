@@ -8,6 +8,7 @@ import { payLaterExtension } from '../services/pay-later';
 import { createSaleExtension, readSaleExtensions, reselectExtensionBands } from '../services/sale-extensions';
 import { createSupervisionAddition, readSupervisionAdditions, resumeSupervisionAddition } from '../services/sale-supervision-additions';
 import { linkAddedSale, readSaleAdditions } from '../services/sale-additions';
+import { removeFreeSocks } from '../services/sale-free-socks';
 import type { ActorContext } from '../services/sale';
 
 const Params = z.object({ id: z.string().uuid() });
@@ -42,6 +43,18 @@ function actorOf(req: FastifyRequest, permission: Permission): ActorContext {
 }
 
 export async function saleExtensionRoutes(app: App) {
+  app.post('/sales/:id/lines/:lineId/remove-free-socks', {
+    config: { permission: 'pos:refund:create', stationTrading: true },
+    schema: {
+      description: 'Remove a manually added complimentary socks line from a paid order',
+      params: Params.extend({ lineId: z.string().uuid() }),
+      body: z.object({ returnToStock: z.boolean() }).strict(),
+      response: { 200: z.object({ saleLineId: z.string().uuid(), quantityRemoved: z.number().int(),
+        stockUnitsRestored: z.number().int(), replay: z.boolean() }) },
+    },
+  }, async (req) => withTx(app.db, opCtx(req), 'sale.free_socks.remove', tx =>
+    removeFreeSocks(tx, actorOf(req, 'pos:refund:create'), req.params.id, req.params.lineId, req.body.returnToStock)));
+
   app.get('/sales/:id/extensions', { config: { permission: 'pos:sale:read' }, schema: {
     description: 'The Add time options, the eligible bracelets and the time already added for one admission sale',
     params: Params } }, async (req) => {
