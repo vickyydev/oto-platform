@@ -152,3 +152,33 @@ Still to do: the three addresses at the domain host (the owner), the Pis and the
 - Not done, waiting for the owner: which of the morning's sales are tests to
   clear (eight sales by one account, one of them paid by QR), the test
   accounts found by the audit, the receipt heading, the old flyer codes.
+
+## 11 December, 13:15: since 10:45
+
+The park has traded on production all morning. Three matters came up; each has a ticket.
+
+- **HR app Events page empty (SCRUM-1245).** Cause: the 08:50 release of the HR app ran the join
+  preparation and never the ordinary migrator after it, so five migrations (0074 to 0078) were
+  missing and the Events list and the approvals list answered 500. Staging's ledger was already
+  complete, so the staging check before the release could not show it. Fixed at 12:32 on the owner's
+  word by running the app's own migrator as a one-off job (77 of 77); the first page load after it
+  answered 200 at 12:35. Follow-ups: the Events page says when the list could not be read instead of
+  drawing an empty board; every HR release compares the ledger count with the journal before it is
+  called done.
+- **A staff sign-in at Till 2 (SCRUM-1247).** Read from the server's log only, nothing done on the
+  till. A guest's number reached the server and was looked up in 0.3 s, but the till page showed the
+  next screen 24 s and then 6 min later. Every sale on both tills today was written by one admin
+  sign-in; the staff sign-in on Till 2 wrote none. Cause NOT found. Next: the same steps on staging
+  with a reception-only sign-in and a paired display.
+- **The staff check printer (SCRUM-1246).** The owner asked for a copy of every kitchen and bar slip,
+  from every till, on one general staff printer, to tick orders off as they go out. His answers: one
+  copy per slip, party and void slips included, build now and ask before deploying. Built and on main
+  (c4c8598a7): a new printer job a till can carry, `order_check`; a till that has it prints one more
+  copy of each kitchen and bar slip there; a till without it prints as before; the copy is never
+  counted as the kitchen's or the bar's own ticket. Migration 0159 widens two role lists. No box
+  release and no till release are needed. Live on STAGING since 13:12 (api and Admin; the database
+  change applied, 160 migrations). NOT on production: waits for the owner's approval of the server
+  release and of giving the printer to Till 1, Till 2, F&B 1 and F&B 2.
+  Not in this step: the words CHECK COPY on the paper (a box release), and sales a box makes offline.
+  Undo order, if ever needed: take the job off the four tills first, and only then an older server;
+  the older server cannot read a station that carries a job it does not know.
