@@ -1024,7 +1024,7 @@ export const stationsApi = {
    * that account's list — a list that hides something is not a permission
    * check, so the refusal stands whether or not a picker ever showed it.
    */
-  leave: (stationId: string) => api.delete<{ ok: boolean }>(`/me/session/station?stationId=${encodeURIComponent(stationId)}`),
+  leave: (stationId: string) => api.delete<ApiResponse<'/me/session/station', 'delete'>>(`/me/session/station?stationId=${encodeURIComponent(stationId)}`),
   pick: (stationId: string, takeover?: { expectedSince: string }) =>
     api.put<{
       station: ApiStation;

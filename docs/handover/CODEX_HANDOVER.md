@@ -1,3 +1,5 @@
+**11 December 2026, SCRUM-1201.** The station release call now uses the published API type. The database checks cover the station seat's tenant through its station and verify the two later session fields alongside the original historical data. The failing revision reproduced all three failures. The ten API contract tests and 27 database tests passed after the fixes, as did the till typecheck. Full CI remains open.
+
 **11 December 2026, SCRUM-1201.** The CI candidate reproduced three failures in two till tests. The display test now checks the cashier's Enter number here button. The resume test checks that an ineligible unpaid sale gives a reason and disables Resume. All 51 checks in the three affected files passed locally. Software releases are awaiting the full CI result.
 
 **11 December 2026, 15:58 Bangkok, SCRUM-1201.** The Console imports the till's request client with stricter TypeScript settings. The new timeout code assumed the first part of a path always existed. The GitHub revision reproduced all three errors locally. Giving the path its empty-string default restored the Console's three typechecks and the file passed lint.
