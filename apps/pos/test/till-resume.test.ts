@@ -464,8 +464,9 @@ describe('the counter till’s wiring', () => {
 
   it('offers to resume only this account’s own sale at this station, and goes straight to its payment screen', () => {
     expect(till).toContain('accountId: operator?.id ?? null,');
-    expect(till).toContain('{...(left.resumable && !resumed');
-    expect(till).toContain('onResume: () => void resumeSale(left.saleId)');
+    expect(till).toContain('const reason = unpaidSaleReasons(left, {');
+    expect(till).toContain('{...(!reason.resume && !left.dropOffCharge ? { onResume: () => void resumeSale(left.saleId) } : {})}');
+    expect(till).toContain('resumeRefusal={reason.resume}');
     expect(till).toMatch(/const saleId = leftBehind\.resumeId;\s*if \(!saleId \|\| locked \|\| resumed \|\| step !== 1 \|\| lines\.length > 0 \|\| saleWriter\.state\.kind !== 'idle'\) return;\s*void resumeSale\(saleId\);/);
     // A sale that is no longer open, or at another till, is never resumed.
     expect(till).toContain("if (sale.status !== 'tendering' || sale.stationId !== stationId) {");
@@ -499,7 +500,8 @@ describe('the counter till’s wiring', () => {
     expect(card).toContain('data-testid="resume-sale"');
     expect(card).toContain('Resume this sale');
     expect(card).toContain('{...(onResume ? { onResume } : {})}');
-    expect(card).toMatch(/\{onResume && \(\s*<Button/);
+    expect(card).toMatch(/\{\(onResume \|\| resumeReason\) && \(\s*<Button[^>]*disabled=\{!onResume \|\| busy \|\| paying\}[^>]*onClick=\{onResume\}/);
+    expect(card).toContain('{resumeReason && <span');
   });
 });
 
