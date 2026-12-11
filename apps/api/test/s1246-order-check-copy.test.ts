@@ -292,6 +292,29 @@ describe('SCRUM-1246 — with a check printer, every kitchen and bar slip is cop
     expect(detail.printJobs.some((j) => j.id === kitchenCopy.id || j.id === barCopy.id)).toBe(false);
   });
 
+  it('SCRUM-1258: reprinting a food receipt writes only one receipt job and one command, even with a missed prep slip', async () => {
+    const { saleId } = await fnbSale();
+    const prep = await prepJobsOf('sale', [saleId]);
+    expect(prep).toHaveLength(4);
+    await ctx.db.update(printJob).set({ status: 'failed', errorCode: 'PRINTER_OFFLINE', finishedAt: new Date() }).where(eq(printJob.id, prep[0]!.id));
+    const before = await ctx.db.select().from(printJob).where(eq(printJob.subjectId, saleId));
+    const commands = await ctx.db.select({ id: boxCommand.id }).from(boxCommand).where(eq(boxCommand.boxId, t1.boxId!));
+    const response = await ctx.app.inject({
+      method: 'POST',
+      url: `/sales/${saleId}/reprints`,
+      headers: { cookie: reception },
+      payload: { kind: 'receipt', actionId: newId() },
+    });
+    expect(response.statusCode).toBe(200);
+    const copies = response.json<{ jobs: Job[] }>().jobs;
+    expect(copies).toEqual([expect.objectContaining({ kind: 'receipt', status: 'queued' })]);
+    const after = await ctx.db.select().from(printJob).where(eq(printJob.subjectId, saleId));
+    expect(after.filter((j) => !before.some((old) => old.id === j.id)).map((j) => j.id)).toEqual([copies[0]!.id]);
+    const newCommands = (await ctx.db.select().from(boxCommand).where(eq(boxCommand.boxId, t1.boxId!)))
+      .filter((row) => !commands.some((old) => old.id === row.id));
+    expect(newCommands.map((row) => row.payload)).toEqual([expect.objectContaining({ printJobId: copies[0]!.id })]);
+  });
+
   it('a check printer that fails is nobody’s missed ticket; a kitchen ticket that fails still is, and its re-send is copied too', async () => {
     const { saleId } = await fnbSale();
     const [kitchen, kitchenCopy, , barCopy] = await prepJobsOf('sale', [saleId]);

@@ -57,13 +57,15 @@ export function MobileReprintFlow({
           </div>
           <div className="text-xs text-muted-foreground truncate">By {operatorName}</div>
         </div>
-        <button
-          type="button" disabled={busy}
-          onClick={toggleAll}
-          className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors px-2"
-        >
-          {allSelected ? 'Clear all' : 'Select all'}
-        </button>
+        {!items.some((item) => item.id === 'prep') && (
+          <button
+            type="button" disabled={busy}
+            onClick={toggleAll}
+            className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors px-2"
+          >
+            {allSelected ? 'Clear all' : 'Select all'}
+          </button>
+        )}
       </div>
 
       {/* Item list */}

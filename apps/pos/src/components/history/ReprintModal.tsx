@@ -71,16 +71,18 @@ export function ReprintModal({
             Reprint
           </DialogTitle>
           <DialogDescription>
-            By {operatorName} · pick everything or just the items you need.
+            By {operatorName} · choose the items you need.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-muted-foreground">Items to reprint</p>
-            <Button type="button" size="sm" variant="ghost" onClick={toggleAll}>
-              {allSelected ? 'Clear all' : 'Select all'}
-            </Button>
+            {!items.some((item) => item.id === 'prep') && (
+              <Button type="button" size="sm" variant="ghost" onClick={toggleAll}>
+                {allSelected ? 'Clear all' : 'Select all'}
+              </Button>
+            )}
           </div>
 
           <div className="space-y-2">

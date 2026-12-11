@@ -493,7 +493,7 @@ describe('reprintOptions — what the Reprint dialog offers (TransactionDetail.t
       reprintOptions({ lines: [saleLine({ id: 'f', cartLineId: 'c', kind: 'fnb_item' })], pickupCode: 'A-12' }, 'fnb'),
     ).toEqual([
       { kind: 'receipt', label: 'Full receipt' },
-      { kind: 'prep', label: 'Pickup ticket #A-12' },
+      { kind: 'prep', label: 'Re-send kitchen / bar tickets', sublabel: 'Pickup #A-12' },
     ]);
   });
 });
@@ -757,6 +757,17 @@ describe('phone refund and reprint ledger contracts', () => {
     expect(confirm).toHaveBeenCalledTimes(1);
     hook.unmount();
   });
+  it('requires an explicit prep choice on food receipts', () => {
+    const confirm = vi.fn();
+    const items = [{ id: 'receipt', label: 'Full receipt' }, { id: 'prep', label: 'Re-send kitchen / bar tickets' }];
+    const hook = renderHook(() => MobileReprintFlow({ items, operatorName: 'ZZ TEST', onConfirm: confirm, onCancel: vi.fn() }));
+    expect(words(hook.result.current)).not.toContain('Select all');
+    press(hook.result.current, 'Full receipt');
+    press(hook.result.current, 'Reprint 1 item');
+    expect(confirm).toHaveBeenCalledWith(['Full receipt'], ['receipt']);
+    hook.unmount();
+  });
+
   it('passes actual reprint kind ids and keeps a failure visible', () => {
     const confirm = vi.fn();
     const hook = renderHook(() => MobileReprintFlow({ items: [{ id: 'receipt', label: 'Full receipt' }], operatorName: 'Som', onConfirm: confirm, onCancel: vi.fn(), error: 'Printer unavailable' }));

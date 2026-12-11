@@ -1106,7 +1106,8 @@ export function reprintOptions(
   if (hasPrep) {
     options.push({
       kind: 'prep',
-      label: detail.pickupCode ? `Pickup ticket #${detail.pickupCode}` : 'Pickup ticket',
+      label: 'Re-send kitchen / bar tickets',
+      ...(detail.pickupCode ? { sublabel: `Pickup #${detail.pickupCode}` } : {}),
     });
   }
   return options;
