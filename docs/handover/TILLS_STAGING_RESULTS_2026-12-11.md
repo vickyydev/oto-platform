@@ -153,3 +153,23 @@ G1 covers a production API or till release after closing. Verify the production 
 ## Final staging handover
 
 The owner's two G4 decisions were implemented and checked on staging. The latest named deployments for `oto-api-staging`, `oto-pos-web-staging` and `oto-pos-staging` run `32533b2468ed402e0bbb3c2d0e50a52505cc458b`. The Console, launcher and HR revisions are listed above. The settlement change introduced no database migration or box changes. The approved-for-staging software has been checked with targeted tests. The [CI run on the final application revision](https://github.com/vickyydev/oto-platform/actions/runs/48763255819) was pending at 17:29 Bangkok. Park tills, production data, boxes and physical printers were outside the staging walkthroughs.
+
+## 11 December follow-up on pick-up options and Radar
+
+The staging API, Radar and both till services ran `761869ae0ee1a418be049bf20f84790f26fd84b9`. Neither feature needs a migration.
+
+**SCRUM-1265, Pick-up code screen: Takeaway and No Serve options.** In a browser-only synthetic order on the deployed mobile till, both options started off. The till required pick-up number 5, showed the Takeaway badge and warned that No Serve suppresses kitchen and bar slips. After visiting payment and returning, both options, the number and the 230-baht price were preserved. The walkthrough ended with Cancel. No sale, payment or print request left the browser. [Mobile checkout](../qa/jira-comments/attachments/SCRUM-1265/staging-mobile-pickup-options.png)
+
+The box archive `oto-box-0.1.0-20261211-761869ae0.tgz` is 2,116,699 bytes, SHA-256 `3c2139ca2052e733521ae7eb9b72ef3c18649b0cede978e1cf378c973cb5e8b9`. The extracted package passed simulated queues with external connections blocked. Physical installation requires G3 after closing, Till 2 first.
+
+**SCRUM-1267, Radar on production: Sales Insights is empty (no payment split, no top products).** The OTO POS summary now groups net payments by method and ranks products by net revenue, with quantities. An item refund removes its units. An amount-only refund reduces revenue without guessing which items came back. Combined respects the operator's permitted parks. Voucher use stays labelled as already included in revenue.
+
+The OTO POS source currently lacks customer types (now in scope under SCRUM-1267), individual orders and guest records, discount detail, category item lists, source variants, daily cash report totals, multi-day hourly grids and staffing counts. Child/adult revenue and average stay are also unavailable. Guest counts and single-day hourly totals have their own data.
+
+CI for the earlier release `32533b246` failed. The combined repair includes returning the disposable till between paid Drop-Off scenarios. All four affected browser cases passed locally with their assertions intact. [Hosted CI for the staged revision](https://github.com/vickyydev/oto-platform/actions/runs/48771455344)
+
+Production and all park devices remain behind the owner's after-closing gates.
+
+The isolated API staging job `job-dcdtpjugekts73bmbpgg` passed on this revision. Disposable orders covered saving, editing and offline replay. The takeaway preview matched the staging renderer byte for byte. A separate set of receipts verified mixed methods, partial refunds, quantities, Combined and a genuinely empty date. [Pick-up checks](../qa/jira-comments/attachments/SCRUM-1265/staging-pickup-options-routing.png) · [Takeaway slip](../qa/jira-comments/attachments/SCRUM-1265/staging-takeaway-slip.png) · [Refund checks](../qa/jira-comments/attachments/SCRUM-1267/staging-sales-insights-net-refunds.png)
+
+For 7–11 December, the single-park and Combined screens matched all four tender amounts and all ten ranked products. The second park had zero orders. On 1 November the Combined view showed “No sales yet for this period”. A browser fixture separately verified the panel message for activity with zero net details. Catalogue labels were masked in the screenshots where needed. [One park](../qa/jira-comments/attachments/SCRUM-1267/staging-sales-insights-one-park.png) · [Combined](../qa/jira-comments/attachments/SCRUM-1267/staging-sales-insights-combined.png) · [Quiet date](../qa/jira-comments/attachments/SCRUM-1267/staging-sales-insights-empty.png)

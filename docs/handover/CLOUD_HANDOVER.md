@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**11 December 2026, 18:27 Bangkok.** SCRUM-1265, Pick-up code screen: Takeaway and No Serve options, passed the mobile staging walkthrough, disposable sale checks and in-memory slip check. SCRUM-1267, Radar on production: Sales Insights is empty (no payment split, no top products), passed for a single park, Combined, refunds and a quiet day. Both ran at `761869ae0`. The owner added Guest Overview customer types to SCRUM-1267. Agent A holds its analytics, Radar and generated API files. The staging slot is free for Agent B. Production awaits the owner's after-closing go.
+
 **11 December 2026, SCRUM-1266, F&B tabs.** The combined till keeps Takeaway on the original food slip and honours No Serve. Refunding a combined bill sends the correction to each original pickup number and counter, including two rounds from the same bar. All 15 tab cases and the two-order cashier walkthrough passed locally. The initial staging job passed 13 cases with disposable data. Central's staging tills and the final combined revision still need verification. Production awaits the owner's go.
 
 **11 December 2026, SCRUM-1266.** A walk-in ordered twice and paid once in the local cashier walkthrough. Thirteen isolated API tests covered separate bar and kitchen slips, duplicate requests, cash, card and QR, refunds, remaining stock, same-name customers, the staffed exit and collection on the next trading day. Day Close retained the originally signed balance. The shared pickup and Radar files have been released. The owner asked for immediate staging verification with simulated devices and a separate production decision.
