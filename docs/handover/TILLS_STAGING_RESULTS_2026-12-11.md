@@ -14,6 +14,8 @@ The code on staging is `45103987a0cf1475f9b95bb9db2cd31a6410a65d` on the API and
 
 Staging API job `job-dcdrsaff3r2c73ecccj0` ran the ten station and migration cases against a disposable database at the same deployed revision. All ten passed. [Staging station and migration results](../qa/jira-comments/attachments/SCRUM-1253/staging-isolated-station-checks.png)
 
+On the deployed normal till at `b6dc33136b0683e5d03d5c64cba4fac0365fa08b`, a browser-only walkthrough kept the unsaved Shop item and quantity when another member of staff signed in on the locked screen. After manager confirmation the displaced screen returned to the picker. Its notice named the unsaved item, or it sent exactly one hold for the eligible saved ticket. The browser supplied station and sale replies. This complements the live refusal and isolated API checks. The shared-station takeover and saved-ticket readback are still open. [Staff handoff and displaced sale](../qa/jira-comments/attachments/SCRUM-1253/staging-pos-browser-fixture-handoff.png)
+
 ## SCRUM-1254, Till never freezes on a network stall
 
 | Calls | Deadline and behavior |
@@ -62,6 +64,8 @@ Staging API job `job-dcds0s7f3r2c73ecpipg` passed the four receipt-routing and r
 ### SCRUM-1234, Receipt printer goes silent after an interrupted receipt
 
 The box keeps a per-printer recovery marker before retiring a receipt that broke partway through. Before using that printer again, it finishes a possible raster fragment with blank data and sends a reset. The interrupted receipt stays failed so the box cannot issue a duplicate. The marker survives a box restart and clears after a successful reset. Printers that have never returned status keep their existing write-only behavior. After three unanswered status reads on a printer known to answer, the till asks staff to switch the printer off and on. Local simulation covered partial writes, restart, write-only printers, silence and recovery. Hardware confirmation belongs to G3.
+
+The staging API and both tills ran `b6dc33136b0683e5d03d5c64cba4fac0365fa08b`. Job `job-dcds84lg1s2s73f8nbcg` passed the box queue and till health checks with simulated equipment. [Interrupted receipt recovery](../qa/jira-comments/attachments/SCRUM-1234/staging-cut-off-receipt.png)
 
 ### Earlier box CI
 

@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**11 December 2026, staging receipt and station walkthroughs.** SCRUM-1234, Receipt printer goes silent after an interrupted receipt, passed on staging with simulated printers, including a restart. SCRUM-1253, One screen per till, kept a Shop basket when another person signed in at the locked screen. A confirmed takeover named unsaved items or held the saved ticket. Those browser steps used synthetic station and sale replies. The shared test till remains occupied. [Verification report](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)
+
 **11 December 2026, SCRUM-1235, Counter printers fall back to Wi-Fi when the cable is pulled.** The installer includes the printer route watcher. The lead review and nine isolated simulations covered three missed checks, one minute of wired recovery, an active print, a competing network path and a restart during a change. The watcher reads the existing printer-link profile. A physical install and cable test require G3 after closing. [Verification report](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)
 
 **11 December 2026, SCRUM-1234, Receipt printer goes silent after an interrupted receipt.** The box now remembers which printer needs to be cleared across a restart. It keeps the interrupted receipt failed, clears the printer before its next job and asks staff to switch it off and on after repeated silence. The box and till passed focused local checks. Next are the staging API and both till services, with simulated printers. A physical box install requires G3. [Verification report](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)
