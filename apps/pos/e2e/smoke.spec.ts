@@ -631,6 +631,7 @@ async function careNoteLostReply(page: Page, browser: Browser, baseURL: string):
     for (const checkbox of await consent.getByRole('checkbox').all()) await checkbox.check();
     await staffCamera(page);
     await staffTakesPhoto(page);
+    await expect(consent.getByTestId('consent-photo-received')).toBeVisible({ timeout: 20_000 });
     const done = consent.getByRole('button', { name: 'Done', exact: true });
     await expect(done).toBeEnabled({ timeout: 20_000 });
 
@@ -1398,8 +1399,9 @@ test('separate display drop-off: the family takes the photo, a half-done form wr
     const takePhoto = async () => {
       const photo = consent.getByTestId('consent-photo');
       await expect(photo.getByTestId('consent-photo-fallback')).toHaveCount(0);
-      // SCRUM-1220 — one press: the live picture counts down and takes the photo itself.
+      // The family opens the camera, frames the photo, then starts the countdown with the shutter.
       await photo.getByRole('button', { name: 'Take photo', exact: true }).click();
+      await photo.getByRole('button', { name: 'Take the photo', exact: true }).click();
       await expect(photo.getByTestId('consent-photo-received')).toHaveText('The team has this photo.', { timeout: 20_000 });
       // Staff see it where the family took it, on the till's copy of their screen.
       await expect(mirror.getByTestId('consent-mirror-photo').locator('img'))
@@ -1729,6 +1731,7 @@ test('SCRUM-929 separate display takes the till Display theme live and keeps it 
     await page.getByRole('button', { name: 'Switch display theme to dark', exact: true }).click();
     await expect(screen()).toHaveClass(look('dark'), { timeout: 10_000 });
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
     await closeSettings(page);
     await expect(fixture.display.getByRole('button', { name: 'Continue', exact: true })).toBeVisible({ timeout: 20_000 });
     await captureLocalCheck(fixture.display, 'scrum929-phone-dark.png');
@@ -1766,6 +1769,7 @@ test('SCRUM-929 separate display takes the till Display theme live and keeps it 
     await page.getByRole('button', { name: 'Switch display theme to dark', exact: true }).click();
     await expect(screen()).toHaveClass(look('dark'), { timeout: 10_000 });
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
     await closeSettings(page);
     // Unpaired, the setup screen keeps the look it remembers.
     await fixture.revoke();

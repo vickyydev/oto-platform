@@ -57,7 +57,8 @@ async function fits(page: Page) {
   // Wait for the entrance animation before reading real pixel positions.
   await expect.poll(() => panel.evaluate(el => Number(getComputedStyle(el).opacity))).toBe(1);
   const measurements = await panel.evaluate(el => {
-    const controls = [el, ...el.querySelectorAll('button, input, h2, h3')];
+    const controls = [el, ...el.querySelectorAll('button, input, h2, h3')]
+      .filter(node => !node.closest('.sr-only'));
     return controls.map(node => {
       const box = node.getBoundingClientRect();
       return { label: node.tagName, left: box.left, right: box.right, width: box.width, scroll: node.scrollWidth, client: node.clientWidth };
