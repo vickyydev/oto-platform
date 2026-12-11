@@ -79,6 +79,8 @@ The installer includes a three-second timer for a box with the existing printer-
 Lead source review covered profile ownership, gateway and directly attached routes, actual loss of carrier, a wrong fallback path, the installer and rollback. Nine simulations forbade all real subprocesses and passed independently. Seven neighboring installer and watchdog checks and shell syntax passed. The park's profile, routes, equipment and physical failover require the separate G3 walkthrough on Till 2 after closing. Till 1 follows a clean day.
 
 
+On `756146cf9a88c1eb732bfbb7b62aff45fa3601a1`, staging API job `job-dcdsama9lscs7380djag` passed all nine tests with real system commands disabled. [Staging fallback simulation](../qa/jira-comments/attachments/SCRUM-1235/staging-wired-printer-fallback.png)
+
 ### SCRUM-1261, Company details in the receipt tax block
 
 The branch editor stores the legal name, branch number and tax ID as separate, optional text fields. Leading zeroes survive a save and reopen. An empty field is omitted from the receipt. Migration 0161 adds three nullable columns and seeds no values. New sale, refund, party and end-of-day receipt documents use the branch details. A stored original party deposit slip retains the text of the original on reprint. A box needs a refreshed catalogue and the new package to include those fields on an offline receipt. The tests used invented values and in-memory printers.
