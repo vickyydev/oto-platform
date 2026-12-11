@@ -12,6 +12,8 @@ The ten API review cases cover competing screens, revocation, expiry, same-scree
 
 The code on staging is `45103987a0cf1475f9b95bb9db2cd31a6410a65d` on the API and both till services. The focused totals after integrating A, B and C were 80 API tests, 239 POS tests and 69 box tests, plus six package typechecks and changed-file lint. At the designated virtual station a reception session was refused, and the manager saw the holder named in the confirmation dialog. Cancel kept that holder's seat. An existing staging demo session was still sending heartbeats. The confirmed takeover, same-screen sale handoff and eligible ticket hold were pending when these two pictures were captured. [Occupied test station](../qa/jira-comments/attachments/SCRUM-1253/staging-station-occupied.png) · [Manager confirmation](../qa/jira-comments/attachments/SCRUM-1253/staging-manager-confirm.png)
 
+Staging API job `job-dcdrsaff3r2c73ecccj0` ran the ten station and migration cases against a disposable database at the same deployed revision. All ten passed. [Staging station and migration results](../qa/jira-comments/attachments/SCRUM-1253/staging-isolated-station-checks.png)
+
 ## SCRUM-1254, Till never freezes on a network stall
 
 | Calls | Deadline and behavior |
