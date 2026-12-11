@@ -1,11 +1,14 @@
 import { confirmedCounterStops } from '../src/day-stop';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { previewPng, renderJob } from '@oto/print';
+import { parseEscpos } from '@oto/print/reader';
 
 import {
   BOX_LANE_REFUSALS,
   PRICING_ENGINE_VERSION,
   bandShortCode,
+  childPickupReference,
   mintBoothCode,
   saleBandDocument,
   saleReceiptDocument,
@@ -15,6 +18,7 @@ import {
 } from '@oto/shared';
 import { createBoxAgent, type BoxAgent } from '../src/agent';
 import { memoryCredentialStore } from '../src/credentials';
+import { profileFor } from '../src/printing/index';
 import type { BoxCommandHandout, BoxConfigBundle } from '../src/protocol';
 import { FINALISE_CRASH_POINTS, type FinaliseCrashPoint } from '../src/sale-queue';
 import { uuidv7 } from '../src/signing';
@@ -1008,6 +1012,39 @@ test('a late first print of a sale this box printed is refused; a copy asked for
     assert.equal(lateResult?.body.errorCode, 'PRINTED_ON_BOX');
     assert.equal(box.cloud.printResults.find((r) => r.jobId === copy)?.body.status, 'printed');
     assert.equal(receipts(box), before + 1);
+  } finally {
+    box.close();
+  }
+});
+
+test('a family receipt reprinted at the box includes the later nanny booking for one child', async () => {
+  const box = await openSellingBox();
+  try {
+    const { body } = await ticketSale(box);
+    await send(box, 'sale.finalise', body);
+    const snapshot = (await box.agent.sales()!.recorded(body.saleId))?.snapshot;
+    assert.ok(snapshot);
+    assert.equal(saleReceiptDocument(snapshot).childPickupReference, undefined);
+    const childBands = snapshot.bands.filter(band => band.kind === 'kid');
+    assert.equal(childBands.length, 2);
+
+    await box.write('checkin', [{ families: [{ registrationId: uuidv7(), children: [{
+      id: uuidv7(), saleId: uuidv7(), bandId: childBands[1]!.id, service: 'nanny', status: 'in_park',
+      bookedMinutes: 60, checkedInAt: '2026-12-11T07:14:00.000Z', scheduledFor: null,
+    }] }] }]);
+    await box.bridge.intent(STATION_ID, box.caller, intent('sale.reprint', { saleId: body.saleId, kind: 'receipt' }));
+    const copy = box.agent.printing()!.printouts(TILL_RECEIPT_PRINTER, 1)[0];
+    assert.ok(copy && !copy.truncated);
+    assert.equal(receipts(box), 2);
+
+    const reference = childPickupReference(body.saleId);
+    assert.ok(reference);
+    const device = profileFor(tillBundle().stations[0]!.devices.find(d => d.id === TILL_RECEIPT_PRINTER)!);
+    const expected = renderJob({ kind: 'receipt', data: {
+      ...saleReceiptDocument(snapshot, true), childPickupReference: reference, childPickupTimes: ['15:14 (11 Dec)'],
+    } }, { device });
+    const paper = previewPng(parseEscpos(expected.bytes, device.widthDots).bitmap);
+    assert.ok(Buffer.from(copy.preview).equals(paper), 'the printed copy carries the admission pickup QR and the one-hour care deadline');
   } finally {
     box.close();
   }
