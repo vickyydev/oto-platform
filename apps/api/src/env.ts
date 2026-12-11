@@ -442,6 +442,13 @@ const EnvSchema = z.object({
    */
   ROLLUP_INTERVAL_S: z.coerce.number().int().min(30).default(300),
   /**
+   * How old today's figures may be, in seconds, before a read of the summary
+   * adds the day up again on the spot. With it set, opening Today >
+   * Performance shows the sales made since the last rollup run instead of
+   * waiting for the next one. 0 leaves the rollup job as the only writer.
+   */
+  ANALYTICS_READ_REFRESH_S: z.coerce.number().int().min(0).max(3600).default(0),
+  /**
    * A condition that clears and comes back inside this window reuses its alert
    * row and is not delivered again. Something flipping every minute must not
    * put sixty messages in front of whoever is on shift: the reliable response

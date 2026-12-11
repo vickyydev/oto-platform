@@ -39,6 +39,7 @@ import {
   type SummaryBranch,
 } from '../services/analytics-summary';
 import { branchSourceView, branchSourcesOf, switchBranchSource } from '../services/analytics-sources';
+import { refreshTodayForRead } from '../services/analytics-rollup';
 import { opCtx, withTx } from '../services/tx';
 import {
   discountReportOf,
@@ -132,6 +133,19 @@ export async function analyticsRoutes(app: App): Promise<void> {
       // branch could be read, analytics:read when only a total was refused.
       if (denied) throw new PermissionDeniedError(denied);
 
+      // Opening the figures shows the day as it stands: today is added up for
+      // this read when the last run is older than the setting allows.
+      const now = new Date();
+      const confirmed = await refreshTodayForRead(
+        app.db,
+        auth.operatorId,
+        branches,
+        { from, to },
+        app.env.ANALYTICS_READ_REFRESH_S * 1000,
+        now,
+        (branchId, err) =>
+          req.log.warn({ err, branchId }, 'today could not be added up for this read; the stored figures are served'),
+      );
       return analyticsSummaryOf(app.db, {
         branches,
         readable,
@@ -140,7 +154,8 @@ export async function analyticsRoutes(app: App): Promise<void> {
         from,
         to,
         group,
-        now: new Date(),
+        now,
+        confirmed,
       });
     },
   );

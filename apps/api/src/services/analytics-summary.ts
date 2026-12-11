@@ -401,6 +401,8 @@ export async function analyticsSummaryOf(
     to: string;
     group: AnalyticsSummaryGroup;
     now: Date;
+    /** When the caller has just added a branch's today up itself (`refreshTodayForRead`). */
+    confirmed?: ReadonlyMap<string, Date>;
   },
 ): Promise<AnalyticsSummary> {
   const { from, to, group, now } = input;
@@ -437,6 +439,12 @@ export async function analyticsSummaryOf(
     input.branches.filter((b) => sourceOf.get(b.id) === SOURCE),
     now,
   );
+  // An unchanged day keeps its row's time, so a read that added today up
+  // itself says so here: the figures were confirmed then.
+  for (const [id, at] of input.confirmed ?? []) {
+    const known = fresh.get(id);
+    if (fresh.has(id) && (!known || known < at)) fresh.set(id, at);
+  }
   const legacyFresh = await lastLegacyWrittenAt(db, sourceOf);
   const queued = await queuedBranchDays(db, platformIds, from, to);
 

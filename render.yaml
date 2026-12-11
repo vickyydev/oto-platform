@@ -263,6 +263,12 @@ services:
         # Today > Performance and in Radar refresh within this interval, and a
         # day a late fact marked is corrected on the next run.
         value: '300'
+      - key: ANALYTICS_READ_REFRESH_S
+        # Seconds today's figures may be old before a read of the summary adds
+        # the day up on the spot, so opening Today > Performance shows the
+        # sales made since the last rollup run. 0 leaves the job as the only
+        # writer.
+        value: '20'
 
       # -- how the api sits behind Render's proxy ----------------------------
       - key: TRUST_PROXY

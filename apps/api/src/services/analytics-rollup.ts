@@ -633,6 +633,68 @@ function ordered(plan: Map<string, PlannedDay>): PlannedDay[] {
   return [...plan.values()].sort((a, b) => a.date.localeCompare(b.date) || a.clock.id.localeCompare(b.clock.id));
 }
 
+// --- Adding today up for a reader ----------------------------------------------------
+
+/** When this process last added a branch's today up for a read, by branch. */
+const readRefreshedAt = new Map<string, number>();
+/** A branch's today being added up for a read right now: readers arriving together share the one run. */
+const readRefreshing = new Map<string, Promise<number>>();
+
+/**
+ * Add up TODAY at each of `branches` now, for somebody who has just opened the
+ * figures, when this process has not done so within `staleMs`. The job stays
+ * the regular writer: this is the same write for one branch-day, under the
+ * same lock, so the two cannot disagree. Answers when each branch's today was
+ * confirmed. A branch that cannot be written is left to the job and reported
+ * to `onError`: a read never fails because of it. `staleMs` 0 does nothing.
+ */
+export async function refreshTodayForRead(
+  db: Db,
+  operatorId: string,
+  branches: readonly { id: string; timezone: string; businessDayStart: string; archivedAt: Date | null }[],
+  range: { from: string; to: string },
+  staleMs: number,
+  now: Date,
+  onError?: (branchId: string, err: unknown) => void,
+): Promise<Map<string, Date>> {
+  const confirmed = new Map<string, Date>();
+  if (staleMs <= 0) return confirmed;
+  for (const b of branches) {
+    if (b.archivedAt !== null) continue;
+    const clock: RollupBranchClock = {
+      id: b.id,
+      operatorId,
+      timezone: b.timezone,
+      dayStartMinutes: parseDayStart(b.businessDayStart),
+      live: true,
+    };
+    const today = branchToday(clock, now);
+    if (today < range.from || today > range.to) continue;
+    const last = readRefreshedAt.get(b.id);
+    if (last !== undefined && now.getTime() - last >= 0 && now.getTime() - last < staleMs) {
+      confirmed.set(b.id, new Date(last));
+      continue;
+    }
+    let running = readRefreshing.get(b.id);
+    if (!running) {
+      const at = now.getTime();
+      running = rollupDailyBranchDay(db, clock, today, now)
+        .then(() => {
+          readRefreshedAt.set(b.id, at);
+          return at;
+        })
+        .finally(() => readRefreshing.delete(b.id));
+      readRefreshing.set(b.id, running);
+    }
+    try {
+      confirmed.set(b.id, new Date(await running));
+    } catch (err) {
+      onError?.(b.id, err);
+    }
+  }
+  return confirmed;
+}
+
 /**
  * `job:rollup.daily`. One branch-day that cannot be written does not stop the
  * others; the run then fails loudly with the count, so the Failures page
