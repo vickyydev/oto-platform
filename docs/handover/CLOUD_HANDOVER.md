@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**11 December 2026, SCRUM-1211, A paid late guest still blocks Settle party after a refund.** The independent guest label now uses the same balance calculation as wristband discard. Take balance and excess deposit cases both showed already paid and removed no guest charge in the disposable database. The separate settlement rule awaits the owner's decision. This ticket stays in Testing. [Verification report](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)
+
 **11 December 2026, SCRUM-1245, HR Events list and migration verification.** An unreadable Events list now shows a retry button. The HR release compares every migration's SQL with the ledger, including duplicates, and provides a read-only verification command. The local browser recovered from a simulated failed read. A disposable database passed 77 migrations and refused a mismatched ledger. Named HR staging and a browser walk are next. [Verification report](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)
 
 **11 December 2026, SCRUM-1235, Counter printers fall back to Wi-Fi when the cable is pulled.** Nine simulations passed on staging at 756146cf9. The checks covered wired loss, a busy printer, a competing route, and restoring the cable after a minute. The physical walkthrough awaits G3. [Staging results](../handover/TILLS_STAGING_RESULTS_2026-12-11.md)

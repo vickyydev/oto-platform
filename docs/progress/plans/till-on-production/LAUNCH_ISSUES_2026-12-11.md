@@ -41,7 +41,7 @@ Deployed with a picture.
 | 19 | Printers on the cable do not fall back to Wi-Fi if the cable is pulled (now nine printers) | SCRUM-1235 | E | Nine route simulations passed on staging. Lead source review complete. Physical failover awaits G3. |
 | 20 | The receipt's legal name, branch number and tax ID need their own fields | SCRUM-1261 | E | Local editor, receipt and migration checks passed. Staging pending. |
 | 21 | HR app: the Events page should say when its list cannot be read; each HR release compares its database steps with the list | SCRUM-1245 | E | Events error state and read-only migration verification passed locally. Staging pending. |
-| 22 | After a refunded settled party, a late guest already paid blocks Settle party | SCRUM-1211 | E | planned |
+| 22 | After a refunded settled party, a late guest already paid blocks Settle party | SCRUM-1211 | E | Paid/unpaid display corrected locally. Settlement policy awaits the owner. Staging walkthrough pending. |
 | 23 | A cancelled party still offers Edit party | SCRUM-1212 | E | planned |
 | 24 | An adult's wristband gives the wrong reason for the locked Add Drop-Off | SCRUM-1229 | E | planned |
 | 25 | The drop-off photo on the staff iPad should open the back camera | SCRUM-1240 | E | planned |

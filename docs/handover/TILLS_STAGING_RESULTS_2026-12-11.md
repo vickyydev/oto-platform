@@ -90,3 +90,7 @@ Local checks passed for 32 API cases, 27 receipt cases, 47 simulated offline box
 ### SCRUM-1245, HR Events list and migration verification
 
 The Events page now distinguishes an unreadable list from a successful empty list. Retry repeats the failed read. The app migrator verifies the multiset of SQL hashes in the ledger against the committed journal, including duplicate hashes, and refuses an unreadable ledger. `npm run db:verify-migrations` uses a read-only transaction. No new HR migration was added. Locally all 77 migrations passed on a disposable database, and a missing ledger and equal-count wrong hash were refused. The scoped checks comprised 84 API review cases, 16 HR UI cases, two ledger cases and a browser failure/recovery walkthrough. The app typecheck recorded 404 diagnostics against its ceiling of 409 and added none.
+
+### SCRUM-1211, A paid late guest still blocks Settle party after a refund
+
+The guest charge label and discard action now share the same balance calculation. A charge covered by Take balance or an oversized deposit reads as already paid and discarding the wristband removes no charge. A pending payment is identified separately. Eight arrival/refund cases, eight discard cases and four shared label cases passed. The existing settlement guard stays in place pending the owner's rule. The recommendation is to allow settlement once every late guest is already paid while preserving the separate payment and preventing a second charge.
