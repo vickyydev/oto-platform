@@ -795,10 +795,16 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   // "Ask the team" goes as soon as nothing else is out.
   const helpSent = useRef(false);
   useEffect(() => {
-    if (!localHelp || prompt.helpPending || helpSent.current || !sendable) return;
+    if (prompt.helpPending) {
+      // The till owns the request now. Its handback clears the guest's status.
+      if (localHelp) setHelpAsked(false);
+      helpSent.current = false;
+      return;
+    }
+    if (!localHelp || helpSent.current || !sendable) return;
     helpSent.current = true;
     onAction({ ...fence, action: 'staff_help' });
-  });
+  }, [prompt.helpPending, localHelp, sendable, onAction, fence]);
   /**
    * SCRUM-1220 — THE FAMILY'S DONE CHECKS THE FORM WHEN IT IS PRESSED (the
    * owner, 10 December). Done is always there on the last step. Pressed with

@@ -115,6 +115,23 @@ describe('the family’s photo and the live form share one answer at a time', ()
     form.view.unmount();
   });
 
+  it('lets the guest request help again after the till has acknowledged and returned the form', () => {
+    const form = open({ prompt: promptOf() });
+    const help = () => form.all().find(node => node.type === 'button' && words(node.props.children) === 'Help')!;
+    const requests = () => form.sent.filter(action => action.action === 'staff_help');
+    (help().props.onClick as () => void)();
+    expect(help().props.disabled).toBe(true);
+    expect(requests()).toHaveLength(1);
+    form.till({ helpPending: true }, 'help-acknowledged');
+    expect(help().props.disabled).toBe(true);
+    form.till({ helpPending: undefined }, 'help-returned');
+    expect(help().props.disabled).toBe(false);
+    expect(form.text()).not.toContain('superviseConsent.teamComing');
+    (help().props.onClick as () => void)();
+    expect(requests().map(action => action.requestId)).toEqual(['zz-joined-1', 'help-returned']);
+    form.view.unmount();
+  });
+
   it('a photo waits while a live fill is out, then goes', async () => {
     withCamera();
     const form = open({ prompt: promptOf(), answerPending: true });
