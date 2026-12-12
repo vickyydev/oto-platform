@@ -16,6 +16,8 @@ describe.skipIf(!harness)('First visit on the redesigned guest form', () => {
     }));
     await expect.poll(async () => (await read()).theme).toBe('dark');
     const dark = await read();
+    const forward = page.getByRole('button', { name: /^Continue/ });
+    expect(await forward.evaluate(element => getComputedStyle(element).backgroundImage)).toContain('linear-gradient');
     await page.getByTestId('consent-age').click();
     const age = page.getByRole('dialog', { name: 'Age in years' });
     await age.waitFor();
