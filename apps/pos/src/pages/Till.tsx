@@ -5810,7 +5810,7 @@ export default function Till() {
           child's or the guardian's details, without clearing anything already
           chosen. The family's ticks are shown, never changed, here. */}
       {wearer && wearer.scope === draftScope && pickupBranch && station?.stationId && !locked && step === 1 && (
-        <WristbandLookup key={wearer.scan.code || wearer.scan.key} branchId={pickupBranch} scan={wearer.scan}
+        <WristbandLookup displayHandoff={linkedDisplay.handover} key={wearer.scan.code || wearer.scan.key} branchId={pickupBranch} scan={wearer.scan}
           offline={(typeof navigator !== 'undefined' && navigator.onLine === false) || offlineUnlock !== null}
           onAddDropOff={(handoff) => { setWearer(null); void startSupervisionAddition(handoff); }}
           onClose={() => setWearer(null)} onOpen={target => {

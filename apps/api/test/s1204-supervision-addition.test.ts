@@ -115,6 +115,14 @@ describe('SCRUM-1275 — family History reads', () => {
     const a = rows.find(row => row.id === first.id), b = rows.find(row => row.id === next.id);
     expect(a?.familyId).toBeTruthy();
     expect(b?.familyId).toBe(a?.familyId);
+    const [receipt] = await ctx.db.select({ number: db.sale.receiptNumber }).from(db.sale).where(eq(db.sale.id, first.id));
+    expect(receipt?.number).toBeTruthy();
+    const search = await ctx.app.inject({ method: 'GET', headers: { cookie },
+      url: `/sales/lookup?branchId=${branchId}&familyHistory=true&receipt=${encodeURIComponent(receipt!.number!)}` });
+    expect(search.statusCode, search.body).toBe(200);
+    expect(search.json().sales.map((row: {id: string}) => row.id)).toEqual([first.id]);
+    expect(search.json().relatedSales).toContainEqual(expect.objectContaining({ id: next.id, familyId: a!.familyId }));
+
   });
 });
 

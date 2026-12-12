@@ -1,3 +1,4 @@
+import type { StationDisplayHandoff } from '@/lib/displaySession';
 import type { ApiResponse } from '@oto/api-types';
 import { GuestTabs } from '@/components/fnb/GuestTabs';
 import { useEffect, useState } from 'react';
@@ -103,8 +104,8 @@ export function useScannedBandHolder(code: string, branchId: string) {
 
 type ScannedHolder = ApiResponse<'/sales/band-holder', 'get'>;
 
-export function ScannedBandTime({ holder, offline, lookupFailed }: {
-  holder: ScannedHolder | null; offline: boolean; lookupFailed: boolean;
+export function ScannedBandTime({ holder, offline, lookupFailed, displayHandoff }: {
+  holder: ScannedHolder | null; offline: boolean; lookupFailed: boolean; displayHandoff?: StationDisplayHandoff;
 }) {
   const refusal = offline ? 'Reconnect to add time.'
     : lookupFailed ? 'Scan the wristband again to check its ticket.'
@@ -114,7 +115,7 @@ export function ScannedBandTime({ holder, offline, lookupFailed }: {
     : holder.kind !== 'kid' || !holder.saleId ? 'Scan the child’s ticket wristband.' : null;
   const extensions = useSaleExtensions({
     saleId: holder?.found ? holder.saleId ?? '' : '', enabled: !refusal,
-    eligible: true, offline, fmt: clock,
+    eligible: true, offline, fmt: clock, displayHandoff,
     ...(holder?.found ? { scannedBandId: holder.bandId } : {}),
   });
   return <div className="space-y-1" data-testid="scan-add-time">
@@ -125,7 +126,8 @@ export function ScannedBandTime({ holder, offline, lookupFailed }: {
   </div>;
 }
 
-export function WristbandLookup({ scan, branchId, onClose, onOpen, offline = false, onAddDropOff }: {
+export function WristbandLookup({ scan, branchId, onClose, onOpen, offline = false, onAddDropOff, displayHandoff }: {
+  displayHandoff?: StationDisplayHandoff;
   scan: BandRead; branchId: string; onClose: () => void; onOpen: (target: BandDestination) => void;
   /** SCRUM-1204 — Add Drop-Off is online only; the till says when it is not. */
   offline?: boolean;
@@ -153,7 +155,7 @@ export function WristbandLookup({ scan, branchId, onClose, onOpen, offline = fal
           error ? 'Could not look up this wristband. Check the connection and your access, then scan again.' :
             holder ? (holder.ambiguous ? 'Multiple bands match. Scan the printed QR.' : 'No matching wristband at this branch.') :
               'Looking up the wristband...'}</DialogDescription></DialogHeader>
-      <ScannedBandTime holder={holder} lookupFailed={error} offline={offline} />
+      <ScannedBandTime holder={holder} lookupFailed={error} offline={offline} displayHandoff={displayHandoff} />
       {holder?.found && <>
         <p className="text-lg font-semibold">{holder.name || 'Holder name not recorded'}</p>
         {holder.status !== 'active' && <p role="status">Wristband status: {holder.status}</p>}

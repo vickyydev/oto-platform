@@ -421,6 +421,7 @@ export default function History() {
   /** The search box asking the platform, when what it holds is a band code or a phone. */
   const lookup = useSearchLookup(query, branchApiId, reread);
 
+  const familyRows = mergeLookup(txns ?? [], [...(lookup.sales ?? []), ...lookup.relatedSales]);
   const q = query.trim().toLowerCase();
   // Universal search across reference (receipt number), the booking reference
   // a redemption sale carries (SCRUM-477), customer name/phone, operator, and
@@ -449,8 +450,8 @@ export default function History() {
       : lookup.error
         ? lookup.error
         : lookup.pending
-          ? `Looking up ${lookup.search.kind === 'band' ? `bracelet ${lookup.search.label}` : 'this phone number'}…`
-          : `${lookup.search.kind === 'band' ? `Bracelet ${lookup.search.label}` : 'This phone number'}: ${saleCountLabel(lookup.sales?.length ?? 0)} on the platform, any day`;
+          ? `Looking up ${lookup.search.kind === 'band' ? `bracelet ${lookup.search.label}` : lookup.search.kind === 'receipt' ? 'this receipt' : 'this phone number'}…`
+          : `${lookup.search.kind === 'band' ? `Bracelet ${lookup.search.label}` : lookup.search.kind === 'receipt' ? 'This receipt' : 'This phone number'}: ${saleCountLabel(lookup.sales?.length ?? 0)} on the platform, any day`;
 
   const back = (
     <div className="shrink-0 mb-2.5">
@@ -485,8 +486,8 @@ export default function History() {
               // SCRUM-1222 — the bracelet this sale was found by: Edit order's additions offer its credit.
               scannedBand={view === 'band' ? (bandResult?.code ?? null) : lookup.search.kind === 'band' ? lookup.search.code : null}
             />
-          ) : familyFocus && txns?.some(row => row.ledger.familyId === familyFocus.id) ? (
-            <FamilyOrders rows={txns ?? []} focus={familyFocus} timeZone={timeZone}
+          ) : familyFocus && familyRows.some(row => row.ledger.familyId === familyFocus.id) ? (
+            <FamilyOrders rows={familyRows} focus={familyFocus} timeZone={timeZone}
               back={() => setFamilyFocus(null)} openSale={setSelected} />
           ) : view === 'scan' ? (
             <div className="flex-1 min-h-0 flex flex-col">
@@ -782,7 +783,7 @@ export default function History() {
               ) : (
                 <ScrollArea className="flex-1 -mx-1 px-1">
                   <div className="space-y-1.5">
-                    <FamilyHistoryRows visible={filtered} all={txns ?? []} timeZone={timeZone} openSale={setSelected}
+                    <FamilyHistoryRows visible={filtered} all={familyRows} timeZone={timeZone} openSale={setSelected}
                       openFamily={setFamilyFocus} filtered={tab !== 'all' || Boolean(query.trim())} />
                   </div>
                 </ScrollArea>

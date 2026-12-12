@@ -642,7 +642,7 @@ export const SALES_PAGE_LIMIT = 200;
  * than inside the handheld component.
  */
 export function saleCountLabel(shown: number, limit = SALES_PAGE_LIMIT): string {
-  if (shown >= limit) return `showing the newest ${limit} sales`;
+  if (shown === limit) return `showing the newest ${limit} sales`;
   return `${shown} ${shown === 1 ? 'sale' : 'sales'}`;
 }
 
@@ -768,12 +768,14 @@ export function parseHistorySearch(raw: string): HistorySearch {
 
 /** What `GET /sales/lookup` matched, beside the sales it found. */
 export type SaleLookupMatch =
+  | { by: 'receipt'; receiptNumber: string }
   | { by: 'band'; bandIds: string[] }
   | { by: 'phone'; phone: string; memberIds: string[] };
 
 export interface SaleLookupResult {
   match: SaleLookupMatch;
   sales: HistoryTxn[];
+  relatedSales?: HistoryTxn[];
 }
 
 /**
@@ -783,18 +785,22 @@ export interface SaleLookupResult {
  */
 export async function lookupSales(
   branchId: string | null,
-  by: { band: string } | { phone: string },
+  by: { band: string } | { phone: string } | { receipt: string },
   limit = 50,
+  familyHistory = false,
 ): Promise<SaleLookupResult> {
   const params = new URLSearchParams();
   if ('band' in by) params.set('band', by.band);
-  else params.set('phone', by.phone);
+  else if ('phone' in by) params.set('phone', by.phone);
+  else params.set('receipt', by.receipt);
+  if (familyHistory && branchId) params.set('familyHistory', 'true');
   if (branchId) params.set('branchId', branchId);
   params.set('limit', String(limit));
-  const answer = await api.get<{ match: SaleLookupMatch; sales: ApiSaleListItem[] }>(
+  const answer = await api.get<{ match: SaleLookupMatch; sales: ApiSaleListItem[]; relatedSales?: ApiSaleListItem[] }>(
     `/sales/lookup?${params.toString()}`,
   );
-  return { match: answer.match, sales: answer.sales.map((sale) => toTxn(sale, {})) };
+  return { match: answer.match, sales: answer.sales.map(sale => toTxn(sale, {})),
+    ...(answer.relatedSales && { relatedSales: answer.relatedSales.map(sale => toTxn(sale, {})) }) };
 }
 
 /**

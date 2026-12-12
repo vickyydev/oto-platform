@@ -1242,6 +1242,7 @@ export async function saleRoutes(app: App): Promise<void> {
           .object({
             band: z.string().trim().min(1).max(80).optional(),
             phone: z.string().trim().min(1).max(40).optional(),
+            familyHistory: z.literal('true').optional(),
             receipt: z.string().trim().min(1).max(64).optional(),
             branchId: z.string().uuid().optional(),
             limit: z.coerce.number().int().min(1).max(200).default(50),
@@ -1265,11 +1266,17 @@ export async function saleRoutes(app: App): Promise<void> {
         }
       }
       const scope = { branchId, branchIds, limit: req.query.limit, offset: 0 };
+      const withFamily = async (found: Awaited<ReturnType<typeof listSales>>) => {
+        if (!branchId || !req.query.familyHistory || !found.sales.length) return found;
+        const matched = new Set(found.sales.map(row => row.id));
+        const family = await familyHistoryPage(app.db, auth.operatorId, branchId, found.sales);
+        return { sales: family.sales.filter(row => matched.has(row.id)), relatedSales: family.sales.filter(row => !matched.has(row.id)) };
+      };
       if (req.query.receipt) {
         // Receipt numbers are printed upper-case; the series and sequence are unique per branch.
         const receiptNumber = req.query.receipt.toUpperCase();
         const found = await listSales(app.db, auth.operatorId, { ...scope, receiptNumber });
-        return { match: { by: 'receipt' as const, receiptNumber }, ...found };
+        return { match: { by: 'receipt' as const, receiptNumber }, ...await withFamily(found) };
       }
       if (req.query.band) {
         const bands = await findBandsByCode(app.db, auth.operatorId, req.query.band);
@@ -1280,7 +1287,7 @@ export async function saleRoutes(app: App): Promise<void> {
         });
         return {
           match: { by: 'band' as const, bandIds: bands.map((b) => b.id) },
-          ...found,
+          ...await withFamily(found),
         };
       }
       const phone = normalizePhone(req.query.phone ?? '');
@@ -1295,7 +1302,7 @@ export async function saleRoutes(app: App): Promise<void> {
         ...scope,
         memberIds: members.map((m) => m.id),
       });
-      return { match: { by: 'phone' as const, phone, memberIds: members.map((m) => m.id) }, ...found };
+      return { match: { by: 'phone' as const, phone, memberIds: members.map((m) => m.id) }, ...await withFamily(found) };
     },
   );
 

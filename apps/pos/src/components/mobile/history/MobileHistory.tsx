@@ -1,3 +1,5 @@
+import { useStation } from '@/station/StationContext';
+import { useTenderDisplay } from '@/lib/tenderDisplay';
 import { ScannedBandTime, useScannedBandHolder } from '@/components/till/WristbandLookup';
 import { useOperator } from '@/auth/OperatorContext';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -96,7 +98,9 @@ function explain(err: unknown, subject: string): string {
 function PhoneScannedBandTime({ code, branchId }: { code: string; branchId: string }) {
   const { holder, error } = useScannedBandHolder(code, branchId);
   const { offlineUnlock } = useOperator();
-  return <ScannedBandTime holder={holder} lookupFailed={error} offline={!!offlineUnlock || !navigator.onLine} />;
+  const { active: station } = useStation();
+  const display = useTenderDisplay(station?.id ?? null, Boolean(holder?.found && !offlineUnlock));
+  return <ScannedBandTime displayHandoff={display.handover} holder={holder} lookupFailed={error} offline={!!offlineUnlock || !navigator.onLine} />;
 }
 
 export function MobileHistory() {
@@ -336,6 +340,7 @@ export function MobileHistory() {
   /** The search box asking the platform, when what it holds is a band code or a phone (S2-11). */
   const lookup = useSearchLookup(query, branchApiId, reread);
 
+  const familyRows = mergeLookup(txns ?? [], [...(lookup.sales ?? []), ...lookup.relatedSales]);
   const q = query.trim().toLowerCase();
   // Universal search across receipt number, customer name/phone, operator and
   // amount — combined with the active tab filter — plus, for a band code or a
@@ -389,7 +394,7 @@ export function MobileHistory() {
     );
   }
 
-  if (familyFocus && txns?.some(row => row.ledger.familyId === familyFocus.id)) return <FamilyOrders rows={txns ?? []} focus={familyFocus} timeZone={timeZone}
+  if (familyFocus && familyRows.some(row => row.ledger.familyId === familyFocus.id)) return <FamilyOrders rows={familyRows} focus={familyFocus} timeZone={timeZone}
               back={() => setFamilyFocus(null)} openSale={setSelected} />;
 
   // ── Bracelet scan (S2-11) ───────────────────────────────────────────────────
@@ -660,8 +665,8 @@ export function MobileHistory() {
             {lookup.error
               ? lookup.error
               : lookup.pending
-                ? `Looking up ${lookup.search.kind === 'band' ? `bracelet ${lookup.search.label}` : 'this phone number'}…`
-                : `${lookup.search.kind === 'band' ? `Bracelet ${lookup.search.label}` : 'This phone number'}: ${saleCountLabel(lookup.sales?.length ?? 0)} on the platform, any day`}
+                ? `Looking up ${lookup.search.kind === 'band' ? `bracelet ${lookup.search.label}` : lookup.search.kind === 'receipt' ? 'this receipt' : 'this phone number'}…`
+                : `${lookup.search.kind === 'band' ? `Bracelet ${lookup.search.label}` : lookup.search.kind === 'receipt' ? 'This receipt' : 'This phone number'}: ${saleCountLabel(lookup.sales?.length ?? 0)} on the platform, any day`}
           </div>
         ) : (
           txns && (
@@ -707,7 +712,7 @@ export function MobileHistory() {
           </div>
         ) : (
           <div className="space-y-2">
-            <FamilyHistoryRows visible={filtered} all={txns ?? []} timeZone={timeZone} openSale={setSelected}
+            <FamilyHistoryRows visible={filtered} all={familyRows} timeZone={timeZone} openSale={setSelected}
                       openFamily={setFamilyFocus} filtered={tab !== 'all' || Boolean(query.trim())} />
           </div>
         )}
