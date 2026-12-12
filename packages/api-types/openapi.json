@@ -12581,6 +12581,17 @@
           {
             "schema": {
               "type": "string",
+              "enum": [
+                "true"
+              ]
+            },
+            "in": "query",
+            "name": "familyHistory",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
               "minLength": 1,
               "maxLength": 64
             },

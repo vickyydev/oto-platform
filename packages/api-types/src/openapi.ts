@@ -5911,6 +5911,7 @@ export interface paths {
                 query?: {
                     band?: string;
                     phone?: string;
+                    familyHistory?: "true";
                     receipt?: string;
                     branchId?: string;
                     limit?: number;
