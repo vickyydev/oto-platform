@@ -548,13 +548,20 @@ describe('refunds — manager approval, the clamp, the status walk, the allocati
   });
 
   it('refunds chosen lines once, and refuses the same line twice', async () => {
-    const { saleId } = await ticketSale({ kids: 1, adults: 1 });
-    const lines = (await detail(saleId)).lines as { id: string; kind: string; grossSatang: number }[];
-    const kids = lines.find((l) => l.kind === 'kids')!;
+    const first = newId();
+    const { saleId } = await commit({ memberId: jamesId, lines: [
+      { id: first, packageId: twoHoursId, kids: 1, adults: 1 },
+      { id: newId(), packageId: twoHoursId, kids: 1, adults: 1 },
+    ] });
+    await finalise(saleId);
+    const lines = (await detail(saleId)).lines as { id: string; cartLineId: string; kind: string; grossSatang: number }[];
+    const childParts = lines.filter(line => line.cartLineId === first);
+    const kids = childParts.find(line => line.kind === 'kids')!;
+    const extraAdult = childParts.find(line => line.kind === 'adults_paid')!;
     const res = await refundAs(manager, saleId, { mode: 'items', lineIds: [kids.id], reason: 'Child unwell' });
     expect(res.statusCode, res.body).toBe(200);
-    expect(res.json().refund).toMatchObject({ amountSatang: kids.grossSatang, mode: 'items' });
-    expect(res.json().refund.lines).toEqual([expect.objectContaining({ saleLineId: kids.id, restock: false })]);
+    expect(res.json().refund).toMatchObject({ amountSatang: kids.grossSatang + extraAdult.grossSatang, mode: 'items' });
+    expect(res.json().refund.lines.map((line: { saleLineId: string }) => line.saleLineId).sort()).toEqual([kids.id, extraAdult.id].sort());
     const twice = await refundAs(manager, saleId, { mode: 'items', lineIds: [kids.id], reason: 'Again' });
     expect(twice.statusCode).toBe(409);
     expect(twice.json().error.code).toBe('REFUND_LINE_ALREADY_REFUNDED');
@@ -733,7 +740,7 @@ describe('reprints from History', () => {
 
   it('queues only the assigned child’s issued band and rejects another sale’s band', async () => {
     const { saleId } = await ticketSale({ kids: 2, adults: 1 });
-    const others = await ticketSale({ kids: 1, adults: 0 });
+    const others = await ticketSale({ kids: 1, adults: 1 });
     const first = (await detail(saleId)).bands.find((row: { kind: string }) => row.kind === 'kid')!;
     const foreign = (await detail(others.saleId)).bands[0]!;
     const request = (bandId: string) => ctx.app.inject({ method: 'POST', url: `/sales/${saleId}/reprints`,

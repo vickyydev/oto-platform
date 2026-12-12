@@ -1503,7 +1503,7 @@ export class CheckinDesk {
     return { onBox: true, bands: deferred, receiptNumber: recorded.receipt?.number ?? null };
   }
 
-  private nannyCheck(view: DeskView, nannyId: string, excludeCheckinId: string, now: Date): { name: string; warning: string | null } {
+  private nannyCheck(view: DeskView, nannyId: string, excludeCheckinId: string, now: Date): { name: string; nickname: string | null; warning: string | null } {
     const nanny = view.nannies.find((n) => n.id === nannyId);
     if (!nanny) throw new DeskRefusal(409, 'NANNY_NOT_ON_ROSTER', "That nanny is not on this park's roster.");
     if (!this.onShift(nanny, now)) {
@@ -1517,6 +1517,7 @@ export class CheckinDesk {
     const after = load + 1;
     return {
       name: nanny.name,
+      nickname: nanny.nickname ?? null,
       warning:
         after > softMax
           ? `${nanny.name} would be looking after ${after} children (over the suggested ${softMax}). Allowed — just double-check it's okay.`
@@ -1584,7 +1585,7 @@ export class CheckinDesk {
         );
       }
     }
-    const nannyOf = new Map<string, { id: string; name: string } | null>();
+    const nannyOf = new Map<string, { id: string; name: string; nickname: string | null } | null>();
     for (const s of stays) {
       if (s.service !== 'nanny') {
         nannyOf.set(s.child.id, null);
@@ -1593,7 +1594,7 @@ export class CheckinDesk {
       const id = s.nannyId ?? s.child.nannyId;
       if (!id) throw new DeskRefusal(409, 'NANNY_REQUIRED', `Assign a nanny to ${s.child.childName} before checking them in.`);
       const checked = this.nannyCheck(view, id, s.child.id, now);
-      nannyOf.set(s.child.id, { id, name: checked.name });
+      nannyOf.set(s.child.id, { id, name: checked.name, nickname: checked.nickname });
     }
     if (stays.some((s) => !s.family.consentRecordedAt) && !body.consent) {
       throw new DeskRefusal(409, 'CONSENT_REQUIRED', "The guardian's consent isn't on file — tick the consent before checking them in.");

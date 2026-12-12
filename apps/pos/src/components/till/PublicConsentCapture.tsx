@@ -1,7 +1,7 @@
 import { confirmationText } from '@/i18n/confirmationText';
 import { PairedSavedPhoto } from './GuestPhotoChoice';
 import { formatStoredPhone } from '@/lib/phoneUtils';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { CONSENT_FORM_STEPS, type ConsentAction, type ConsentFormStep, type ConsentPrompt, type FilledConsentSlot } from '@oto/shared';
 import { ShieldCheck, ShieldAlert, UserCheck, ClipboardCheck, Baby, HeartPulse, UtensilsCrossed, Camera, Phone, Users, Eye, Wallet, Minus, Plus } from 'lucide-react';
 import { ConsentCheckbox } from './ConsentCheckbox';
@@ -736,7 +736,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   const remainingFields = JSON.stringify(visibleNeeds.map(need => need.field));
   const previousNeeds = useRef({ step, visitor: prompt.visitorId, fields: remainingFields });
   const guidePending = useRef(false);
-  const guideToNext = () => {
+  const guideToNext = useCallback(() => {
     const box = scroller.current;
     if (!box || !guidePending.current || mirror || readOnly || locked) return;
     const focused = box.ownerDocument?.activeElement;
@@ -752,7 +752,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
         next.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
       }
     }
-  };
+  }, [mirror, readOnly, locked]);
   useEffect(() => {
     const previous = previousNeeds.current;
     previousNeeds.current = { step, visitor: prompt.visitorId, fields: remainingFields };
@@ -764,7 +764,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     const now: string[] = JSON.parse(remainingFields);
     if (before.some(field => !now.includes(field))) guidePending.current = true;
     guideToNext();
-  }, [remainingFields, step, prompt.visitorId, mirror, readOnly, locked]);
+  }, [remainingFields, step, prompt.visitorId, guideToNext]);
   const missingField = (field: string) => visibleNeeds.some(need => need.field === field);
   const [doneTried, setDoneTried] = useState(false);
   /** Nothing of the family's is missing, and Done goes once the till's copy of the form can take it. */

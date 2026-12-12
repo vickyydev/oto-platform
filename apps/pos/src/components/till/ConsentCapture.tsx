@@ -559,7 +559,7 @@ export function ConsentCapture({
                       child's care notes, on this half too (it showed the boxes for
                       every child before the agreements-only form): the boxes stay. */}
                   <div className="space-y-4">
-                    <div>
+                    <div data-missing-answer={careTicked(slot) && careOf(slot).pending ? `care:${slot.id}` : undefined}>
                       <label className="flex items-center gap-2 text-lg text-foreground/70">
                         <HeartPulse className="h-5 w-5" /> {t('superviseConsent.allergiesMedical')}
                       </label>
