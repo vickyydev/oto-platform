@@ -502,7 +502,8 @@ describe('SCRUM-887: the till holds its gate', () => {
     // then staff Back and Cancel) never marks the next sale's gate online.
     expect(gate.match(/(?:if \(!ownSale\(\)\) return;\s*|if \(ownSale\(\)\) |if \(epoch === saleEpochRef\.current\) )gateOnline\.noteWrite\(\)/g)).toHaveLength(4);
     expect(gate).toMatch(/onSaved: \(slotId, child, guardianId\) => \{\s*if \(!ownSale\(\)\) return;\s*gateOnline\.noteWrite\(\);/);
-    expect(gate).toMatch(/registrationId = reg\.id;\s*if \(ownSale\(\)\) gateOnline\.noteWrite\(\);/);
+    const registration = gate.slice(gate.indexOf('registrationId = reg.id;'), gate.indexOf('const ticksDropped'));
+    expect(registration).toContain('if (ownSale()) gateOnline.noteWrite();');
     expect(gate).toMatch(/const findOrCreateGateMember = [^\n]*\n(?:\s*\/\/[^\n]*\n)*\s*const epoch = saleEpochRef\.current;/);
     expect(gate).toMatch(/resolveSupervisionGate\(\)\.finally\(\(\) => \{\s*gateOnline\.endPress\(\);/);
     expect(gate.match(/gateFailureDescription\(err, gateOnline\.startedOnline\)/g)).toHaveLength(2);

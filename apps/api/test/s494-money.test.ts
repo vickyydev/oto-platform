@@ -363,21 +363,19 @@ describe('s494 money — entry 3: restock on the full-scope rule', () => {
     expect(await held('AO-GRIPSOCKS', 's')).toBe(before.s - 1);
     const addon = (await linesOf(saleId)).find((l) => l.kind === 'addon')!;
 
-    // Partial, by item: covers the socks line's money, returns nothing yet.
+    // Refunding paid socks returns that size immediately (SCRUM-1276).
     const partial = await ctx.db.transaction((tx) =>
       refundSale(tx, actor(), saleId, { mode: 'items', lineIds: [addon.id], reason: 'Wrong size' }),
     );
-    expect(partial.refund.lines).toEqual([expect.objectContaining({ saleLineId: addon.id, restock: false })]);
-    expect(await held('AO-GRIPSOCKS', 's')).toBe(before.s - 1);
+    expect(partial.refund.lines).toEqual([expect.objectContaining({ saleLineId: addon.id, restock: true })]);
+    expect(await held('AO-GRIPSOCKS', 's')).toBe(before.s);
 
-    // Whole: full scope, so the socks an earlier refund covered go back now.
+    // The later whole refund must not refund or restock those socks again.
     const whole = await ctx.db.transaction((tx) =>
       refundSale(tx, actor(), saleId, { mode: 'whole', reason: 'Guest left' }),
     );
     expect(whole.refundStatus).toBe('refunded');
-    expect(whole.refund.lines).toContainEqual(
-      expect.objectContaining({ saleLineId: addon.id, restock: true, restockOnly: true, grossSatang: 0 }),
-    );
+    expect(whole.refund.lines.map((line) => line.saleLineId)).not.toContain(addon.id);
     expect(await held('AO-GRIPSOCKS', 's')).toBe(before.s);
     expect(await held('AO-GRIPSOCKS', 'm')).toBe(before.m);
     const audits = await ctx.db

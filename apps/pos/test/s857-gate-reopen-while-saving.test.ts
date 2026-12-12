@@ -43,7 +43,7 @@ describe('opening the drop-off gate while a run of it is saving', () => {
     // SCRUM-1203 — Golden Ticket Entry's Child + Drop-Off: the gate is the last thing its press does.
     expect(till).toMatch(/if \(option === 'child_dropoff'\) \{\s*openSupervisionGate\(\{[^}]*\}\);\s*\}\s*\};/);
     // SCRUM-1204 — Add Drop-Off to a child already inside: the form opens on the render that holds the family.
-    expect(till).toMatch(/setAdditionGatePending\(null\);\s*openSupervisionGate\(\{ lines, lineId: line\.id \}\);/);
+    expect(till).toMatch(/setAdditionGatePending\(null\);\s*openSupervisionGate\(\{ lines, lineId: line\.id, age: additionRef\.current\.confirmedAge \}\);/);
     expect(till.match(/openSupervisionGate\(/g)).toHaveLength(6);
   });
 });

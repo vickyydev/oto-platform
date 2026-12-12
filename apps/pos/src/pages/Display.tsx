@@ -35,6 +35,8 @@ export const TILL_ANSWER_WAIT_MS = 15_000;
 export const DISPLAY_SILENCE_MS = 8_000;
 /** The gap between polls when no stream is open; a stream replaces polling altogether. */
 const POLL_GAP_MS = 1_000;
+/** The counter must free the previous guest edit before the display can send the next. */
+const FORM_ACK_POLL_MS = 125;
 const PAIRING_POLL_GAP_MS = 2_000;
 /** SCRUM-943 — a family's fill whose reply was lost goes again after this long, while the box answers. */
 export const FILL_RESEND_MS = 3_000;
@@ -168,6 +170,7 @@ export default function Display() {
   const pending = useRef<StationIntent | null>(null);
   const inFlight = useRef<symbol | null>(null);
   const generation = useRef(0);
+  const followFormAnswer = useRef<((actionId: string) => void) | null>(null);
 
   useEffect(() => () => { expiryOperation.current = null; }, []);
 
@@ -183,7 +186,18 @@ export default function Display() {
     let hasCode = false;
     let knownPaired = sessionRef.current !== null;
     const inactive = () => stopped || generation.current !== startedGeneration;
+    let reading = false;
+    let formAnswer: { id: string; until: number } | null = null;
+    const scheduleRead = () => {
+      clearTimeout(timer);
+      if (inactive() || reading) return;
+      const answer = sessionRef.current?.document.prompt?.answer as { actionId?: string } | undefined;
+      const waiting = !streaming.current && formAnswer && Date.now() < formAnswer.until && answer?.actionId === formAnswer.id;
+      const delay = waiting ? FORM_ACK_POLL_MS : knownPaired ? POLL_GAP_MS : PAIRING_POLL_GAP_MS;
+      timer = setTimeout(() => { void tick(); }, delay);
+    };
     const tick = async () => {
+      reading = true;
       try {
         if (knownPaired && streaming.current && !askBox.current) return;
         const bearer = bearerRef.current;
@@ -252,12 +266,23 @@ export default function Display() {
           knownPaired = false;
           if (failure.code !== 'DISPLAY_ALREADY_PAIRED') bearerRef.current = newDisplayCredential();
         } else if (!streaming.current) setError(failure instanceof Error ? failure.message : 'The display could not connect.');
+        formAnswer = null;
       } finally {
-        if (!inactive()) timer = setTimeout(() => { void tick(); }, knownPaired ? POLL_GAP_MS : PAIRING_POLL_GAP_MS);
+        reading = false;
+        scheduleRead();
       }
     };
+    followFormAnswer.current = id => {
+      if (streaming.current || inactive()) return;
+      // Only accelerate the read of this accepted fill/view, for at most one second.
+      formAnswer = { id, until: Date.now() + POLL_GAP_MS };
+      scheduleRead();
+    };
     void tick();
-    return () => { stopped = true; generation.current += 1; controller.abort(); clearTimeout(timer); };
+    return () => {
+      stopped = true; generation.current += 1; followFormAnswer.current = null;
+      controller.abort(); clearTimeout(timer);
+    };
   }, [restart, pairingMode, disconnect, recovered, adopt]);
 
   const stationId = session?.station.id;
@@ -410,7 +435,11 @@ export default function Display() {
       }
       if (!active()) return;
       const held = sessionRef.current;
-      if (held?.device.id === current.device.id) adopt({ ...held, document: result.document });
+      if (held?.device.id === current.device.id && adopt({ ...held, document: result.document })) {
+        const answer = result.document.prompt?.answer as { actionId?: string } | undefined;
+        if (intent.type === 'display.consent' && (intent.payload.action === 'fill' || intent.payload.action === 'view')
+          && typeof intent.actionId === 'string' && answer?.actionId === intent.actionId) followFormAnswer.current?.(intent.actionId);
+      }
       pending.current = null;
       setError(null);
     } catch (failure) {
@@ -699,7 +728,8 @@ export default function Display() {
   }, [idleForUpdate]);
   useEffect(() => () => setDisplayIdle(false), []);
 
-  const paid = document?.stage === 'thankyou';
+  // Food and shop receipts keep the pickup code, items and payment breakdown on screen.
+  const paid = document?.stage === 'thankyou' && !isFnb && !isMerch;
   const idle = !document || document.stage === 'welcome' && !document.member && !document.prompt
     && !document.cart;
   const [thankYouUntil, setThankYouUntil] = useState(0);
@@ -715,7 +745,7 @@ export default function Display() {
     return () => clearTimeout(timer);
   }, [thankYouUntil]);
   const thankYou = (paid || idle) && thankYouUntil > Date.now() && connection !== 'paused';
-  const waiting = connection === 'paused' || (!photo && !tender && (idle || paid));
+  const waiting = !photo && !tender && (idle || paid);
   const waitingScreen = <main lang="en" className="flex flex-1 flex-col items-center justify-center gap-4 bg-gradient-to-b from-[#fff9f3] to-[#fceada] p-8 text-center text-[#27201d]"
     data-testid={thankYou ? 'display-thank-you' : 'display-waiting'}>
     <div aria-label="OTO" className="mb-2 text-6xl font-black tracking-tight text-[#eb683a]">O<span className="text-[#239f9c]">t</span>o</div>
@@ -725,7 +755,7 @@ export default function Display() {
   </main>;
 
   return <div className={`${theme} h-[100dvh] w-full min-w-0 overflow-hidden bg-background text-foreground flex flex-col`} data-testid="separate-display">
-    {session && !waiting && reconnecting && !onConsentForm && !onBirthdayForm && <p role="status" className="shrink-0 px-4 py-2 text-sm">{t('display.reconnecting')}</p>}
+    {session && reconnecting && !onConsentForm && !onBirthdayForm && <p role="status" className="shrink-0 px-4 py-2 text-sm">{t('display.reconnecting')}</p>}
     {overdueAction && overdueAction === awaitingAction && connection === 'connected' && <p role="status"
       data-testid="display-waiting-for-till" className="shrink-0 bg-amber-100 px-4 py-3 text-center text-amber-950">
       {t('display.askAtCounter')}
@@ -748,6 +778,8 @@ export default function Display() {
         <Button variant="outline" onClick={newPairing}>New code</Button>
       </> : pairingMode === 'expiry-error' ? <p>Pairing is paused until code expiry is confirmed.</p>
         : <Loader2 className="h-8 w-8 animate-spin" aria-label={pairingMode === 'expiring' ? 'Expiring code' : 'Connecting'} />}
+    </main> : connection === 'paused' ? <main className="flex-1 flex items-center justify-center p-8 text-center">
+      <h1 role="status" className="text-3xl font-bold">{t('display.connectionPaused')}</h1>
     </main> : waiting ? waitingScreen : photo && photo.deviceId === session.device.id ? <>
       <div className="sr-only" data-testid="display-station">{session.station.name} · {session.device.name}</div>
       <DisplayPhotoRequest key={photo.photoId} prompt={photo} sendAnswer={sendPhotoAnswer}

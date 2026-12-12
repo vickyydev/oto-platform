@@ -73,7 +73,7 @@ describe('the tick-box line on the paired display', () => {
   });
 
   it('follows the channel the family switches to, and switching clears the tick', () => {
-    const form = open(promptOf());
+    const form = open(promptOf({ staffReady: false }));
     form.toAgreements();
     form.confirm();
     expect(form.tick()!.props.checked).toBe(true);
@@ -84,7 +84,7 @@ describe('the tick-box line on the paired display', () => {
   });
 
   it('a changed number clears the tick too', () => {
-    const form = open(promptOf());
+    const form = open(promptOf({ staffReady: false }));
     form.toAgreements();
     form.confirm();
     form.typePhone(OTHER_TYPED);
@@ -127,9 +127,9 @@ describe('the tick goes to the till, and Done waits for it', () => {
     const parsed = ConsentActionSchema.safeParse(form.sent[0]);
     expect(parsed.success).toBe(true);
     expect(consentActionAllowed(prompt, parsed.data!)).toBe(true);
-    // The till's copy comes back confirmed: the Done the family pressed goes by itself.
+    // Reception acknowledges the contact response and the guest sees completion.
     form.view.rerender(promptOf({ requestId: 'zz-test-request-2', contactConfirmed: true }));
-    expect(form.tick()!.props.checked).toBe(true);
+    expect(form.all().some(node => node.props['data-testid'] === 'consent-finished')).toBe(true);
     expect(form.sent).toHaveLength(2);
     expect(form.sent.at(-1)).toEqual({ requestId: 'zz-test-request-2', visitorId: prompt.visitorId, action: 'done' });
     form.view.unmount();
@@ -167,10 +167,10 @@ describe('the tick goes to the till, and Done waits for it', () => {
   });
 
   it('a tick the family is giving is not taken away by a republish that still says unconfirmed', () => {
-    const form = open(promptOf());
+    const form = open(promptOf({ staffReady: false }));
     form.toAgreements();
     form.confirm();
-    form.view.rerender(promptOf({ requestId: 'zz-test-request-2', guardianName: 'ZZ TEST guardian Ploy' }));
+    form.view.rerender(promptOf({ staffReady: false, requestId: 'zz-test-request-2', guardianName: 'ZZ TEST guardian Ploy' }));
     expect(form.tick()!.props.checked).toBe(true);
     form.press('common.done');
     expect(form.sent.at(-1)).toMatchObject({ requestId: 'zz-test-request-2', guardianName: 'ZZ TEST guardian Ploy', contactConfirmed: true });

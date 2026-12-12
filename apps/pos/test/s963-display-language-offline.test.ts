@@ -317,3 +317,79 @@ describe('SCRUM-1244 unanswered guest and stale display frame', () => {
     } finally { display.hook.unmount(); }
   });
 });
+
+describe('live typing when the guest display falls back to polling', () => {
+  it('frees the next edit inside the one-second budget after staff consume a partial name', async () => {
+    let box = frame(1, 'en');
+    mock.session.mockImplementation(async () => ({ station, device, document: box }));
+    mock.intent.mockImplementation(async (_station, _bearer, intent: StationIntent) => {
+      box = { ...box, sequence: box.sequence + 1, prompt: { ...box.prompt,
+        answer: { type: 'consent', actionId: intent.actionId, payload: intent.payload } } };
+      // The counter receives it promptly. The guest must discover the next prompt without SSE.
+      setTimeout(() => { box = { ...box, sequence: box.sequence + 1,
+        prompt: { ...prompt, requestId: 'zz-next-edit', guardianName: 'Live gu' } }; }, 60);
+      return { document: box };
+    });
+    const mounted = mount();
+    await settle();
+    const fill = { action: 'fill', requestId: prompt.requestId, visitorId: prompt.visitorId, guardianName: 'Live gu' };
+    (mounted.form()!.props.onAction as (action: unknown) => void)(fill);
+    await settle();
+    expect(mounted.form()!.props.answerPending).toBe(true);
+    // Leave enough of the second for the next debounced fill and the counter's paint.
+    await vi.advanceTimersByTimeAsync(300);
+    expect(mounted.form()!.props.answerPending).toBe(false);
+    expect(mock.intent).toHaveBeenCalledTimes(1);
+    const reads = mock.session.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(650);
+    expect(mock.session).toHaveBeenCalledTimes(reads);
+    mounted.hook.unmount();
+  });
+  it('returns to ordinary polling after an unreadable acknowledgement', async () => {
+    let box = frame(1, 'en');
+    mock.session.mockImplementation(async () => ({ station, device, document: box }));
+    mock.intent.mockImplementation(async (_station, _bearer, intent: StationIntent) => {
+      box = { ...box, sequence: box.sequence + 1, prompt: { ...box.prompt,
+        answer: { type: 'consent', actionId: intent.actionId, payload: intent.payload } } };
+      return { document: box };
+    });
+    const mounted = mount();
+    await settle();
+    const fill = { action: 'fill', requestId: prompt.requestId, visitorId: prompt.visitorId, guardianName: 'Live gu' };
+    (mounted.form()!.props.onAction as (action: unknown) => void)(fill);
+    await settle();
+    mock.session.mockRejectedValue(offline());
+    await vi.advanceTimersByTimeAsync(300);
+    const reads = mock.session.mock.calls.length;
+    expect(mounted.byTestId('display-form-reconnecting')).toBeDefined();
+    await vi.advanceTimersByTimeAsync(650);
+    expect(mock.session).toHaveBeenCalledTimes(reads);
+    expect(mock.intent).toHaveBeenCalledTimes(1);
+    mounted.hook.unmount();
+  });
+
+  it('limits the extra reads to the first second when staff have not consumed the view', async () => {
+    let box = frame(1, 'en');
+    mock.session.mockImplementation(async () => ({ station, device, document: box }));
+    mock.intent.mockImplementation(async (_station, _bearer, intent: StationIntent) => {
+      box = { ...box, sequence: box.sequence + 1, prompt: { ...box.prompt,
+        answer: { type: 'consent', actionId: intent.actionId, payload: intent.payload } } };
+      return { document: box };
+    });
+    const mounted = mount();
+    await settle();
+    (mounted.form()!.props.onAction as (action: unknown) => void)({
+      action: 'view', requestId: prompt.requestId, visitorId: prompt.visitorId, step: 'care',
+    });
+    await settle();
+    await vi.advanceTimersByTimeAsync(1_000);
+    const reads = mock.session.mock.calls.length;
+    expect(reads).toBeGreaterThan(2);
+    expect(reads).toBeLessThanOrEqual(9);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(mock.session).toHaveBeenCalledTimes(reads);
+    expect(mock.intent).toHaveBeenCalledTimes(1);
+    mounted.hook.unmount();
+  });
+
+});

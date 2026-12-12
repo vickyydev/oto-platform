@@ -22,7 +22,10 @@ export interface FamilyFormHarness {
    * Opens the form with the query given (see `main.ts`) at that size, and waits for it to draw.
    * A touch page (a finger is the main pointer) unless `touch: false` (SCRUM-977: a desk window, a mouse).
    */
-  open: (query: string, viewport: { width: number; height: number }, options?: { touch?: boolean }) => Promise<Page>;
+  open: (query: string, viewport: { width: number; height: number }, options?: {
+    touch?: boolean;
+    beforeNavigate?: (page: Page) => Promise<void>;
+  }) => Promise<Page>;
   close: () => Promise<void>;
 }
 
@@ -62,6 +65,7 @@ export async function startFamilyFormHarness(): Promise<{ harness: FamilyFormHar
         async open(query, viewport, options) {
           await page?.close();
           page = await browser.newPage({ viewport, hasTouch: options?.touch ?? true });
+          await options?.beforeNavigate?.(page);
           // Vite can ask for a reload during its first dependency pre-bundle.
           for (let attempt = 0; ; attempt++) {
             await page.goto(`${url}?${query}`);

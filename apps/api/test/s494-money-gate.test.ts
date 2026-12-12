@@ -33,7 +33,7 @@ import {
  *      verified rate, and `reverifyDue` is raised.
  *   2. A verified member sold at Tourist; an unverified higher tier refused.
  *   3. Restock on the approved design's full-scope rule (RefundModal.tsx:95-112,
- *      mockApi.ts:2878-2960): replay restocks once, partials never restock,
+ *      mockApi.ts:2878-2960): replay restocks once, paid ticket socks return immediately (SCRUM-1276),
  *      a whole refund after a by-item refund returns the rest once, and a SHOP
  *      by-item refund restocks only the lines it picks (mockApi.ts:2881-2886).
  */
@@ -284,7 +284,7 @@ describe('s494 money gate — 3: restock on the full-scope rule', () => {
     expect(await held('AO-GRIPSOCKS', 's')).toBe(before);
   });
 
-  it('a by-item refund of one cart line never restocks; the whole refund after it returns both socks once', async () => {
+  it('a by-item ticket refund returns its socks immediately and the whole refund returns only the remaining pair', async () => {
     const s = await held('AO-GRIPSOCKS', 's');
     const m = await held('AO-GRIPSOCKS', 'm');
     const { saleId, a } = await twoCartLineTicketSale();
@@ -295,8 +295,10 @@ describe('s494 money gate — 3: restock on the full-scope rule', () => {
       refundSale(tx, actor(), saleId, { mode: 'items', lineIds: aLines.map((l) => l.id), reason: 'One left' }),
     );
     expect(partial.refundStatus).toBe('partially_refunded');
-    expect(partial.refund.lines.every((l) => !l.restock)).toBe(true);
-    expect(await held('AO-GRIPSOCKS', 's')).toBe(s - 1);
+    const socks = aLines.find((line) => line.kind === 'addon')!;
+    expect(partial.refund.lines.filter((line) => line.restock).map((line) => line.saleLineId)).toEqual([socks.id]);
+    expect(await held('AO-GRIPSOCKS', 's')).toBe(s);
+    expect(await held('AO-GRIPSOCKS', 'm')).toBe(m - 1);
 
     const whole = await ctx.db.transaction((tx) => refundSale(tx, actor(), saleId, { mode: 'whole', reason: 'All left' }));
     expect(whole.refundStatus).toBe('refunded');

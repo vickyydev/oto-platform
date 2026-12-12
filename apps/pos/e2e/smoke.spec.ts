@@ -544,6 +544,16 @@ async function newNumberOnDisplay(page: Page, display: Page, digits: string): Pr
   await expect(page.getByText('New member?', { exact: true })).toHaveCount(0);
 }
 
+// Keep the form open while the test installs its observers for automatic submission.
+async function leaveLastConfirmationOpen(form: Locator): Promise<Locator> {
+  const checks = await form.getByRole('checkbox').all();
+  const last = checks.at(-1);
+  if (!last) throw new Error('The drop-off form has no confirmations');
+  for (const check of checks.slice(0, -1)) await check.check();
+  await expect(last).not.toBeChecked();
+  return last;
+}
+
 /** The family names a child and sets the age on their own screen's picker. */
 async function nameChildOnDisplay(display: Page, consent: Locator, name: string, years: number): Promise<void> {
   await consent.getByTestId('consent-child-name').fill(name);
@@ -628,7 +638,7 @@ async function careNoteLostReply(page: Page, browser: Browser, baseURL: string):
     const edited = `${saved.allergies.trim()} ZZ TEST sesame too`;
     await allergies.fill(edited);
     await expect(page.getByTestId('consent-display-care')).toContainText('ZZ TEST sesame too', { timeout: 20_000 });
-    for (const checkbox of await consent.getByRole('checkbox').all()) await checkbox.check();
+    const finalConfirmation = await leaveLastConfirmationOpen(consent);
     await staffCamera(page);
     await staffTakesPhoto(page);
     await expect(consent.getByTestId('consent-photo-received')).toBeVisible({ timeout: 20_000 });
@@ -661,7 +671,8 @@ async function careNoteLostReply(page: Page, browser: Browser, baseURL: string):
     });
     const startedAt = new Date(Date.now() - 1_000).toISOString();
     page.on('request', observeWrites);
-    await done.click();
+    // The last confirmation submits automatically. Install the lost-reply probe first.
+    await finalConfirmation.click();
     await committed;
     // The family's change alone, named as theirs, for the family identified here,
     // under the action id its key was minted for (SCRUM-1060: the box's fact
@@ -947,10 +958,10 @@ test('separate display guardian acknowledgement retains lock and retry, while st
     const consent = fixture.display.getByTestId('display-consent');
     await expect(consent).toBeVisible({ timeout: 20_000 });
     await expect(fixture.display.getByTestId('display-child-review')).toHaveCount(0);
-    // SCRUM-1018 — a returning family: the agreements alone, the parent's name
-    // from the profile and the number shown, neither asked.
-    expect(document.prompt.agreementsOnly === true && document.prompt.guardianFixed === true
-      && document.prompt.phoneFixed === true).toBe(true);
+    // Returning guests start with their saved contact and can correct it on this form.
+    expect(document.prompt.agreementsOnly).toBe(true);
+    expect(document.prompt.guardianFixed).toBeUndefined();
+    expect(document.prompt.phoneFixed).toBeUndefined();
     // SCRUM-857 — `photo` (needed or taken, never the picture) marks the child
     // whose photo the family may take on this screen. SCRUM-1020 — a saved
     // child in care: the family sees the allergy and medical notes the till
@@ -978,12 +989,11 @@ test('separate display guardian acknowledgement retains lock and retry, while st
     await expect(consent.getByTestId('consent-photo-fallback')).toHaveText(
       'No camera available · Reception will take the photo of you both at the counter instead.');
     await expect(consent.locator('video')).toHaveCount(0);
-    await expect(consent.getByTestId('consent-kept-guardian')).toContainText('Mali');
-    // SCRUM-1018 — the number is shown filled in, with no box and no tick
-    // (replacing SCRUM-863's number asked again and SCRUM-857's tick); the app
-    // is still the family's to choose.
-    await expect(consent.getByTestId('consent-kept-phone')).toBeVisible();
-    await expect(consent.locator('input[type="tel"]')).toHaveCount(0);
+    const guestName = consent.getByLabel('Parent / guardian name', { exact: true });
+    const guestPhone = consent.locator('input[type="tel"]');
+    await expect(guestName).toHaveValue('Mali');
+    await expect(guestPhone).toBeEditable();
+    expect((await guestPhone.inputValue()).replace(/\D/g, '').endsWith(MEMBER_PHONE.replace(/^0/, ''))).toBe(true);
     await expect(consent.getByTestId('public-consent-contact-confirm')).toHaveCount(0);
     for (const channel of ['WhatsApp', 'Telegram', 'LINE']) await expect(consent.getByTitle(channel, { exact: true })).toBeVisible();
     await consent.getByTitle('Telegram', { exact: true }).click();
@@ -999,7 +1009,7 @@ test('separate display guardian acknowledgement retains lock and retry, while st
     await expect(consent.getByRole('button', { name: 'Done', exact: true })).toBeVisible({ timeout: 20_000 });
     await page.getByLabel('Lock screen').click();
     await expect(page.getByRole('heading', { name: 'Locked', exact: true })).toBeVisible();
-    await expect(consent.getByTestId('consent-kept-guardian')).toContainText('Mali');
+    await expect(guestName).toHaveValue('Mali');
     let originalGesture: { actionId: string; payload: unknown } | undefined;
     await fixture.display.route('**/display/session', async route => {
       if (blockRead) await route.abort('failed'); else await route.continue();
@@ -1033,6 +1043,21 @@ test('separate display guardian acknowledgement retains lock and retry, while st
     await expect(consent.getByRole('button', { name: 'Done', exact: true })).toBeEnabled();
     await captureLocalCheck(fixture.display, 'ticket-display-consent-pending-local.png');
 
+    // Ask for help while the photo is outstanding, before the form can auto-submit.
+    await expect(consent.getByRole('button', { name: 'Ask the team', exact: true })).toBeVisible({ timeout: 20_000 });
+    await consent.getByRole('button', { name: 'Ask the team', exact: true }).click();
+    // SCRUM-764 — the form stays on the family's screen (the ticks are theirs);
+    // the till says they asked, and reception helps with the details there.
+    await expect(consent.getByText('The team is coming to help you.', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/The family asked for help/)).toBeVisible({ timeout: 20_000 });
+    expect(businessWrites === 0).toBe(true);
+    // A reception help request belongs to this visit. Reloading the guest
+    // screen keeps the acknowledgement and cannot call the team twice.
+    await fixture.display.reload();
+    await expect(consent.getByText('The team is coming to help you.', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(consent.getByRole('button', { name: 'Ask the team', exact: true })).toBeDisabled();
+    await expect(page.getByText(/The family asked for help/)).toBeVisible();
+
     await staffCamera(page);
     await page.getByRole('button', { name: 'Edit details', exact: true }).click();
     const privateForm = page.getByRole('dialog', { name: 'Edit details', exact: true });
@@ -1056,12 +1081,12 @@ test('separate display guardian acknowledgement retains lock and retry, while st
     expect(valid.prompt.guardianPhone).toBe(`+66${FORM_PHONE.slice(1)}`);
     expect(valid.prompt.contactChannel).toBe('telegram');
     // SCRUM-1018 — the number staff changed is shown, not confirmed: no tick is asked or sent.
-    expect(valid.prompt.phoneFixed).toBe(true);
+    expect(valid.prompt.phoneFixed).toBeUndefined();
     expect(valid.prompt.contactConfirmed).toBeUndefined();
     expect(valid.prompt.staffReady === true && valid.prompt.consentAcknowledged === true
       && valid.prompt.confirmations.every((item: { required: boolean; acknowledged: boolean }) => !item.required || item.acknowledged)).toBe(true);
     expect(/Private local health marker|childPhotoUrl|data:image|foodRestrictions|waived/.test(JSON.stringify(valid))).toBe(false);
-    await expect(consent.getByTestId('consent-kept-phone')).toContainText(FORM_PHONE.slice(-4));
+    await expect.poll(async () => (await guestPhone.inputValue()).replace(/\D/g, '').endsWith(FORM_PHONE.slice(1))).toBe(true);
     await expect(consent.getByRole('button', { name: 'Done', exact: true })).toBeEnabled({ timeout: 20_000 });
 
     // SCRUM-857 — staff's correction and the family's call for help come
@@ -1071,22 +1096,7 @@ test('separate display guardian acknowledgement retains lock and retry, while st
     await page.getByRole('button', { name: 'Edit details', exact: true }).click();
     await privateForm.getByPlaceholder('Your full name', { exact: true }).fill('ZZ TEST Mali corrected');
     await privateForm.getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(consent.getByTestId('consent-kept-guardian')).toContainText('ZZ TEST Mali corrected', { timeout: 20_000 });
-    await expect(consent.getByRole('button', { name: 'Ask the team', exact: true })).toBeVisible({ timeout: 20_000 });
-    await consent.getByRole('button', { name: 'Ask the team', exact: true }).click();
-    // SCRUM-764 — the form stays on the family's screen (the ticks are theirs);
-    // the till says they asked, and reception helps with the details there.
-    await expect(consent.getByText('The team is coming to help you.', { exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(/The family asked for help/)).toBeVisible({ timeout: 20_000 });
-    expect(businessWrites === 0).toBe(true);
-    // A reception help request belongs to this visit. Reloading the guest
-    // screen keeps the acknowledgement and cannot call the team twice.
-    await fixture.display.reload();
-    await expect(consent.getByText('The team is coming to help you.', { exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(consent.getByRole('button', { name: 'Ask the team', exact: true })).toBeDisabled();
-    await expect(page.getByText(/The family asked for help/)).toBeVisible();
-
-
+    await expect(guestName).toHaveValue('ZZ TEST Mali corrected', { timeout: 20_000 });
     // SCRUM-857 — THE FAMILY'S DONE MOVES THE SALE ON WITHOUT STAFF: the
     // registration is written once, the till leaves the form for what follows
     // (payment, or the nanny for a child who needs one) with no staff press,
@@ -1210,7 +1220,7 @@ test('separate display drop-off form is mirrored live on the till and survives a
     const familyName = consent.locator('#public-consent-guardian');
     await familyName.pressSequentially('Live guardian', { delay: 40 });
     const typed = Date.now();
-    await expect(staffName).toHaveValue('Live guardian', { timeout: 1_000 });
+    await expect.poll(() => staffName.inputValue(), { timeout: 1_000, intervals: [20] }).toBe('Live guardian');
     expect(Date.now() - typed).toBeLessThan(1_000);
 
     // The family switches their screen to Thai: staff keep reading it in English, values as typed.
@@ -1281,12 +1291,12 @@ test('separate display drop-off form is mirrored live on the till and survives a
     const warning = page.getByTestId('payment-contact-warning');
     await expect(warning).toContainText('mobile number and country code');
     await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
-    await expect(consent.getByTestId('consent-reception-phone')).toBeVisible();
+    await expect(consent.getByTestId('consent-contact-invalid')).toBeVisible();
     await warning.getByRole('button', { name: 'Edit guardian contact' }).click();
     await mobile.fill(freshDigits());
     await editor.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(warning).toBeHidden();
-    await expect(consent.getByTestId('consent-reception-phone')).toBeHidden();
+    await expect(consent.getByTestId('consent-contact-invalid')).toBeHidden();
   } catch (error) {
     await captureLocalCheck(page, 's857-mirror-failure-staff-local.png').catch(() => undefined);
     await captureLocalCheck(fixture.display, 's857-mirror-failure-display-local.png').catch(() => undefined);
@@ -1408,10 +1418,11 @@ test('separate display drop-off: the family takes the photo, a half-done form wr
         .toHaveAttribute('src', /^data:image\/jpeg;base64,/, { timeout: 20_000 });
       await expect(page.getByText(/needs a photo taken/)).toHaveCount(0);
     };
-    /** SCRUM-1018 — the number given at the start, shown on the form with no box and no tick. */
-    const numberShown = async () => {
-      await expect(consent.getByTestId('consent-kept-phone')).toBeVisible();
-      await expect(consent.locator('input[type="tel"]')).toHaveCount(0);
+    // The starting number is editable on the guest display and belongs to this visit.
+    const expectGuestNumber = async (digits: string) => {
+      const phone = consent.locator('input[type="tel"]');
+      await expect(phone).toBeEditable();
+      expect((await phone.inputValue()).replace(/\D/g, '').endsWith(digits.replace(/^0/, ''))).toBe(true);
       await expect(consent.getByTestId('public-consent-contact-confirm')).toHaveCount(0);
     };
 
@@ -1441,7 +1452,8 @@ test('separate display drop-off: the family takes the photo, a half-done form wr
     expect(heldMember?.children ?? []).toEqual([]);
 
     // 2. The next family: back and forward through the form, then their own Done.
-    const { needsNanny } = await openForm(freshDigits(), 'ZZ TEST Photo child');
+    const completedNumber = freshDigits();
+    const { needsNanny } = await openForm(completedNumber, 'ZZ TEST Photo child');
     await consent.getByRole('button', { name: 'Continue', exact: true }).click();
     await takePhoto();
     expect(uploads.length).toBe(2);
@@ -1453,12 +1465,10 @@ test('separate display drop-off: the family takes the photo, a half-done form wr
     await expect(consent.getByTestId('consent-photo-received')).toBeVisible();
     await consent.getByRole('button', { name: 'Continue', exact: true }).click();
     await consent.locator('#public-consent-guardian').fill('ZZ TEST Photo guardian');
-    await numberShown();
+    await expectGuestNumber(completedNumber);
     await expect(consent.getByTestId('consent-missing')).toContainText('Still needed before Done:');
-    for (const checkbox of await consent.getByRole('checkbox').all()) await checkbox.check();
-    const done = consent.getByRole('button', { name: 'Done', exact: true });
-    await expect(done).toBeEnabled({ timeout: 20_000 });
-    await expect(consent.getByTestId('consent-missing')).toHaveCount(0);
+    const finalConfirmation = await leaveLastConfirmationOpen(consent);
+    await expect(consent.getByTestId('consent-missing')).toBeVisible();
     await expect(mirror.getByLabel('Parent / guardian name', { exact: true })).toHaveValue('ZZ TEST Photo guardian');
     await captureLocalCheck(page, 's857-joined-before-done-local.png');
     expect(registrations).toEqual([]);
@@ -1467,7 +1477,7 @@ test('separate display drop-off: the family takes the photo, a half-done form wr
       const document = (await response.json().catch(() => null))?.document;
       return document?.stage === (needsNanny ? 'order' : 'payment');
     }, { timeout: 45_000 });
-    await done.click();
+    await finalConfirmation.click();
     await movedOn;
     await expect(page.getByRole('heading', { name: 'Children playing alone', exact: true })).toBeHidden({ timeout: 30_000 });
     if (!needsNanny) await expect(page.getByRole('heading', { name: 'Amount Due', exact: true })).toBeVisible({ timeout: 30_000 });
@@ -1491,10 +1501,8 @@ test('separate display drop-off: the family takes the photo, a half-done form wr
     await takePhoto();
     await consent.getByRole('button', { name: 'Continue', exact: true }).click();
     await consent.locator('#public-consent-guardian').fill('ZZ TEST Cancelled guardian');
-    await numberShown();
-    for (const checkbox of await consent.getByRole('checkbox').all()) await checkbox.check();
-    const cancelledDone = consent.getByRole('button', { name: 'Done', exact: true });
-    await expect(cancelledDone).toBeEnabled({ timeout: 20_000 });
+    await expectGuestNumber(cancelled);
+    const cancelledFinalConfirmation = await leaveLastConfirmationOpen(consent);
     let releaseVisit = () => undefined as void;
     const visitReleased = new Promise<void>(resolve => { releaseVisit = resolve; });
     let visitHeld = () => undefined as void;
@@ -1506,7 +1514,7 @@ test('separate display drop-off: the family takes the photo, a half-done form wr
       await visitReleased;
       await route.continue();
     });
-    await cancelledDone.click();
+    await cancelledFinalConfirmation.click();
     await visitReached;
     await page.getByRole('button', { name: 'Back', exact: true }).first().click();
     // Pay from the cart while the Done is still being saved: the gate does not

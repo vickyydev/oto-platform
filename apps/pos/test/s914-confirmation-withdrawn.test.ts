@@ -87,7 +87,8 @@ describe('a change withdraws the confirmation until the family ticks again', () 
     const till = src('pages/Till.tsx');
     // The customer half and staff's "Edit details" (SCRUM-1020): both
     // (SCRUM-1220 took away "Private child details", the same form).
-    expect(till.match(/onParentPhoneChange=\{changeGuardianPhone\}/g)).toHaveLength(2);
+    expect(till).toContain('onParentPhoneChange={changeGuardianPhone}');
+    expect(till).toContain("onParentPhoneChange={value => editGuardian('phone', value, 'guest')}");
     expect(till.match(/onParentContactMethodChange=\{changeGuardianChannel\}/g)).toHaveLength(2);
     expect(till).not.toContain('onParentPhoneChange={setSuperParentPhone}');
     expect(till).not.toContain('onParentContactMethodChange={setSuperParentContactMethod}');
