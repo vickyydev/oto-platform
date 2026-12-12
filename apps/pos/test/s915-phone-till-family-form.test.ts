@@ -105,30 +105,20 @@ describe('the phone till’s wiring', () => {
     expect(phone).toContain('continueOpensForm\n');
   });
 
-  it('the form on the phone is the counter’s customer half: the Still needed line and Done (SCRUM-1018: no number tick)', () => {
+  it('hands the guest the shared form with a phone camera and routes completion back to registration', () => {
     const form = phone.slice(phone.indexOf("case 'consent':"), phone.indexOf("case 'qr':"));
-    expect(form).toContain('<ConsentCapture');
-    // SCRUM-1018 — the owner's answer of 19 November replaced the tick: the
-    // number is shown, not confirmed, so the phone's form asks none.
-    expect(form).not.toContain('contactConfirmed=');
-    expect(form).not.toContain('onContactConfirmedChange');
+    expect(form).toContain('<PublicConsentCapture key={formVisitor} prompt={mobileForm} busy={gateSaving}');
+    expect(form).toContain('onAction={action => takeFamilyForm(action, false)}');
+    expect(form).toContain('localPhoto={{ saved: () => null, picture: superSlots.find');
+    expect(phone).toContain('notSaved: familyDoneNotSaved || undefined');
+    expect(phone).toContain("if (signature && action.action === 'done') handleFamilyDone();");
     expect(phone).not.toMatch(/mobileContactConfirmation|contactConfirmationStands/);
-    expect(form).toContain('onDone={handleFamilyDone}');
-    expect(form).toContain('doneReady={mobileFamilyMissing().length === 0 && !gateSaving}');
-    expect(form).toContain('doneBusy={gateSaving}');
-    expect(form).toContain('doneNotSaved={familyDoneNotSaved}');
-    // No photo at reception on the phone: its own camera takes it.
-    expect(form).not.toContain('photoAtReception');
   });
 
-  it('SCRUM-1018: the number is staff-only and the profile name is shown, as on the counter', () => {
-    const form = phone.slice(phone.indexOf("case 'consent':"), phone.indexOf("case 'qr':"));
-    // Once a number was given the family sees it and cannot change it; with
-    // none yet, the form takes one, as before.
-    expect(form).toContain('parentPhoneFixed={!!customerPhone.trim()}');
-    expect(form).toContain('parentNameFixed={superGuardianFromProfile && !!superParentName.trim()}');
-    // SCRUM-1021 — the ticket's own food credit, shown as included.
-    expect(form).toContain('includedCreditTHB={formIncludedCreditTHB}');
+  it('starts with the sale phone, the known guardian and each eligible child?s included credit', () => {
+    expect(phone).toContain('guardianName: superParentName, guardianKnown: superGuardianFromProfile, guardianPhone: customerPhone');
+    expect(phone).toContain('setGuardianPhone: changeFormPhone, setContactChannel: changeFormChannel');
+    expect(phone).toContain('outcome.needsConsent && included > 0 ? { includedCreditTHB: included }');
     const open = phone.slice(phone.indexOf('const openSupervisionGate = () => {'), phone.indexOf('const handleUpdateSlot'));
     expect(open).toContain('const profileName = profileGuardianName(member, phoneCreatedMemberIdRef.current);');
     expect(open).toMatch(/setSuperParentName\(profileName \?\? ''\);\s*setSuperGuardianFromProfile\(profileName !== null\);/);
@@ -156,8 +146,9 @@ describe('the phone till’s wiring', () => {
     expect(open).toContain('setFamilyDoneNotSaved(false);');
   });
 
-  it('a paired display keeps what it showed: the form stays on the phone, as before', () => {
-    expect(phone).toContain("{handoffMode !== null && (inlineDisplay || handoffMode === 'consent') && (() => {");
+  it('a valid paired form goes to the customer display and an older incompatible prompt falls back to the phone', () => {
+    expect(phone).toContain("inlineDisplay || handoffMode === 'consent' && !ConsentPromptSchema.safeParse(mobileForm).success");
+    expect(phone).toContain("const activeForm = !locked && handoffMode === 'consent' && mStep === 'supervision'");
   });
 
   it('under the form, the overlay’s own button only hands the phone back and does not say Done', () => {
