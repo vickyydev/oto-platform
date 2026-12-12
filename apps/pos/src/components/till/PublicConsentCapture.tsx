@@ -774,8 +774,11 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       data-testid={`consent-need-${field.split(':')[0]}`}>{text}</p> : null;
   const doneSendable = !readOnly && !locked && saved && !answerPending && prompt.canContinue
     && !(asksConfirm && !prompt.contactConfirmed) && !pendingCare;
-  const autoReady = doneSendable && !unsent && !doneQueued && !helpAsked && !prompt.notSaved
+  // Acknowledge the last local answer immediately while the station takes the
+  // final fill. Only its echoed, complete form may actually send Done.
+  const familyFinished = !readOnly && !locked && !helpAsked && !prompt.notSaved && prompt.staffReady
     && needs.length === 0 && (agreementsOnly || step === 'agreements');
+  const autoReady = familyFinished && doneSendable && !unsent && !doneQueued;
   const autoSent = useRef<string | null>(null);
   const sendDone = useRef(() => onAction({ ...fence, action: 'done' }));
   sendDone.current = () => onAction({ ...fence, action: 'done' });
@@ -1134,7 +1137,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
         {t('superviseConsent.checkMobileWithReception')}
       </p>}
       {/* SCRUM-1220 — a finished form says it is with the team at the counter. */}
-      {prompt.completed ? <p role="status" data-testid="consent-finished">{t(prompt.finishing ? 'superviseConsent.finishing' : 'dropoffForm.withTeam')}</p> : <>
+      {prompt.completed ? <p role="status" data-testid="consent-finished">{t(prompt.finishing ? 'superviseConsent.finishing' : 'dropoffForm.withTeam')}</p>
+        : familyFinished && !slowSend ? <p role="status" data-testid="consent-auto-finishing">{t('superviseConsent.finishing')}</p> : <>
         {prompt.notSaved && <p role="status" className="w-full text-right text-base text-(--cd-amber)" data-testid="consent-not-saved">{t('superviseConsent.notSaved')}</p>}
         {shows('agreements') && doneLine && <p className={cn('w-full text-right text-base text-foreground/60', NARROW_LINE)} data-testid="consent-missing">{doneLine}</p>}
         {/* SCRUM-1220 — Done opened an earlier step: what is missing is marked on it. */}
