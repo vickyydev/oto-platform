@@ -1046,10 +1046,15 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     const field = Array.from(fields ?? []).find(candidate => candidate.getClientRects().length > 0);
 
     field?.focus();
-    if (reviewEdit === 'photo') scroller.current?.querySelector<HTMLButtonElement>('[data-testid=consent-photo]')?.click();
     if (reviewEdit.startsWith('name:') || reviewEdit === 'guardian') field?.click();
     if (reviewEdit.startsWith('age:')) { setAgeFor(reviewEdit.slice(4)); setOlderAges(false); }
   }, [reviewEdit, mirror]);
+  // Camera discovery may finish after the returning family has pressed Change.
+  useEffect(() => {
+    if (reviewEdit !== 'photo' || mirror || !canOpenCamera) return;
+    setCapturedFrame(undefined);
+    setCameraOpen(true);
+  }, [reviewEdit, mirror, canOpenCamera]);
   const showItem = (key: string) => !reviewEdit || reviewEdit === key;
   const childRows = prompt.slots.map(slot => {
     const child = draft.slots[slot.id]!;
