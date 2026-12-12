@@ -337,29 +337,52 @@ describe.skipIf(!harness)('SCRUM-975 (8): the form’s first line never runs und
   }
 });
 
-describe.skipIf(!harness)('SCRUM-975 (11): the form’s reconnecting line is one line at 600 wide', () => {
-  it('in all five languages, and still clear of the language button', async () => {
-    const page = await harness!.open('screen=display&step=agreements&reconnecting=1&fonts=1', { width: 600, height: 1024 });
-    await fontsReady(page);
-    let at: (typeof LANGS)[number] = 'en';
-    for (const lang of LANGS) {
-      await choose(page, at, lang);
-      at = lang;
-      await expect.poll(() => page.getByTestId('display-form-reconnecting').textContent()).toBe(word('display.reconnectingSendsItself', lang));
-      const seen = await page.evaluate((label) => {
-        const line = document.querySelector('[data-testid="display-form-reconnecting"]')!;
-        const button = document.querySelector(`[aria-label="${label}"]`)!.getBoundingClientRect();
-        const range = document.createRange();
-        range.selectNodeContents(line);
-        const rects = [...range.getClientRects()].filter((r) => r.width > 0);
-        return {
-          lines: new Set(rects.map((r) => Math.round(r.top))).size,
-          over: rects.some((r) => !(r.right <= button.left || button.right <= r.left || r.bottom <= button.top || button.bottom <= r.top)),
-          detail: rects.map((r) => `${Math.round(r.left)}-${Math.round(r.right)}@${Math.round(r.top)}`).join(' '),
-        };
-      }, word('common.changeLanguage', lang));
-      expect(seen.lines, `${lang}: ${seen.detail}`).toBe(1);
-      expect(seen.over, `${lang}: ${seen.detail}`).toBe(false);
+describe.skipIf(!harness)('the reconnecting notice keeps the guest controls readable and available', () => {
+  for (const theme of ['light', 'dark']) {
+    for (const width of [390, 600, 1024]) {
+      it(`${theme} at ${width} pixels in all five languages`, async () => {
+        const page = await harness!.open(`screen=display&step=agreements&reconnecting=1&fonts=1&theme=${theme}`,
+          { width, height: width === 1024 ? 600 : 1024 });
+        await fontsReady(page);
+        let at: (typeof LANGS)[number] = 'en';
+        for (const lang of LANGS) {
+          await choose(page, at, lang);
+          at = lang;
+          const notice = page.getByTestId('display-form-reconnecting');
+          await expect.poll(() => notice.textContent()).toBe(word('display.reconnectingSendsItself', lang));
+          const seen = await notice.evaluate(element => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const words = [...range.getClientRects()].filter(rect => rect.width > 0);
+            const controls = [...document.querySelectorAll<HTMLButtonElement>('.df-tools button')].map(control => {
+              const box = control.getBoundingClientRect();
+              return {
+                name: control.textContent,
+                reachable: !control.disabled && control.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)),
+                overlap: words.some(rect => rect.right > box.left && rect.left < box.right && rect.top < box.bottom && rect.bottom > box.top),
+                left: Math.round(box.left),
+              };
+            });
+            const geometry = () => [...document.querySelectorAll('.df-head, .df-head h1, .df-tools button')].map(node => {
+              const box = node.getBoundingClientRect();
+              return [box.x, box.y, box.width, box.height];
+            });
+            const offline = geometry();
+            const parent = element.parentElement!;
+            const form = element.nextElementSibling;
+            element.remove();
+            const online = geometry();
+            parent.insertBefore(element, form);
+            return { controls, online, offline, lines: new Set(words.map(rect => Math.round(rect.top))).size,
+              textRight: Math.max(...words.map(rect => Math.round(rect.right))) };
+          });
+          const detail = `${lang} at ${width}: ${JSON.stringify(seen)}`;
+          expect(seen.offline, detail).toEqual(seen.online);
+          expect(seen.controls, detail).toHaveLength(2);
+          expect(seen.controls.every(control => control.reachable && !control.overlap), detail).toBe(true);
+          if (width >= 600) expect(seen.lines, detail).toBe(1);
+        }
+      }, TAPS);
     }
-  }, TAPS);
+  }
 });
