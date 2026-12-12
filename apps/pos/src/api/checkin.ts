@@ -169,11 +169,13 @@ export interface ApiCheckin {
 }
 
 export interface ApiRegistration {
+  guestContact?: { changedBy: 'guest'; changedAt: string; visitOnly: boolean };
   id: string;
   branchId: string;
   memberId: string | null;
   guardianName: string;
   guardianPhone: string | null;
+  guardianLineId?: string | null;
   contactChannel: string;
   /** SCRUM-857 — when the family confirmed the number for the channel, and who gave the tick. Absent from an older platform. */
   contactConfirmedAt?: string | null;
@@ -206,6 +208,7 @@ export interface RegistrationChildBody {
 }
 
 export interface CreateRegistrationBody {
+  guestEdited?: ('name' | 'phone')[];
   id: string;
   branchId: string;
   stationId?: string | null;
@@ -213,6 +216,7 @@ export interface CreateRegistrationBody {
   visitId?: string | null;
   guardianName: string;
   guardianPhone?: string | null;
+  guardianLineId?: string | null;
   contactChannel: 'whatsapp' | 'telegram' | 'line';
   consentAcknowledged: boolean;
   acknowledgedConfirmationIds: string[];
@@ -388,6 +392,8 @@ export const checkinApi = {
         // SCRUM-1018 — the box cannot check a stored photo: no reuse on its
         // lane. Refused before anything is written, so the counter takes a
         // new photo and the registration then goes to the box as before.
+        if (body.guardianLineId?.trim()) throw needsInternet('Saving the LINE ID with this registration');
+        if (body.guestEdited?.length) throw needsInternet('Saving changes the guest made to their contact details');
         if (body.photoReuse && body.photoReuse.length > 0) {
           throw new ApiError(
             0,

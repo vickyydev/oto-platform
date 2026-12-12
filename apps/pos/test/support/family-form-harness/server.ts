@@ -45,7 +45,8 @@ export async function startFamilyFormHarness(): Promise<{ harness: FamilyFormHar
   try {
     server = await createServer({
       configFile: false, root: posRoot,
-      cacheDir: path.join(posRoot, 'node_modules/.vite-family-form-harness'),
+      // Each local Vite server owns its dependency cache while browser suites run in parallel.
+      cacheDir: path.join(posRoot, 'node_modules', `.vite-family-form-harness-${process.pid}-${process.env.VITEST_WORKER_ID ?? 'local'}`),
       logLevel: 'error', plugins: [react(), tailwindcss()],
       resolve: { alias: { '@': path.join(posRoot, 'src') }, dedupe: ['react', 'react-dom'] },
       server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },

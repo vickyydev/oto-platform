@@ -129,19 +129,14 @@ describe('what the till does with it', () => {
     expect(till).toMatch(/setSuperParentPhone\(customerPhone\.trim\(\) \|\| member\?\.phone \|\| ''\);\s*setSuperParentContactMethod\(customerContactChannel\);/);
   });
 
-  it('both copies of the form write the registration’s contact; the customer’s copy shows the number (SCRUM-1018)', () => {
-    // SCRUM-1018 — the owner's answer of 19 November: the number is shown
-    // filled in and only staff change it. Both copies still write the
-    // registration's contact (never the customer's own number); the
-    // customer's copy is now told the number is fixed, staff's is not.
-    // SCRUM-1020 — staff's "Edit details" writes it too. SCRUM-1220 — it is
-    // staff's one copy now ("Private child details" is gone).
-    expect(till.match(/onParentPhoneChange=\{changeGuardianPhone\}/g)).toHaveLength(2);
-    expect(till.match(/onParentContactMethodChange=\{changeGuardianChannel\}/g)).toHaveLength(2);
-    expect(till).toMatch(/const changeGuardianPhone = \(next: string\) => setSuperParentPhone\(next\);/);
-    expect(till).toMatch(/const changeGuardianChannel = \(next: ContactChannel\) => setSuperParentContactMethod\(next\);/);
-    expect(till).not.toMatch(/parentPhoneKept|gatePhoneKept/);
-    expect(till.match(/parentPhoneFixed=/g)).toHaveLength(1);
+  it('staff can correct the registration contact in Edit details and the customer window', () => {
+    expect(till).toContain('onParentPhoneChange={changeGuardianPhone}');
+    expect(till).toContain('onParentContactMethodChange={changeGuardianChannel}');
+    expect(till).toContain('phone: changeGuardianPhone, lineId: setGuardianLineId, channel: changeGuardianChannel');
+    expect(till).toContain("const changeGuardianPhone = (next: string) => editGuardian('phone', next, 'staff')");
+    expect(till).toContain('else setSuperParentPhone(value)');
+    expect(till).toContain('const changeGuardianChannel = (next: ContactChannel) => setSuperParentContactMethod(next)');
+    expect(till).toContain('phoneFixed: published.phoneFixed === true'); // Earlier station prompts retain their lock.
     // The field is still the prototype's for a number not yet given, and on
     // staff's copy: the shared input, translated on the customer's side.
     expect(form_).toMatch(/<PhoneInput\s+value=\{parentPhone \?\? ''\}\s+onChange=\{onParentPhoneChange\}\s+label=""[\s\S]*?channel=\{onParentContactMethodChange \? parentContactMethod : undefined\}\s+onChannelChange=\{onParentContactMethodChange\}\s+translate=\{!staffScreen\}/);
@@ -149,14 +144,14 @@ describe('what the till does with it', () => {
   });
 
   it('the registration is written with what the form holds', () => {
-    expect(till).toMatch(/guardianName: superParentName\.trim\(\),\s*guardianPhone: superParentPhone\.trim\(\) \|\| null,\s*contactChannel: superParentContactMethod,/);
+    expect(till).toMatch(/guardianName: superParentName\.trim\(\),[\s\S]{0,180}guardianPhone: superParentPhone\.trim\(\) \|\| null,[\s\S]{0,100}contactChannel: superParentContactMethod,/);
   });
 
   it('the form never writes the sale’s own customer number or channel', () => {
     expect(till).not.toMatch(/setCustomerPhone\(superParentPhone/);
     expect(till).not.toMatch(/onParentPhoneChange=\{setCustomerPhone\}/);
-    const taken = till.match(/takeConsentAction\(action\.data, \{[\s\S]*?\}\);/)?.[0] ?? '';
-    expect(taken).toMatch(/setGuardianPhone: setSuperParentPhone,\s*setContactChannel: setSuperParentContactMethod,/);
+    const taken = till.match(/takeConsentAction\(action, \{[\s\S]*?\}\);/)?.[0] ?? '';
+    expect(taken).toMatch(/setGuardianPhone: value => editGuardian\('phone', value, 'guest'\),\s*setLineId: setGuardianLineId, setContactChannel: setSuperParentContactMethod,/);
     expect(taken).not.toMatch(/setCustomerPhone|handleCustomerContactChannelChange|setCustomerContactChannel/);
   });
 

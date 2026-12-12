@@ -59,6 +59,7 @@ export const gateChildBody = (slot: SupervisedSlot, age: number): Record<string,
   dateOfBirth: slot.dateOfBirth ?? null,
   ageYears: age,
   allergies: slot.allergiesMedical.trim() || null,
+  ...(slot.medicalNotes?.trim() ? { medicalNotes: slot.medicalNotes.trim() } : {}),
   foodRestrictions: slot.foodRestrictions.trim() || null,
 });
 

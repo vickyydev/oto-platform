@@ -1,23 +1,32 @@
-import { formatStoredPhone } from '@/lib/phoneUtils';
-import { Fragment, useEffect, useRef, useState } from 'react';
-import { CONSENT_FORM_STEPS, type ConsentAction, type ConsentFormStep, type ConsentPrompt, type FilledConsentSlot } from '@oto/shared';
-import { ShieldCheck, ShieldAlert, UserCheck, ClipboardCheck, Baby, HeartPulse, UtensilsCrossed, Camera, Phone, Users, Eye, Wallet, Minus, Plus } from 'lucide-react';
-import { Checkbox } from '@/components/ui/checkbox';
+import { confirmationText } from '@/i18n/confirmationText';
+import { PairedSavedPhoto } from './GuestPhotoChoice';
+import { dropoffDigitCount } from '@oto/shared';
+import { formatStoredPhone, parseInternationalPhone } from '@/lib/phoneUtils';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { CONSENT_FORM_STEPS, DISPLAY_CONSENT_PHOTO_EDGE, DISPLAY_PHOTO_COUNTDOWN_S, type ConsentAction, type ConsentFormStep, type ConsentPrompt, type FilledConsentSlot } from '@oto/shared';
+import { ClipboardCheck, Baby, HeartPulse, Camera, Phone, Wallet, Minus, Plus } from 'lucide-react';
+import { CameraCapture } from '@/components/shared/CameraCapture';
+import { surfaceThemeOf } from '@/components/shared/ChildDobPicker';
+import { ConsentCheckbox } from './ConsentCheckbox';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { ChildDobPicker } from '@/components/shared/ChildDobPicker';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { dropoffText } from './dropoffWords';
+import wordmark from './dropoff-wordmark.png';
+import familyArt from './dropoff-family.svg';
+import './dropoff.css';
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 import { ChannelSelector, PhoneInput } from '@/components/shared/PhoneInput';
 import { useConsentViewport } from './useConsentViewport';
 import { TouchText } from './TouchText';
-import { DISPLAY_TOUCH, NARROW_BAR, NARROW_HEAD, NARROW_HEAD_TOUCH, NARROW_LINE, PLAYING_TODAY_CLEAR, SHORT_HIDE } from './consentFormLayout';
+import { DropoffField } from './DropoffField';
+import { DISPLAY_TOUCH } from './consentFormLayout';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { consentFormPhone, consentPhoneShown, messagingPhoneProblem } from '@/lib/consentForm';
 import { clearConsentDraft, keepConsentDraft, readConsentDraft } from '@/lib/consentDraftStore';
-import { consentMissing, consentMissingLine, photoWithTeamLine } from '@/lib/consentFinish';
+import { consentMissing, photoWithTeamLine } from '@/lib/consentFinish';
 import { CHANNEL_LABEL } from '@/lib/contactChannel';
 import type { DisplayPhotoForm } from '@/api/consentPhoto';
-import { DisplayChildPhoto, MirrorChildPhoto, useCameraPresence } from './DisplayChildPhoto';
+import { MirrorChildPhoto, useCameraPresence } from './DisplayChildPhoto';
 import { kioskFlags } from '@/lib/kioskFlags';
 import { cn } from '@/lib/utils';
 
@@ -111,6 +120,11 @@ import { cn } from '@/lib/utils';
  * mark (an older till or station) says "Saved on your profile" as before.
  */
 
+function FormText({ value, onChange, ...props }: React.ComponentProps<typeof TouchText>) {
+  return <DropoffField value={value} onChange={onChange}>{(text, change) =>
+    <TouchText {...props} value={text} onChange={change} />}</DropoffField>;
+}
+
 interface ChildDraft {
   name: string;
   dateOfBirth: string | null;
@@ -158,6 +172,7 @@ export const careNeedsTick = (slot: PromptSlot, child: Pick<ChildDraft, 'allergi
 export const carePending = (slot: PromptSlot, child: Pick<ChildDraft, 'allergiesMedical' | 'allergiesNone' | 'medicalNotes'>): boolean =>
   careNeedsTick(slot, child) && child.allergiesNone !== true;
 interface FormDraft {
+  guardianLineId?: string;
   slots: Record<string, ChildDraft>;
   guardianName: string;
   guardianPhone: string;
@@ -175,12 +190,13 @@ function draftOf(prompt: ConsentPrompt): FormDraft {
       name: slot.name, dateOfBirth: slot.dateOfBirth ?? null, ageYears: slot.ageYears,
       allergiesMedical: slot.allergiesMedical ?? '', foodRestrictions: slot.foodRestrictions ?? '',
       ...(careShown(slot) ? { allergiesNone: slot.allergiesNone === true } : {}),
-      ...(careShown(slot) && slot.medicalNotes !== undefined ? { medicalNotes: slot.medicalNotes } : {}),
+      ...((!slot.saved || careShown(slot)) && slot.medicalNotes !== undefined ? { medicalNotes: slot.medicalNotes } : {}),
       ...(slot.extraCreditTHB !== undefined ? { extraCreditTHB: slot.extraCreditTHB } : {}),
       ...(slot.orderWithIncludedCredit !== undefined ? { orderWithIncludedCredit: slot.orderWithIncludedCredit } : {}),
     }])),
     guardianName: prompt.guardianName,
     guardianPhone: prompt.guardianPhone ?? '',
+    ...(prompt.guardianLineId !== undefined ? { guardianLineId: prompt.guardianLineId } : {}),
     ...(prompt.contactChannel ? { contactChannel: prompt.contactChannel } : {}),
     ...(prompt.contactConfirmed !== undefined ? { contactConfirmed: prompt.contactConfirmed } : {}),
     consentAcknowledged: prompt.consentAcknowledged,
@@ -214,6 +230,7 @@ function isFormDraft(value: unknown): value is FormDraft {
       && (child.extraCreditTHB === undefined || (typeof child.extraCreditTHB === 'number' && Number.isInteger(child.extraCreditTHB)))
       && (child.orderWithIncludedCredit === undefined || typeof child.orderWithIncludedCredit === 'boolean');
   }) && isText(form.guardianName) && isText(form.guardianPhone)
+    && (form.guardianLineId === undefined || isText(form.guardianLineId))
     && (form.contactChannel === undefined || form.contactChannel === 'whatsapp' || form.contactChannel === 'telegram' || form.contactChannel === 'line')
     && (form.contactConfirmed === undefined || typeof form.contactConfirmed === 'boolean')
     && typeof form.consentAcknowledged === 'boolean' && Array.isArray(form.confirmations) && form.confirmations.every(isText);
@@ -237,7 +254,7 @@ const trimmed = (draft: FormDraft): FormDraft => ({
   confirmations: [...draft.confirmations].sort(),
   slots: Object.fromEntries(Object.entries(draft.slots).map(([id, child]) => [id, { ...child,
     name: child.name.trim().slice(0, 100), allergiesMedical: child.allergiesMedical.slice(0, 500),
-    ...(child.medicalNotes !== undefined ? { medicalNotes: child.medicalNotes.slice(0, 500) } : {}),
+    ...(child.medicalNotes !== undefined ? { medicalNotes: (child.medicalNotes ?? '').slice(0, 500) } : {}),
     foodRestrictions: child.foodRestrictions.slice(0, 200) }])),
 });
 
@@ -318,6 +335,8 @@ export function mergeConsentDraft(local: FormDraft, base: FormDraft, next: FormD
     slots,
     guardianName: pick(local.guardianName, base.guardianName, next.guardianName, all('guardianName'), text),
     guardianPhone,
+    ...(next.guardianLineId !== undefined ? { guardianLineId: pick(local.guardianLineId ?? '', base.guardianLineId ?? '',
+      next.guardianLineId, all('guardianLineId')) } : {}),
     ...(contactChannel ? { contactChannel } : {}),
     ...(next.contactConfirmed !== undefined
       ? { contactConfirmed: contactMoved ? next.contactConfirmed
@@ -328,7 +347,6 @@ export function mergeConsentDraft(local: FormDraft, base: FormDraft, next: FormD
   };
 }
 
-const FIELD = 'mt-2 h-14 border-foreground/10 bg-foreground/5 px-4 text-2xl text-foreground placeholder:text-foreground/30';
 const STEPS = CONSENT_FORM_STEPS;
 type Step = ConsentFormStep;
 /** SCRUM-857 — a `fill` goes this long after the family stops typing… */
@@ -359,7 +377,16 @@ export const PHOTO_TRIES = 3;
 export const SLOW_SEND_MS = 1_500;
 
 /** The public part of ConsentCapture: the family fills it; the photo and staff decisions remain at the till. */
-export function PublicConsentCapture({ prompt, busy, onAction, answerPending = busy, mirror, sendPhoto }: {
+export function PublicConsentCapture({ prompt, busy, onAction, answerPending = busy, mirror, sendPhoto, displayBearer, staffEdit, localPhoto }: {
+  localPhoto?: { capture: (url: string | undefined) => void; picture?: string; saved: (id: string, register: (accept: (() => void) | null) => void) => React.ReactNode };
+  staffEdit?: {
+    child: (id: string, previous: FilledConsentSlot, next: FilledConsentSlot) => void;
+    guardian: (value: string) => void;
+    phone: (value: string) => void;
+    lineId: (value: string) => void;
+    channel: (value: NonNullable<FormDraft['contactChannel']>) => void;
+  };
+  displayBearer?: string;
   prompt: ConsentPrompt;
   /** The form is locked: the family pressed Done or asked something the till must answer first. */
   busy: boolean;
@@ -383,6 +410,40 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   sendPhoto?: (form: DisplayPhotoForm, dataUrl: string) => Promise<string>;
 }) {
   const { t, lang } = useLanguage();
+  const label = (english: string) => dropoffText(lang, english);
+  const shell = useRef<HTMLDivElement>(null);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  useEffect(() => {
+    const parent = shell.current?.parentElement;
+    if (!parent) return;
+    const read = () => setTheme(surfaceThemeOf(parent) ?? 'light');
+    read();
+    const observer = new MutationObserver(read);
+    for (let element: HTMLElement | null = parent; element; element = element.parentElement) {
+      observer.observe(element, { attributes: true, attributeFilter: ['class'] });
+    }
+    return () => observer.disconnect();
+  }, []);
+  const [ageFor, setAgeFor] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [groupPreview, setGroupPreview] = useState<string>();
+  const [capturedFrame, setCapturedFrame] = useState<string>();
+  const [countryOpen, setCountryOpen] = useState(false);
+  const [olderAges, setOlderAges] = useState(false);
+  // A newly paired display can resume after the family accepted the review on another screen.
+  const [reviewAccepted, setReviewAccepted] = useState(prompt.familyStep === 'agreements');
+  const photoMatches = useRef(new Map<string, () => void>());
+  const [reviewWaiting, setReviewWaiting] = useState(false);
+  const [localReviewEdit, setReviewEdit] = useState<string | null>(null);
+  const guardianFieldId = mirror ? 'guardian-' + prompt.requestId : 'public-consent-guardian';
+  const staffOnReview = !!mirror && !!staffEdit && (mirror.step === null || mirror.step === 'children')
+    && !prompt.familyView?.reviewItem && !prompt.completed;
+  const staffReviewEdit = staffOnReview ? localReviewEdit : null;
+  const reviewEdit = mirror ? staffReviewEdit ?? prompt.familyView?.reviewItem ?? null : localReviewEdit;
+  const guestOwnsReview = !!mirror && !staffOnReview;
+  useEffect(() => {
+    if (guestOwnsReview) setReviewEdit(null);
+  }, [guestOwnsReview]);
   /**
    * SCRUM-874 — a form opening again for the same visitor (the display was
    * paused by a dropped connection, reloaded or paired again) lays the draft
@@ -406,9 +467,10 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   // new place is shown as the till holds it.
   const draft = mirror ? draftOf(prompt) : withArrivedPlaces(localDraft, prompt);
   // SCRUM-1018 — a returning family's form is the agreements alone.
-  const agreementsOnly = prompt.agreementsOnly === true;
-  const step: Step = agreementsOnly ? 'agreements' : mirror ? mirror.step ?? 'children' : localStep;
-  const shows = (name: Step) => agreementsOnly ? name === 'agreements' : (mirror && mirror.step === null) || step === name;
+  const agreementsOnly = prompt.agreementsOnly === true || prompt.returningReview === true;
+  const step: Step = mirror && !staffReviewEdit ? mirror.step ?? 'children' : localStep;
+  const reviewing = agreementsOnly && !reviewAccepted && !reviewEdit && step !== 'agreements';
+  const shows = (name: Step) => !reviewing && ((mirror && mirror.step === null && !staffReviewEdit) || step === name);
   // SCRUM-954 — each step opens at its top. The steps share one scrolling
   // part, which kept the last step's place: after a long care step the
   // agreements step opened at the confirmations, with the guardian's name and
@@ -417,6 +479,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = 0;
   }, [step]);
+  const [doneTried, setDoneTried] = useState(false);
   const [localHelp, setHelpAsked] = useState(false);
   const helpAsked = localHelp || prompt.helpPending === true;
   const lastRequest = useRef(prompt.requestId);
@@ -450,7 +513,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     const goneSteps = sentSteps.current;
     sentSteps.current = [];
     baseStep.current = theirStep;
-    if (theirStep !== undefined && prompt.agreementsOnly !== true && theirStep !== stepNow.current && theirStep !== wasStep
+    if (theirStep !== undefined && theirStep !== stepNow.current && theirStep !== wasStep
       && !goneSteps.includes(theirStep)) setStep(theirStep);
     // The till took a form from here but its copy is the one before, unchanged.
     ignored.current = gone.length > 0 && !gone.some((form) => same(trimmed(next), form))
@@ -474,7 +537,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   const fence = { requestId: prompt.requestId, visitorId: prompt.visitorId };
   const locked = busy || prompt.completed;
   /** SCRUM-943 — the till's copy for staff: nothing on it can be pressed, and it looks so. */
-  const readOnly = !!mirror;
+  const readOnly = !!mirror && (!staffEdit || step === 'agreements');
   /** SCRUM-954 — the family's own screen: its presses a finger's height; the till's copy keeps its sizes. */
   const touch = mirror ? undefined : DISPLAY_TOUCH;
   // SCRUM-857 — the family's photos: one file id per picture (a resend is the
@@ -489,7 +552,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   // till holds.
   const marked = prompt.slots.some((slot) => slot.photo !== undefined);
   const takesPhotos = !mirror && !!sendPhoto && marked;
-  const presence = useCameraPresence(takesPhotos);
+  const presence = useCameraPresence(takesPhotos || !!localPhoto && marked);
   /**
    * SCRUM-943 — the till is told when this screen cannot take the photo it
    * asks for (`reportsCamera`): no camera here, or the camera was refused.
@@ -532,12 +595,35 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     photoIds.current.set(key, id);
     return sendPhoto!({ id, visitorId: prompt.visitorId, slotId }, dataUrl);
   };
-  const photoOf = (slot: ConsentPrompt['slots'][number]) => slot.photo === undefined ? null
-    : mirror ? <MirrorChildPhoto mark={slot.photo} photo={mirror.photos?.[slot.id]} />
-    : takesPhotos ? <DisplayChildPhoto mark={slot.photo} presence={presence} upload={uploadFor(slot.id)}
-      onStored={(fileId) => setPhotosToName((queued) => [...queued.filter((item) => item.slotId !== slot.id), { slotId: slot.id, fileId }])}
-      onCameraTrouble={setCameraTrouble} trouble={cameraTrouble} />
-    : null;
+  const groupSlots = prompt.slots.filter(slot => slot.photo !== undefined);
+  const canOpenCamera = (takesPhotos || !!localPhoto) && groupSlots.length > 0 && presence === 'available' && !cameraTrouble;
+  const picture = localPhoto?.picture ?? groupPreview;
+  const groupPhoto = mirror && groupSlots.length ? <MirrorChildPhoto
+    mark={groupSlots.every(slot => slot.photo === 'taken') ? 'taken' : 'needed'} photo={mirror.photos?.[groupSlots[0]!.id]} /> :
+    canOpenCamera && <button type="button" data-testid="consent-photo" className="df-primary df-camera-button"
+      onClick={() => { setCapturedFrame(undefined); setCameraOpen(true); }}>
+      {label(picture || groupSlots.every(slot => slot.photo === 'taken') ? 'Retake photo' : 'Take photo')}</button>;
+  const uploadGroup = async (dataUrl: string) => {
+    const stored: { slotId: string; fileId: string }[] = [];
+    for (const slot of groupSlots) stored.push({ slotId: slot.id, fileId: await uploadFor(slot.id)(dataUrl) });
+    setPhotosToName(queued => [...queued.filter(item => !stored.some(next => next.slotId === item.slotId)), ...stored]);
+    setGroupPreview(dataUrl);
+    return stored[0]!.fileId;
+  };
+  const [pendingChoices, setPendingChoices] = useState<string[]>([]);
+  const trackPhotoChoice = (id: string, pending: boolean) => setPendingChoices(ids =>
+    ids.includes(id) === pending ? ids : pending ? [...ids, id] : ids.filter(value => value !== id));
+  const registerMatch = (slotId: string) => (accept: (() => void) | null) => {
+    if (accept) photoMatches.current.set(slotId, accept);
+    else photoMatches.current.delete(slotId);
+  };
+  const photoOf = (slot: ConsentPrompt['slots'][number]) => <>
+    {localPhoto && slot.saved && localPhoto.saved(slot.id, registerMatch(slot.id))}
+    {displayBearer && slot.saved && <PairedSavedPhoto
+      bearer={displayBearer} visitorId={prompt.visitorId} slotId={slot.id} revision={prompt.requestId} disabled={locked}
+      registerMatch={registerMatch(slot.id)} onPending={pending => trackPhotoChoice(slot.id, pending)} />}
+
+  </>;
   /**
    * SCRUM-1020 — the form as this screen sends it: a saved child's box the
    * family emptied without their tick goes as the note the till holds (kept),
@@ -583,16 +669,16 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   // field) asks for nothing and sends nothing new, so an older station's
   // strict reading of the step is never tripped.
   const asksConfirm = takesContact && prompt.contactConfirmed !== undefined;
-  const contactProblem = asksConfirm ? messagingPhoneProblem(draft.guardianPhone) : null;
+  const editsContact = takesContact && !phoneFixed && prompt.consentRequired;
+  const national = parseInternationalPhone(draft.guardianPhone);
+  const digitCount = dropoffDigitCount(national.country.dialCode, national.nationalNumber);
+  const contactProblem = asksConfirm || editsContact ? (!draft.guardianPhone.trim() ? 'empty'
+    : !digitCount.valid ? 'invalid' : messagingPhoneProblem(draft.guardianPhone)) : null;
   const receptionMustCorrectPhone = takesContact && !asksConfirm && (phoneFixed || prompt.completed)
     && messagingPhoneProblem(prompt.guardianPhone ?? '') !== null;
   const contactChannel = draft.contactChannel ?? prompt.contactChannel ?? 'whatsapp';
-  const childrenComplete = prompt.slots.every((slot) => {
-    const child = draft.slots[slot.id];
-    return !!child && child.name.trim().length > 0 && child.ageYears !== null;
-  });
   const { localView, events: viewportEvents } = useConsentViewport({
-    scroller, step, prompt, mirror: !!mirror,
+    scroller, step, prompt, mirror: !!mirror, warnings: doneTried, reviewItem: localReviewEdit, popup: ageFor ? 'age' : cameraOpen ? 'camera' : countryOpen ? 'country' : undefined,
     canSend: sendable && !unsent && !helpAsked && !prompt.completed,
     onView: view => onAction({ ...fence, action: 'view', view }),
   });
@@ -607,7 +693,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
         // SCRUM-1020 — the family's "no allergies", only where the form shows the notes.
         ...(careShown(slot) && child.allergiesNone ? { allergiesNone: true as const } : {}),
         // SCRUM-1020 fix round — the medical notes, only where the form shows them.
-        ...(careShown(slot) && child.medicalNotes !== undefined ? { medicalNotes: child.medicalNotes.slice(0, 500) } : {}),
+        ...((!slot.saved || careShown(slot)) && slot.medicalNotes !== undefined ? { medicalNotes: (child.medicalNotes ?? '').slice(0, 500) } : {}),
         // SCRUM-1021 — the extra food credit, only where the form asks for it.
         ...(slot.extraCreditTHB !== undefined ? { extraCreditTHB: Math.max(0, Math.min(EXTRA_CREDIT_MAX_THB, child.extraCreditTHB ?? 0)) } : {}),
         // SCRUM-1054 — the included-credit tick, only where the form asks it.
@@ -615,6 +701,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       };
     }),
     guardianName: form.guardianName.trim().slice(0, 100),
+    ...(prompt.guardianLineId !== undefined ? { guardianLineId: (form.guardianLineId ?? '').slice(0, 100) } : {}),
     ...(takesContact
       ? { guardianPhone: consentFormPhone(form.guardianPhone), contactChannel: form.contactChannel ?? prompt.contactChannel }
       : !phoneKept && form.guardianPhone.trim() ? { guardianPhone: form.guardianPhone.trim().slice(0, 32) } : {}),
@@ -666,11 +753,33 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     return () => clearTimeout(timer);
   }, [draft, step, unsent, sendable, prompt.requestId, camera]);
   /** The family typed: sent a moment after they stop. */
+  const editedVisitor = useRef<string | null>(null);
   const edit = (update: (current: FormDraft) => FormDraft) => {
+    if (mirror) {
+      if (!staffEdit || readOnly || locked) return;
+      const next = update(draft);
+      const before = fillOf(draft), after = fillOf(next);
+      if (before.action !== 'fill' || after.action !== 'fill') return;
+      after.slots.forEach((child, index) => {
+        const original = before.slots[index]!;
+        if (!same(child, original)) staffEdit.child(child.id, original, child);
+      });
+      if (draft.guardianName !== next.guardianName) staffEdit.guardian(next.guardianName);
+      if (draft.guardianPhone !== next.guardianPhone) staffEdit.phone(next.guardianPhone);
+      if (next.guardianLineId !== undefined && draft.guardianLineId !== next.guardianLineId) staffEdit.lineId(next.guardianLineId);
+      if (next.contactChannel && draft.contactChannel !== next.contactChannel) staffEdit.channel(next.contactChannel);
+      return;
+    }
     // Something new to send: the tries on this copy start again.
     ignored.current = 0;
     tries.current.count = 0;
-    setDraft(update);
+    editedVisitor.current = prompt.visitorId;
+    setDraft(current => {
+      const next = update(current);
+      if (current.contactConfirmed && (consentFormPhone(current.guardianPhone) !== consentFormPhone(next.guardianPhone)
+        || current.contactChannel !== next.contactChannel)) return { ...next, contactConfirmed: false };
+      return next;
+    });
   };
   /** The family chose something: sent at once. */
   const choose = (update: (current: FormDraft) => FormDraft) => {
@@ -686,10 +795,16 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   // "Ask the team" goes as soon as nothing else is out.
   const helpSent = useRef(false);
   useEffect(() => {
-    if (!localHelp || prompt.helpPending || helpSent.current || !sendable) return;
+    if (prompt.helpPending) {
+      // The till owns the request now. Its handback clears the guest's status.
+      if (localHelp) setHelpAsked(false);
+      helpSent.current = false;
+      return;
+    }
+    if (!localHelp || helpSent.current || !sendable) return;
     helpSent.current = true;
-    onAction({ ...fence, action: 'staff_help' });
-  });
+    onAction({ requestId: prompt.requestId, visitorId: prompt.visitorId, action: 'staff_help' });
+  }, [prompt.requestId, prompt.visitorId, prompt.helpPending, localHelp, sendable, onAction]);
   /**
    * SCRUM-1220 — THE FAMILY'S DONE CHECKS THE FORM WHEN IT IS PRESSED (the
    * owner, 10 December). Done is always there on the last step. Pressed with
@@ -699,40 +814,106 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
    * the team, as does a photo staff are deciding on. A picture taken here counts
    * from the moment it is stored, before the till shows it.
    */
-  const familyCamera = takesPhotos && presence !== 'none' && cameraTrouble !== 'refused';
+  const familyCamera = (takesPhotos || !!localPhoto && marked) && presence !== 'none' && !cameraTrouble;
   const photoGiven = (slotId: string) => named.current.has(slotId) || photosToName.some((item) => item.slotId === slotId);
-  const careStep: Step = agreementsOnly ? 'agreements' : 'care';
+  const careStep: Step = 'care';
   /** One field of the form, for the line that says what it still needs. */
   const fieldOf = (kind: string, id: string) => [kind, id].join(':');
   const needs: { step: Step; field: string }[] = [
     ...prompt.slots.flatMap((slot) => [
       ...(!draft.slots[slot.id]?.name.trim() ? [{ step: 'children' as const, field: fieldOf('name', slot.id) }] : []),
       ...((draft.slots[slot.id]?.ageYears ?? null) === null ? [{ step: 'children' as const, field: fieldOf('age', slot.id) }] : []),
-      ...(slot.photo === 'needed' && familyCamera && !photoGiven(slot.id) ? [{ step: careStep, field: fieldOf('photo', slot.id) }] : []),
+      ...(pendingChoices.includes(slot.id) || slot.photo === 'needed' && familyCamera && !photoGiven(slot.id) ? [{ step: careStep, field: fieldOf('photo', slot.id) }] : []),
       ...(draft.slots[slot.id] && carePending(slot, draft.slots[slot.id]!) ? [{ step: careStep, field: fieldOf('care', slot.id) }] : []),
     ]),
-    ...(prompt.consentRequired && !nameFixed && !draft.guardianName.trim() ? [{ step: 'agreements' as const, field: 'guardian' }] : []),
-    ...(asksConfirm && (contactProblem !== null || draft.contactConfirmed !== true) ? [{ step: 'agreements' as const, field: 'contact' }] : []),
+    ...(prompt.consentRequired && !nameFixed && !draft.guardianName.trim() ? [{ step: 'children' as const, field: 'guardian' }] : []),
+    ...((editsContact && contactProblem !== null || asksConfirm && (contactProblem !== null || draft.contactConfirmed !== true)) ? [{ step: 'children' as const, field: 'contact' }] : []),
     ...(prompt.consentRequired && !draft.consentAcknowledged ? [{ step: 'agreements' as const, field: 'consent' }] : []),
     ...prompt.confirmations.filter((item) => item.required && !draft.confirmations.includes(item.id))
       .map((item) => ({ step: 'agreements' as const, field: fieldOf('confirm', item.id) })),
   ];
-  const [doneTried, setDoneTried] = useState(false);
+  const visibleNeeds = needs.filter(need => need.step === step);
+  const remainingFields = JSON.stringify(visibleNeeds.map(need => need.field));
+  const previousNeeds = useRef({ step, visitor: prompt.visitorId, fields: remainingFields });
+  const guidePending = useRef(false);
+  const guideToNext = useCallback(() => {
+    const box = scroller.current;
+    if (!box || !guidePending.current || mirror || readOnly || locked) return;
+    const focused = box.ownerDocument?.activeElement;
+    if (focused?.matches('input:not([type="checkbox"]), textarea') && box.contains(focused)) return;
+    guidePending.current = false;
+    box.querySelector('[data-next-answer]')?.removeAttribute('data-next-answer');
+    const next = box.querySelector<HTMLElement>('[data-answer-missing="true"]');
+    if (next) {
+      next.setAttribute('data-next-answer', '');
+      const field = next.getBoundingClientRect();
+      const viewport = box.getBoundingClientRect();
+      if (field.top < viewport.top || field.bottom > viewport.bottom) {
+        next.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      }
+    }
+  }, [mirror, readOnly, locked]);
+  useEffect(() => {
+    const previous = previousNeeds.current;
+    previousNeeds.current = { step, visitor: prompt.visitorId, fields: remainingFields };
+    if (previous.step !== step || previous.visitor !== prompt.visitorId) {
+      guidePending.current = false;
+      return;
+    }
+    const before: string[] = JSON.parse(previous.fields);
+    const now: string[] = JSON.parse(remainingFields);
+    if (before.some(field => !now.includes(field))) guidePending.current = true;
+    guideToNext();
+  }, [remainingFields, step, prompt.visitorId, guideToNext]);
+  const missingField = (field: string) => visibleNeeds.some(need => need.field === field);
+
   /** Nothing of the family's is missing, and Done goes once the till's copy of the form can take it. */
   const [doneQueued, setDoneQueued] = useState(false);
   const [needFocus, setNeedFocus] = useState(0);
-  const needShown = (field: string) => doneTried && !mirror && !prompt.completed && needs.some((need) => need.field === field);
+  const needShown = (field: string) => (mirror ? prompt.familyView?.warnings === true : doneTried) && !prompt.completed && needs.some((need) => need.field === field);
   /** What the family must still do at a field, said there once they pressed Done. */
   const needLine = (field: string, text: string) => needShown(field)
     ? <p data-consent-need="" role="alert" className="mt-2 text-base font-semibold text-(--cd-amber)"
       data-testid={`consent-need-${field.split(':')[0]}`}>{text}</p> : null;
-  const doneSendable = !readOnly && !locked && saved && !answerPending && prompt.canContinue
+  const doneSendable = !mirror && !locked && saved && !answerPending && prompt.canContinue
     && !(asksConfirm && !prompt.contactConfirmed) && !pendingCare;
+  // Acknowledge the last local answer immediately while the station takes the
+  // final fill. Only its echoed, complete form may actually send Done.
+  const familyFinished = !mirror && !locked && !prompt.notSaved && prompt.staffReady
+    && needs.length === 0 && step === 'agreements';
+  const autoReady = familyFinished && doneSendable && !unsent && !doneQueued && !(agreementsOnly && !reviewAccepted && !restored);
+  const autoSent = useRef<string | null>(null);
+  const [submittedVisitor, setSubmittedVisitor] = useState<string | null>(null);
+  // The family can leave the form as soon as their last required answer is complete.
+  // The live fill stays mounted here until reception acknowledges it and accepts Done.
+  useEffect(() => {
+    if (!familyFinished || editedVisitor.current !== prompt.visitorId) return;
+    editedVisitor.current = null;
+    setSubmittedVisitor(prompt.visitorId);
+  }, [familyFinished, prompt.visitorId]);
+  const submitted = submittedVisitor === prompt.visitorId && prompt.staffReady && !prompt.notSaved && needs.length === 0;
+  useEffect(() => {
+    if (!submitted || prompt.completed) return;
+    const timer = setTimeout(() => setSubmittedVisitor(null), SLOW_SEND_MS);
+    return () => clearTimeout(timer);
+  }, [submitted, prompt.completed]);
+  const sendDone = useRef(() => onAction({ ...fence, action: 'done' }));
+  sendDone.current = () => onAction({ ...fence, action: 'done' });
+  useEffect(() => {
+    if (!autoReady || autoSent.current === prompt.requestId) return;
+    const timer = setTimeout(() => {
+      if (autoSent.current === prompt.requestId) return;
+      autoSent.current = prompt.requestId;
+      setSubmittedVisitor(prompt.visitorId);
+      sendDone.current();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [autoReady, prompt.requestId, prompt.visitorId]);
   const pressDone = () => {
     setDoneTried(true);
     ignored.current = 0;
     const first = STEPS.find((name) => needs.some((need) => need.step === name));
-    if (first && !agreementsOnly && first !== step) {
+    if (first && first !== step) {
       setDoneQueued(false);
       goTo(first);
       setNeedFocus((count) => count + 1);
@@ -745,14 +926,19 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       setNeedFocus((count) => count + 1);
       return;
     }
-    if (doneSendable) { onAction({ ...fence, action: 'done' }); return; }
+    if (doneSendable) {
+      autoSent.current = prompt.requestId;
+      setSubmittedVisitor(prompt.visitorId);
+      onAction({ ...fence, action: 'done' });
+      return;
+    }
     // The last change is on its way, or the till's copy has not caught up: Done goes when it has.
     setDoneQueued(true);
   };
   useEffect(() => {
     if (!doneQueued) return;
     if (prompt.completed || needs.length > 0) { setDoneQueued(false); return; }
-    if (doneSendable) { setDoneQueued(false); onAction({ ...fence, action: 'done' }); }
+    if (doneSendable) { setDoneQueued(false); autoSent.current = prompt.requestId; onAction({ ...fence, action: 'done' }); }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the fence and the answer callback follow the prompt and the parent's render
   }, [doneQueued, prompt, needs.length, doneSendable]);
   // The first field still missing is brought into view on its step (after the step opens at its top).
@@ -777,7 +963,6 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     photosTaken: marked ? prompt.slots.every((slot) => slot.photo !== 'needed' || !familyCamera || photoGiven(slot.id))
       : prompt.staffReady || prompt.photoWithStaff === true,
   });
-  const missingLine = consentMissingLine(t, missing, CHANNEL_LABEL[contactChannel]);
   // SCRUM-1059 — all of the family's is done and staff are deciding on the photo: say so, not nothing.
   const teamPhotoLine = photoWithTeamLine(t, { missing, consentRequired: prompt.consentRequired, photoWithStaff: prompt.photoWithStaff === true });
   // SCRUM-875 — with nothing missing, Done also waits while this screen's last
@@ -791,9 +976,6 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     return () => clearTimeout(timer);
   }, [waitingOnTill]);
   // SCRUM-1020 — a note emptied without the family's "no allergies" comes first: Done waits on it.
-  const careLine = pendingCare
-    ? t('superviseConsent.careClearedLine', { name: draft.slots[pendingCare.id]?.name.trim() || t('superviseConsent.thisChild') }) : null;
-  const doneLine = careLine ?? missingLine ?? (slowSend || doneQueued ? t('display.sending') : null) ?? teamPhotoLine;
   const setChild = (id: string, patch: Partial<ChildDraft>) =>
     edit((current) => ({ ...current, slots: { ...current.slots, [id]: { ...current.slots[id]!, ...patch } } }));
   /**
@@ -803,10 +985,10 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   const careField = (slot: PromptSlot) => {
     const child = draft.slots[slot.id]!;
     const name = child.name.trim() || t('superviseConsent.thisChild');
-    return <div data-consent-field="" data-testid="consent-saved-care">
-      <label className="flex items-center gap-2 text-lg text-foreground/70"><HeartPulse className="h-5 w-5" /> {t('superviseConsent.allergiesMedical')}</label>
-      <p className="mt-1 text-base text-foreground/50">{t('superviseConsent.careFromProfile')}</p>
-      <TouchText multiline value={child.allergiesMedical} maxLength={500} disabled={locked} testId="consent-saved-allergies" keyboardLayout="latin-first"
+    return <div data-answer-missing={missingField(fieldOf('care', slot.id))} data-consent-field="" data-testid="consent-saved-care">
+      <label className="df-allergy-label flex items-center gap-2 text-lg text-foreground/70"><HeartPulse className="h-5 w-5" /> {t('superviseConsent.allergiesMedical')}</label>
+      <p className="df-profile-note mt-1 text-base text-foreground/50">{t('superviseConsent.careFromProfile')}</p>
+      <FormText multiline value={child.allergiesMedical} maxLength={500} disabled={locked} testId="consent-saved-allergies" keyboardLayout="latin-first"
         onChange={(allergiesMedical) => setChild(slot.id, { allergiesMedical, ...(allergiesMedical.trim() ? { allergiesNone: false } : {}) })}
         placeholder={t('superviseConsent.allergiesPlaceholder')}
         className="mt-2 min-h-[88px] border-foreground/10 bg-foreground/5 text-lg text-foreground placeholder:text-foreground/30" />
@@ -814,14 +996,14 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       {slot.medicalAlert === true && <p className="mt-3 text-base font-semibold text-(--cd-amber)" data-testid="consent-saved-medical-alert">
         {t('superviseConsent.medicalAlertOn')}</p>}
       {child.medicalNotes !== undefined && <>
-        <div data-consent-field=""><label className="mt-4 flex items-center gap-2 text-lg text-foreground/70"><HeartPulse className="h-5 w-5" /> {t('superviseConsent.medicalNotes')}</label>
-        <TouchText multiline value={child.medicalNotes} maxLength={500} disabled={locked} testId="consent-saved-medical" keyboardLayout="latin-first"
+        <div className="df-saved-medical" data-consent-field=""><label className="mt-4 flex items-center gap-2 text-lg text-foreground/70"><HeartPulse className="h-5 w-5" /> {t('superviseConsent.medicalNotes')}</label>
+        <FormText multiline value={child.medicalNotes} maxLength={500} disabled={locked} testId="consent-saved-medical" keyboardLayout="latin-first"
           onChange={(medicalNotes) => setChild(slot.id, { medicalNotes })}
           placeholder={t('superviseConsent.medicalNotesPlaceholder')}
           className="mt-2 min-h-[88px] border-foreground/10 bg-foreground/5 text-lg text-foreground placeholder:text-foreground/30" />
       </div></>}
       {careNeedsTick(slot, child) && <label data-consent-field="" className="mt-3 flex w-full items-start gap-4 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 text-left">
-        <Checkbox checked={child.allergiesNone === true} disabled={locked} data-testid="public-consent-allergies-none"
+        <ConsentCheckbox checked={child.allergiesNone === true} disabled={locked} data-testid="public-consent-allergies-none"
           onCheckedChange={(value) => choose((current) => ({ ...current,
             slots: { ...current.slots, [slot.id]: { ...current.slots[slot.id]!, allergiesNone: value === true } } }))}
           className="mt-1 h-6 w-6 border-foreground/30 data-[state=checked]:bg-primary" />
@@ -860,7 +1042,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       {/* SCRUM-1054 — no extra food chosen: the parent's one tick for the included credit, under the − and +. */}
       {included > 0 && slot.orderWithIncludedCredit !== undefined && extra === 0 && <label
         className="flex w-full items-start gap-4 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 text-left">
-        <Checkbox checked={draft.slots[slot.id]?.orderWithIncludedCredit === true} disabled={locked} data-testid="public-consent-order-with-included"
+        <ConsentCheckbox checked={draft.slots[slot.id]?.orderWithIncludedCredit === true} disabled={locked} data-testid="public-consent-order-with-included"
           onCheckedChange={(value) => choose((current) => ({ ...current,
             slots: { ...current.slots, [slot.id]: { ...current.slots[slot.id]!, orderWithIncludedCredit: value === true } } }))}
           className="mt-1 h-6 w-6 border-foreground/30 data-[state=checked]:bg-primary" />
@@ -868,228 +1050,256 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
           {t('superviseConsent.orderWithIncluded', { name: draft.slots[slot.id]?.name.trim() || t('superviseConsent.thisChild') })}</span></label>}
     </div>;
   };
+
   const index = STEPS.indexOf(step);
-  const next = () => {
-    if (index < STEPS.length - 1) goTo(STEPS[index + 1]!);
-    else if (!saved) { ignored.current = 0; send(draft, step); }
+  const blocked = needs.find(item => item.step === 'children') ?? needs.find(item => item.step === 'care');
+  const navigate = (to: Step) => {
+    const first = blocked && STEPS.indexOf(blocked.step) < STEPS.indexOf(to) ? blocked : undefined;
+    if (first) {
+      setDoneTried(true);
+      goTo(first.step);
+      setNeedFocus(value => value + 1);
+      return;
+    }
+    goTo(to);
   };
-
-  const requirementOf = (slot: ConsentPrompt['slots'][number]) => {
-    const meta = {
-      nanny: { label: t('superviseConsent.reqNanny'), icon: UserCheck, badge: 'destructive' as const,
-        note: prompt.fees ? t('superviseConsent.requiredNannyRate', { rate: prompt.fees.nannyHourlyTHB }) : null },
-      drop_off: { label: t('superviseConsent.reqDropOff'), icon: ShieldAlert, badge: 'destructive' as const,
-        note: prompt.fees ? t('superviseConsent.requiredOneTimeFee', { fee: prompt.fees.dropOffFeeTHB }) : null },
-      none: { label: t('superviseConsent.reqNone'), icon: ShieldCheck, badge: 'secondary' as const, note: null },
-    }[slot.requirement];
-    return meta;
+  const blockedStep = blocked?.step;
+  useEffect(() => {
+    if (!reviewWaiting || blockedStep || mirror) return;
+    setReviewWaiting(false);
+    setReviewAccepted(true);
+    setStep('agreements');
+  }, [reviewWaiting, blockedStep, mirror]);
+  useEffect(() => {
+    if (!mirror && !prompt.completed && step === 'agreements' && blockedStep) {
+      setDoneTried(true);
+      setStep(blockedStep);
+      setNeedFocus(value => value + 1);
+    }
+  }, [step, blockedStep, mirror, prompt.completed]);
+  const openItem = (key: string, at: Step) => {
+    setReviewEdit(key);
+    if (mirror) setStep(at);
+    else goTo(at);
   };
-
-  return <div className={cn('relative flex h-full w-full min-h-0 flex-col text-foreground',
-    mirror ? 'rounded-xl border bg-card' : 'bg-[image:var(--cd-gradient)]')}
-    data-testid={mirror ? 'consent-mirror' : 'display-consent'}
-    onBlurCapture={mirror ? undefined : () => { urgent.current = true; flush.current(); }}>
-    {/* SCRUM-857 — staff's copy says whose screen this is, above the form
-        (where the family's has its language button: staff read in theirs). */}
-    {mirror
-      ? <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-6">
-          <h2 className="text-lg font-semibold">{t(step === 'children' ? 'superviseConsent.stepChildren'
-            : step === 'care' ? 'superviseConsent.stepCare' : 'superviseConsent.stepAgreements')}
-            {!agreementsOnly && <span className="ml-2 text-sm font-normal text-muted-foreground">{t('superviseConsent.stepOf', { n: index + 1, total: STEPS.length })}</span>}
-          </h2>
-          <span className="inline-flex items-center gap-2 text-sm text-muted-foreground" data-testid="consent-mirror-status">
-            <Eye className="h-4 w-4" />{t(prompt.completed ? (prompt.finishing ? 'superviseConsent.finishing' : 'superviseConsent.waitForTeam') : 'superviseConsent.mirrorFilling')}</span>
-        </header>
-      : <div className="absolute top-4 right-4 z-40"><LanguageSwitcher variant="dark" buttonClassName={DISPLAY_TOUCH} /></div>}
-    {/* SCRUM-943 — at phone width the language button sits above the heading, not over it. */}
-    {!mirror && <div className={cn('shrink-0 px-8 pb-4 text-center', `pt-8 ${NARROW_HEAD} ${NARROW_HEAD_TOUCH}`)}>
-      {/* SCRUM-975 — the line stays clear of the language button beside it
-          (the reconnecting line's 9rem at each side), wrapping when long
-          ("EN TRAIN DE JOUER CHEZ NOUS AUJOURD'HUI" at 600 wide). Under 520
-          the heading already starts below the button (NARROW_HEAD). */}
-      <div className={cn('mb-2 inline-flex items-center gap-2 text-primary', !mirror && PLAYING_TODAY_CLEAR)}><ShieldCheck className="h-6 w-6 shrink-0" />
-        <span className="min-w-0 text-sm font-bold uppercase tracking-widest">{t('superviseConsent.playingToday')}</span></div>
-      {/* SCRUM-1053 — a returning family's short form asks for no names: theirs are saved. */}
-      <h2 className="text-4xl font-black">{t(agreementsOnly ? 'superviseConsent.titleReturning'
-        : prompt.slots.length === 1 ? 'superviseConsent.titleOne' : 'superviseConsent.titleMany')}</h2>
-      <p className={cn('mt-1 text-lg text-foreground/60', SHORT_HIDE)}>{t(!agreementsOnly ? 'superviseConsent.subtitle'
-        : prompt.slots.length === 1 ? 'superviseConsent.subtitleReturningOne' : 'superviseConsent.subtitleReturningMany')}</p>
-      {!agreementsOnly && <div className="mt-4 flex items-center justify-center gap-2" data-testid="consent-steps">
-        {STEPS.map((name, at) => (
-          <button key={name} type="button" disabled={readOnly || locked || at > index && !childrenComplete}
-            onClick={() => { if (at !== index) goTo(name); }}
-            className={cn('rounded-full border px-4 py-1.5 text-base font-semibold transition-colors', touch,
-              at === index ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/15 bg-foreground/5 text-foreground/70')}>
-            {at + 1}. {t(name === 'children' ? 'superviseConsent.stepChildren' : name === 'care' ? 'superviseConsent.stepCare' : 'superviseConsent.stepAgreements')}
-          </button>
-        ))}
+  useEffect(() => {
+    if (!reviewEdit || mirror) return;
+    const input = reviewEdit === 'contact' ? '[data-review-item] input[type=tel], [data-review-item] button[aria-expanded]'
+      : reviewEdit === 'app' ? '[data-review-item] [aria-pressed=true]'
+      : '[data-review-item] input, [data-review-item] textarea, [data-review-item] button';
+    const fields = scroller.current?.querySelectorAll<HTMLElement>(input);
+    const field = Array.from(fields ?? []).find(candidate => candidate.getClientRects().length > 0);
+    field?.focus();
+    if (field?.matches('textarea,input:not([type=checkbox]),button[aria-expanded=false]')) field.click();
+    if (reviewEdit.startsWith('age:')) { setAgeFor(reviewEdit.slice(4)); setOlderAges(false); }
+  }, [reviewEdit, mirror]);
+  // Camera discovery may finish after the returning family has pressed Change.
+  useEffect(() => {
+    if (reviewEdit !== 'photo' || mirror || !canOpenCamera) return;
+    setCapturedFrame(undefined);
+    setCameraOpen(true);
+  }, [reviewEdit, mirror, canOpenCamera]);
+  const showItem = (key: string) => !reviewEdit || reviewEdit === key;
+  const childRows = prompt.slots.map(slot => {
+    const child = draft.slots[slot.id]!;
+    const nameKey = fieldOf('name', slot.id), ageKey = fieldOf('age', slot.id);
+    if (!showItem(nameKey) && !showItem(ageKey)) return null;
+    return <div key={slot.id} className="df-child" data-testid="consent-child">
+      {prompt.slots.length > 1 && <strong className="df-child-number">{t('superviseConsent.thisChild')} {prompt.slots.indexOf(slot) + 1}</strong>}
+      {showItem(nameKey) && <div data-review-item="" data-consent-field="" data-answer-missing={missingField(nameKey)}>
+        <label>{label('Child’s name')}</label>
+        <FormText ariaLabel={label('Child’s name')} testId="consent-child-name" value={child.name} maxLength={100}
+          disabled={locked || readOnly} keyboardLayout="latin-only" placeholder={label('Enter name')}
+          onChange={name => setChild(slot.id, { name })} />
+        {needLine(nameKey, label('Enter your child’s name.'))}
       </div>}
-      <p className="mt-2 text-sm text-foreground/50">{agreementsOnly ? t('superviseConsent.teamFollowing')
-        : `${t('superviseConsent.stepOf', { n: index + 1, total: STEPS.length })} · ${t('superviseConsent.teamFollowing')}`}</p>
-    </div>}
-
-    <div ref={scroller} {...viewportEvents} tabIndex={mirror ? 0 : undefined} aria-label={mirror ? 'Guest form' : undefined}
-      className={cn('min-h-0 flex-1 overflow-y-auto', mirror ? 'touch-pan-y overscroll-contain px-4 pb-4 sm:px-6' : 'px-8 pb-6')}>
-      <div inert={mirror ? true : undefined} data-testid={mirror ? 'read-only-guest-fields' : undefined}
-        className="space-y-5 [&_[data-guest-active]]:outline-2 [&_[data-guest-active]]:outline-primary [&_[data-guest-active]]:outline-offset-2">
-      {shows('children') && prompt.slots.map((slot, at) => {
-        const child = draft.slots[slot.id]!;
-        const meta = requirementOf(slot);
-        const Icon = meta.icon;
-        return <div key={slot.id} className="rounded-3xl border border-foreground/10 bg-foreground/5 p-6" data-testid="consent-child">
-          <div className="flex flex-col gap-4 sm:flex-row">
-            <div data-consent-field="" className="flex-1">
-              <label htmlFor={`consent-child-${at}`} className="flex items-center gap-2 text-lg text-foreground/70">
-                <Baby className="h-5 w-5" /> {t('superviseConsent.childName')}</label>
-              <TouchText id={`consent-child-${at}`} value={child.name} maxLength={100} disabled={locked} testId="consent-child-name" keyboardLayout="latin-only"
-                onChange={(name) => setChild(slot.id, { name })} placeholder={t('superviseConsent.fullName')} className={FIELD} />
-              {needLine(fieldOf('name', slot.id), t('dropoffForm.needChildName'))}
-            </div>
-            <div data-consent-field="" className="sm:w-40">
-              <label className="text-lg text-foreground/70">{t('superviseConsent.age')}</label>
-              <ChildDobPicker lang={lang} dateOfBirth={child.dateOfBirth ?? undefined} age={child.ageYears} childName={child.name}
-                disabled={locked} className="mt-2" matchSurface touch={!mirror}
-                onChange={({ dateOfBirth, age }) => {
-                  // An age is a choice, not typing: it goes to the till at once, so
-                  // what this child needs is worked out there and shown here.
-                  const chosen = { dateOfBirth, ageYears: Math.min(17, Math.max(0, age)) };
-                  choose((current) => ({ ...current, slots: { ...current.slots, [slot.id]: { ...current.slots[slot.id]!, ...chosen } } }));
-                }} />
-              {needLine(fieldOf('age', slot.id), t('dropoffForm.needChildAge'))}
-            </div>
-          </div>
-          {slot.ageYears !== null && <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <Badge variant={meta.badge} className="gap-1.5 px-3 py-1.5 text-base"><Icon className="h-4 w-4" />{meta.label}</Badge>
-            {meta.note && <span className="text-base font-medium text-foreground/70">{meta.note}</span>}
-          </div>}
-        </div>;
-      })}
-      {shows('children') && !childrenComplete && <p className="text-center text-base text-foreground/60">{t('superviseConsent.nameAndAgeFirst')}</p>}
-
+      {showItem(ageKey) && <div data-review-item="" data-consent-field="" data-answer-missing={missingField(ageKey)}>
+        <label>{label('Age')}</label><button type="button" className="df-input" data-testid="consent-age" aria-haspopup="dialog"
+          disabled={locked || readOnly} onClick={() => { setAgeFor(slot.id); setOlderAges(false); }}>{child.ageYears ?? label('Select')} ▾</button>
+        {needLine(ageKey, label('Choose your child’s age.'))}
+      </div>}
+    </div>;
+  });
+  const chooseAll = () => {
+    if (mirror || locked) return;
+    if (blocked) { navigate('agreements'); return; }
+    choose(current => ({ ...current, consentAcknowledged: prompt.consentRequired || current.consentAcknowledged,
+      confirmations: [...new Set([...current.confirmations, ...prompt.confirmations.filter(item => item.required).map(item => item.id)])] }));
+  };
+  const count = prompt.confirmations.filter(item => item.required).length + Number(prompt.consentRequired);
+  const left = needs.filter(item => item.step === 'agreements').length;
+  const reviewRow = (key: string, caption: string, value: string, at: Step, editable = true) => <div key={key} className="df-review-row">
+    <div><small>{caption}</small><strong>{value || '—'}</strong>
+      {needs.some(item => item.field === key) && <span className="df-error">{t('dropoffForm.checkMarked')}</span>}</div>
+    {editable && <button type="button" disabled={!!mirror && (!staffEdit || key === 'photo') || locked}
+      onClick={() => openItem(key, at)}>{label('Change')}</button>}
+  </div>;
+  const offeredFood = prompt.slots.filter(slot => (slot.includedCreditTHB ?? 0) > 0 || slot.extraCreditTHB !== undefined);
+  const foodCard = offeredFood.length > 0 && <section className="df-card"><h2><Wallet />{label('Food credit')}</h2>
+    {offeredFood.map(slot => <Fragment key={slot.id}>{prompt.slots.length > 1 && <strong>{draft.slots[slot.id]?.name || slot.name}</strong>}{foodField(slot)}</Fragment>)}</section>;
+  const review = <section className="df-card">
+    {prompt.slots.flatMap(slot => [
+      reviewRow(fieldOf('name', slot.id), label('Child’s name'), draft.slots[slot.id]!.name, 'children'),
+      reviewRow(fieldOf('age', slot.id), label('Age'), String(draft.slots[slot.id]!.ageYears ?? ''), 'children'),
+    ])}
+    {reviewRow('guardian', label('Your name'), draft.guardianName, 'children', !nameFixed)}
+    {reviewRow('contact', label('Mobile number'), draft.guardianPhone, 'children', !phoneKept && !phoneFixed)}
+    {reviewRow('app', label('Contact app'), CHANNEL_LABEL[contactChannel], 'children')}
+    {contactChannel === 'line' && draft.guardianLineId !== undefined && reviewRow('line', 'LINE ID', draft.guardianLineId, 'children')}
+    {reviewRow('photo', label('Pick-up photo'), groupSlots.some(slot => slot.photo === 'needed') ? label('Take photo') : label('Saved photo'), 'care')}
+    {prompt.slots.map(slot => <Fragment key={slot.id}>{slot.saved && photoOf(slot)}
+      {reviewRow(fieldOf('care', slot.id), label('Dietary / Allergic notes') + ' · ' + slot.name, draft.slots[slot.id]!.allergiesMedical, 'care', !slot.saved || careShown(slot))}
+      {slot.medicalNotes !== undefined && reviewRow(fieldOf('medical', slot.id), label('Medical / Behavioural notes') + ' · ' + slot.name, draft.slots[slot.id]!.medicalNotes ?? '', 'care', !slot.saved || careShown(slot))}
+    </Fragment>)}
+  </section>;
+  const onContinue = () => {
+    if (reviewEdit) {
+      if (needs.some(item => item.field === reviewEdit || reviewEdit.startsWith('medical:') && item.field === reviewEdit.replace('medical:', 'care:') || reviewEdit === 'photo' && item.field.startsWith('photo:'))) {
+        setDoneTried(true); setNeedFocus(value => value + 1); return;
+      }
+      setReviewEdit(null); goTo('children'); return;
+    }
+    if (reviewing) {
+      if ((!blocked || blocked.field.startsWith('photo:')) && photoMatches.current.size > 0) {
+        for (const accept of photoMatches.current.values()) accept();
+        setReviewWaiting(true);
+        return;
+      }
+      if (blocked) { setDoneTried(true); openItem(blocked.field.startsWith('photo:') ? 'photo' : blocked.field, blocked.step); return; }
+      setReviewAccepted(true); navigate('agreements'); return;
+    }
+    navigate(STEPS[Math.min(index + 1, 2)]!);
+  };
+  const titles = [prompt.slots.length > 1 ? 'Tell us about your children' : 'Tell us about your child', 'Photo and care notes', 'One last step'];
+  const title = reviewing ? 'Welcome back' : reviewEdit ? 'Change your details' : titles[index]!;
+  const showGuardian = showItem('guardian') && prompt.consentRequired && ((!nameFixed && !prompt.guardianKnown) || reviewEdit === 'guardian' || !!staffEdit && !draft.guardianName.trim());
+  const mirrorOnly = !!mirror && !staffEdit;
+  const ScrollContents = mirrorOnly ? 'div' : Fragment;
+  return <div ref={shell} className={`df-shell ${theme}`} data-testid={mirror ? 'consent-mirror' : 'display-consent'}
+    onBlurCapture={mirror ? undefined : () => { urgent.current = true; flush.current(); }}>
+    <header className="df-head">
+      <div className="df-tools"><img src={wordmark} alt={t('superviseConsent.playingToday')} />
+        {!mirror && <div><LanguageSwitcher buttonClassName="min-h-11" /><button type="button" disabled={busy || helpAsked} onClick={() => setHelpAsked(true)}>{label('Help')}</button></div>}
+      </div>
+      <h1>{label(title)}</h1>
+      {!reviewing && !reviewEdit && <nav aria-label={label('Child drop-off')} data-testid="consent-steps">
+        {STEPS.map((name, at) => <button type="button" key={name} aria-current={at === index ? 'step' : undefined}
+          data-past={at < index} disabled={!!mirror || locked} onClick={() => navigate(name)}>
+          <b>{at < index ? '✓' : at + 1}</b>{label(['Details','Photo','Agreements'][at]!)}
+          {at < 2 && <span>{label(at ? '& notes' : '& contact')}</span>}</button>)}
+      </nav>}
+    </header>
+    <div ref={scroller} {...viewportEvents} className="df-scroll"
+      {...(mirrorOnly ? { role: 'region', 'aria-label': 'Guest form', tabIndex: 0 } : {})}>
+      <ScrollContents {...(mirrorOnly ? { inert: true, 'data-testid': 'read-only-guest-fields' } : {})}>
+      {helpAsked && !mirror && <p role="status">{t('superviseConsent.teamComing')}</p>}
+      {mirror && prompt.familyView?.popup && <p role="status">{prompt.familyView.popup === 'age' ? label('Age in years') :
+        prompt.familyView.popup === 'camera' ? label('Pick-up photo') : label('Country code')} · {t('superviseConsent.mirrorFilling')}</p>}
+      {staffEdit && prompt.familyView?.active != null && <p role="status">The guest is working in the highlighted field.</p>}
+      {!mirror && receptionMustCorrectPhone && (step === 'agreements' || prompt.completed) &&
+        <p role="status" data-testid="consent-reception-phone">{t('superviseConsent.checkMobileWithReception')}</p>}
+      {prompt.completed || submitted && !prompt.notSaved ? <section className="df-card df-status" role="status" data-testid="consent-finished">
+        <h2>{label(prompt.completed && !prompt.finishing ? 'Thank you!' : 'Sending your form')}</h2>
+        <p>{label(prompt.completed && !prompt.finishing ? 'Your details have been sent to reception.' : 'Please wait…')}</p></section> : <>
+      {reviewing && <>{review}{foodCard}</>}
+      {reviewing && reviewWaiting && <p role="status">{t('display.sending')}</p>}
+      {shows('children') && <>
+        {childRows.some(Boolean) && <section className="df-card"><h2><Baby />{label('Child details')}</h2>{childRows}</section>}
+        {(showGuardian || showItem('contact') || showItem('app') || showItem('line')) && <section className="df-card">
+          {showGuardian && <div data-review-item="" data-consent-field="" data-answer-missing={missingField('guardian')}>
+            <label htmlFor={guardianFieldId}>{label('Your name')}</label>
+            <FormText id={guardianFieldId} value={draft.guardianName} maxLength={100} disabled={locked || readOnly}
+              onChange={guardianName => edit(current => ({ ...current, guardianName }))} keyboardLayout="latin-only" testId="consent-guardian" />
+            {needLine('guardian', label('Enter your name.'))}</div>}
+          {showItem('contact') && <div data-review-item="" data-consent-field="" data-answer-missing={missingField('contact')}>
+            <h2><Phone />{label('Mobile number')}</h2>
+            {phoneKept || phoneFixed && !staffEdit ? <strong>{formatStoredPhone(draft.guardianPhone)}</strong> :
+              <DropoffField value={consentPhoneShown(draft.guardianPhone)} onChange={guardianPhone => edit(current => ({ ...current, guardianPhone }))}>
+                {(value, change) => <PhoneInput value={value} label="" translate dropoff popupTheme={theme} onCountryOpen={setCountryOpen}
+                  disabled={locked || readOnly} onChange={change} showKeypad={kioskFlags.screenKeyboard && !mirror} />}
+              </DropoffField>}
+            {needLine('contact', contactProblem === 'empty' ? label('Enter your mobile number.') : !digitCount.valid ? label('Mobile number') + ' · ' + digitCount.length + ' / ' + digitCount.target : contactProblem ? t('superviseConsent.phoneInvalid') : t('dropoffForm.needContactConfirm'))}</div>}
+          {asksConfirm && <label><ConsentCheckbox data-testid="public-consent-contact-confirm" checked={draft.contactConfirmed === true} disabled={!!mirror || locked || contactProblem !== null}
+            onCheckedChange={value => choose(current => ({ ...current, contactConfirmed: value === true }))} /> {t('superviseConsent.confirmContact', { channel: CHANNEL_LABEL[contactChannel] })}</label>}
+          {takesContact && showItem('app') && <div data-review-item="" data-consent-field=""><label>{label('Where can we reach you?')}</label>
+            <ChannelSelector channel={contactChannel} kiosk={false} pillClassName="df-channel" onChange={value => { if (!locked && !readOnly) choose(current => ({ ...current, contactChannel: value })); }} /></div>}
+          {contactChannel === 'line' && draft.guardianLineId !== undefined && showItem('line') && <div data-review-item="" data-consent-field="">
+            <label>LINE ID <small>{label('Optional')}</small></label>
+            <FormText ariaLabel="LINE ID" value={draft.guardianLineId} maxLength={100} disabled={readOnly || locked}
+              onChange={guardianLineId => edit(current => ({ ...current, guardianLineId }))} keyboardLayout="latin-only" /></div>}
+        </section>}
+      </>}
       {shows('care') && <>
-        {prompt.slots.map((slot) => {
-          const child = draft.slots[slot.id]!;
-          return <div key={slot.id} className="rounded-3xl border border-foreground/10 bg-foreground/5 p-6 space-y-4" data-testid="consent-care">
-            <div className="flex items-center gap-2 text-xl font-semibold"><Baby className="h-5 w-5" />{child.name || t('superviseConsent.thisChild')}</div>
-            {slot.photo !== undefined && <div data-consent-field="">{photoOf(slot)}{needLine(fieldOf('photo', slot.id), t('dropoffForm.needPhoto'))}</div>}
-            {needLine(fieldOf('care', slot.id), t('superviseConsent.careClearedLine', { name: child.name.trim() || t('superviseConsent.thisChild') }))}
-            {slot.saved ? careShown(slot) ? careField(slot) : <p className="text-lg text-foreground/70">{t('superviseConsent.savedOnProfile')}</p> : <>
-              <div data-consent-field="">
-                <label className="flex items-center gap-2 text-lg text-foreground/70"><HeartPulse className="h-5 w-5" /> {t('superviseConsent.allergiesMedical')}</label>
-                {/* SCRUM-893 — the allergies box opens the on-screen keyboard too. */}
-                <TouchText multiline value={child.allergiesMedical} maxLength={500} disabled={locked} onChange={(allergiesMedical) => setChild(slot.id, { allergiesMedical })}
-                  placeholder={t('superviseConsent.allergiesPlaceholder')} testId="consent-allergies" keyboardLayout="latin-first"
-                  className="mt-2 min-h-[88px] border-foreground/10 bg-foreground/5 text-lg text-foreground placeholder:text-foreground/30" />
-              </div>
-              <div data-consent-field="">
-                <label className="flex items-center gap-2 text-lg text-foreground/70"><UtensilsCrossed className="h-5 w-5" /> {t('superviseConsent.dietaryNotes')}</label>
-                <TouchText value={child.foodRestrictions} maxLength={200} disabled={locked} onChange={(foodRestrictions) => setChild(slot.id, { foodRestrictions })} testId="consent-dietary"
-                  keyboardLayout="latin-first" placeholder={t('superviseConsent.dietaryPlaceholder')} className="mt-2 h-12 border-foreground/10 bg-foreground/5 px-4 text-lg text-foreground placeholder:text-foreground/30" />
-              </div>
-            </>}
-            {foodField(slot)}
-          </div>;
-        })}
-        {prompt.consentRequired && !(mirror ? marked : takesPhotos) && <p className="flex items-center gap-2 text-base text-foreground/70"><Camera className="h-5 w-5 shrink-0" />{t('superviseConsent.photoAtReception')}</p>}
+        {showItem('photo') && <section className="df-card" data-review-item="" data-consent-field="">
+          <h2><Camera />{label('Pick-up photo')}</h2><div className="df-photo"><img src={picture ?? familyArt} alt={picture ? label('Pick-up photo') : ''} /><div>
+          <p>{label(!groupSlots.length || !mirror && !familyCamera ? 'Our team will take your photo at the counter.' :
+            prompt.slots.length > 1 ? 'Take one photo with all your children for pick-up verification.' : 'Take a photo with your child for pick-up verification.')}</p>
+          {groupPhoto}</div></div>{prompt.slots.map(slot => <Fragment key={slot.id}>{photoOf(slot)}
+            {needLine(fieldOf('photo', slot.id), label('Take a photo together before continuing.'))}</Fragment>)}</section>}
+        {prompt.slots.map(slot => !showItem(fieldOf('care', slot.id)) && !showItem(fieldOf('medical', slot.id)) ? null : <section key={slot.id} data-review-item="" data-review-field={reviewEdit?.split(':')[0]} className="df-card" data-testid="consent-care">
+          <h2><HeartPulse />{label('Care notes')} <small>{draft.slots[slot.id]?.name}</small></h2>
+          {slot.saved ? careShown(slot) ? careField(slot) : <p>{t('superviseConsent.savedOnProfile')}</p> : <>
+            <label className="df-allergy-label">{label('Dietary / Allergic notes')}</label>
+            <FormText placeholder={t('superviseConsent.allergiesPlaceholder')} value={draft.slots[slot.id]!.allergiesMedical} maxLength={500} multiline disabled={locked || readOnly}
+              testId="consent-allergies" keyboardLayout="latin-first" onChange={allergiesMedical => setChild(slot.id, { allergiesMedical })} />
+            {slot.medicalNotes !== undefined && <><label className="df-medical-label">{label('Medical / Behavioural notes')}</label>
+              <FormText value={draft.slots[slot.id]!.medicalNotes ?? ''} maxLength={500} multiline disabled={locked || readOnly}
+                testId="consent-medical" keyboardLayout="latin-first" onChange={medicalNotes => setChild(slot.id, { medicalNotes })} /></>}</>}
+          {needLine(fieldOf('care', slot.id), t('superviseConsent.careClearedLine', { name: slot.name }))}</section>)}
+        {!reviewEdit && foodCard}
       </>}
-
-      {agreementsOnly && prompt.slots.map((slot) => {
-        const meta = requirementOf(slot);
-        const Icon = meta.icon;
-        return <div key={slot.id} className="rounded-3xl border border-foreground/10 bg-foreground/5 p-6 space-y-4" data-testid="consent-child-shown">
-          <div className="flex items-center gap-2 text-xl font-semibold"><Baby className="h-5 w-5" />{draft.slots[slot.id]?.name || t('superviseConsent.thisChild')}</div>
-          {slot.ageYears !== null && <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <Badge variant={meta.badge} className="gap-1.5 px-3 py-1.5 text-base"><Icon className="h-4 w-4" />{meta.label}</Badge>
-            {meta.note && <span className="text-base font-medium text-foreground/70">{meta.note}</span>}
-          </div>}
-          {slot.photo !== undefined && <div data-consent-field="">{photoOf(slot)}{needLine(fieldOf('photo', slot.id), t('dropoffForm.needPhoto'))}</div>}
-          {/* SCRUM-1020 — the saved child's allergy and medical notes, to update. */}
-          {needLine(fieldOf('care', slot.id), t('superviseConsent.careClearedLine', { name: draft.slots[slot.id]?.name.trim() || t('superviseConsent.thisChild') }))}
-          {careShown(slot) && careField(slot)}
-          {/* SCRUM-1021 — the food credit: the ticket's own, and the extra to choose. */}
-          {foodField(slot)}
-        </div>;
-      })}
-
-      {shows('agreements') && <>
-        <div className="rounded-3xl border border-foreground/10 bg-foreground/5 p-6 space-y-5">
-          <div data-consent-field=""><label htmlFor="public-consent-guardian" className="text-lg text-foreground/70">{t('superviseConsent.parentGuardianName')}</label>
-            {nameFixed ? <div data-testid="consent-kept-guardian">
-              <div className="mt-2 flex h-14 items-center rounded-md border border-foreground/10 bg-foreground/5 px-4 text-2xl font-semibold">{prompt.guardianName}</div>
-              <p className="mt-2 text-base text-foreground/50">{t('superviseConsent.savedOnProfile')}</p>
-            </div> : <TouchText id="public-consent-guardian" value={draft.guardianName} maxLength={100} disabled={locked} testId="consent-guardian" keyboardLayout="latin-only"
-              onChange={(guardianName) => edit((current) => ({ ...current, guardianName }))}
-              placeholder={t('superviseConsent.yourFullName')} className={FIELD} />}
-            {needLine('guardian', t('dropoffForm.needYourName'))}</div>
-          <div data-consent-field="">
-            <label className="flex items-center gap-2 text-lg text-foreground/70"><Phone className="h-5 w-5" /> {t('superviseConsent.phoneNumber')}</label>
-            {phoneKept || phoneFixed ? <div data-testid="consent-kept-phone">
-              <div className="mt-2 flex h-14 items-center rounded-md border border-foreground/10 bg-foreground/5 px-4 text-2xl font-semibold tabular-nums">{formatStoredPhone(prompt.guardianPhone ?? '')}</div>
-              {/* SCRUM-1018 — the app is still the family's to choose. */}
-              {phoneFixed && <ChannelSelector channel={contactChannel} kiosk pillClassName={touch}
-                onChange={(next) => { if (!locked && !readOnly) choose((current) => ({ ...current, contactChannel: next })); }} />}
-              {/* SCRUM-1018 — a fixed number may have come from the profile or staff: a neutral line. */}
-              <p className="mt-2 text-base text-foreground/50">{t(phoneFixed ? 'superviseConsent.phoneShown' : 'till.input.phoneKept')}</p>
-            </div> : <PhoneInput value={consentPhoneShown(draft.guardianPhone)} onChange={(guardianPhone) => { if (!locked) edit((current) => ({ ...current, guardianPhone, ...(current.contactConfirmed !== undefined ? { contactConfirmed: false } : {}) })); }}
-              label="" showKeypad={kioskFlags.screenKeyboard} disabled={locked} translate
-              channel={takesContact ? draft.contactChannel ?? prompt.contactChannel : undefined}
-              onChannelChange={takesContact ? (contactChannel) => { if (!locked) choose((current) => ({ ...current, contactChannel, ...(current.contactConfirmed !== undefined ? { contactConfirmed: false } : {}) })); } : undefined}
-              // SCRUM-963 — WhatsApp, Telegram and LINE a finger's height on the family's screen.
-              channelClassName={touch}
-              inputClassName="h-14 border-foreground/10 bg-foreground/5 px-4 text-2xl text-foreground" />}
-            {/* SCRUM-857 — the family confirms that this is the number for the
-                channel they chose; a changed number or channel asks again. */}
-            {asksConfirm && contactProblem === 'empty' && <p className="mt-3 text-base text-foreground/60" data-testid="consent-contact-needed">{t('superviseConsent.phoneNeeded')}</p>}
-            {asksConfirm && contactProblem === 'invalid' && <p className="mt-3 text-base text-(--cd-amber)" data-testid="consent-contact-invalid">{t('superviseConsent.phoneInvalid')}</p>}
-            {asksConfirm && <label data-consent-field="" className="mt-3 flex w-full items-start gap-4 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 text-left">
-              <Checkbox checked={draft.contactConfirmed === true} disabled={locked || contactProblem !== null} data-testid="public-consent-contact-confirm"
-                onCheckedChange={(value) => choose((current) => ({ ...current, contactConfirmed: value === true }))}
-                className="mt-1 h-6 w-6 border-foreground/30 data-[state=checked]:bg-primary" />
-              <span className="text-lg leading-snug text-foreground/80">{t('superviseConsent.confirmContact', { channel: CHANNEL_LABEL[contactChannel] })}</span></label>}
-            {needLine('contact', t('dropoffForm.needContactConfirm'))}
-          </div>
-          {prompt.consentRequired && <label data-consent-field="" className="flex w-full items-start gap-4 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 text-left">
-            <Checkbox checked={draft.consentAcknowledged} disabled={locked} data-testid="public-consent-ack"
-              onCheckedChange={(value) => choose((current) => ({ ...current, consentAcknowledged: value === true }))}
-              className="mt-1 h-6 w-6 border-foreground/30 data-[state=checked]:bg-primary" />
-            <span className="text-lg leading-snug text-foreground/80">{t('superviseConsent.consentText')}</span></label>}
-          {needLine('consent', t('dropoffForm.needConsent'))}
-        </div>
-        {prompt.confirmations.length > 0 && <div className="rounded-3xl border border-foreground/10 bg-foreground/5 p-6 space-y-3">
-          <div className="flex items-center gap-2 text-lg font-semibold text-foreground/80"><ClipboardCheck className="h-5 w-5" />{t('superviseConsent.pleaseConfirm')}</div>
-          {prompt.confirmations.map((item) => <Fragment key={item.id}><label data-consent-field="" className="flex w-full items-start gap-4 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 text-left">
-            <Checkbox checked={draft.confirmations.includes(item.id)} disabled={locked} onCheckedChange={(value) => choose((current) => ({
-              ...current,
-              confirmations: value === true ? [...current.confirmations.filter((id) => id !== item.id), item.id] : current.confirmations.filter((id) => id !== item.id),
-            }))} className="mt-1 h-6 w-6 border-foreground/30 data-[state=checked]:bg-primary" />
-            <span className="text-lg leading-snug text-foreground/80">{item.text}{!item.required && <span className="ml-2 text-sm text-foreground/40">({t('superviseConsent.optional')})</span>}</span>
-          </label>{needLine(fieldOf('confirm', item.id), t('dropoffForm.needConfirmation'))}</Fragment>)}
-        </div>}
+      {shows('agreements') && !blocked && <section className="df-card df-checks" inert={!!mirror}>
+        <h2><ClipboardCheck />{label('Please read and tick each box')} <small>{count - left} / {count}</small></h2>
+        <button type="button" className="df-primary df-agree" disabled={locked || !!mirror} onClick={chooseAll}>{label('Agree to all')}</button>
+        {prompt.consentRequired && <label data-answer-missing={missingField('consent')}><ConsentCheckbox checked={draft.consentAcknowledged} disabled={locked || !!mirror}
+          data-testid="public-consent-ack" onCheckedChange={value => choose(current => ({ ...current, consentAcknowledged: value === true }))} />
+          {label('I authorise Oto Play Park staff to supervise my child and use our photo for check-in and pick-up verification.')}</label>}
+        {prompt.confirmations.map(item => <label key={item.id} data-answer-missing={missingField(fieldOf('confirm', item.id))}><ConsentCheckbox checked={draft.confirmations.includes(item.id)}
+          disabled={locked || !!mirror} onCheckedChange={value => choose(current => ({ ...current, confirmations:
+            value === true ? [...new Set([...current.confirmations, item.id])] : current.confirmations.filter(id => id !== item.id) }))} />
+          {confirmationText(item, lang)}{!item.required && <small>{label('Optional')}</small>}</label>)}
+        {(prompt.notSaved || autoSent.current === prompt.requestId && !submitted && familyFinished) && <p className="df-error" role="alert">{label('Could not submit. Please retry.')}
+          <button onClick={pressDone} disabled={busy}>{label('Retry')}</button></p>}
+        {left === 0 && !prompt.staffReady && <p role="status">{t('superviseConsent.waitForTeam')}</p>}
+        {slowSend && <p role="status">{t('display.sending')}</p>}
+        <small>{label('Your form sends automatically when all required boxes are ticked.')}</small>
+        {teamPhotoLine && <p>{teamPhotoLine}</p>}
+      </section>}
       </>}
-    </div></div>
-
-    {!mirror && <div className={cn('shrink-0 border-t border-foreground/10 px-8 py-4 flex flex-wrap items-center justify-end gap-3', NARROW_BAR)}>
-      {receptionMustCorrectPhone && (step === 'agreements' || prompt.completed) && <p role="status"
-        className="w-full text-base font-semibold text-(--cd-amber)" data-testid="consent-reception-phone">
-        {t('superviseConsent.checkMobileWithReception')}
-      </p>}
-      {/* SCRUM-1220 — a finished form says it is with the team at the counter. */}
-      {prompt.completed ? <p role="status" data-testid="consent-finished">{t(prompt.finishing ? 'superviseConsent.finishing' : 'dropoffForm.withTeam')}</p> : <>
-        {prompt.notSaved && <p role="status" className="w-full text-right text-base text-(--cd-amber)" data-testid="consent-not-saved">{t('superviseConsent.notSaved')}</p>}
-        {shows('agreements') && doneLine && <p className={cn('w-full text-right text-base text-foreground/60', NARROW_LINE)} data-testid="consent-missing">{doneLine}</p>}
-        {/* SCRUM-1220 — Done opened an earlier step: what is missing is marked on it. */}
-        {!shows('agreements') && doneTried && needs.length > 0 && <p role="status" className={cn('w-full text-right text-base font-semibold text-(--cd-amber)', NARROW_LINE)}
-          data-testid="consent-need-summary">{t('dropoffForm.checkMarked')}</p>}
-        {helpAsked && <p role="status" className="mr-auto flex items-center gap-2 text-base text-foreground/70"><Users className="h-5 w-5" />{t('superviseConsent.teamComing')}</p>}
-        {/* SCRUM-943 — on the till's read-only copy (`mirror`) the family's
-            buttons are drawn as not available: only their screen presses them. */}
-        <Button variant="outline" className={touch} disabled={readOnly || busy || helpAsked} onClick={() => setHelpAsked(true)}>{t('superviseConsent.askTeam')}</Button>
-        {index > 0 && !agreementsOnly && <Button variant="outline" className={touch} disabled={readOnly || locked} onClick={() => goTo(STEPS[index - 1]!)}>{t('common.back')}</Button>}
-        {step !== 'agreements'
-          ? <Button className={touch} disabled={readOnly || locked || step === 'children' && !childrenComplete || step === 'care' && !!pendingCare} onClick={next}>{t('common.continue')}</Button>
-          // SCRUM-1220 — Done is always there on the last step: pressed, it checks the form (`pressDone`).
-          : <Button className={touch} disabled={readOnly || locked} data-testid="consent-done" onClick={pressDone}>{t('common.done')}</Button>}
-      </>}
-    </div>}
+      </ScrollContents>
+    </div>
+    {staffReviewEdit && <footer><button type="button" className="df-primary" onClick={() => setReviewEdit(null)}>{label('Save change')}</button></footer>}
+    {!mirror && !prompt.completed && !submitted && <footer data-testid="consent-done-bar">
+      {(index > 0 || !!reviewEdit) && <button type="button" onClick={() => {
+        if (reviewEdit || agreementsOnly) { setReviewEdit(null); setReviewAccepted(false); goTo('children'); }
+        else goTo(STEPS[index - 1]!);
+      }}>{label('Back')}</button>}
+      {step === 'agreements' && !reviewEdit && <span className="df-remaining">{left} {label('boxes left')}</span>}
+      {(step !== 'agreements' || reviewing || !!reviewEdit) && <button type="button" className="df-primary" disabled={locked}
+        onClick={onContinue}>{label(reviewEdit ? 'Save change' : reviewing ? 'All correct' : 'Continue')} <span aria-hidden="true">→</span></button>}
+    </footer>}
+    <Dialog open={cameraOpen && !mirror} onOpenChange={setCameraOpen}>
+      <DialogContent className={`df-popup ${theme} w-[94vw] max-w-lg text-foreground`}><DialogTitle>{label('Pick-up photo')}</DialogTitle>
+        <p>{label('By taking this photo, I consent to OTO Play Park photographing us for check-in and pick-up verification.')}</p>
+        <CameraCapture lang={lang} autoStart countdownSeconds={DISPLAY_PHOTO_COUNTDOWN_S} maxEdge={DISPLAY_CONSENT_PHOTO_EDGE}
+          value={capturedFrame} onClear={() => setCapturedFrame(undefined)} onCapture={url => {
+            setCapturedFrame(url);
+            if (localPhoto) { localPhoto.capture(url); setGroupPreview(url); setCameraOpen(false); }
+          }} upload={takesPhotos ? uploadGroup : undefined} onUploaded={id => { if (id) setCameraOpen(false); }}
+          unavailableNote={label('Our team will take your photo at the counter.')}
+          onCameraTrouble={trouble => { setCameraTrouble(trouble); if (trouble) setCameraOpen(false); }} />
+      </DialogContent>
+    </Dialog>
+    <Dialog open={ageFor !== null} onOpenChange={open => { if (!open) setAgeFor(null); }}>
+      <DialogContent className={`df-popup df-age-popup ${theme} max-w-sm text-foreground`}><DialogTitle>{label('Age in years')}</DialogTitle>
+        <div className="grid grid-cols-4 gap-2">{Array.from({ length: olderAges ? 18 : 13 }, (_, age) =>
+          <Button type="button" key={age} variant="outline" onClick={() => {
+            if (!ageFor || locked || readOnly) return;
+            const child = draft.slots[ageFor]!;
+            setChild(ageFor, { ageYears: age, dateOfBirth: child.ageYears === age ? child.dateOfBirth : null }); setAgeFor(null);
+          }}>{age}</Button>)}</div>
+        {!olderAges && <Button variant="outline" onClick={() => setOlderAges(true)}>{label('Age')} 13–17</Button>}
+      </DialogContent>
+    </Dialog>
   </div>;
 }

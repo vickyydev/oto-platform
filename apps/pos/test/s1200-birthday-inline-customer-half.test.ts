@@ -57,13 +57,13 @@ describe('the customer half while a birthday is booked', () => {
 
   it('the till draws it in place of the ticket sale\'s customer screens, and wires no identify while it is open', () => {
     const till = read('../src/pages/Till.tsx');
-    expect(till).toContain('{inlineDisplay && birthday && (');
-    expect(till).toContain('<BirthdayInlineDisplay sale={birthday} />');
-    expect(till).toContain('{inlineDisplay && !birthday && step === 7 && (');
-    expect(till).toContain('{inlineDisplay && !birthday && step === 8 && tier && (');
-    expect(till).toContain('{inlineDisplay && !birthday && step !== 7 && step !== 8 && (');
-    // The one place the ticket sale's identify is wired on the customer half.
-    const identify = till.indexOf('onIdentify={handleIdentify}');
-    expect(till.lastIndexOf('{inlineDisplay && !birthday && step !== 7 && step !== 8 && (', identify)).toBeGreaterThan(-1);
+    expect(till).toMatch(/\{inlineDisplay && <div[^>]*>\{guestSurface\}/);
+    const surface = till.slice(till.indexOf('const guestSurface ='), till.indexOf('onIdentify={handleIdentify}') + 'onIdentify={handleIdentify}'.length);
+    expect(surface).toMatch(/\{birthday && \([\s\S]*?<BirthdayInlineDisplay sale=\{birthday\} \/>/);
+    expect(surface).toContain('{customerWindowOpen && !birthday && step === 7 && consent && (');
+    expect(surface).toContain('{!birthday && step === 7 && !customerWindowOpen && (');
+    expect(surface).toContain('{!birthday && step === 8 && tier && (');
+    const sale = surface.slice(surface.indexOf('{!birthday && step !== 7 && step !== 8 && ('));
+    expect(sale).toMatch(/<CustomerDisplay\b[^>]*onIdentify=\{handleIdentify\}/);
   });
 });

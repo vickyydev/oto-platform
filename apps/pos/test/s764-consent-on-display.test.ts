@@ -1,3 +1,4 @@
+import { dropoffText } from '@/components/till/dropoffWords';
 import * as React from 'react';
 import { createElement, type ReactElement } from 'react';
 import { readFileSync } from 'node:fs';
@@ -8,7 +9,7 @@ import { ConsentPromptSchema, type ConsentPrompt, type StationSessionDocument } 
 import { ConsentCapture, ConsentTicksStatus } from '@/components/till/ConsentCapture';
 import { PublicConsentCapture, mergeConsentDraft } from '@/components/till/PublicConsentCapture';
 import type { SupervisedSlot } from '@/components/till/SupervisionGate';
-import { LanguageProvider, tFor } from '@/i18n/LanguageContext';
+import { LanguageProvider } from '@/i18n/LanguageContext';
 import { DICTIONARY } from '@/i18n/dictionary';
 import type { SupportedLang } from '@/i18n/types';
 import { consentSlotPatches } from '@/lib/consentForm';
@@ -59,20 +60,17 @@ describe('the form on the customer screen', () => {
   });
 
   it.each(['en', 'th', 'ru'] as const)('%s: opens on the children step with name and age to fill, in the customer’s language', (lang) => {
-    const t = tFor(lang);
     const html = under(lang, createElement(PublicConsentCapture, { prompt: blank, busy: false, onAction: () => undefined }));
     expect(html).toContain('data-testid="consent-steps"');
-    for (const key of ['superviseConsent.stepChildren', 'superviseConsent.stepCare', 'superviseConsent.stepAgreements',
-      'superviseConsent.childName', 'superviseConsent.nameAndAgeFirst']) {
-      expect(html, key).toContain(t(key).replace(/'/g, '&#x27;'));
+    for (const text of ['Tell us about your children', 'Child details', 'Details', 'Photo', 'Agreements']) {
+      const translated = dropoffText(lang, text);
+      if (lang !== 'en') expect(translated).not.toBe(text);
+      expect(html).toContain(translated);
     }
-    expect(html).toContain(t('superviseConsent.stepOf', { n: 1, total: 3 }));
-    // Two children, each with a name box the family types into.
-    expect(html.match(/data-testid="consent-child"/g)).toHaveLength(2);
+    expect(html.match(/data-testid="consent-child-name"/g)).toHaveLength(2);
+    expect(html.match(/data-testid="consent-age"/g)).toHaveLength(2);
     expect(html).toContain('value="Saved Ploy"');
-    // The nanny's rate is on the form for the child who needs one.
-    expect(html).toContain(t('superviseConsent.reqNanny'));
-    expect(html).toContain(t('superviseConsent.requiredNannyRate', { rate: 300 }));
+    expect(html).toContain('aria-current="step"');
     // No agreement is ticked from this step.
     expect(html).not.toContain('data-testid="public-consent-ack"');
   });
@@ -135,7 +133,8 @@ describe('the till follows the form', () => {
   it('the counter till takes each answer through the form’s own handler, and keeps the form on the display when the family asks for help', () => {
     // What the handler does is driven in s764-form-sync.test.ts; this pins that the page uses it.
     const till = readFileSync(path.resolve(import.meta.dirname, '..', 'src', 'pages', 'Till.tsx'), 'utf8');
-    expect(till).toMatch(/consentActionAllowed\(prompt\.data, action\.data\)\) return false;\s*\/\/[\s\S]*?takeConsentAction\(action\.data, \{[\s\S]*?answered: \(\) => setDisplayAnswerRevision\(previous => previous \+ 1\),/);
+    expect(till).toContain('if (!consentActionAllowed(prompt.data, action.data)) return false;');
+    expect(till).toMatch(/takeConsentAction\(action, \{[\s\S]*?answered: \(\) => setDisplayAnswerRevision\(previous => previous \+ 1\),/);
     expect(till).toMatch(/answerRevision: displayAnswerRevision,/);
     // SCRUM-943 (b), the owner on 12 November: also while the family's Done is saved after staff went Back.
     expect(till).toMatch(/const consent = \(step === 7 \|\| savingAfterBack\) && displayOnline\n/);
@@ -158,7 +157,7 @@ describe('the agreement ticks are the family’s alone', () => {
     onParentNameChange: () => undefined, onConsentAckChange: () => { throw new Error('staff ticked'); },
     onUpdateChild: () => undefined, acknowledgedConfirmationIds: [], onToggleConfirmation: () => { throw new Error('staff ticked'); },
   };
-  const ticks = (html: string, id: string) => [...html.matchAll(new RegExp(`<button[^>]*data-testid="${id}"[^>]*>`, 'g'))].map((m) => m[0]);
+  const ticks = (html: string, id: string) => [...html.matchAll(new RegExp(`<input[^>]*data-testid="${id}"[^>]*>`, 'g'))].map((m) => m[0]);
 
   it('staff cannot tick an agreement on their copy of the form; they see whether it is ticked', () => {
     const html = under('en', createElement(ConsentCapture, { ...props, staffScreen: true, ticksReadOnly: true } as never));

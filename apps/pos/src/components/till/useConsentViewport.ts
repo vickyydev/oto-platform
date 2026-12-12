@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject, type SyntheticEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject, type SyntheticEvent } from 'react';
 import type { ConsentFormStep, ConsentPrompt } from '@oto/shared';
 
 type View = NonNullable<ConsentPrompt['familyView']>;
@@ -7,9 +7,9 @@ const thousandths = (ratio: number) => Math.round(Math.max(-1, Math.min(1, ratio
 
 // Only bounded positions cross the station channel. Each screen lays out the same
 // fields at its own width, even when the guest has an on-screen keyboard open.
-export function useConsentViewport({ scroller, step, prompt, mirror, canSend, onView }: {
+export function useConsentViewport({ scroller, step, prompt, mirror, warnings, reviewItem, popup, canSend, onView }: {
   scroller: RefObject<HTMLDivElement | null>; step: ConsentFormStep; prompt: ConsentPrompt;
-  mirror: boolean; canSend: boolean; onView: (view: View) => void;
+  mirror: boolean; warnings?: boolean; reviewItem?: string | null; popup?: View['popup']; canSend: boolean; onView: (view: View) => void;
 }) {
   const [local, setLocal] = useState<View | null>(null);
   const active = useRef<Element | null>(null);
@@ -17,7 +17,12 @@ export function useConsentViewport({ scroller, step, prompt, mirror, canSend, on
   const publish = useRef(onView);
   publish.current = onView;
   const enabled = !mirror && prompt.familyView !== undefined;
-  const localView = enabled && local?.step === step ? local : null;
+  const localView = useMemo<View | null>(() => enabled ? {
+    ...(local?.step === step ? local : { step, anchor: null, active: null, progress: 0, offset: 0 }),
+    ...(warnings ? { warnings: true } : {}),
+    ...(reviewItem ? { reviewItem } : {}),
+    ...(popup ? { popup } : {}),
+  } : null, [enabled, local, step, warnings, reviewItem, popup]);
   const sample = (event: SyntheticEvent<HTMLDivElement>) => {
     const box = scroller.current;
     if (!enabled || !box || !box.clientHeight) return;

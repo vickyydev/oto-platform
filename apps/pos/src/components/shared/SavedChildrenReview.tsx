@@ -308,7 +308,7 @@ export function SavedChildrenReview<Child extends SavedChildrenReviewChoice>({
           {publicMode ? (
             <p>{t('childReview.notePublic')}</p>
           ) : detailsStore === 'family-record-online' ? (
-            <p>{t('childReview.noteBooking')}</p>
+            <p>{t('childReview.noteSavedPhoto')}</p>
           ) : (
             <p>{t('childReview.noteMember')}</p>
           )}

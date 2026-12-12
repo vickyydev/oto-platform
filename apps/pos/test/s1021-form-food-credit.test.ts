@@ -95,10 +95,17 @@ describe('SCRUM-1021 (2): the display shows it, and the parent chooses the extra
     form.view.unmount();
   });
 
-  it('agreements-only (a returning family): the food credit sits on the child’s card', () => {
-    const form = open(promptOf({ agreementsOnly: true, familyStep: 'agreements', guardianFixed: true }));
-    expect(form.byTest('consent-child-shown')).toHaveLength(1);
-    expect(words(form.byTest('consent-child-shown')[0])).toContain('superviseConsent.foodIncluded:1300');
+  it('a returning family sees the included amount and can add credit from its review', async () => {
+    const prompt = promptOf({ agreementsOnly: true, familyStep: 'children', guardianFixed: true });
+    const form = open(prompt);
+    expect(form.byTest('consent-food-credit')).toHaveLength(1);
+    expect(words(form.byTest('consent-food-included')[0])).toContain('superviseConsent.foodIncluded:1300');
+    (form.byTest('consent-extra-credit-more')[0]!.props.onClick as () => void)();
+    form.view.rerender(prompt);
+    await vi.advanceTimersByTimeAsync(50);
+    const sent = fills(form.sent).at(-1)!;
+    expect(sent.slots[0]).toMatchObject({ id: 'zz-mai', extraCreditTHB: EXTRA_CREDIT_STEP_THB });
+    expect(consentActionAllowed(prompt, sent)).toBe(true);
     form.view.unmount();
   });
 
@@ -149,8 +156,8 @@ describe('SCRUM-1021 (4): the till wires it, and the words exist in every langua
   it('the till publishes the food credit for a child in care and shows the included line on its own form', () => {
     const till = read('pages/Till.tsx');
     expect(till).toContain('...consentSlotFood(slot, outcome.needsConsent)');
-    // SCRUM-1220 — the customer half and "Edit details": "Private child details" is gone.
-    expect(till.match(/includedCreditTHB=\{slotIncludedCreditTHB\}/g)).toHaveLength(2);
+    expect(till).toContain('includedCreditTHB={slotIncludedCreditTHB}');
+    expect(till).toContain("prompt={{ ...consentShown, kind: 'consent', requestId: inlineRequestId }}");
     expect(read('components/till/OrderSummary.tsx')).toContain('data-testid="order-food-credit"');
   });
 

@@ -56,7 +56,7 @@ const form = (extra: Record<string, unknown> = {}) => createElement(ConsentCaptu
 } as never);
 
 /** The confirmation tick-box as drawn. */
-const tick = (html: string): string => html.match(/<button\b[^>]*data-testid="consent-contact-confirm"[^>]*>/)?.[0] ?? '';
+const tick = (html: string): string => html.match(/<input\b[^>]*data-testid="consent-contact-confirm"[^>]*>/)?.[0] ?? '';
 
 describe('the family’s side of the form, on the till’s customer half', () => {
   it.each([['WhatsApp', 'whatsapp'], ['Telegram', 'telegram'], ['LINE', 'line']] as const)(
@@ -99,12 +99,19 @@ describe('the family’s side of the form, on the till’s customer half', () =>
     expect(html).not.toContain('data-testid="consent-contact-invalid"');
   });
 
-  it.each(['+6689', '+6621234567', '0112345678'])('cannot be ticked for %s, which cannot take messages, and says so', (parentPhone) => {
+  it.each(['+6689', '+6621234567'])('cannot be ticked for a number with too few digits (%s)', (parentPhone) => {
     const html = under('th', form({ parentPhone }));
     expect(tick(html)).toContain('disabled=""');
     expect(html).toContain('data-testid="consent-contact-invalid"');
     expect(html).toContain(tFor('th')('superviseConsent.phoneInvalid'));
     expect(html).not.toContain('data-testid="consent-contact-needed"');
+  });
+
+  it('accepts a Thai number with the right digit count regardless of prefix', () => {
+    const html = under('th', form({ parentPhone: '0112345678' }));
+    expect(tick(html)).toContain('type="checkbox"');
+    expect(tick(html)).not.toContain('disabled=""');
+    expect(html).not.toContain('data-testid="consent-contact-invalid"');
   });
 
   it('is not on a form whose till does not take the tick, nor where no number is asked', () => {
@@ -238,16 +245,9 @@ describe('the staff gate before payment', () => {
   });
 });
 
-/**
- * SCRUM-1018 — THE COUNTER TILL NO LONGER ASKS THE TICK. The owner's answer
- * of 19 November replaced the ruling of 12 November: the number on the
- * drop-off and nanny forms is shown filled in, with no tick, and only staff
- * change it. The pins below were the till's side of the tick; they now pin
- * that the counter till asks none, sends none, and still writes the number
- * the form holds. The phone till asks none either (c77cfa7a5). The form's
- * own tick line (above) stays only for a caller that still passes it; no
- * till in this repository does.
- */
+// Current tills allow guest contact edits and omit the old confirmation tick.
+// The component checks above preserve compatibility for callers that request it.
+
 describe('what the till does with it', () => {
   const till = readFileSync(path.resolve(import.meta.dirname, '..', 'src', 'pages', 'Till.tsx'), 'utf8');
   const client = readFileSync(path.resolve(import.meta.dirname, '..', 'src', 'api', 'checkin.ts'), 'utf8');
@@ -257,13 +257,12 @@ describe('what the till does with it', () => {
     expect(till).toMatch(/setSuperParentContactMethod\(customerContactChannel\);\s*setConsentFamilyView\(null\);\s*setConsentFamilyStep\('children'\);/);
   });
 
-  it('every copy of the form still writes the registration’s contact; the family’s copy shows the number, staff change it', () => {
-    // SCRUM-1020 — reception's "Edit details", where staff correct the
-    // guardian's details mid check-in. SCRUM-1220 — "Private child details"
-    // is gone: the family's half and Edit details write the same number and channel.
-    expect(till.match(/onParentPhoneChange=\{changeGuardianPhone\}/g)).toHaveLength(2);
-    expect(till.match(/onParentContactMethodChange=\{changeGuardianChannel\}/g)).toHaveLength(2);
-    expect(till).toContain('parentPhoneFixed={!!superParentPhone.trim()}');
+  it('routes staff and guest edits to the registration and identifies who changed the number', () => {
+    expect(till).toContain('onParentPhoneChange={changeGuardianPhone}');
+    expect(till).toContain("editGuardian('phone', next, 'staff')");
+    expect(till).toContain("setGuardianPhone: value => editGuardian('phone', value, 'guest')");
+    expect(till).toContain('onParentContactMethodChange={changeGuardianChannel}');
+    expect(till).toContain('setContactChannel: setSuperParentContactMethod');
   });
 
   it('the registration is written with no confirmation, on the platform path only', () => {
@@ -274,9 +273,10 @@ describe('what the till does with it', () => {
     expect(boxSide).toContain('contactChannel: body.contactChannel');
   });
 
-  it('the form sent to the display carries no tick and says the number is shown', () => {
+  it('the current till sends the saved number and lets the family edit it', () => {
     expect(till).toMatch(/&& consentConfirmations\.every\(item => !item\.required \|\| item\.acknowledged\);/);
-    expect(till).toContain('...(superParentPhone.trim() ? { phoneFixed: true } : {}),');
+    expect(till).toContain('guardianPhone: superParentPhone.trim().slice(0, 32)');
+    expect(till).not.toContain('phoneFixed: true');
   });
 
   it('the staff gate is told only whether the number can take messages', () => {
@@ -284,11 +284,11 @@ describe('what the till does with it', () => {
     expect(till).toMatch(/<ConsentTicksStatus consentRequired=\{consentRequired\} consentAcknowledged=\{superConsentAck\}\s*confirmations=\{consentConfirmations\} \/>/);
   });
 
-  it('a Done is taken as any other step, and a number a family’s screen sends back is not', () => {
-    expect(till).toMatch(/if \(!consentActionAllowed\(prompt\.data, action\.data\)\) return false;/);
-    expect(till).toMatch(/const familyDone = action\.data\.action === 'done';/);
-    const taken = till.match(/takeConsentAction\(action\.data, \{[\s\S]*?\}\);/)?.[0] ?? '';
-    expect(taken).toMatch(/phoneFixed: prompt\.data\.phoneFixed === true,\s*nameFixed: prompt\.data\.guardianFixed === true,/);
+  it('checks the guest reply against the published form and respects explicitly locked fields', () => {
+    expect(till).toContain('if (!consentActionAllowed(prompt.data, action.data)) return false;');
+    expect(till).toContain("const familyDone = action.action === 'done';");
+    const taken = till.match(/takeConsentAction\(action, \{[\s\S]*?\}\);/)?.[0] ?? '';
+    expect(taken).toMatch(/phoneFixed: published\.phoneFixed === true,\s*nameFixed: published\.guardianFixed === true,/);
     expect(till).not.toContain('The display cannot show the number confirmation');
   });
 });

@@ -3,11 +3,9 @@ import path from 'node:path';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConsentActionSchema, ConsentPromptSchema, consentActionAllowed, type ConsentAction, type ConsentPrompt } from '@oto/shared';
-import { PhoneInput } from '@/components/shared/PhoneInput';
+import { DropoffField } from '@/components/till/DropoffField';
 import { CameraCapture } from '@/components/shared/CameraCapture';
 import { PublicConsentCapture, LIVE_FILL_MS } from '@/components/till/PublicConsentCapture';
-import { DisplayChildPhoto } from '@/components/till/DisplayChildPhoto';
-import { Button } from '@/components/ui/button';
 import { consentPhoneShown, staffCameraLine, takeConsentAction } from '@/lib/consentForm';
 import { renderHook } from './support/hooks';
 
@@ -73,7 +71,7 @@ describe('(a) the display tells the till it cannot take the photo', () => {
     const display = form(prompt({ reportsCamera: true }));
     await vi.advanceTimersByTimeAsync(LIVE_FILL_MS + 10);
     expect(display.fills().every((fill) => fill.camera === undefined)).toBe(true);
-    const photo = display.all().find((node) => node.type === DisplayChildPhoto)!;
+    const photo = display.all().find((node) => node.type === CameraCapture)!;
     (photo.props.onCameraTrouble as (trouble: 'refused' | 'none' | null) => void)('refused');
     await vi.advanceTimersByTimeAsync(LIVE_FILL_MS + 10);
     expect(display.fills().at(-1)).toMatchObject({ camera: 'refused' });
@@ -160,8 +158,8 @@ describe('(c) the number is drawn one way on both screens', () => {
   });
 
   it('the display’s form draws it so', () => {
-    const display = form(prompt({ familyStep: 'agreements', guardianPhone: '+660898943002' }));
-    const phone = display.all().find((node) => node.type === PhoneInput)!;
+    const display = form(prompt({ familyStep: 'children', guardianPhone: '+660898943002' }));
+    const phone = display.all().find((node) => node.type === DropoffField)!;
     expect(phone.props.value).toBe('+66898943002');
     display.view.unmount();
     // The till's own customer half keeps SCRUM-783's rule: the field as typed, its stored form beside it.
@@ -174,9 +172,8 @@ describe('(e) the till’s read-only copy', () => {
     const copy = form(prompt({ familyStep: 'agreements', guardianName: 'ZZ TEST Ploy', consentAcknowledged: true, staffReady: true,
       canContinue: true, contactConfirmed: true, slots: [{ id: 'a', name: 'ZZ TEST Mai', ageYears: 6, requirement: 'drop_off',
         dateOfBirth: null, allergiesMedical: '', foodRestrictions: '' }] }), { step: 'agreements' });
-    const buttons = copy.all().filter((node) => node.type === Button);
-    const labels = buttons.map((node) => words(node.props.children));
-    expect(labels).toEqual([]);
+    const submit = copy.all().find(node => node.type === 'button' && words(node.props.children) === 'Agree to all');
+    expect(submit?.props.disabled).toBe(true);
     expect(copy.all().find(node => node.props['aria-label'] === 'Guest form')?.props.tabIndex).toBe(0);
     expect(copy.all().find(node => node.props['data-testid'] === 'read-only-guest-fields')?.props.inert).toBe(true);
     copy.view.unmount();
@@ -186,8 +183,9 @@ describe('(e) the till’s read-only copy', () => {
     const family = form(prompt({ familyStep: 'agreements', guardianName: 'ZZ TEST Ploy', consentAcknowledged: true, staffReady: true,
       canContinue: true, contactConfirmed: true, slots: [{ id: 'a', name: 'ZZ TEST Mai', ageYears: 6, requirement: 'drop_off',
         dateOfBirth: null, allergiesMedical: '', foodRestrictions: '' }] }));
-    const buttons = family.all().filter((node) => node.type === Button);
-    expect(buttons.map((node) => node.props.disabled)).toEqual([false, false, false]);
+    const submit = family.all().find(node => node.type === 'button' && words(node.props.children) === 'Agree to all');
+    expect(submit?.props.disabled).toBe(false);
+    expect(family.all().some(node => node.props['data-testid'] === 'read-only-guest-fields')).toBe(false);
     family.view.unmount();
   });
 });
@@ -296,7 +294,13 @@ describe('(g) at phone width', () => {
   it('the heading starts below the language button, and the bar is tighter, on both forms', () => {
     const layout = src('components/till/consentFormLayout.ts');
     expect(layout).toContain("export const NARROW_HEAD = 'max-[520px]:pt-14';");
-    for (const file of ['components/till/PublicConsentCapture.tsx', 'components/till/ConsentCapture.tsx']) {
+    const display = form(prompt());
+    const head = display.all().find(node => node.type === 'header');
+    const children = head?.props.children as Element[];
+    expect(children[0]?.props.className).toBe('df-tools');
+    expect(children[1]?.type).toBe('h1');
+    display.view.unmount();
+    for (const file of ['components/till/ConsentCapture.tsx']) {
       const form = src(file);
       expect(form).toContain('NARROW_HEAD');
       expect(form).toContain('NARROW_BAR');

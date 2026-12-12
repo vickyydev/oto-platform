@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DISPLAY_PHOTO_COUNTDOWN_S, type ConsentAction, type ConsentPrompt } from '@oto/shared';
 import { CameraCapture } from '@/components/shared/CameraCapture';
 import { DisplayChildPhoto } from '@/components/till/DisplayChildPhoto';
+import { dropoffText } from '@/components/till/dropoffWords';
 import { PublicConsentCapture } from '@/components/till/PublicConsentCapture';
 import { familyFormNotice } from '@/components/till/FamilyFormNotice';
 import { lockedFamilyForm, useLockedFamilyFormWatch } from '@/lib/lockedFamilyForm';
@@ -113,9 +114,10 @@ function form(initial: ConsentPrompt, photos = false) {
   const byTest = (id: string) => all().find((node) => node.props['data-testid'] === id);
   return {
     view, sent, all, byTest,
-    done: () => (byTest('consent-done')!.props.onClick as () => void)(),
+    button: (label: string) => all().find(node => node.type === 'button' && words(node.props.children).startsWith(label)),
+    text: () => words(view.result.current),
     dones: () => sent.filter((action) => action.action === 'done'),
-    photo: () => all().find((node) => node.type === DisplayChildPhoto),
+    photo: () => all().find((node) => node.type === CameraCapture),
   };
 }
 
@@ -123,29 +125,60 @@ describe('3. the family’s Done checks the form when pressed, and the till cann
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('a child with no name: Done opens the children step, says so at the name, and does not finish', () => {
-    const page = form(promptOf({ slots: [{ ...promptOf().slots[0]!, name: '' }], canContinue: false }));
-    expect(page.byTest('consent-done')!.props.disabled).toBe(false);
-    page.done();
+  it('finishes the guest screen on the last tick while a slow till still has to accept Done', () => {
+    const pending = promptOf({ consentAcknowledged: false, canContinue: false });
+    const page = form(pending);
+    const acknowledge = page.byTest('public-consent-ack')!;
+    (acknowledge.props.onCheckedChange as (checked: boolean) => void)(true);
+    expect(words(page.byTest('consent-finished'))).toContain('Sending your form');
     expect(page.dones()).toHaveLength(0);
-    expect(page.byTest('consent-child')).toBeDefined();
-    expect(words(page.byTest('consent-need-name'))).toBe('dropoffForm.needChildName');
-    expect(words(page.byTest('consent-need-summary'))).toBe('dropoffForm.checkMarked');
+    page.view.rerender(promptOf({ requestId: 'zz-1220-accepted' }));
+    vi.advanceTimersByTime(1);
+    expect(page.dones()).toHaveLength(1);
     page.view.unmount();
   });
 
-  it('the consent not ticked: Done says so at the tick; ticked, Done goes once the till has the change', () => {
+  it('closes the guest form when Done is sent and allows a retry if reception stays silent', () => {
+    const page = form(promptOf());
+    vi.advanceTimersByTime(1);
+    expect(page.dones()).toHaveLength(1);
+    expect(words(page.byTest('consent-finished'))).toContain('Sending your form');
+    expect(page.button('Retry')).toBeUndefined();
+    vi.advanceTimersByTime(1500);
+    expect(page.text()).toContain('Could not submit. Please retry.');
+    expect(page.dones()).toHaveLength(1);
+    (page.button('Retry')!.props.onClick as () => void)();
+    expect(page.dones()).toHaveLength(2);
+    expect(page.dones()[1]).toEqual(page.dones()[0]);
+    expect(page.button('Retry')).toBeUndefined();
+    page.view.rerender(promptOf({ completed: true }));
+    vi.advanceTimersByTime(3000);
+    expect(page.button('Retry')).toBeUndefined();
+    expect(page.dones()).toHaveLength(2);
+    page.view.unmount();
+  });
+
+  it('a child with no name returns to the field and cannot finish', () => {
+    const page = form(promptOf({ slots: [{ ...promptOf().slots[0]!, name: '' }], canContinue: false }));
+
+    expect(page.dones()).toHaveLength(0);
+    expect(page.byTest('consent-child')).toBeDefined();
+    expect(words(page.byTest('consent-need-name'))).toMatch(/Enter your child.s name/);
+    page.view.unmount();
+  });
+
+  it('counts the remaining consent and submits once the till has the last tick', () => {
     const page = form(promptOf({ consentAcknowledged: false, canContinue: false }));
-    page.done();
-    expect(words(page.byTest('consent-need-consent'))).toBe('dropoffForm.needConsent');
+    expect(page.text()).toMatch(/1\s+boxes left/);
     (page.byTest('public-consent-ack')!.props.onCheckedChange as (value: boolean) => void)(true);
     expect(page.byTest('consent-need-consent')).toBeUndefined();
-    page.done();
     // The change goes first; the Done waits for the till's copy, saying it is sending.
+    vi.advanceTimersByTime(1);
     expect(page.sent.at(-1)).toMatchObject({ action: 'fill', consentAcknowledged: true });
     expect(page.dones()).toHaveLength(0);
-    expect(words(page.byTest('consent-missing'))).toBe('display.sending');
+    expect(words(page.byTest('consent-finished'))).toContain('Sending your form');
     page.view.rerender(promptOf({ requestId: 'zz-1220-2' }));
+    vi.advanceTimersByTime(1);
     expect(page.dones()).toEqual([{ requestId: 'zz-1220-2', visitorId: 'zz-1220-visitor', action: 'done' }]);
     page.view.unmount();
   });
@@ -154,24 +187,24 @@ describe('3. the family’s Done checks the form when pressed, and the till cann
     vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn(), enumerateDevices: vi.fn(async () => [{ kind: 'videoinput' }]) } });
     const slot = { ...promptOf().slots[0]!, photo: 'needed' as const };
     const page = form(promptOf({ slots: [slot] }), true);
-    page.done();
     expect(page.dones()).toHaveLength(0);
     expect(page.byTest('consent-care')).toBeDefined();
-    expect(words(page.byTest('consent-need-photo'))).toBe('dropoffForm.needPhoto');
+    expect(words(page.byTest('consent-need-photo'))).toBe('Take a photo together before continuing.');
     (page.photo()!.props.onCameraTrouble as (trouble: 'refused') => void)('refused');
     expect(page.byTest('consent-need-photo')).toBeUndefined();
     // Back on the last step, and the till's copy has the step: Done goes.
-    (page.all().find((node) => words(node.props.children) === 'common.continue' && typeof node.props.onClick === 'function')!
-      .props.onClick as () => void)();
+    (page.button('Continue')!.props.onClick as () => void)();
     page.view.rerender(promptOf({ requestId: 'zz-1220-2', slots: [slot], familyStep: 'agreements' }));
-    page.done();
+    vi.advanceTimersByTime(1);
     expect(page.dones()).toEqual([{ requestId: 'zz-1220-2', visitorId: 'zz-1220-visitor', action: 'done' }]);
     page.view.unmount();
   });
 
-  it('a finished form says it is with the team at the counter, in every language', () => {
+  it('confirms reception received the details in the four redesign languages', () => {
     const page = form(promptOf({ completed: true }));
-    expect(words(page.byTest('consent-finished'))).toBe('dropoffForm.withTeam');
+    const received = 'Your details have been sent to reception.';
+    expect(words(page.byTest('consent-finished'))).toContain(received);
+    for (const lang of ['th', 'zh', 'ru']) expect(dropoffText(lang, received)).not.toBe(received);
     expect(page.byTest('consent-done')).toBeUndefined();
     page.view.unmount();
     const block = Object.entries(DICTIONARY).filter(([key]) => key.startsWith('dropoffForm.'));

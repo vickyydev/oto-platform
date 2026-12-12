@@ -97,14 +97,15 @@ describe('the till publishes the step and shows staff the family’s screen', ()
 
   it('uses the full staff page for the paired guest form until staff opens the checks', () => {
     expect(till).toMatch(/const consentMirror = step === 7 && !!consent && !staffTicks && !inlineDisplay;/);
-    expect(till).toContain('guestForm={consentMirror && consent && !staffChecksOpen ? (');
+    expect(till).toContain('const staffForm = step === 7 && !staffChecksOpen && (inlineDisplay || consentMirror)');
+    expect(till).toContain('guestForm={staffForm ? (');
     expect(till).toContain('aria-pressed={staffChecksOpen}');
   });
 
   it('as the till holds it, read-only, on the family’s step, in the staff’s language (a provider of its own)', () => {
-    const mirror = till.match(/guestForm=\{consentMirror && consent && !staffChecksOpen \? \(([\s\S]*?)\) : undefined\}/)?.[1] ?? '';
+    const mirror = till.match(/guestForm=\{staffForm \? \(([\s\S]*?)\) : undefined\}/)?.[1] ?? '';
     expect(mirror).toContain('<LanguageProvider>');
-    expect(mirror).toMatch(/<PublicConsentCapture prompt=\{\{ \.\.\.consent, kind: 'consent', requestId: 'staff-mirror' \}\} busy=\{false\}/);
+    expect(mirror).toMatch(/<PublicConsentCapture prompt=\{\{ \.\.\.staffForm, kind: 'consent', requestId: 'staff-mirror' \}\} busy=\{false\}/);
     expect(mirror).toContain('onAction={() => undefined} mirror={{ step: consentFamilyStep, photos: consentMirrorPhotos }}');
     expect(mirror).not.toMatch(/storageKey/);
   });

@@ -21,7 +21,9 @@ import { startFamilyFormHarness } from './support/family-form-harness/server';
  * `support/family-form-harness` draws the family's form with the till's own
  * components in a real browser (Edge, Chrome or Playwright's Chromium; with
  * none the file is skipped and says so), at each display's size, with and
- * without the on-screen keys, and reads the type size the browser gives
+ * without the on-screen keys. The redesigned form sets its inputs and notes
+ * to 1.12rem (17.92px at the default root size). The staff's earlier form
+ * retains its distinct name and note sizes. The tests read what the browser gives
  * what is typed. FAMILYFORM_SHOTS=<dir> also writes each screen to look at.
  */
 const SHOTS = process.env.FAMILYFORM_SHOTS;
@@ -37,11 +39,18 @@ const DISPLAYS = [
 ] as const;
 
 /** Each box of the form, the step it is on, and the size its class gives it (text-2xl 24px, text-lg 18px). */
-const BOXES = [
+const HALF_BOXES = [
   { testId: 'consent-child-name', step: 'children', px: 24, typed: 'ZZ TEST Mai' },
   { testId: 'consent-allergies', step: 'care', px: 18, typed: 'ZZ TEST peanuts' },
   { testId: 'consent-dietary', step: 'care', px: 18, typed: 'ZZ TEST halal' },
   { testId: 'consent-guardian', step: 'agreements', px: 24, typed: 'ZZ TEST guardian' },
+] as const;
+
+const DISPLAY_BOXES = [
+  { testId: 'consent-child-name', step: 'children', typed: 'ZZ TEST Mai' },
+  { testId: 'consent-guardian', step: 'children', typed: 'ZZ TEST guardian' },
+  { testId: 'consent-allergies', step: 'care', typed: 'ZZ TEST peanuts' },
+  { testId: 'consent-medical', step: 'care', typed: 'ZZ TEST medical' },
 ] as const;
 
 const typedSize = (page: Page, testId: string) =>
@@ -66,24 +75,24 @@ describe.skipIf(!harness)('the family\'s form on its displays (SCRUM-1059 6)', (
       const which = `${display.width}x${display.height}${keys ? ' with the on-screen keys' : ''}`;
       it(`at ${which}, what is typed is the box's own size`, async () => {
         const sizes: Record<string, string> = {};
-        for (const step of ['children', 'care', 'agreements'] as const) {
+        for (const step of ['children', 'care'] as const) {
           const page = await harness!.open(`screen=display&step=${step}${keys}`, display);
-          for (const box of BOXES.filter((b) => b.step === step)) {
+          for (const box of DISPLAY_BOXES.filter((b) => b.step === step)) {
             await page.getByTestId(box.testId).fill(box.typed);
             sizes[box.testId] = await typedSize(page, box.testId);
           }
           if (!keys) await shot(page, `display-${step}-${display.width}x${display.height}`);
         }
-        expect(sizes).toEqual(Object.fromEntries(BOXES.map((b) => [b.testId, `${b.px}px`])));
+        expect(sizes).toEqual(Object.fromEntries(DISPLAY_BOXES.map(b => [b.testId, '17.92px'])));
       }, 120_000);
     }
   }
 
   it('on a light display too (the size does not follow the theme)', async () => {
-    const page = await harness!.open('screen=display&step=agreements&theme=light', { width: 768, height: 1024 });
+    const page = await harness!.open('screen=display&step=children&theme=light', { width: 768, height: 1024 });
     await page.getByTestId('consent-guardian').fill('ZZ TEST guardian');
-    expect(await typedSize(page, 'consent-guardian')).toBe('24px');
-    await shot(page, 'display-agreements-768x1024-light');
+    expect(await typedSize(page, 'consent-guardian')).toBe('17.92px');
+    await shot(page, 'display-details-768x1024-light');
   }, 60_000);
 });
 
@@ -91,9 +100,9 @@ describe.skipIf(!harness)("the till's own customer half (SCRUM-1059 6)", () => {
   for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }] as const) {
     it(`at ${size.width}x${size.height}: the names, the notes and the prepaid credit amount`, async () => {
       const page = await harness!.open('screen=half', size);
-      for (const box of BOXES) await page.getByTestId(box.testId).fill(box.typed);
-      const sizes = Object.fromEntries(await Promise.all(BOXES.map(async (b) => [b.testId, await typedSize(page, b.testId)] as const)));
-      expect(sizes).toEqual(Object.fromEntries(BOXES.map((b) => [b.testId, `${b.px}px`])));
+      for (const box of HALF_BOXES) await page.getByTestId(box.testId).fill(box.typed);
+      const sizes = Object.fromEntries(await Promise.all(HALF_BOXES.map(async (b) => [b.testId, await typedSize(page, b.testId)] as const)));
+      expect(sizes).toEqual(Object.fromEntries(HALF_BOXES.map((b) => [b.testId, `${b.px}px`])));
       await page.getByRole('button', { name: 'Prepaid credit' }).click();
       const amount = page.locator('input[type="number"]');
       await amount.fill('200');

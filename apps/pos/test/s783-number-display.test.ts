@@ -50,18 +50,14 @@ describe('SCRUM-783 display-only phone correction', () => {
   // SCRUM-863 — this is the form from a till that sends no channel with it (an
   // older till): the number stays fixed there. A form with the channel asks for
   // the number again; that one is in s863-dropoff-number-display.test.ts.
-  it('the paired display agreement shows the same formatted number and does not rewrite it', () => {
+  it('the paired display details show the same formatted number and do not rewrite it', () => {
     const prompt: ConsentPrompt = { kind: 'consent', requestId: 'zz-test-request', visitorId: 'zz-test-visitor',
       slots: [{ id: 'zz-test-child', name: 'ZZ TEST child', ageYears: 6, requirement: 'drop_off' }],
       guardianName: 'ZZ TEST guardian', guardianPhone: raw, consentRequired: true,
       consentAcknowledged: false, confirmations: [], staffReady: false, canContinue: false, completed: false };
     const action = vi.fn();
     const view = renderHook(() => PublicConsentCapture({ prompt, busy: false, onAction: action }));
-    for (let step = 0; step < 2; step++) {
-      const next = elements(view.result.current).find(node => words(node.props.children) === 'common.continue' && typeof node.props.onClick === 'function')!;
-      (next.props.onClick as () => void)();
-    }
-    const kept = elements(view.result.current).find(node => node.props['data-testid'] === 'consent-kept-phone');
+    const kept = elements(view.result.current).find(node => node.type === 'strong' && words(node).includes('+66'));
     expect(words(kept)).toContain('+66 89 802 0001');
     expect(words(kept)).not.toContain(raw);
     expect(prompt.guardianPhone).toBe(raw);

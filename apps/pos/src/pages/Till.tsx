@@ -18,9 +18,9 @@ import { takeBookingRedeemHandoff, takeDropOffHandoff } from '@/lib/dropoffHando
 import { customerScreenOnDisplay, useCustomerDisplayPref } from '@/lib/customerDisplayPref';
 import { childReviewPatch, useChildReviewSave, useTicketDisplay } from '@/lib/displaySession';
 import { useDisplayPhoto } from '@/lib/displayPhoto';
-import { ChildReviewPromptSchema, childReviewAge, ConsentActionSchema, ConsentPromptSchema, consentSlotsComplete, consentActionAllowed,
+import { ChildReviewPromptSchema, childReviewAge, ConsentActionSchema, ConsentPromptSchema, normalizePhone as memberPhone, consentSlotsComplete, consentActionAllowed,
   childPickupReference, nameIsPhoneNumber, newId, SUPERVISION_ADDITION_REFUSALS,
-  EAT_AND_PLAY_NO_DISCOUNT_WORDS, isEatAndPlayCreditRule, oneDiscountHeldWords, orderDiscountsOf, type ChildReviewPrompt, type ConsentFormStep, type ConsentPrompt } from '@oto/shared';
+  EAT_AND_PLAY_NO_DISCOUNT_WORDS, isEatAndPlayCreditRule, oneDiscountHeldWords, orderDiscountsOf, type ChildReviewPrompt, type ConsentFormStep, type ConsentAction, type ConsentPrompt } from '@oto/shared';
 import { familyReviewChange, familyReviewChangeLine } from '@/lib/familyReviewChange';
 import { careShownFor, displayCareLine, profileCareNote, profileMedicalNote } from '@/lib/displayCareNotes';
 import { asksOrderWithIncluded, extraCreditOfSlot, includedCreditTHB, includedTicksDropped, includedTicksDroppedNotice, ordersWithIncluded } from '@/lib/dropOffFoodCredit';
@@ -76,7 +76,7 @@ import { confirmTierAtTill } from '@/lib/thaiRateConfirmation';
 import { saveDeferredVerification } from '@/lib/deferredTierVerification';
 import { missingContactDetail, routeToPayment } from '@/lib/customerContact';
 import { payPressAt, stepBehindPayment } from '@/lib/payPress';
-import { messagingPhoneProblem, staffTicksAgreements, takeConsentAction } from '@/lib/consentForm';
+import { consentFormPhone, staffConsentSlotChange, visitCareNote, messagingPhoneProblem, staffTicksAgreements, takeConsentAction } from '@/lib/consentForm';
 import { consentSlotPhoto, photoWithStaffOnly, staffCameraLine } from '@/lib/consentForm';
 import {
   agreementsOnlyForm,
@@ -230,6 +230,7 @@ import { FoundDropOffForm } from '@/components/till/FoundDropOffForm';
 import { handoffBand, type BandRead } from '@/lib/bandHandoff';
 import { ChildPickupLookup } from '@/components/till/ChildPickupLookup';
 import { ConsentCapture, ConsentTicksStatus } from '@/components/till/ConsentCapture';
+import { PublishSavedPhoto, SavedPhotoButtons } from '@/components/till/GuestPhotoChoice';
 import { PublicConsentCapture } from '@/components/till/PublicConsentCapture';
 import { FormPhotoControls } from '@/components/till/FormPhotoControls';
 import { RedeemBookingModal } from '@/components/till/RedeemBookingModal';
@@ -691,7 +692,10 @@ export default function Till() {
   // can resolve who needs a nanny / drop-off, and the parent gives consent on
   // the customer screen. The whole draft is LIFTED here so both screens read it.
   const [superSlots, setSuperSlots] = useState<SupervisedSlot[]>(recovered?.slots ?? []);
+  const [visitOnlyContact, setVisitOnlyContact] = useState(false);
+  const [guestEdited, setGuestEdited] = useState<('name' | 'phone')[]>(recovered?.guestEdited ?? []);
   const [superParentName, setSuperParentName] = useState<string>(recovered?.parentName ?? '');
+  const [guardianLineId, setGuardianLineId] = useState(recovered?.guardianLineId ?? '');
   const [superParentPhone, setSuperParentPhone] = useState<string>(recovered?.parentPhone ?? '');
   const [superParentContactMethod, setSuperParentContactMethod] = useState<ContactChannel>(recovered?.parentChannel ?? 'whatsapp');
   /**
@@ -766,6 +770,7 @@ export default function Till() {
    * family when the paired display cannot show the form, is given here (`staffGivesTicks`).
    */
   const [editDetailsOpen, setEditDetailsOpen] = useState(false);
+  const [customerWindowScope, setCustomerWindowScope] = useState<string | null>(null);
   const [pickup, setPickup] = useState<{ saleId: string; scope: string } | null>(null);
   const [wearer, setWearer] = useState<{ scan: BandRead; scope: string } | null>(null);
   useEffect(() => {
@@ -1192,6 +1197,8 @@ export default function Till() {
     setTierClaimRefusal(null);
     setShowAllTiersFor(null);
     setSuperSlots([]);
+    setVisitOnlyContact(false);
+    setGuestEdited([]);
     setSuperParentName('');
     setSuperGuardianFromProfile(false);
     setVisitingChildIds(null);
@@ -2685,12 +2692,15 @@ export default function Till() {
     // membership check found them; a first visit is asked it on the form, as
     // before (the prototype started it empty at every gate).
     const profileName = profileGuardianName(member, createdMemberId);
+    setVisitOnlyContact(false);
+    setGuestEdited([]);
     setSuperParentName(profileName ?? '');
     setSuperGuardianFromProfile(profileName !== null);
     // SCRUM-762 — the drop-off and nanny forms start from the number and the
     // channel given at the start (or the member's own number); that is the
     // registration's contact, never the sale's own number. SCRUM-1018 — the
     // forms show it filled in and only staff change it, on the till.
+    setGuardianLineId('');
     setSuperParentPhone(customerPhone.trim() || member?.phone || '');
     setSuperParentContactMethod(customerContactChannel);
     setConsentFamilyView(null);
@@ -2719,17 +2729,12 @@ export default function Till() {
     setConsentCompletedScope(null);
     setConsentFinishing(null);
     setConsentNotSaved(null);
-    // A returning member with saved children sees the re-confirm step first; their
-    // details pre-fill the slots (text only, never the photo) but are applied only
-    // after they confirm. First-timers / walk-ins skip straight to the gate.
-    // SCRUM-1018 — the children staff ticked as visiting fill the places, already
-    // confirmed at the membership check: when they fill every place the family
-    // is not asked again and the form follows (`prefillGate`).
+    // The family reviews the prefilled places on the drop-off form itself.
     const saved = member?.savedChildren ?? [];
     const prefill = prefillGate(slots, saved, visitingChildIds);
     setSuperSlots(prefill.slots);
     setConfirmedSavedIds(prefill.confirmedIds);
-    setStep(prefill.review ? 8 : 7);
+    setStep(7);
     // SCRUM-1018 — the last photo of each saved child on the form, for staff
     // to compare (a child swapped in at the review is read when it ends).
     setLastPhotos({});
@@ -3091,7 +3096,7 @@ export default function Till() {
       discounts, manualDiscounts, phone: customerPhone, nickname: customerNickname, channel: customerContactChannel,
       member, visitId: confirmedVisitId, tierClaim: tierClaimActionId, guestLanguage,
       slots: superSlots.map(slot => ({ ...slot, childPhotoUrl: undefined, lastPhotoChoice: undefined })),
-      parentName: superParentName, parentPhone: superParentPhone, parentChannel: superParentContactMethod,
+      guestEdited, guardianLineId, parentName: superParentName, parentPhone: superParentPhone, parentChannel: superParentContactMethod,
       guardianFromProfile: superGuardianFromProfile, visiting: visitingChildIds, confirmed: confirmedSavedIds,
       familyView: consentFamilyView, familyStep: consentFamilyStep, consentAck: superConsentAck,
       confirmations: superAcknowledgedConfirmationIds, help: consentStaffOnly,
@@ -3224,9 +3229,10 @@ export default function Till() {
     let gateVisitId: string | null = null;
     try {
       const parentPhone = superParentPhone.trim();
-      if (!guardian && parentPhone && supervised.length > 0) {
-        guardian = await findOrCreateGateMember(parentPhone, superParentName.trim());
-        if (ownSale()) setMember(guardian);
+      if (!guardian && parentPhone && memberPhone(parentPhone) && supervised.length > 0) {
+        // A changed visit number alone cannot identify the family whose children are here.
+        guardian = await findOrCreateGateMember(parentPhone, superParentName.trim(), guestEdited.includes('phone'));
+        if (guardian && ownSale()) setMember(guardian);
       }
       if (guardian) {
         // SCRUM-871 / SCRUM-872 — each child once, however many times Continue
@@ -3340,7 +3346,9 @@ export default function Till() {
           memberId: guardian?.id ?? null,
           visitId: gateVisitId,
           guardianName: superParentName.trim(),
+          ...(superParentContactMethod === 'line' && guardianLineId.trim() ? { guardianLineId: guardianLineId.trim() } : {}),
           guardianPhone: superParentPhone.trim() || null,
+          ...(guestEdited.length ? { guestEdited } : {}),
           contactChannel: superParentContactMethod,
           consentAcknowledged: superConsentAck,
           acknowledgedConfirmationIds: superAcknowledgedConfirmationIds,
@@ -3354,7 +3362,7 @@ export default function Till() {
             ageYears: slotAge(slot) ?? 0,
             dateOfBirth: slot.dateOfBirth ?? null,
             service,
-            allergies: slot.allergiesMedical.trim() || null,
+            allergies: visitCareNote(slot),
             foodRestrictions: slot.foodRestrictions.trim() || null,
             foodProvision: foodProvisionToWire(slot.foodProvision),
             // SCRUM-1054 — the parent's tick: may order food with the ticket's included credit.
@@ -3380,6 +3388,17 @@ export default function Till() {
           throw err;
         });
         registrationId = reg.id;
+        if (reg.guestContact && ownSale()) {
+          if (reg.guestContact.visitOnly) {
+            setVisitOnlyContact(true);
+          } else if (guardian) {
+            const corrected = { ...guardian, ...(guestEdited.includes('name') ? { nickname: superParentName.trim() } : {}),
+              ...(guestEdited.includes('phone') ? { phone: consentFormPhone(superParentPhone) } : {}) };
+            setMember(corrected);
+            if (guestEdited.includes('phone')) setCustomerPhone(consentFormPhone(superParentPhone));
+            if (guestEdited.includes('name')) setCustomerNickname(corrected.nickname);
+          }
+        }
         if (ownSale()) gateOnline.noteWrite();
         // SCRUM-1054 — a registration that went to the counter box after the
         // parent ticked has the child as "no food" (its lane does not carry
@@ -3611,12 +3630,12 @@ export default function Till() {
    * naming the member that already exists, so the children still land on the
    * right profile rather than failing the gate.
    */
-  const findOrCreateGateMember = async (phone: string, name: string): Promise<Member> => {
+  const findOrCreateGateMember = async (phone: string, name: string, visitOnlyIfTaken: boolean): Promise<Member | null> => {
     // SCRUM-857 — the gate's own sale: a member created after it was cancelled
     // does not mark the next sale's gate as started online (SCRUM-887).
     const epoch = saleEpochRef.current;
     const found = (await membersApi.lookup(phone)).member;
-    if (found) return apiMemberToMember(found);
+    if (found) return visitOnlyIfTaken ? null : apiMemberToMember(found);
     if (!name) {
       throw new Error("Add the parent's name — a child's record has to belong to somebody.");
     }
@@ -3629,6 +3648,7 @@ export default function Till() {
       if (epoch === saleEpochRef.current) gateOnline.noteWrite();
       return apiMemberToMember(created.member);
     } catch (err) {
+      if (visitOnlyIfTaken && err instanceof ApiError && err.code === 'MEMBER_PHONE_EXISTS') return null;
       const existingId =
         err instanceof ApiError && err.code === 'MEMBER_PHONE_EXISTS'
           ? (err.details as { memberId?: string } | undefined)?.memberId
@@ -4648,32 +4668,26 @@ export default function Till() {
   const editTicketLines = gateTicketLines(lines, superSlots);
   const editSavedOffForm = savedChildrenOffForm(member?.savedChildren ?? [], superSlots);
   const consentStaffReady = !gateSaving && consentRows.every(row => !row.outcome.needsConsent || !!row.slot.childPhotoUrl);
-  const consentConfirmations = sortedConfirmations(supervisionPolicy).map(item => ({ id: item.id, text: item.text,
+  const consentConfirmations = sortedConfirmations(supervisionPolicy).map(item => ({ id: item.id, text: item.text, translations: item.translations,
     required: item.required, acknowledged: superAcknowledgedConfirmationIds.includes(item.id) }));
-  /**
-   * SCRUM-1018 — THE NUMBER IS SHOWN, NOT ASKED (the owner's answer of 19
-   * November, replacing the family's tick of SCRUM-857 / SCRUM-863). The
-   * number still has to be one that can take the child's messages; staff
-   * change it, on the till, when it cannot.
-   */
+  /** The registration uses the contact the family and reception see on this form. */
   const consentContactProblem = messagingPhoneProblem(superParentPhone);
-  const changeGuardianPhone = (next: string) => setSuperParentPhone(next);
+  function editGuardian(field: 'name' | 'phone', value: string, source: 'guest' | 'staff') {
+    const same = field === 'name' ? superParentName.trim() === value.trim()
+      : consentFormPhone(superParentPhone) === consentFormPhone(value);
+    if (!same && (source === 'staff' || lane !== 'box')) setGuestEdited(fields => source === 'staff' ? fields.filter(item => item !== field)
+      : fields.includes(field) ? fields : [...fields, field]);
+    if (field === 'name') setSuperParentName(value);
+    else setSuperParentPhone(value);
+  }
+  const changeGuardianPhone = (next: string) => editGuardian('phone', next, 'staff');
   const changeGuardianChannel = (next: ContactChannel) => setSuperParentContactMethod(next);
-  /**
-   * SCRUM-1018 — THE PHOTO IS STAFF'S TO DECIDE for a saved child whose last
-   * visit's photo is still kept: the family is not asked for one while staff
-   * compare it, nor once staff reuse it (`slotPhotoState`).
-   */
+  /** Reuse stays linked to the returning child whose photo was offered. */
   const photoStateOf = (slot: SupervisedSlot) => slotPhotoState(slot, lastPhotos);
-  /**
-   * SCRUM-1230 — the family's screen is asked for a returning child's photo
-   * too, while staff compare the last one: only a photo staff reuse ("Still
-   * matches") is not the family's. The first to act decides (`consentSlotPhoto`).
-   */
-  const staffPhotoSlotIds = superSlots.filter(slot => photoStateOf(slot) === 'reused').map(slot => slot.id);
-  const familyPhotoOf = ({ slot, outcome }: (typeof consentRows)[number]) => consentSlotPhoto({
+  /** An accepted previous photo needs no camera. Staff can reopen the choice. */
+  const familyPhotoOf = ({ slot, outcome }: (typeof consentRows)[number]) => photoStateOf(slot) === 'awaits' ? {} : consentSlotPhoto({
     needsConsent: outcome.needsConsent, photoState: photoStateOf(slot), hasPhoto: !!slot.childPhotoUrl,
-    stationId: station?.stationId, throughCounterBox: hasBridgeOrigin() });
+    stationId: station?.stationId, throughCounterBox: hasBridgeOrigin() && slot.lastPhotoChoice?.choice !== 'new' });
   /**
    * SCRUM-1053 — a photo is still missing and every missing one is a saved
    * child's last photo staff are comparing ("Still matches" or "Take a new
@@ -4681,7 +4695,8 @@ export default function Till() {
    * family's to do yet (`photoWithStaffOnly`).
    */
   const photoMissing = (row: (typeof consentRows)[number]) => row.outcome.needsConsent && !row.slot.childPhotoUrl;
-  const consentPhotoWithStaff = photoWithStaffOnly(consentRows.filter(photoMissing)
+  const guestChoosingPhoto = consentRows.some(({ slot, outcome }) => outcome.needsConsent && photoStateOf(slot) === 'awaits');
+  const consentPhotoWithStaff = !guestChoosingPhoto && photoWithStaffOnly(consentRows.filter(photoMissing)
     .map(row => ({ photoState: photoStateOf(row.slot), familyAsked: familyPhotoOf(row).photo !== undefined })), consentDisplayCamera);
   /** SCRUM-1018 — a returning family whose children are all saved: the agreements alone. */
   const consentAgreementsOnly = agreementsOnlyForm({ guardianFromProfile: superGuardianFromProfile, slots: superSlots });
@@ -4719,21 +4734,8 @@ export default function Till() {
       // Not asked while the till works through its counter box, whose lane does not carry it.
       ...(lane !== 'box' && asksOrderWithIncluded(slot, included) ? { orderWithIncludedCredit: slot.orderWithIncludedCredit === true } : {}) };
   };
-  /**
-   * SCRUM-1220 — THE FAMILY'S PART OF THE FORM (the owner, 10 December: the
-   * family's Done checks what is theirs, and a finished form is with staff).
-   * Their screen may finish once every child is named and aged, the name, the
-   * consent and the confirmations are in, and each photo their screen takes
-   * (asked of it, its camera working) is here: that is what the form is
-   * published with (`staffReady`, `canContinue`). A photo staff take, compare
-   * or reuse, and the number staff correct, are checked by the gate itself
-   * (`familyGateReady`): a Done before then leaves the form finished, with staff.
-   */
-  // SCRUM-1230 — a returning child's photo the family's screen is asked for
-  // counts here too, until staff press "Still matches" (`familyPhotoOf`).
-  const familyTakesPhoto = (row: (typeof consentRows)[number]) => consentDisplayCamera === null
-    && familyPhotoOf(row).photo === 'needed';
-  const consentFamilyReady = !gateSaving && !consentRows.some(familyTakesPhoto);
+  /** Automatic finish waits for every required photo, whichever screen supplied it. */
+  const consentFamilyReady = consentStaffReady && (!consentRequired || consentContactProblem === null);
   const consentAgreed = consentSlotsComplete(consentRows.map(({ slot }) => ({ name: slot.name, ageYears: slotAgeOf(slot) })))
     && (!consentRequired || !!superParentName.trim() && superConsentAck)
     && consentConfirmations.every(item => !item.required || item.acknowledged);
@@ -4761,21 +4763,19 @@ export default function Till() {
           || (slot.medicalNotes !== undefined && !slot.medicalNotes.trim())) ? { allergiesNone: true } : {}),
       } : {}) } : {
         allergiesMedical: slot.allergiesMedical.slice(0, 500), foodRestrictions: slot.foodRestrictions.slice(0, 200),
+        medicalNotes: (slot.medicalNotes ?? '').slice(0, 500),
       }) })),
-    guardianName: superParentName, consentRequired, consentAcknowledged: superConsentAck,
+    guardianName: superParentName, guardianKnown: superGuardianFromProfile || undefined, consentRequired, consentAcknowledged: superConsentAck,
     confirmations: consentConfirmations,
+    ...(lane !== 'box' || guardianLineId ? { guardianLineId } : {}),
     guardianPhone: superParentPhone.trim().slice(0, 32),
     // SCRUM-863 — sent with the number: the family may choose the app.
     contactChannel: superParentContactMethod,
     fees: { nannyHourlyTHB: dropOffPricing.nannyHourlyRateTHB, dropOffFeeTHB: dropOffPricing.oneTimeFeeTHB },
-    // SCRUM-1018 — the number is shown, not asked; only staff change it here.
-    // With none on the form yet the family gives it once, as before.
-    ...(superParentPhone.trim() ? { phoneFixed: true } : {}),
-    // SCRUM-1018 — the parent's name is the family's profile name: not asked.
-    ...(superGuardianFromProfile && superParentName.trim() ? { guardianFixed: true } : {}),
     // SCRUM-1018 — a returning family is asked only the agreements (their
     // screen opens on that one step whatever step the till last heard).
     ...(consentAgreementsOnly ? { agreementsOnly: true } : {}),
+    ...((member?.savedChildren?.length ?? 0) > 0 ? { returningReview: true } : {}),
     // SCRUM-1053 — the photos still missing are staff's to decide here: the
     // family's screen does not name a photo meanwhile.
     ...(consentPhotoWithStaff ? { photoWithStaff: true as const } : {}),
@@ -4840,6 +4840,69 @@ export default function Till() {
     && ChildReviewPromptSchema.safeParse({ ...reviewCandidate, kind: 'child_review', requestId: 'validation' }).success;
   const childReview = reviewReadyForDisplay && !reviewStaffOnly ? reviewCandidate : undefined;
   reviewContext.current.eligible = !!childReview;
+  // Each sale, answer, retry or save transition invalidates actions from the previous form.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const inlineRequestId = useMemo(() => crypto.randomUUID(), [consentScope, displayAnswerRevision, consentNotSaved, gateSaving]);
+  const acceptFamilyAction = (action: ConsentAction, published: ConsentPrompt, shownForm: typeof consentShown) => {
+      // SCRUM-857 — THE FAMILY'S DONE MOVES THE SALE ON, without staff (the
+      // owner's ruling of 8 November). It is taken here only for this sale,
+      // this family and the form revision it was pressed on (the checks
+      // above), and then honoured only while the till is still on that form
+      // and every check the staff's Continue makes passes: the same gate then
+      // writes the registration and moves on, and the family's screen says it
+      // is saving. Otherwise the form stays finished on their screen and staff
+      // finish it here, as before.
+      const familyDone = action.action === 'done';
+
+      // SCRUM-764 — the family's step, mirrored here; every answer taken moves
+      // their screen on to a new request, even one that changed nothing.
+      takeConsentAction(action, {
+        slots: superSlots, guardianPhone: superParentPhone, signature: consentSignature,
+        // SCRUM-1020 — the saved children whose care notes the form showed the
+        // family, as published, and each one's note on the profile.
+        care: { shown: published.slots.flatMap((slot) => (slot.saved && slot.careShown ? [slot.id] : [])),
+          profileNote: (slot) => profileCareNote(slot, member?.savedChildren ?? []),
+          profileMedical: (slot) => profileMedicalNote(slot, member?.savedChildren ?? []) },
+        updateSlot: handleUpdateSlot, setGuardianName: value => editGuardian('name', value, 'guest'),
+        setGuardianPhone: value => editGuardian('phone', value, 'guest'),
+        setLineId: setGuardianLineId, setContactChannel: setSuperParentContactMethod,
+        contactChannel: superParentContactMethod,
+        // Preserve fixed fields on a prompt from an older till.
+        phoneFixed: published.phoneFixed === true,
+        nameFixed: published.guardianFixed === true,
+        setFamilyStep: setConsentFamilyStep, setFamilyView: setConsentFamilyView,
+        setDisplayCamera: setConsentDisplayCamera,
+        setConsentAcknowledged: setSuperConsentAck, setAcknowledgedConfirmationIds: setSuperAcknowledgedConfirmationIds,
+        setCompletedSignature: (signature) => {
+          // SCRUM-1220 — kept for this visitor while the family's part stays complete (`consentCandidate`).
+          setConsentCompletedScope(signature === null ? null : reviewScope);
+          // A step from the family clears what an earlier Done could not save.
+          if (signature === null) { setConsentNotSaved(null); return; }
+          if (!familyDone) return;
+          const decision = familyDoneDecision({
+            onForm: step === 7, sameForm: consentContext.current.scope === consentScope,
+            saving: gateRunningRef.current, ready: familyGateReady,
+          });
+          if (decision === 'move_on') runSupervisionGate('family', { ...shownForm, completed: true, finishing: true, notSaved: undefined });
+        },
+        askedForHelp: () => setConsentStaffOnly(true),
+        answered: () => setDisplayAnswerRevision(previous => previous + 1),
+        // SCRUM-857 — the family's photo, collected from the platform and kept
+        // on the child's slot exactly as a photo staff take is kept: uploaded to
+        // the registration when it is written. A picture that arrives after the
+        // sale or the visitor moved on is dropped.
+        takePhoto: (slotId, fileId) => {
+          const stationId = station?.stationId;
+          const visitorId = action.visitorId;
+          if (!stationId) return;
+          void collectDisplayConsentPhoto(stationId, { fileId, visitorId, slotId }).then((dataUrl) => {
+            if (reviewEpoch !== saleEpochRef.current || reviewContext.current.visitorId !== visitorId
+              || !reviewContext.current.slots.some(slot => slot.id === slotId && slot.lastPhotoChoice?.choice !== 'matches')) return;
+            handleUpdateSlot(slotId, { childPhotoUrl: dataUrl });
+          }, () => undefined);
+        },
+      });
+  };
   const linkedDisplay = useTicketDisplay(station?.stationId ?? null, {
     stage: savingAfterBack && consent ? 'input' : customerStage, step: savingAfterBack && consent ? 7 : step,
     sessionKey: `${saleEpochRef.current}`, tier: tier ?? getDefaultTier().id,
@@ -4862,65 +4925,7 @@ export default function Till() {
       const prompt = ConsentPromptSchema.safeParse({ ...current.consent, kind: 'consent', requestId: action.data.requestId });
       if (!prompt.success) return false;
       if (!consentActionAllowed(prompt.data, action.data)) return false;
-      // SCRUM-857 — THE FAMILY'S DONE MOVES THE SALE ON, without staff (the
-      // owner's ruling of 8 November). It is taken here only for this sale,
-      // this family and the form revision it was pressed on (the checks
-      // above), and then honoured only while the till is still on that form
-      // and every check the staff's Continue makes passes: the same gate then
-      // writes the registration and moves on, and the family's screen says it
-      // is saving. Otherwise the form stays finished on their screen and staff
-      // finish it here, as before.
-      const familyDone = action.data.action === 'done';
-      const shownForm = current.consent;
-      // SCRUM-764 — the family's step, mirrored here; every answer taken moves
-      // their screen on to a new request, even one that changed nothing.
-      takeConsentAction(action.data, {
-        slots: superSlots, guardianPhone: superParentPhone, signature: current.signature,
-        // SCRUM-1020 — the saved children whose care notes the form showed the
-        // family, as published, and each one's note on the profile.
-        care: { shown: prompt.data.slots.flatMap((slot) => (slot.saved && slot.careShown ? [slot.id] : [])),
-          profileNote: (slot) => profileCareNote(slot, member?.savedChildren ?? []),
-          profileMedical: (slot) => profileMedicalNote(slot, member?.savedChildren ?? []) },
-        updateSlot: handleUpdateSlot, setGuardianName: setSuperParentName, setGuardianPhone: setSuperParentPhone,
-        setContactChannel: setSuperParentContactMethod,
-        contactChannel: superParentContactMethod,
-        // SCRUM-1018 — the number shown on the form is the till's: a number a
-        // family's screen sends back (one from before the field) is not taken.
-        // The profile's name likewise: staff correct it here.
-        phoneFixed: prompt.data.phoneFixed === true,
-        nameFixed: prompt.data.guardianFixed === true,
-        setFamilyStep: setConsentFamilyStep, setFamilyView: setConsentFamilyView,
-        setDisplayCamera: setConsentDisplayCamera,
-        setConsentAcknowledged: setSuperConsentAck, setAcknowledgedConfirmationIds: setSuperAcknowledgedConfirmationIds,
-        setCompletedSignature: (signature) => {
-          // SCRUM-1220 — kept for this visitor while the family's part stays complete (`consentCandidate`).
-          setConsentCompletedScope(signature === null ? null : reviewScope);
-          // A step from the family clears what an earlier Done could not save.
-          if (signature === null) { setConsentNotSaved(null); return; }
-          if (!familyDone) return;
-          const decision = familyDoneDecision({
-            onForm: consentContext.current.step === 7, sameForm: consentContext.current.scope === consentScope,
-            saving: gateRunningRef.current, ready: familyGateReady,
-          });
-          if (decision === 'move_on') runSupervisionGate('family', { ...shownForm, completed: true, finishing: true, notSaved: undefined });
-        },
-        askedForHelp: () => setConsentStaffOnly(true),
-        answered: () => setDisplayAnswerRevision(previous => previous + 1),
-        // SCRUM-857 — the family's photo, collected from the platform and kept
-        // on the child's slot exactly as a photo staff take is kept: uploaded to
-        // the registration when it is written. A picture that arrives after the
-        // sale or the visitor moved on is dropped.
-        takePhoto: (slotId, fileId) => {
-          const stationId = station?.stationId;
-          const visitorId = action.data.visitorId;
-          if (!stationId) return;
-          void collectDisplayConsentPhoto(stationId, { fileId, visitorId, slotId }).then((dataUrl) => {
-            if (reviewEpoch !== saleEpochRef.current || reviewContext.current.visitorId !== visitorId
-              || !reviewContext.current.slots.some(slot => slot.id === slotId)) return;
-            handleUpdateSlot(slotId, { childPhotoUrl: dataUrl });
-          }, () => undefined);
-        },
-      });
+      acceptFamilyAction(action.data, prompt.data, current.consent);
       // A step never authorises registration, policy changes or payment; only a
       // Done on a form that passes every check does (SCRUM-857, above), through
       // the gate staff's Continue runs.
@@ -5010,6 +5015,12 @@ export default function Till() {
   }, !locked);
   // SCRUM-1088 — staff may ask the paired customer display to take the child's photo in the private dialogs.
   const displayPhoto = useDisplayPhoto(station?.stationId ?? null, linkedDisplay, { active: !locked });
+  const windowScope = JSON.stringify([draftScope, saleEpochRef.current]);
+  const connectedWindowAvailable = !!draftScope && !locked && customerScreenOnDisplay(linkedDisplay).length > 0;
+  const customerWindowOpen = connectedWindowAvailable && customerWindowScope === windowScope;
+  useEffect(() => {
+    if (!connectedWindowAvailable || customerWindowScope !== windowScope) setCustomerWindowScope(null);
+  }, [connectedWindowAvailable, customerWindowScope, windowScope]);
   const inlineDisplay = showCustomerDisplay && (!linkedDisplay.connected.length || !linkedDisplay.supported || !!linkedDisplay.error);
   // SCRUM-1203 — where the till waits on the customer's screen and no separate
   // display can take the step, staff are offered the customer half right there.
@@ -5030,12 +5041,16 @@ export default function Till() {
   const staffGivesTicks = staffTicks && linkedDisplay.connected.length > 0;
   // The paired guest form occupies the staff tablet while the family fills it.
   const consentMirror = step === 7 && !!consent && !staffTicks && !inlineDisplay;
+  const staffForm = step === 7 && !staffChecksOpen && (inlineDisplay || consentMirror)
+    ? consentShown : undefined;
   // SCRUM-943 — staff are told when the family's screen cannot take a photo
   // still needed, and that it is taken here. SCRUM-1230 — the true reason:
   // "not at this station" only for a counter-box till or no station.
   const consentCameraLine = consentMirror && !consentCandidate.completed && !consentFinishing
-    ? staffCameraLine({ photoStillNeeded: consentRows.some(photoMissing),
-      stationTakesPhotos: !!station?.stationId && !hasBridgeOrigin(), displayCamera: consentDisplayCamera })
+    ? guestChoosingPhoto ? 'The guest can choose the saved photo or take a new photo. Staff can change the choice here.'
+      : staffCameraLine({ photoStillNeeded: consentRows.some(photoMissing),
+        stationTakesPhotos: !!station?.stationId && (!hasBridgeOrigin() || consentRows.filter(photoMissing)
+          .every(({ slot }) => slot.lastPhotoChoice?.choice === 'new')), displayCamera: consentDisplayCamera })
     : null;
   // SCRUM-857 — the photo the till holds for each child (the family's from
   // their screen, or one staff took), shown on that copy where the family's
@@ -5348,7 +5363,7 @@ export default function Till() {
             // form (not the family's mirrored one), the step scrolls as one:
             // the agreements, the children's rows and "Before payment" at
             // their own heights, Back and Continue at its foot (SupervisionGate).
-            <div className={`flex h-full min-h-0 flex-col${consentMirror && consent && !staffChecksOpen ? '' : ' md:max-xl:overflow-y-auto'}`}>
+            <div className={`flex h-full min-h-0 flex-col${staffForm ? '' : ' md:max-xl:overflow-y-auto'}`}>
               {voucher.held && <p role="status" className="mb-2 text-sm text-amber-700">A voucher is held on this sale. Keep this tab open until payment.</p>}
               {customerScreenOffer && <div className="mb-3">{customerScreenOffer}</div>}
               {linkedDisplay.connected.length > 0 && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -5373,26 +5388,36 @@ export default function Till() {
                     onClick={() => setStaffChecksOpen(open => !open)}>{staffChecksOpen ? 'Return to guest form' : 'Staff checks'}</Button>}
                   {/* SCRUM-1020 — reception's "Edit details". SCRUM-1220 — the one staff copy of the
                       form: "Private child details" beside it opened the same form and is gone. */}
-                  <Button size="sm" className="min-h-11" variant="outline" disabled={gateSaving} data-testid="edit-details-open"
-                    onClick={() => setEditDetailsOpen(true)}>Edit details</Button>
+                  <Button size="sm" className="min-h-11" variant="outline" disabled={gateSaving}
+                    onClick={() => connectedWindowAvailable ? setCustomerWindowScope(windowScope) : setEditDetailsOpen(true)}>
+                    {connectedWindowAvailable ? 'Customer screen' : 'Edit details'}</Button>
                 </div>
                 {consentCameraLine && <p className="w-full text-sm text-muted-foreground" data-testid="consent-staff-camera">{consentCameraLine}</p>}
               </div>}
               {/* SCRUM-1020 — the till's own customer half (no display paired): "Edit details" all the same. */}
-              {linkedDisplay.connected.length === 0 && <div className="mb-3 flex justify-end">
+              {(member?.savedChildren?.length ?? 0) > 0 && <div className="mb-2">
+                <Button size="sm" variant="outline" disabled={gateSaving || !!consentFinishing || consentCandidate.completed}
+                  onClick={() => setStep(8)}>Choose visiting children</Button>
+              </div>}
+              {linkedDisplay.connected.length === 0 && <div className="mb-3 flex justify-end gap-2">
+                {inlineDisplay && <Button size="sm" variant="outline" aria-pressed={staffChecksOpen}
+                  onClick={() => setStaffChecksOpen(open => !open)}>{staffChecksOpen ? 'Return to guest form' : 'Staff checks'}</Button>}
                 <Button size="sm" variant="outline" disabled={gateSaving} data-testid="edit-details-open"
                   onClick={() => setEditDetailsOpen(true)}>Edit details</Button>
               </div>}
               {/* SCRUM-1020 — each change the family makes to a saved child's care notes on the display, as it happens. */}
+              {guestEdited.length > 0 && <p role="status" data-testid="guest-edited-contact">
+                {guestEdited.map(field => field === 'name' ? 'Name' : 'Phone').join(' and ')} changed by the guest
+              </p>}
               {displayCareLines.map(({ id, line }) => <p key={id} className="mb-3 text-sm text-muted-foreground" role="status"
                 data-testid="consent-display-care">{line}</p>)}
-              {(!consentMirror || staffChecksOpen) && <ConsentTicksStatus consentRequired={consentRequired} consentAcknowledged={superConsentAck}
+              {!staffForm && <ConsentTicksStatus consentRequired={consentRequired} consentAcknowledged={superConsentAck}
                 confirmations={consentConfirmations} />}
-              <div className={`flex-1 min-h-0${consentMirror && consent && !staffChecksOpen ? '' : ' md:max-xl:min-h-fit'}`}><SupervisionGate
-              guestForm={consentMirror && consent && !staffChecksOpen ? (
+              <div className={`flex-1 min-h-0${staffForm ? '' : ' md:max-xl:min-h-fit'}`}><SupervisionGate
+              guestForm={staffForm ? (
                 // SCRUM-1230 — each child's photo controls beside the family's form, without Edit details.
                 <div className="flex h-full min-h-0 flex-col gap-3 md:flex-row">
-                  <div className="min-h-0 flex-1"><LanguageProvider><PublicConsentCapture prompt={{ ...consent, kind: 'consent', requestId: 'staff-mirror' }} busy={false}
+                  <div className="min-h-0 flex-1"><LanguageProvider><PublicConsentCapture prompt={{ ...staffForm, kind: 'consent', requestId: 'staff-mirror' }} busy={false}
                     onAction={() => undefined} mirror={{ step: consentFamilyStep, photos: consentMirrorPhotos }} /></LanguageProvider></div>
                   {formPhotoIds.length > 0 && <div className="max-h-[45%] shrink-0 overflow-y-auto overscroll-contain max-md:order-first md:max-h-none md:w-72">
                     <FormPhotoControls slots={superSlots} needsPhoto={formPhotoIds} lastPhotos={lastPhotos}
@@ -5637,8 +5662,125 @@ export default function Till() {
     </div>
   );
 
+  const guestSurface = <>
+        {/* SCRUM-1200 — while a birthday is booked the customer half is the booking, never the ticket sale's. */}
+        {birthday && (
+          <div inert={customerWindowOpen} className={`w-full h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
+            <Suspense fallback={null}>
+              <BirthdayInlineDisplay sale={birthday} />
+            </Suspense>
+          </div>
+        )}
+        {customerWindowOpen && !birthday && step === 7 && consent && (
+          <div className="flex h-full min-h-0 flex-col gap-2">
+            <PublicConsentCapture key={consent.visitorId} prompt={{ ...consent, kind: 'consent', requestId: 'staff-window' }}
+              busy={gateSaving} onAction={() => undefined}
+              mirror={{ step: consentFamilyStep, photos: consentMirrorPhotos }}
+              staffEdit={{
+                child: (id, previous, next) => {
+                  const care = { shown: consent.slots.filter(slot => slot.careShown).map(slot => slot.id),
+                    profileNote: (slot: SupervisedSlot) => profileCareNote(slot, member?.savedChildren ?? []),
+                    profileMedical: (slot: SupervisedSlot) => profileMedicalNote(slot, member?.savedChildren ?? []) };
+                  handleUpdateSlot(id, staffConsentSlotChange(superSlots, previous, next, care));
+                },
+                guardian: (name) => editGuardian('name', name, 'staff'),
+                phone: changeGuardianPhone, lineId: setGuardianLineId, channel: changeGuardianChannel,
+              }} />
+            {formPhotoIds.length > 0 && <details className="max-h-48 overflow-auto"><summary>Child photos</summary>
+              <FormPhotoControls slots={superSlots} needsPhoto={formPhotoIds} lastPhotos={lastPhotos}
+                onUpdateSlot={handleUpdateSlot} onPhotoChoice={handlePhotoChoice} displayPhoto={displayPhoto} busy={gateSaving} />
+            </details>}
+            {editTicketLines.map(line => <details key={line.id} className="shrink-0">
+              <summary>Add a child on {line.ticketType.name}</summary>
+              {editSavedOffForm.map(child => <Button key={child.id} variant="outline" disabled={gateSaving} onClick={() => handleAddGateChild(line.id, child)}>+ {child.childName}</Button>)}
+              <Button variant="outline" disabled={gateSaving} onClick={() => handleAddGateChild(line.id)}>+ A new child</Button>
+            </details>)}
+          </div>
+        )}
+        {!birthday && step === 7 && !customerWindowOpen && (
+          <div inert={customerWindowOpen} className={`w-full h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
+            <PublicConsentCapture key={reviewVisitorId} busy={gateSaving}
+              prompt={{ ...consentShown, kind: 'consent', requestId: inlineRequestId }}
+              localPhoto={{
+                capture: url => {
+                  if (staffLocked.current || saleEpochRef.current !== reviewEpoch) return;
+                  for (const row of consentRows) if (familyPhotoOf(row).photo !== undefined) handleUpdateSlot(row.slot.id, { childPhotoUrl: url });
+                },
+                saved: (id, registerMatch) => {
+                  const slot = superSlots.find(item => item.id === id);
+                  const last = slot?.savedChildId && lastPhotos[slot.savedChildId];
+                  return last && last.status === 'found' ? <SavedPhotoButtons url={last.url} registerMatch={registerMatch} choice={slot?.lastPhotoChoice?.choice ?? null}
+                    onChoose={value => handlePhotoChoice(id, value)} /> : null;
+                },
+                picture: superSlots.find(slot => slot.childPhotoUrl)?.childPhotoUrl,
+              }}
+              onAction={action => {
+                const published: ConsentPrompt = { ...consentShown, kind: 'consent', requestId: inlineRequestId };
+                if (!staffLocked.current && saleEpochRef.current === reviewEpoch && consentActionAllowed(published, action)) {
+                  acceptFamilyAction(action, published, consentShown);
+                }
+              }}
+            />
+          </div>
+        )}
+        {!birthday && step === 8 && tier && (
+          <div inert={customerWindowOpen} className={`w-full h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
+            {reviewSaveNotice(customerT)}
+            <SavedChildrenReview
+              lang={customerLang}
+              slots={superSlots}
+              savedChildren={member?.savedChildren ?? []}
+              confirmedIds={confirmedSavedIds}
+              onUpdateSlot={handleReviewUpdateSlot}
+              onConfirmSlot={handleConfirmSlot}
+              onAssignSaved={handleAssignSaved}
+              onMarkNew={handleMarkNew}
+              onRemoveSaved={handleRemoveSaved}
+              onBack={handleSupervisionBack}
+              onContinue={finishReview}
+              canContinue={reviewCanContinue}
+              busy={reviewSave.save.status !== 'idle'}
+            />
+          </div>
+        )}
+        {!birthday && step !== 7 && step !== 8 && (
+          <div inert={customerWindowOpen} className={`w-full h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
+            <CustomerDisplay
+              stage={customerStage}
+              sale={liveSale}
+              payment={paymentDisplay}
+              phone={customerPhone}
+              nickname={customerNickname}
+              member={customerMember}
+              onPhoneChange={setCustomerPhone}
+              onNicknameChange={setCustomerNickname}
+              onIdentify={handleIdentify}
+              onCustomerDone={handleCustomerDone}
+              fixedPhone={step === 4 && inputPhoneKept ? customerPhone : undefined}
+              contactChannel={customerContactChannel}
+              onContactChannelChange={handleCustomerContactChannelChange}
+              totals={saleResult ? undefined : cart.totals}
+              voucherPrize={voucher.held?.view.prize ?? null}
+              nothingToPay={saleOwesNothing}
+              pricePending={voucherPricePending}
+              chooseLanguage={customerLanguage.open}
+              onLanguageChosen={chooseCustomerLanguage}
+            />
+          </div>
+        )}
+  </>;
+
   return (
     <div className="h-[100dvh] w-full flex flex-col bg-background">
+      {step === 7 && displayOnline && linkedDisplay.connected.length > 0 && !locked && !inlineDisplay && !consentCandidate.completed && station?.stationId &&
+        consentRows.map(({ slot, outcome }) => {
+          const childId = slot.savedChildId;
+          const last = childId && lastPhotos[childId];
+          return outcome.needsConsent && childId && last && last.status === 'found'
+            ? <PublishSavedPhoto key={slot.id} stationId={station.stationId!} visitorId={reviewVisitorId}
+              slotId={slot.id} childId={childId} fileId={last.fileId} choice={slot.lastPhotoChoice?.choice ?? null}
+              onReady={() => setDisplayAnswerRevision(n => n + 1)} onChoice={value => handlePhotoChoice(slot.id, value)} /> : null;
+        })}
       <UnsupportedVoucherAlert refusal={voucher.refusal} onDismiss={voucher.dismiss} />
       <FamilyFormNotice notice={familyNoticeKey !== familyNoticeClosed ? familyNotice : null}
         onClose={() => setFamilyNoticeClosed(familyNoticeKey)} />
@@ -5648,6 +5790,9 @@ export default function Till() {
           one, refund a part-paid one), and the window a money press refused
           on a held sale opens. Outside the screen's inert part: a part
           payment taken shuts the screen, never these. */}
+      {visitOnlyContact && <div role="status" data-testid="guest-visit-only" className="border-b bg-amber-50 px-4 py-2 text-sm text-amber-950">
+        <strong>This number belongs to another member.</strong> Changed by the guest for this visit’s messages only.
+      </div>}
       <HeldSalesWindow desk={heldDesk} timeZone={branch.timezone} />
       <SaleHeldWindow desk={heldDesk} timeZone={branch.timezone} />
 
@@ -5659,6 +5804,7 @@ export default function Till() {
           active="tickets"
           customerScreen={{
             shown: showCustomerDisplay,
+            openWindow: connectedWindowAvailable ? () => setCustomerWindowScope(windowScope) : undefined,
             ...(!consentMirror ? { onToggle: () => setShowCustomerDisplay(v => !v) } : {}),
             // SCRUM-1213 — a working paired display has the customer screen: the button says so.
             onDisplay: customerScreenOnDisplay(linkedDisplay),
@@ -5686,94 +5832,15 @@ export default function Till() {
             </Suspense>
           ) : staffTill}
         </div>
-        {/* SCRUM-1200 — while a birthday is booked the customer half is the booking, never the ticket sale's. */}
-        {inlineDisplay && birthday && (
-          <div className={`w-1/2 h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
-            <Suspense fallback={null}>
-              <BirthdayInlineDisplay sale={birthday} />
-            </Suspense>
-          </div>
-        )}
-        {inlineDisplay && !birthday && step === 7 && (
-          <div className={`w-1/2 h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
-            <ConsentCapture
-              includedCreditTHB={slotIncludedCreditTHB} includedTickOffline={lane === 'box'}
-              slots={superSlots}
-              parentName={superParentName}
-              consentAck={superConsentAck}
-              policy={supervisionPolicy}
-              parentPhone={superParentPhone}
-              parentContactMethod={superParentContactMethod}
-              onParentNameChange={setSuperParentName}
-              onParentPhoneChange={changeGuardianPhone}
-              onParentContactMethodChange={changeGuardianChannel}
-              // SCRUM-1018 — the family's half shows the number and the profile's
-              // name, and asks a returning family only the agreements; the photo
-              // staff reuse on the till is not asked here (SCRUM-1230: one staff
-              // are still comparing is, as on the paired display).
-              parentPhoneFixed={!!superParentPhone.trim()}
-              parentNameFixed={superGuardianFromProfile && !!superParentName.trim()}
-              agreementsOnly={consentAgreementsOnly}
-              photoAtTillFor={staffPhotoSlotIds}
-              // SCRUM-1053 — a saved child's note is emptied only with the
-              // family's "no allergies or medical needs" tick, as on the display.
-              profileNoteOf={(slot) => profileCareNote(slot, member?.savedChildren ?? [])}
-              onConsentAckChange={setSuperConsentAck}
-              onUpdateChild={handleUpdateSlot}
-              acknowledgedConfirmationIds={superAcknowledgedConfirmationIds}
-              onToggleConfirmation={handleToggleConfirmation}
-              // SCRUM-857 — the family's Done on this customer half moves the sale
-              // on through the same gate, once every check passes.
-              onDone={() => { if (familyGateReady && !gateRunningRef.current) runSupervisionGate('family'); }}
-              doneReady={familyGateReady} doneBusy={gateSaving} doneNotSaved={!!consentNotSaved}
-            />
-          </div>
-        )}
-        {inlineDisplay && !birthday && step === 8 && tier && (
-          <div className={`w-1/2 h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
-            {reviewSaveNotice(customerT)}
-            <SavedChildrenReview
-              lang={customerLang}
-              slots={superSlots}
-              savedChildren={member?.savedChildren ?? []}
-              confirmedIds={confirmedSavedIds}
-              onUpdateSlot={handleReviewUpdateSlot}
-              onConfirmSlot={handleConfirmSlot}
-              onAssignSaved={handleAssignSaved}
-              onMarkNew={handleMarkNew}
-              onRemoveSaved={handleRemoveSaved}
-              onBack={handleSupervisionBack}
-              onContinue={finishReview}
-              canContinue={reviewCanContinue}
-              busy={reviewSave.save.status !== 'idle'}
-            />
-          </div>
-        )}
-        {inlineDisplay && !birthday && step !== 7 && step !== 8 && (
-          <div className={`w-1/2 h-full min-w-0 ${customerTheme === 'dark' ? 'dark' : 'light'}`}>
-            <CustomerDisplay
-              stage={customerStage}
-              sale={liveSale}
-              payment={paymentDisplay}
-              phone={customerPhone}
-              nickname={customerNickname}
-              member={customerMember}
-              onPhoneChange={setCustomerPhone}
-              onNicknameChange={setCustomerNickname}
-              onIdentify={handleIdentify}
-              onCustomerDone={handleCustomerDone}
-              fixedPhone={step === 4 && inputPhoneKept ? customerPhone : undefined}
-              contactChannel={customerContactChannel}
-              onContactChannelChange={handleCustomerContactChannelChange}
-              totals={saleResult ? undefined : cart.totals}
-              voucherPrize={voucher.held?.view.prize ?? null}
-              nothingToPay={saleOwesNothing}
-              pricePending={voucherPricePending}
-              chooseLanguage={customerLanguage.open}
-              onLanguageChosen={chooseCustomerLanguage}
-            />
-          </div>
-        )}
+        {inlineDisplay && <div className="h-full w-1/2 min-w-0">{guestSurface}</div>}
+        <Dialog open={customerWindowOpen} onOpenChange={open => { if (!open) setCustomerWindowScope(null); }}>
+          <DialogContent className="flex h-[94dvh] w-[96vw] max-w-4xl flex-col overflow-hidden p-3">
+            <DialogHeader><DialogTitle>Customer screen</DialogTitle>
+              <DialogDescription>{step === 7 ? 'Help with the details. The parent gives the agreements.' : 'The screen the family sees.'}</DialogDescription>
+            </DialogHeader>
+            <div className="min-h-0 flex-1 overflow-hidden">{guestSurface}</div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* SCRUM-1204 — a found Drop-Off whose photo did not save: the same form asks it, then the payment. */}
@@ -5832,7 +5899,7 @@ export default function Till() {
           <div className="flex-1 min-h-0 dark" inert={gateSaving}>
             <ConsentCapture staffScreen slots={superSlots} ticksReadOnly={!staffGivesTicks} includedCreditTHB={slotIncludedCreditTHB} includedTickOffline={lane === 'box'} familyFinished={consentCandidate.completed} parentName={superParentName} consentAck={superConsentAck} policy={supervisionPolicy}
               parentPhone={superParentPhone} parentContactMethod={superParentContactMethod}
-              onParentNameChange={setSuperParentName} onParentPhoneChange={changeGuardianPhone}
+              onParentNameChange={value => editGuardian('name', value, 'staff')} onParentPhoneChange={changeGuardianPhone}
               // SCRUM-1018 — staff change the number and correct the profile's
               // name here; no confirmation tick is asked (the number is shown).
               onParentContactMethodChange={changeGuardianChannel} onConsentAckChange={setSuperConsentAck}

@@ -83,17 +83,15 @@ describe('a change withdraws the confirmation until the family ticks again', () 
     expect(form.confirmed()).toBe(true);
   });
 
-  it('every till screen that changes the number or channel goes through the rule', () => {
-    const till = src('pages/Till.tsx');
-    // The customer half and staff's "Edit details" (SCRUM-1020): both
-    // (SCRUM-1220 took away "Private child details", the same form).
-    expect(till.match(/onParentPhoneChange=\{changeGuardianPhone\}/g)).toHaveLength(2);
-    expect(till.match(/onParentContactMethodChange=\{changeGuardianChannel\}/g)).toHaveLength(2);
-    expect(till).not.toContain('onParentPhoneChange={setSuperParentPhone}');
-    expect(till).not.toContain('onParentContactMethodChange={setSuperParentContactMethod}');
-    const phone = src('components/mobile/MobileTill.tsx');
-    expect(phone).toContain('onParentPhoneChange={changeFormPhone}');
-    expect(phone).toContain('onParentContactMethodChange={changeFormChannel}');
+  it('the counter and mobile forms record no contact confirmation when they do not ask for it', () => {
+    const counter = src('pages/Till.tsx');
+    expect(counter).toContain('onParentPhoneChange={changeGuardianPhone}');
+    expect(counter).toContain('onParentContactMethodChange={changeGuardianChannel}');
+    expect(counter).toContain('phone: changeGuardianPhone, lineId: setGuardianLineId, channel: changeGuardianChannel');
+    expect(counter).toContain('contactConfirmation: null');
+    const mobile = src('components/mobile/MobileTill.tsx');
+    expect(mobile).toContain('phone: changeFormPhone, lineId: setGuardianLineId, channel: changeFormChannel');
+    expect(mobile).toContain('contactConfirmation: null');
   });
 });
 

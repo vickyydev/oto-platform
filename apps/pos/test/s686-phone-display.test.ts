@@ -292,7 +292,7 @@ describe('SCRUM-686 — the phone till’s own wiring', () => {
     expect(till).toContain("{`Display connected: ${linkedDisplay.connected.map((display) => display.name).join(', ')}`}");
     expect(till).toContain('Display connection: {linkedDisplay.error} The team can continue using this screen.');
     expect(till).toContain('const inlineDisplay = phoneTillInlineDisplay(linkedDisplay);');
-    expect(till).toContain("{handoffMode !== null && (inlineDisplay || handoffMode === 'consent') && (() => {");
+    expect(till).toContain("{handoffMode !== null && (inlineDisplay || handoffMode === 'consent' && !ConsentPromptSchema.safeParse(mobileForm).success) && (() => {");
     expect(till).toMatch(/\{handoffMode === 'input' && !inlineDisplay && \([\s\S]*?<StepAwaitCustomer/);
     expect(till).toContain('{inlineDisplay && (paymentStage.display.qrPayload || paymentStage.display.qrImageUrl) && (');
     expect(till).toMatch(/shownQrAttemptRef\.current !== attemptId\) \{[\s\S]*?if \(!inlineDisplay\) return;/);

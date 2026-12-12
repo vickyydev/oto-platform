@@ -52,27 +52,28 @@ const display = (prompt: ConsentPrompt) => {
 };
 
 describe('the display’s short form for a returning family', () => {
-  it('welcomes them back and asks the ticks, not the names and ages that are saved', () => {
-    const one = display(promptOf());
-    expect(one).toContain('superviseConsent.titleReturning');
-    expect(one).toContain('superviseConsent.subtitleReturningOne');
-    expect(one).not.toContain('superviseConsent.titleOne');
-    expect(one).not.toContain('superviseConsent.subtitle ');
-    expect(one).not.toMatch(/superviseConsent\.subtitle(?!Returning)/);
-    const two = display(promptOf({ slots: [...promptOf().slots, { id: 'zz-tom', name: 'ZZ TEST Tom', ageYears: 10, requirement: 'none', saved: true }] }));
-    expect(two).toContain('superviseConsent.subtitleReturningMany');
-    // A first visit keeps its own heading.
+  it('welcomes returning families with their saved children and opens agreements after review', () => {
+    const one = display(promptOf({ familyStep: 'children' }));
+    expect(one).toContain('Welcome back');
+    expect(one).toContain('ZZ TEST Mai');
+    expect(one).toContain('All correct');
+    const two = display(promptOf({ familyStep: 'children', slots: [...promptOf().slots, { id: 'zz-tom', name: 'ZZ TEST Tom', ageYears: 10, requirement: 'none', saved: true }] }));
+    expect(two).toContain('ZZ TEST Tom');
+    expect(two).toContain('ZZ TEST Mai');
+    expect(display(promptOf())).toContain('Please read and tick each box');
     const first = display(promptOf({ agreementsOnly: undefined, guardianFixed: undefined, familyStep: 'children' }));
-    expect(first).toContain('superviseConsent.titleOne');
-    expect(first).toMatch(/superviseConsent\.subtitle(?!Returning)/);
+    expect(first).toContain('Tell us about your child');
+    expect(first).not.toContain('Welcome back');
   });
 
-  it('names no photo while staff decide the last one; an older till’s form reads as before', () => {
+  it('keeps outstanding station photos off the guest agreements on current and older tills', () => {
     expect(ConsentPromptSchema.safeParse(promptOf({ photoWithStaff: true })).success).toBe(true);
-    const deciding = display(promptOf({ photoWithStaff: true }));
-    expect(deciding).toContain('superviseConsent.stillNeeded');
-    expect(deciding).not.toContain('superviseConsent.missingPhoto');
-    expect(display(promptOf())).toContain('superviseConsent.missingPhoto');
+    for (const extra of [{ photoWithStaff: true }, {}] as const) {
+      const deciding = display(promptOf(extra));
+      expect(deciding).toContain('Please read and tick each box');
+      expect(deciding).not.toContain('Take photo');
+      expect(deciding).not.toContain('Thank you!');
+    }
   });
 
   it('the new wording is in every language the form speaks', () => {
@@ -179,8 +180,8 @@ describe('the till wires it', () => {
     const path = await import('node:path');
     const till = readFileSync(path.resolve(import.meta.dirname, '..', 'src', 'pages', 'Till.tsx'), 'utf8');
     // SCRUM-1230 — staff's alone only where the family's screen cannot take it (`photoWithStaffOnly`).
-    expect(till).toMatch(/const consentPhotoWithStaff = photoWithStaffOnly\(consentRows\.filter\(photoMissing\)\s*\.map\(row => \(\{ photoState: photoStateOf\(row\.slot\), familyAsked: familyPhotoOf\(row\)\.photo !== undefined \}\)\), consentDisplayCamera\);/);
+    expect(till).toMatch(/const consentPhotoWithStaff = !guestChoosingPhoto && photoWithStaffOnly\(consentRows\.filter\(photoMissing\)\s*\.map\(row => \(\{ photoState: photoStateOf\(row\.slot\), familyAsked: familyPhotoOf\(row\)\.photo !== undefined \}\)\), consentDisplayCamera\);/);
     expect(till).toContain("...(consentPhotoWithStaff ? { photoWithStaff: true as const } : {}),");
-    expect(till).toContain('profileNoteOf={(slot) => profileCareNote(slot, member?.savedChildren ?? [])}');
+    expect(till).toContain('profileNote: (slot) => profileCareNote(slot, member?.savedChildren ?? [])');
   });
 });

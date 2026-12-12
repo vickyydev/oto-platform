@@ -58,7 +58,7 @@ describe('why the number cannot be confirmed yet', () => {
     expect(messagingPhoneProblem('  ')).toBe('empty');
     expect(messagingPhoneProblem('+6689')).toBe('invalid');
     expect(messagingPhoneProblem('021234567')).toBe('invalid');
-    expect(messagingPhoneProblem('0112345678')).toBe('invalid');
+    expect(messagingPhoneProblem('0112345678')).toBeNull();
     expect(messagingPhoneProblem('0898020001')).toBeNull();
     expect(messagingPhoneProblem(PHONE)).toBeNull();
     expect(messagingPhoneProblem('+447911123456')).toBeNull();
@@ -184,7 +184,7 @@ describe('through a station that drops the tick (an older box)', () => {
     expect(consentActionAllowed({ ...prompt, contactConfirmed: true }, done)).toBe(true);
     // SCRUM-1018 — the counter till no longer sends the tick, so it never
     // meets this Done; the rule stays for a form that still asks.
-    expect(tillSource).toMatch(/const familyDone = action\.data\.action === 'done';/);
+    expect(tillSource).toMatch(/const familyDone = action\.action === 'done';/);
     const t = till({ asksContactConfirmation: true, contactConfirmed: false });
     takeConsentAction(done, t);
     // Never finished: the family's Done never starts the gate, staff press Continue.

@@ -763,7 +763,7 @@ export default function Display() {
         {/* SCRUM-954 — under the language button, its words clear of it. */}
         {formReconnecting && <p role="status" data-testid="display-form-reconnecting" className={FORM_RECONNECTING_LINE}>
           {t('display.reconnectingSendsItself')}</p>}
-        <PublicConsentCapture key={view.consent.visitorId} prompt={view.consent}
+        <PublicConsentCapture key={view.consent.visitorId} prompt={view.consent} displayBearer={bearerRef.current}
           busy={consentLocked} answerPending={consentAnswerPending}
           onAction={action => { void send('display.consent', action, action.action === 'fill' || action.action === 'view' || action.action === 'photo'); }}
           // SCRUM-857 — the family's photo goes to the platform with this

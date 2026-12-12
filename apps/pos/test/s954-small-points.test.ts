@@ -119,7 +119,8 @@ describe('SCRUM-954 (3) — the reconnecting line under the language button', ()
       expect(FORM_RECONNECTING_LINE.split(' '), cls).toContain(cls);
     }
     // The language button's corner, above it.
-    expect(src('components/till/PublicConsentCapture.tsx')).toContain('<div className="absolute top-4 right-4 z-40"><LanguageSwitcher');
+    expect(src('components/till/PublicConsentCapture.tsx')).toMatch(/<div className="df-tools">[\s\S]*?<LanguageSwitcher/);
+    expect(src('components/till/dropoff.css')).toMatch(/\.df-tools > div \{[^}]+position: absolute; right: 0;/);
   });
 });
 
@@ -127,11 +128,12 @@ describe('SCRUM-954 (4) — a finger’s height on the display, nothing else mov
   it('the display’s own form names the touch size on its bar, its pills and its language button; its read-only copy does not', () => {
     const form = src('components/till/PublicConsentCapture.tsx');
     expect(DISPLAY_TOUCH).toBe('min-h-11');
-    expect(form).toContain('const touch = mirror ? undefined : DISPLAY_TOUCH;');
-    expect(form).toContain('<LanguageSwitcher variant="dark" buttonClassName={DISPLAY_TOUCH} />');
-    // SCRUM-1220 — the last step has Done alone (no Continue before it).
-    expect(form.match(/<Button [^>]*className=\{touch\}/g)).toHaveLength(4);
-    expect(form).toContain("'rounded-full border px-4 py-1.5 text-base font-semibold transition-colors', touch,");
+    expect(form).toContain('<LanguageSwitcher buttonClassName="min-h-11" />');
+    expect(form).toContain('!mirror && !prompt.completed && !submitted && <footer');
+    const css = src('components/till/dropoff.css');
+    expect(css).toMatch(/\.df-shell footer button \{ min-height: 44px;/);
+    expect(css).toMatch(/\.df-head nav button \{[^}]+min-height: 44px;/);
+    expect(css).toMatch(/\.df-card \.df-channel \{[^}]+height: clamp\(44px,/);
   });
 
   it('the till’s own customer half and the phone draw the form without it', () => {
@@ -161,7 +163,8 @@ describe('SCRUM-954 (6) — the phone till’s form scrolls its heading away', (
   it('on the phone: the heading and the form scroll as one part at phone width', () => {
     const html = under(createElement(ConsentCapture, { ...consentProps, onDone: () => undefined, phoneScroll: true }));
     expect(body(html)).toBe(`flex min-h-0 flex-1 flex-col relative ${PHONE_SCROLL}`);
-    expect(form(html)).toBe(`flex-1 space-y-5 overflow-y-auto px-8 pb-6 ${PHONE_SCROLL_FORM}`);
+    expect(form(html)).toContain('flex-1 space-y-5 overflow-y-auto px-8 pb-6');
+    expect(form(html)).toContain(PHONE_SCROLL_FORM);
     // SCRUM-963 — under 520 pixels of width, or of height (a phone held sideways).
     expect(PHONE_SCROLL).toBe('[@media(max-width:519.98px),(max-height:519.98px)]:overflow-y-auto');
     // The language button goes with the heading, inside the part that scrolls.
@@ -171,13 +174,15 @@ describe('SCRUM-954 (6) — the phone till’s form scrolls its heading away', (
   it('everywhere else exactly as before: the heading stands over the form’s own scrolling part', () => {
     const html = under(createElement(ConsentCapture, { ...consentProps, onDone: () => undefined }));
     expect(body(html)).toBe('flex min-h-0 flex-1 flex-col');
-    expect(form(html)).toBe('flex-1 space-y-5 overflow-y-auto px-8 pb-6');
+    expect(form(html)).toContain('flex-1 space-y-5 overflow-y-auto px-8 pb-6');
+    expect(form(html)).not.toContain(PHONE_SCROLL_FORM);
     expect(html.indexOf('absolute top-4 right-4 z-40')).toBeLessThan(html.indexOf('data-testid="consent-form-body"'));
   });
 
-  it('the phone till hands its form over with it; the counter till does not', () => {
+  it('the phone till hands over the shared form with its local camera', () => {
     const mobile = src('components/mobile/MobileTill.tsx');
-    expect(mobile).toMatch(/doneNotSaved=\{familyDoneNotSaved\}\r?\n[^\n]*\n\s*phoneScroll\r?\n/);
+    expect(mobile).toMatch(/case 'consent':\s*return <PublicConsentCapture[^>]+prompt=\{mobileForm\}/);
+    expect(mobile).toContain('localPhoto={{ saved: () => null, picture: superSlots.find');
     expect(src('pages/Till.tsx')).not.toContain('phoneScroll');
   });
 });
@@ -194,7 +199,7 @@ describe('SCRUM-954 (5) — the age picker reads the look of the screen it sits 
   });
 
   it('the family’s form and the saved-children review before it ask for it; the staff screens do not', () => {
-    expect(src('components/till/PublicConsentCapture.tsx')).toContain('disabled={locked} className="mt-2" matchSurface');
+    expect(src('components/till/PublicConsentCapture.tsx')).toContain('df-popup df-age-popup ${theme}');
     expect(src('components/till/ConsentCapture.tsx')).toContain('matchSurface={!staffScreen}');
     expect(src('components/shared/SavedChildrenReview.tsx')).toMatch(/className="mt-2"\r?\n[^\n]*\n\s*matchSurface\r?\n/);
     for (const file of ['components/till/SupervisionGate.tsx', 'components/till/AddDropOffModal.tsx']) {

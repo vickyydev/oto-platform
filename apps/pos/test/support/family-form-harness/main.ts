@@ -5,6 +5,7 @@ import { ConsentCapture } from '../../../src/components/till/ConsentCapture';
 import { PublicConsentCapture } from '../../../src/components/till/PublicConsentCapture';
 import { FORM_RECONNECTING_LINE } from '../../../src/components/till/consentFormLayout';
 import { HandToCustomer } from '../../../src/components/mobile/HandToCustomer';
+import { ManualDiscountModal } from '../../../src/components/shared/ManualDiscountModal';
 import { SavedChildrenReview } from '../../../src/components/shared/SavedChildrenReview';
 import { SupervisionGate, type SupervisedSlot } from '../../../src/components/till/SupervisionGate';
 import Display from '../../../src/pages/Display';
@@ -98,7 +99,7 @@ const policy: SupervisionPolicy = {
 
 const firstPrompt: ConsentPrompt = {
   kind: 'consent', requestId: 'zz-form-1', visitorId: 'zz-form-visitor',
-  slots: [{ id: 'zz-slot', name: query.get('short') === '1' ? 'ZZ TEST Mai' : '', ageYears: 6, requirement: 'drop_off', dateOfBirth: null, allergiesMedical: '', foodRestrictions: '',
+  slots: [{ id: 'zz-slot', name: query.get('short') === '1' ? 'ZZ TEST Mai' : '', ageYears: 6, requirement: 'drop_off', dateOfBirth: null, allergiesMedical: '', foodRestrictions: '', medicalNotes: '',
     ...(camera ? { photo: 'needed' as const } : {}) }],
   guardianName: '', guardianPhone: '+66898930001', contactChannel: 'whatsapp', contactConfirmed: false, familyStep: step,
   consentRequired: true, consentAcknowledged: false,
@@ -111,6 +112,17 @@ const firstPrompt: ConsentPrompt = {
   ...(query.get('short') === '1' ? { agreementsOnly: true } : {}),
   staffReady: false, canContinue: false, completed: false,
 };
+
+if (query.get('guestPhoto') === '1') {
+  firstPrompt.slots[0]!.saved = true;
+  firstPrompt.guardianName = 'ZZ TEST Guest';
+}
+
+if (query.get('readyForAgreements') === '1') {
+  firstPrompt.slots[0]!.name = 'ZZ TEST Child';
+  firstPrompt.guardianName = 'ZZ TEST Guardian';
+  firstPrompt.contactConfirmed = true;
+}
 
 if (query.get('siblings') === '1') {
   firstPrompt.slots = [...firstPrompt.slots, { ...firstPrompt.slots[0]!, id: 'zz-sibling' }];
@@ -129,7 +141,7 @@ function DisplayForm() {
       slots: current.slots.map((slot) => {
         const filled = action.slots.find((item) => item.id === slot.id);
         return filled ? { ...slot, name: filled.name, ageYears: filled.ageYears, dateOfBirth: filled.dateOfBirth,
-          allergiesMedical: filled.allergiesMedical, foodRestrictions: filled.foodRestrictions } : slot;
+          allergiesMedical: filled.allergiesMedical, foodRestrictions: filled.foodRestrictions, medicalNotes: filled.medicalNotes ?? slot.medicalNotes } : slot;
       }),
       guardianName: action.guardianName,
       ...(action.guardianPhone !== undefined ? { guardianPhone: action.guardianPhone } : {}),
@@ -146,7 +158,7 @@ function DisplayForm() {
     h('output', { id: 'till', className: 'sr-only' }, JSON.stringify({ prompt, heard })),
     h('div', { className: 'relative flex-1 min-h-0' },
       reconnecting ? h(ReconnectingLine) : null,
-      h(PublicConsentCapture, { prompt, busy: false, answerPending: false, onAction: take, sendPhoto: async () => 'zz-file' })));
+      h(PublicConsentCapture, { prompt, busy: false, answerPending: false, onAction: take, displayBearer: query.get('guestPhoto') === '1' ? 'fixture' : undefined, sendPhoto: async () => 'zz-file' })));
 }
 
 function ReconnectingLine() {
@@ -231,6 +243,8 @@ function PhoneForm() {
  */
 function ReviewScreen() {
   const { lang } = useLanguage();
+  const [confirmedIds, setConfirmedIds] = useState(['zz-review-b']);
+  const [continued, setContinued] = useState(false);
   const [names, setNames] = useState<Record<string, string>>({});
   const slots = [
     { id: 'zz-review-a', savedChildId: 'zz-saved-a', name: 'ZZ TEST Aya', age: '6', dateOfBirth: '2020-01-01' },
@@ -241,14 +255,15 @@ function ReviewScreen() {
     { id: 'zz-saved-a', childName: 'ZZ TEST Aya', dateOfBirth: '2020-01-01', childAge: 6 },
     { id: 'zz-saved-b', childName: 'ZZ TEST Ben', dateOfBirth: '2018-01-01', childAge: 8 },
   ];
+  if (continued) return h('div', { id: 'ready' }, 'Review complete');
   return h('div', { className: `${theme} h-[100dvh] w-full min-w-0 overflow-hidden bg-background text-foreground flex flex-col`, id: 'ready' },
     h('div', { className: 'flex-1 min-h-0' },
       h(SavedChildrenReview, {
         slots: slots.map(slot => ({ ...slot, name: names[slot.id] ?? slot.name })),
-        savedChildren: saved, confirmedIds: ['zz-review-b'], publicMode: true, lang, publicReferenceDate: '2026-11-13',
+        savedChildren: saved, confirmedIds, publicMode: true, lang, publicReferenceDate: '2026-11-13',
         onUpdateSlot: (id, patch) => { const name = patch.name; if (name !== undefined) setNames(previous => ({ ...previous, [id]: name })); },
-        onConfirmSlot: () => undefined, onAssignSaved: () => undefined, onMarkNew: () => undefined,
-        onRemoveSaved: () => undefined, onBack: () => undefined, onContinue: () => undefined, canContinue: false, onStaffHelp: () => undefined,
+        onConfirmSlot: id => setConfirmedIds(previous => [...previous, id]), onAssignSaved: () => undefined, onMarkNew: () => undefined,
+        onRemoveSaved: () => undefined, onBack: () => undefined, onContinue: () => setContinued(true), canContinue: confirmedIds.length === 2 && slots.every(slot => (names[slot.id] ?? slot.name).trim()), onStaffHelp: () => undefined,
       })));
 }
 
@@ -327,5 +342,8 @@ createRoot(document.getElementById('root')!).render(
   screen === 'paired'
     ? h(LanguageProvider, { storageKey: 'oto.display.language', children: h(PairedScreen) })
     : h(LanguageProvider, null,
-      screen === 'half' ? h(HalfForm) : screen === 'staff' ? h(StaffCopy) : screen === 'phone' ? h(PhoneForm) : screen === 'turn' ? h(TurnScreen) : screen === 'review' ? h(ReviewScreen)
+      screen === 'discount' ? h('div', { id: 'ready' }, 'ZZ TEST order', h(ManualDiscountModal, {
+        open: true, onOpenChange: () => undefined, subtotal: 100, lines: [], reasons: ['ZZ TEST'],
+        operatorId: 'zz-test', operatorName: 'ZZ TEST', onApply: () => undefined,
+      })) : screen === 'half' ? h(HalfForm) : screen === 'staff' ? h(StaffCopy) : screen === 'phone' ? h(PhoneForm) : screen === 'turn' ? h(TurnScreen) : screen === 'review' ? h(ReviewScreen)
         : screen === 'gate' ? h(GateScreen) : h(DisplayForm)));
