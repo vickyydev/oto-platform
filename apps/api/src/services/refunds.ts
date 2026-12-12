@@ -1,7 +1,7 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { assertPartyDepositHistory, partyRefundBalanceOf } from './party-deposit-balance';
 import { assertNoPendingExtensions, assertExtensionRefund, cancelSaleExtension } from './sale-extension-lifecycle';
-import { branch, device, paymentAttempt, refund, sale, saleLine, station } from '@oto/db';
+import { branch, device, paymentAttempt, product, refund, sale, saleLine, station } from '@oto/db';
 import {
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
   PAYMENT_ATTEMPT_TERMINAL_STATUSES,
@@ -457,8 +457,15 @@ export async function refundSale(
       earlierFullScope: !undo && row.refundedSatang >= row.grossSatang,
     }),
   );
-  for (const line of covered) {
-    if (line.kind === 'socks' && line.grossSatang > 0 && !restocked.has(line.id)) restock.add(line.id);
+  if (saleKind === 'ticket') {
+    const addOnIds = covered.flatMap(line => line.kind === 'addon' && line.productId && line.grossSatang > 0 ? [line.productId] : []);
+    const sockProducts = addOnIds.length ? await tx.select({ id: product.id }).from(product)
+      .where(and(eq(product.branchId, row.branchId), inArray(product.id, addOnIds), inArray(product.code, ['AO-SOCKS', 'AO-GRIPSOCKS']))) : [];
+    const sockIds = new Set(sockProducts.map(item => item.id));
+    for (const line of covered) {
+      const socks = line.kind === 'socks' || (line.kind === 'addon' && line.productId && sockIds.has(line.productId));
+      if (socks && line.grossSatang > 0 && !restocked.has(line.id)) restock.add(line.id);
+    }
   }
   const coveredIds = new Set(covered.map((l) => l.id));
   const lineEntries: RefundLineEntry[] = covered.map((l) => ({

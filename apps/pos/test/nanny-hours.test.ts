@@ -1,3 +1,4 @@
+import { resolveSupervisionOutcome } from '@/lib/supervision';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +10,14 @@ import type { CheckIn } from '@/types';
 beforeEach(() => { vi.stubGlobal('React', React); });
 
 describe('nanny care on a ticket', () => {
+  it('keeps the full consent and photo flow when a family chooses care above the minimum', () => {
+    for (const base of ['none', 'drop_off', 'nanny'] as const) {
+      expect(resolveSupervisionOutcome(base, false, false, true)).toEqual({ effective: 'nanny', service: 'nanny', needsConsent: true });
+    }
+    expect(resolveSupervisionOutcome('nanny', false, false).service).toBe('nanny');
+    expect(resolveSupervisionOutcome('none', false, false).service).toBeNull();
+  });
+
   it.each([1, 2, 8])('offers each whole hour up to the %i-hour admission', (hours) => {
     const markup = renderToStaticMarkup(React.createElement(NannyHoursSelect, {
       ticketHours: hours, fullDayHours: 8, value: hours, onChange: () => undefined,

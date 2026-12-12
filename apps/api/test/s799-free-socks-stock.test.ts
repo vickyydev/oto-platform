@@ -250,6 +250,28 @@ describe('Free Socks takes stock from the Regular Socks shelf', () => {
     await expectLedgerAddsUp();
   });
 
+  it('restocks only the refunded paid socks before the child is refunded and never restores them twice', async () => {
+    const before = await socksHeld();
+    const sale = await commit([ticket([{ id: regularSocks.id, quantity: 1 }])]);
+    expect(sale.statusCode, sale.body).toBe(200);
+    const saleId = sale.json().sale.id;
+    const closed = await call('POST', `/sales/${saleId}/finalise`, reception, { actionId: newId() });
+    expect(closed.statusCode, closed.body).toBe(200);
+    expect(await socksHeld()).toBe(before - 1);
+    const lines = await ctx.db.select().from(saleLine).where(eq(saleLine.saleId, saleId));
+    const socks = lines.find(line => line.productId === regularSocks.id)!;
+    const kid = lines.find(line => line.kind === 'kids')!;
+    const giveBack = (id: string) => call('POST', `/sales/${saleId}/refunds`, manager,
+      { mode: 'items', lineIds: [id], reason: 'ZZ TEST returned ticket part', actionId: newId() });
+    const part = await giveBack(socks.id);
+    expect(part.statusCode, part.body).toBe(200);
+    expect(part.json().refund.lines).toMatchObject([{ saleLineId: socks.id, restock: true }]);
+    expect(await socksHeld()).toBe(before);
+    expect((await giveBack(socks.id)).statusCode).toBe(409);
+    expect((await giveBack(kid.id)).statusCode).toBe(200);
+    expect(await socksHeld()).toBe(before);
+  });
+
   it('the box sells it from the same shelf with the link down: one more snapshot entry, the same stock item, after the owner', async () => {
     const snapshot = await stockCacheItem(ctx.db, { boxId: newId(), operatorId, branchId });
     const onShelf = snapshot.items.filter((e) => e.stockItemId === regularItemId);
