@@ -1,5 +1,21 @@
 # 12 December release
 
+## Evening till repair verification
+
+Production is on hold. At the last Render readback, the staging API and both till sites served `1d454c426f2450b01e4836730f7b5f702c6a52a0`. Reception checked the designated test till during the evening walkthrough. Another session held it. Reception signed out without taking the station.
+
+| Check | Result |
+| --- | --- |
+| Till regressions | Every one of the 43 test files that previously failed was run together on the integrated repairs. All 620 checks passed, with zero skips. |
+| Refunds and check-in | All 30 API refund and credit checks passed. The 20 supervision and pay-later API checks and 30 drop-off addition and pay-later till checks passed. |
+| Payment journeys | All 12 built Chromium journeys passed together against a disposable database, including online-paid drop-off and nanny check-in, refusal of a second charge on a cash-paid child, and food and shop payment recovery. An exact family-name match in the browser test prevents two similarly named synthetic families sharing a result. |
+| Contracts and build | Generated API types matched the server. All ten route contract checks passed. The POS app, server and test typechecks passed and the deployable till bundle built. |
+| Theme and submission | The guest form follows the till theme. The earlier simulated counter-box walk showed one completion after staff recorded the first-time child's photo. A separate local regression verified Retry after reception misses the final acknowledgement. [Light](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-local-care-light.png) and [dark](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-local-care-dark.png) pictures show a synthetic family on the care step. |
+| Shared staging walkthrough | The repaired build still needs the paired guest and counter edit, returning-family sale, and paid-order child addition through extra-time settlement. |
+
+The prior hosted build failed the POS test job and the typecheck job. Two test diagnostics passed a nullable button label to the assertion library. The corrected diagnostics keep the touch-target checks. The staged source and the repaired source have identical API runtime, migration and box files. Relative to main, the redesigned form carries forward staging's migration 0165, which adds the optional guardian LINE ID. The four approved form languages are English, Thai, Chinese and Russian. Selecting French shows English for the new form text.
+
+
 ## Section 0e handoff to Agent C
 
 **12 December 2026, section 0e. Daytime release held.** The applicable parts of `e640b70c3`, `b9e447f91` and `ca3c23271` landed on main at `e2d1d52231b920df6dd14bf99e9a02dec213f542`. The till gives its guest screen back before the next till page takes it. Agent C owns SCRUM-1292 and SCRUM-1293 and received the protected-file handoff on SCRUM-1292. The two local browser journeys and 161 API tests passed. Sixteen display reconnect tests and three saved-photo contract tests still fail on main. No deployment.
