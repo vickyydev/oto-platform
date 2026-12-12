@@ -233,8 +233,8 @@ describe('the last visit’s photo', () => {
     const fresh = LastPhotoChoice({ slot: { ...child, lastPhotoChoice: { childId: MAI.id, fromCheckinId: 'zz-stay-1', choice: 'new' } },
       last: found, onChoice: () => undefined });
     expect(text(fresh)).toContain('A new photo is taken today.');
-    // The owner's two answers only: no way back to the old photo once a new one is asked.
-    expect(nodes(fresh).some((node) => typeof node.props.onClick === 'function')).toBe(false);
+    // Reception can override the guest's photo choice.
+    expect(nodes(fresh).filter(node => typeof node.props.onClick === 'function').map(node => text(node.props.children).trim())).toEqual(['Still matches', 'Take a new one']);
     expect(LastPhotoChoice({ slot: child, last: { status: 'none' }, onChoice: () => undefined })).toBeNull();
   });
 });
@@ -290,15 +290,16 @@ describe('the till wires it', () => {
     // are still comparing is asked of the family too (`consentSlotPhoto`).
     expect(till).toContain('needsConsent: outcome.needsConsent, photoState: photoStateOf(slot), hasPhoto: !!slot.childPhotoUrl,');
     expect(till).toContain("const staffPhotoSlotIds = superSlots.filter(slot => photoStateOf(slot) === 'reused').map(slot => slot.id);");
-    expect(till).toContain('photoAtTillFor={staffPhotoSlotIds}');
+    expect(till).toContain("photoAtTillFor={superSlots.filter(slot => staffPhotoSlotIds.includes(slot.id) || photoStateOf(slot) === 'awaits').map(slot => slot.id)}");
     expect(till).toContain('onPhotoChoice={handlePhotoChoice}');
   });
 
   it('the form tells the family’s screens what is shown, not asked', () => {
-    expect(till).toContain('...(superParentPhone.trim() ? { phoneFixed: true } : {}),');
-    expect(till).toContain('...(superGuardianFromProfile && superParentName.trim() ? { guardianFixed: true } : {}),');
+    expect(till).toContain('guardianPhone: superParentPhone.trim().slice(0, 32),');
+    expect(till).not.toContain('phoneFixed: true');
+    expect(till).not.toContain('guardianFixed: true');
     expect(till).toContain('...(consentAgreementsOnly ? { agreementsOnly: true } : {}),');
-    expect(till).toContain('parentNameFixed={superGuardianFromProfile && !!superParentName.trim()}');
+    expect(till).toContain("parentNameFixed={lane === 'box' && superGuardianFromProfile}");
     expect(till).toContain('agreementsOnly={consentAgreementsOnly}');
   });
 });

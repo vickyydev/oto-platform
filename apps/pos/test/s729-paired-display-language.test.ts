@@ -63,15 +63,12 @@ describe.each(['en', 'ru', 'th'] as const)('the paired display page in %s', (lan
   beforeEach(() => { language.current = lang; });
   const t = tFor(lang);
 
-  it('greets and points to the staff screen in that language while there is nothing to show', async () => {
+  it('shows the English welcome while the paired till is idle', async () => {
     const view = mount();
     await settle();
-    expect(view.text()).toContain(t('display.idle.title'));
-    expect(view.text()).toContain(t('display.idle.followStaff'));
-    if (lang !== 'en') {
-      expect(view.text()).not.toContain('Welcome to OTO Park');
-      expect(view.text()).not.toContain('Please follow the staff screen');
-    }
+    expect(view.text()).toContain('display-waiting');
+    expect(view.text()).toContain('Our team will start your order in a moment.');
+    if (lang !== 'en') expect(view.text()).not.toContain(t('display.idle.title'));
     view.hook.unmount();
   });
 

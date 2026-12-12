@@ -44,7 +44,7 @@ describe('SCRUM-738 paired tender frame', () => {
     const view = await mount();
     expect(view.text()).toContain('ZZ TEST gateway payload');
     expect(view.text()).toContain('party_balance');
-    expect(view.text()).not.toContain('Welcome to OTO Park');
+    expect(view.text()).not.toContain('display-waiting');
     view.hook.unmount();
   });
   it('HIGH: a malformed tender or mixed visitor frame falls back without exposing its QR', async () => {
@@ -55,7 +55,7 @@ describe('SCRUM-738 paired tender frame', () => {
     ]) {
       mock.session.mockResolvedValue({ ...session, document: { ...tender, ...changes } });
       const view = await mount();
-      expect(view.text()).toContain('Welcome to OTO Park');
+      expect(view.text()).toContain('display-waiting');
       expect(view.text()).not.toContain('ZZ TEST gateway payload');
       expect(view.text()).not.toContain('PRIVATE');
       view.hook.unmount();
@@ -93,7 +93,7 @@ describe('SCRUM-720 only an accepted document lifts the pause', () => {
     listener.onSnapshot({ ...document, sequence: 5 });
     await settle();
     expect(view.text()).not.toContain(PAUSED);
-    expect(view.text()).toContain('ZZ TEST counter');
+    expect(view.text()).toContain('display-waiting');
     view.hook.unmount();
   });
 

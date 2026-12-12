@@ -38,7 +38,7 @@ describe('"Adults free", the starting choice, is exactly as before', () => {
       ['kids', 12, 12 * 250],
       ['adults-free', 2, 0],
     ]);
-    const quoted = localQuote([line], [], []).satang!;
+    const quoted = localQuote([line], [], [], { mode: 'weekday' }).satang!;
     const payload = buildCartPayload([line], [], [], identity, quoted, { mode: 'weekday' });
     expect(payload.lines[0]).not.toHaveProperty('groupAdultsPay');
     expect(payload.lines[0]).toMatchObject({ adults: 2, lineTotalSatang: 12 * 25_000 });
@@ -64,7 +64,7 @@ describe('"Adults pay": each accompanying adult at the ticket\'s adult price for
 
   it('the till sends the choice, and the platform\'s engine prices it to the same satang', () => {
     const line = { ...buildGroupLine(school, 12, 'g1', false, 2, true), lineTotal: 12 * 250 + 2 * 350 };
-    const quoted = localQuote([line], [], []).satang!;
+    const quoted = localQuote([line], [], [], { mode: 'weekday' }).satang!;
     const payload = buildCartPayload([line], [], [], identity, quoted, { mode: 'weekday' });
     expect(payload.lines[0]).toMatchObject({ kids: 12, adults: 2, groupAdultsPay: true });
     // No price for the adults travels: only the counts and the choice.

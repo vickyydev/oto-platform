@@ -79,7 +79,9 @@ describe('SCRUM-847: what a separate display is sent while the voucher price is 
     expect(readTicketDisplayView(document(held))).toBeNull();
     // `pages/Display.tsx` draws its waiting screen for exactly that: no view.
     const page = readFileSync(path.resolve(import.meta.dirname, '..', 'src', 'pages', 'Display.tsx'), 'utf8');
-    expect(page).toMatch(/<\/> : view && document \? <>[\s\S]*<\/> : <main[\s\S]*t\('display\.idle\.followStaff'\)/);
+    expect(page).toContain(`document?.stage === 'input' ? <main`);
+    expect(page).toContain("t('till.welcome.staffHelp')");
+    expect(page).toContain('</main> : waitingScreen}');
   });
 
   it('the price arriving sends the payment screen exactly as it was sent before', () => {

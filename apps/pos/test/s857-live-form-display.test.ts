@@ -8,7 +8,7 @@ import { renderHook } from './support/hooks';
 vi.mock('react', async (original) => ({ ...(await original<typeof import('react')>()), ...(await import('./support/hooks')) }));
 vi.mock('@/i18n/LanguageContext', () => ({ useLanguage: () => ({ lang: 'en', t: (key: string, vars?: Record<string, string | number>) =>
   vars ? `${key}:${Object.values(vars).join(',')}` : key }) }));
-beforeEach(() => { vi.stubGlobal('React', React); vi.useFakeTimers(); });
+beforeEach(() => { vi.stubGlobal('React', React); vi.stubGlobal('requestAnimationFrame', vi.fn()); vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 
 /**

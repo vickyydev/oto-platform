@@ -150,7 +150,7 @@ describe('SCRUM-1020 (2): an emptied note is never sent without the family\'s pl
     form.view.unmount();
   });
 
-  it('the tick sends the empty note with their word; the till then holds it, and Done is theirs to press', async () => {
+  it('the tick sends the empty note with their word; the till then holds it, and the guest sees completion', async () => {
     const form = open(promptOf());
     (form.byTest('consent-saved-allergies')[0]!.props.onChange as (v: string) => void)('');
     form.view.rerender(promptOf());
@@ -163,7 +163,7 @@ describe('SCRUM-1020 (2): an emptied note is never sent without the family\'s pl
     // The till's next copy: the note is empty on the family's word.
     const held = promptOf({ requestId: 'zz-1020-request-2', slots: [mai({ allergiesMedical: '', allergiesNone: true })] });
     form.view.rerender(held);
-    expect(form.byTest('public-consent-allergies-none')[0]!.props.checked).toBe(true);
+    expect(form.byTest('consent-finished')).toHaveLength(1);
     expect(form.text()).not.toContain('superviseConsent.careClearedLine');
     expect(form.button('common.done')!.props.disabled).toBe(false);
     form.view.unmount();

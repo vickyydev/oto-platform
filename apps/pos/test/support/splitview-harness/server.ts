@@ -56,6 +56,8 @@ export async function startSplitViewHarness(browser: Browser): Promise<SplitView
     if (!address) throw new Error('the split view measurement server did not start');
     const url = `http://127.0.0.1:${address.port}/test/support/splitview-harness/index.html`;
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    // The recorded comparison uses weekday prices. Keep timers live for layout and input.
+    await page.clock.setFixedTime(new Date('2026-12-09T05:00:00Z'));
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
     const settled = async (): Promise<Reading> => {

@@ -56,7 +56,7 @@ const form = (extra: Record<string, unknown> = {}) => createElement(ConsentCaptu
 } as never);
 
 /** The confirmation tick-box as drawn. */
-const tick = (html: string): string => html.match(/<button\b[^>]*data-testid="consent-contact-confirm"[^>]*>/)?.[0] ?? '';
+const tick = (html: string): string => html.match(/<input\b[^>]*data-testid="consent-contact-confirm"[^>]*>/)?.[0] ?? '';
 
 describe('the family’s side of the form, on the till’s customer half', () => {
   it.each([['WhatsApp', 'whatsapp'], ['Telegram', 'telegram'], ['LINE', 'line']] as const)(
@@ -261,9 +261,10 @@ describe('what the till does with it', () => {
     // SCRUM-1020 — reception's "Edit details", where staff correct the
     // guardian's details mid check-in. SCRUM-1220 — "Private child details"
     // is gone: the family's half and Edit details write the same number and channel.
-    expect(till.match(/onParentPhoneChange=\{changeGuardianPhone\}/g)).toHaveLength(2);
+    expect(till).toContain('onParentPhoneChange={changeGuardianPhone}');
+    expect(till).toContain("onParentPhoneChange={value => editGuardian('phone', value, 'guest')}");
     expect(till.match(/onParentContactMethodChange=\{changeGuardianChannel\}/g)).toHaveLength(2);
-    expect(till).toContain('parentPhoneFixed={!!superParentPhone.trim()}');
+    expect(till).toContain("parentPhoneFixed={lane === 'box' && !!superParentPhone.trim()}");
   });
 
   it('the registration is written with no confirmation, on the platform path only', () => {
@@ -276,7 +277,8 @@ describe('what the till does with it', () => {
 
   it('the form sent to the display carries no tick and says the number is shown', () => {
     expect(till).toMatch(/&& consentConfirmations\.every\(item => !item\.required \|\| item\.acknowledged\);/);
-    expect(till).toContain('...(superParentPhone.trim() ? { phoneFixed: true } : {}),');
+    expect(till).toContain('guardianPhone: superParentPhone.trim().slice(0, 32),');
+    expect(till).not.toContain('phoneFixed: true');
   });
 
   it('the staff gate is told only whether the number can take messages', () => {

@@ -433,8 +433,10 @@ describe('route guards (S2-01b)', () => {
       'POST /sales/:id/extensions/:extensionId/bands',
       'POST /sales/:id/extensions/:extensionId/pay-later',
       'POST /sales/:id/finalise',
+      'POST /sales/:id/finalise-band-credit',
       // SCRUM-774: parking a sale in Held sales and taking it back are online only, as its tender is.
       'POST /sales/:id/hold',
+      'POST /sales/:id/lines/:lineId/remove-free-socks',
       // SCRUM-779: the member a walk-in became joins their open sale, online only like the hold.
       'POST /sales/:id/member',
       // S2-11: a refund and a reprint are online-only, like the sale they correct.

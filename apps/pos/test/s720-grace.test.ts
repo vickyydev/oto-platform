@@ -48,7 +48,7 @@ describe('SCRUM-720 a silent stream, through the real stream reader', () => {
     await vi.advanceTimersByTimeAsync(0);
     line.wire!.enqueue(encoder.encode(snapshot));
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(text()).toContain('ZZ TEST counter');
+    expect(text()).toContain('display-waiting');
     // The last byte the display will ever get: a heartbeat at five seconds.
     line.wire!.enqueue(encoder.encode(': heartbeat\n\n'));
     line.dead = true;

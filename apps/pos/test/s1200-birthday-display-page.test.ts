@@ -78,7 +78,7 @@ describe('SCRUM-1200: the display page and a birthday booking', () => {
     const element = birthdayElement(page.tree());
     expect(element).not.toBeNull();
     expect(page.text()).toContain('ZZ TEST package');
-    expect(page.text()).not.toContain('Welcome to OTO Park');
+    expect(page.text()).not.toContain('display-waiting');
     expect(view.read).not.toHaveBeenCalled();
     page.hook.unmount();
   });
@@ -89,7 +89,7 @@ describe('SCRUM-1200: the display page and a birthday booking', () => {
       expect(birthdayElement(page.tree())).toBeNull();
       expect(page.text()).not.toContain('ZZ TEST package');
       expect(page.text()).not.toContain('ZZ TEST member');
-      expect(page.text()).toContain('Welcome to OTO Park');
+      expect(page.text()).toContain('display-waiting');
       page.hook.unmount();
     }
   });

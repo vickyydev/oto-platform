@@ -2037,6 +2037,7 @@ describe('the seam between this and the till', () => {
       '/sales/quote',
       '/sales/',
       '/sales/{id}/finalise',
+      '/sales/{id}/finalise-band-credit',
       // S2-10b — the till's cancel of a sale that took no money.
       '/sales/{id}/void',
       // SCRUM-774 — Hold sale / Save as partly paid, and taking a held sale back to a till.
@@ -2061,6 +2062,7 @@ describe('the seam between this and the till', () => {
       '/sales/{id}/undo-entry',
       '/sales/{id}/reprints',
       '/sales/{id}',
+      '/sales/{id}/lines/{lineId}/remove-free-socks',
       '/sales/{id}/extensions',
       '/sales/{id}/extensions/{extensionId}/bands',
       '/sales/{id}/extensions/{extensionId}/pay-later',
@@ -2145,8 +2147,10 @@ describe('the seam between this and the till', () => {
       // SCRUM-1223 — Pay later checks the branch on the sale row, as Add time does.
       'POST /sales/:id/extensions/:extensionId/pay-later pos:sale:create no-target',
       'POST /sales/:id/finalise pos:sale:update no-target',
+      'POST /sales/:id/finalise-band-credit pos:sale:update no-target',
       'POST /sales/:id/food-pickup/collect pos:sale:update no-target',
       'POST /sales/:id/hold pos:sale:update no-target',
+      'POST /sales/:id/lines/:lineId/remove-free-socks pos:refund:create no-target',
       // SCRUM-779 — the member joins the open sale, the branch checked on the row as for the hold.
       'POST /sales/:id/member pos:sale:update no-target',
       'POST /sales/:id/refunds pos:refund:create no-target',
