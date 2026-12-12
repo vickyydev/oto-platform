@@ -86,7 +86,7 @@ describe.skipIf(!markup)('SCRUM-880 — measured: one line, inside the box', () 
           const value = `+${dial}${'8'.repeat(n)}`;
           await page.place(`<div class="mx-auto w-full max-w-md">${readoutHtml(value)}</div>`, COLUMN, theme);
           const r = await page.page.evaluate(() => {
-            const box = document.querySelector('#markup div.h-16.flex-1') as HTMLElement;
+            const box = document.querySelector('#markup button.h-16.flex-1[aria-label]') as HTMLElement;
             const span = box.querySelector('span.whitespace-nowrap') as HTMLElement | null;
             const style = getComputedStyle(box);
             const b = box.getBoundingClientRect();
@@ -109,7 +109,7 @@ describe.skipIf(!markup)('SCRUM-880 — measured: one line, inside the box', () 
     const html = readoutHtml('+660898630041').replace(/(h-16 flex-1[^"]*)text-2xl/, '$1text-3xl').replace('<span class="whitespace-nowrap">', '<span>');
     await page.place(`<div class="mx-auto w-full max-w-md">${html}</div>`, COLUMN);
     const lines = await page.page.evaluate(() => {
-      const box = document.querySelector('#markup div.h-16.flex-1') as HTMLElement;
+      const box = document.querySelector('#markup button.h-16.flex-1[aria-label]') as HTMLElement;
       const span = box.querySelector('span') as HTMLElement;
       return Math.round(span.getBoundingClientRect().height / parseFloat(getComputedStyle(box).lineHeight));
     });

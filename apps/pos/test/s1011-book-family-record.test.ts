@@ -157,7 +157,7 @@ describe('SCRUM-1011 (3): the words', () => {
     expect(text).toContain("The changes you make here are saved to your family's record when you continue to payment, whether or not you pay");
     expect(text).toContain('“Remove from saved” takes a child off the record straight away.');
     expect(text).not.toContain('apply to this booking only');
-    expect(review('ru')).toContain(DICTIONARY['childReview.noteBooking']!.ru);
+    expect(review('ru')).toContain(DICTIONARY['childReview.noteSavedPhoto']!.ru);
   });
 
   it('every new or changed sentence is in every language of the dictionary', () => {

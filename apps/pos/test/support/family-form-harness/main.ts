@@ -99,7 +99,7 @@ const policy: SupervisionPolicy = {
 
 const firstPrompt: ConsentPrompt = {
   kind: 'consent', requestId: 'zz-form-1', visitorId: 'zz-form-visitor',
-  slots: [{ id: 'zz-slot', name: query.get('short') === '1' ? 'ZZ TEST Mai' : '', ageYears: 6, requirement: 'drop_off', dateOfBirth: null, allergiesMedical: '', foodRestrictions: '',
+  slots: [{ id: 'zz-slot', name: query.get('short') === '1' ? 'ZZ TEST Mai' : '', ageYears: 6, requirement: 'drop_off', dateOfBirth: null, allergiesMedical: '', foodRestrictions: '', medicalNotes: '',
     ...(camera ? { photo: 'needed' as const } : {}) }],
   guardianName: '', guardianPhone: '+66898930001', contactChannel: 'whatsapp', contactConfirmed: false, familyStep: step,
   consentRequired: true, consentAcknowledged: false,
@@ -116,6 +116,12 @@ const firstPrompt: ConsentPrompt = {
 if (query.get('guestPhoto') === '1') {
   firstPrompt.slots[0]!.saved = true;
   firstPrompt.guardianName = 'ZZ TEST Guest';
+}
+
+if (query.get('readyForAgreements') === '1') {
+  firstPrompt.slots[0]!.name = 'ZZ TEST Child';
+  firstPrompt.guardianName = 'ZZ TEST Guardian';
+  firstPrompt.contactConfirmed = true;
 }
 
 if (query.get('siblings') === '1') {
@@ -135,7 +141,7 @@ function DisplayForm() {
       slots: current.slots.map((slot) => {
         const filled = action.slots.find((item) => item.id === slot.id);
         return filled ? { ...slot, name: filled.name, ageYears: filled.ageYears, dateOfBirth: filled.dateOfBirth,
-          allergiesMedical: filled.allergiesMedical, foodRestrictions: filled.foodRestrictions } : slot;
+          allergiesMedical: filled.allergiesMedical, foodRestrictions: filled.foodRestrictions, medicalNotes: filled.medicalNotes ?? slot.medicalNotes } : slot;
       }),
       guardianName: action.guardianName,
       ...(action.guardianPhone !== undefined ? { guardianPhone: action.guardianPhone } : {}),

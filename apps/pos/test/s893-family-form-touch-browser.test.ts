@@ -42,11 +42,11 @@ const SHAPES = [
 const DISPLAY_FIELDS = [
   { step: 'children', testId: 'consent-child-name', till: (t: Till) => t.prompt.slots[0]!.name },
   { step: 'care', testId: 'consent-allergies', till: (t: Till) => t.prompt.slots[0]!.allergiesMedical },
-  { step: 'care', testId: 'consent-dietary', till: (t: Till) => t.prompt.slots[0]!.foodRestrictions },
-  { step: 'agreements', testId: 'consent-guardian', till: (t: Till) => t.prompt.guardianName },
+  { step: 'care', testId: 'consent-medical', till: (t: Till) => t.prompt.slots[0]!.medicalNotes },
+  { step: 'children', testId: 'consent-guardian', till: (t: Till) => t.prompt.guardianName },
 ] as const;
 interface Till {
-  prompt: { slots: { name: string; allergiesMedical: string; foodRestrictions: string }[]; guardianName: string };
+  prompt: { slots: { name: string; allergiesMedical: string; foodRestrictions: string; medicalNotes?: string }[]; guardianName: string };
   heard: { action: string; camera?: string } | null;
 }
 /** Room for a few taps and a live fill on a busy runner; each settles well inside it. */
@@ -107,15 +107,15 @@ describe.skipIf(!harness)('every box of the form on the paired display opens the
     }
   }
 
-  it('one set of keys at a time: the dietary box’s keys put the allergies box’s away', async () => {
+  it('moving from dietary and allergy notes to medical notes keeps one keyboard open', async () => {
     const page = await harness!.open('screen=display&keyboard=screen&step=care', { width: 600, height: 1024 });
     await page.getByTestId('consent-allergies').click();
     await expect.poll(() => keys(page).count()).toBe(1);
-    await page.getByTestId('consent-dietary').click();
+    await page.getByTestId('consent-medical').click();
     await expect.poll(() => keys(page).count()).toBe(1);
     const below = await page.evaluate(() => {
-      const dietary = document.querySelector('[data-testid="consent-dietary"]')!.getBoundingClientRect();
-      return document.querySelector('[data-testid="screen-keyboard"]')!.getBoundingClientRect().top >= dietary.bottom - 1;
+      const medical = document.querySelector('[data-testid="consent-medical"]')!.getBoundingClientRect();
+      return document.querySelector('[data-testid="screen-keyboard"]')!.getBoundingClientRect().top >= medical.bottom - 1;
     });
     expect(below).toBe(true);
   }, TAPS);
@@ -181,7 +181,8 @@ describe.skipIf(!harness)('the till’s own customer half with no keyboard (SCRU
 /** The heading's badge and the language button, as drawn. */
 async function headingClear(page: Page) {
   return page.evaluate(() => {
-    const badge = [...document.querySelectorAll('span')].find((span) => span.textContent === 'Playing with us today')!.getBoundingClientRect();
+    const heading = document.querySelector('.df-head h1') ?? [...document.querySelectorAll('span')].find((span) => span.textContent === 'Playing with us today');
+    const badge = heading!.getBoundingClientRect();
     const language = document.querySelector('[aria-label="Change language"]')!.getBoundingClientRect();
     const overlap = !(badge.right <= language.left || language.right <= badge.left || badge.bottom <= language.top || language.bottom <= badge.top);
     return { overlap, detail: `badge ${Math.round(badge.left)},${Math.round(badge.top)}-${Math.round(badge.right)},${Math.round(badge.bottom)} language ${Math.round(language.left)},${Math.round(language.top)}-${Math.round(language.right)},${Math.round(language.bottom)}` };
@@ -195,57 +196,20 @@ describe.skipIf(!harness)('at phone width (SCRUM-943 g)', () => {
     expect(clear.overlap, clear.detail).toBe(false);
   }, TAPS);
 
-  it('and at the counter display’s width nothing moved', async () => {
+  it('the counter display keeps its heading and wordmark clear of the language button', async () => {
     const page = await harness!.open('screen=display&step=children', { width: 600, height: 1024 });
-    const top = await page.evaluate(() => getComputedStyle([...document.querySelectorAll('span')]
-      .find((span) => span.textContent === 'Playing with us today')!.closest('div.shrink-0')!).paddingTop);
-    expect(top).toBe('32px');
+    const clear = await headingClear(page);
+    expect(clear.overlap, clear.detail).toBe(false);
+    const logo = await page.locator('.df-tools img').boundingBox();
+    const language = await page.getByRole('button', { name: 'Change language' }).boundingBox();
+    expect(logo!.width).toBeGreaterThan(0);
+    expect(logo!.x + logo!.width).toBeLessThanOrEqual(language!.x);
   }, TAPS);
 });
 
-/** WCAG contrast of an ink on a backdrop, the ink's own alpha laid over it. */
-function contrast(ink: number[], backdrop: number[]): number {
-  const [r, g, b, a = 1] = ink;
-  const laid = [r! * a + backdrop[0]! * (1 - a), g! * a + backdrop[1]! * (1 - a), b! * a + backdrop[2]! * (1 - a)];
-  const lum = (c: number[]) => {
-    const [x, y, z] = c.map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
-    return 0.2126 * x! + 0.7152 * y! + 0.0722 * z!;
-  };
-  const [hi, lo] = [lum(laid), lum(backdrop)].sort((p, q) => q - p);
-  return (hi! + 0.05) / (lo! + 0.05);
-}
-
-/**
- * The notice over the camera's frame, for a camera that is there but will not
- * start (`camera=busy`). SCRUM-1220 — a camera the browser refused no longer
- * shows it: that leaves the plain line (`cameraLine`), as no camera at all does.
- */
-async function cameraNotice(page: Page) {
-  await page.getByRole('button', { name: 'Take photo' }).click();
-  await page.getByTestId('camera-notice').waitFor({ timeout: 10_000 });
-  return page.evaluate(() => {
-    const parse = (value: string) => {
-      const found = value.match(/[\d.]+/g)!.map(Number);
-      return found.length === 3 ? [...found, 1] : found;
-    };
-    const notice = document.querySelector('[data-testid="camera-notice"]')!;
-    const [title, note] = [...notice.querySelectorAll('span')];
-    return {
-      title: parse(getComputedStyle(title!).color), note: parse(getComputedStyle(note!).color),
-      veil: parse(getComputedStyle(notice).backgroundColor), frame: parse(getComputedStyle(notice.parentElement!).backgroundColor),
-      words: `${title!.textContent} / ${note!.textContent}`,
-    };
-  });
-}
-
-/**
- * SCRUM-1220 — the plain line a refused camera, or none at all, leaves under
- * the photo's title: its words, its look, the presses left beside it, and its
- * ink against what lies under it at each stop of the form's gradient (read
- * back through a canvas, so any colour the browser computes is the sRGB it draws).
- */
+// Measure the camera handoff text against each stop of the actual form gradient.
 async function cameraLine(page: Page) {
-  await page.getByTestId('consent-photo-fallback').waitFor({ timeout: 10_000 });
+  await page.locator('.df-photo p').filter({ hasText: 'Our team will take your photo at the counter.' }).waitFor({ timeout: 10_000 });
   return page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 1; canvas.height = 1;
@@ -261,7 +225,7 @@ async function cameraLine(page: Page) {
       return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
     };
     const ratio = (a: number[], b: number[]) => { const [hi, lo] = [lum(a), lum(b)].sort((p, q) => q - p); return (hi! + 0.05) / (lo! + 0.05); };
-    const line = document.querySelector('[data-testid="consent-photo-fallback"]')!;
+    const line = document.querySelector('.df-photo p')!;
     // Each paint between the line and the form's gradient, the outermost first.
     const paints: string[] = [];
     let at: Element | null = line;
@@ -270,7 +234,7 @@ async function cameraLine(page: Page) {
     const style = getComputedStyle(line);
     return {
       words: line.textContent, look: [style.color, style.fontSize, style.backgroundColor],
-      presses: [...line.closest('[data-testid="consent-photo"]')!.querySelectorAll('button')].map((b) => b.textContent?.trim()),
+      presses: [...line.closest('.df-photo')!.querySelectorAll('button')].map((b) => b.textContent?.trim()),
       ratios: stops.map((stop) => {
         const back = paint([stop, ...paints]);
         return Math.round(ratio(paint([css(back), style.color]), back) * 100) / 100;
@@ -279,101 +243,40 @@ async function cameraLine(page: Page) {
   });
 }
 
-const REFUSED_LINE = 'Camera access blocked · Reception will take the photo of you both at the counter instead.';
-
-describe.skipIf(!harness)('the camera notice on the display (SCRUM-943 a, f)', () => {
-  /** The cream under the form on a light display (the middle of its gradient), and the dark one's. */
-  const CREAM = [255, 238, 222];
-  const lay = (top: number[], under: number[]) => {
-    const a = top[3] ?? 1;
-    return [0, 1, 2].map((i) => top[i]! * a + under[i]! * (1 - a));
-  };
-
-  it('on a light display a refused camera’s line reads, with no dead button; a camera that will not start: both lines, dark ink on a pale veil', async () => {
-    // SCRUM-1220 — refused: "Take photo" leaves the plain line, and nothing left to press.
-    const refused = await harness!.open('screen=display&step=care&theme=light&camera=refused', { width: 600, height: 1024 });
-    await refused.getByRole('button', { name: 'Take photo' }).click();
-    const line = await cameraLine(refused);
-    expect(line.words).toBe(REFUSED_LINE);
-    expect(line.presses).toEqual([]);
-    expect(line.ratios.length, JSON.stringify(line)).toBe(3);
-    for (const ratio of line.ratios) expect(ratio, JSON.stringify(line)).toBeGreaterThanOrEqual(4.5);
-    // The notice over the frame, where the camera is there but will not start.
-    const page = await harness!.open('screen=display&step=care&theme=light&camera=busy', { width: 600, height: 1024 });
-    const seen = await cameraNotice(page);
-    expect(seen.words).toBe('No camera available / Reception will take the photo of you both at the counter instead.');
-    const backdrop = lay(seen.veil, lay(seen.frame, CREAM));
-    expect(contrast(seen.title, backdrop)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(seen.note, backdrop)).toBeGreaterThanOrEqual(4.5);
-  }, TAPS);
-
-  it('on a dark display the look is as it was: a refused camera’s line is the no-camera line; the notice amber-300 on the frame, the note at half strength, no veil', async () => {
-    const size = { width: 600, height: 1024 };
-    const refused = await harness!.open('screen=display&step=care&theme=dark&camera=refused', size);
-    await refused.getByRole('button', { name: 'Take photo' }).click();
-    const line = await cameraLine(refused);
-    const none = await cameraLine(await harness!.open('screen=display&step=care&theme=dark&camera=none', size));
-    expect([line.words, none.words]).toEqual([REFUSED_LINE, 'No camera available · Reception will take the photo of you both at the counter instead.']);
-    expect(line.look).toEqual(none.look);
-    expect([line.presses, none.presses]).toEqual([[], []]);
-    for (const ratio of line.ratios) expect(ratio, JSON.stringify(line)).toBeGreaterThanOrEqual(4.5);
-    const page = await harness!.open('screen=display&step=care&theme=dark&camera=busy', size);
-    const seen = await cameraNotice(page);
-    // The very colour the notice's text-amber-300 drew: Tailwind's amber-300, as this browser computes it.
-    const amber300 = readFileSync(path.resolve(import.meta.dirname, '../node_modules/tailwindcss/theme.css'), 'utf8')
-      .match(/--color-amber-300: ([^;]+);/)![1]!;
-    const drawn = await page.evaluate((color) => {
-      const probe = document.createElement('span');
-      probe.style.color = color;
-      document.body.append(probe);
-      const computed = getComputedStyle(probe).color;
-      probe.remove();
-      return computed;
-    }, amber300);
-    expect(seen.title.slice(0, 3)).toEqual(drawn.match(/[\d.]+/g)!.map(Number).slice(0, 3));
-    expect(seen.veil[3]).toBe(0);
-    expect(seen.note[3]).toBeCloseTo(0.5, 2);
-  }, TAPS);
-
-  it('the till hears that the camera was refused, and that a display has none', async () => {
-    const refused = await harness!.open('screen=display&step=care&theme=dark&camera=refused', { width: 600, height: 1024 });
-    await refused.getByRole('button', { name: 'Take photo' }).click();
-    expect((await cameraLine(refused)).words).toBe(REFUSED_LINE);
-    await expect.poll(async () => (await till(refused)).heard?.camera, { timeout: 5_000 }).toBe('refused');
-    const none = await harness!.open('screen=display&step=care&camera=none', { width: 600, height: 1024 });
-    await expect.poll(async () => (await till(none)).heard?.camera, { timeout: 5_000 }).toBe('none');
-  }, TAPS);
+describe.skipIf(!harness)('the guest can read the camera handoff and the station receives its status', () => {
+  for (const theme of ['light', 'dark']) {
+    for (const camera of ['none', 'refused', 'busy']) {
+      it(`${theme}, camera ${camera}: tells the guest staff will take the photo`, async () => {
+        const page = await harness!.open(`screen=display&step=care&theme=${theme}&camera=${camera}`, { width: 600, height: 1024 });
+        if (camera !== 'none') await page.getByRole('button', { name: 'Take photo', exact: true }).click();
+        const line = await cameraLine(page);
+        expect(line.words).toBe('Our team will take your photo at the counter.');
+        expect(line.presses).toEqual([]);
+        expect(line.ratios.length).toBeGreaterThan(0);
+        for (const ratio of line.ratios) expect(ratio, JSON.stringify(line)).toBeGreaterThanOrEqual(4.5);
+        await expect.poll(async () => (await till(page)).heard?.camera, { timeout: 5_000 })
+          .toBe(camera === 'refused' ? 'refused' : 'none');
+      }, TAPS);
+    }
+  }
 });
 
 // --- SCRUM-954: the small points from the counter display and phone proofs ------------------
 
-describe.skipIf(!harness)('SCRUM-954 (2): one Done on the counter display', () => {
-  it('with the keys open the form’s Done is the only Done, and the keys’ own button is a plain key', async () => {
-    const page = await harness!.open('screen=display&keyboard=screen&step=agreements', { width: 600, height: 1024 });
+describe.skipIf(!harness)('SCRUM-954 (2): keyboard and form actions', () => {
+  it('Hide closes the keyboard and leaves the family on Details', async () => {
+    const page = await harness!.open('screen=display&keyboard=screen&step=children', { width: 600, height: 1024 });
     await page.getByTestId('consent-guardian').click();
-    await expect.poll(() => keys(page).count()).toBe(1);
-    const seen = await page.evaluate(() => {
-      const keyboard = document.querySelector('[data-testid="screen-keyboard"]')!;
-      const named = (name: string) => [...document.querySelectorAll('button')].filter((b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === name);
-      const done = named('Done');
-      const hide = keyboard.querySelector('[data-testid="screen-keyboard-hide"]')!;
-      const space = keyboard.querySelector('[aria-label="Space"]')!;
-      const paint = (el: Element) => getComputedStyle(el).backgroundColor;
-      return {
-        dones: done.length, doneInKeys: done.some((b) => keyboard.contains(b)),
-        hideName: hide.getAttribute('aria-label'), hideWords: hide.textContent?.trim(),
-        hidePaint: paint(hide), spacePaint: paint(space), donePaint: done[0] ? paint(done[0]) : '',
-      };
-    });
-    expect(seen.dones).toBe(1);
-    expect(seen.doneInKeys).toBe(false);
-    expect([seen.hideName, seen.hideWords]).toEqual(['Hide', 'Hide']);
-    // Drawn as Space is, not as the blue Done below.
-    expect(seen.hidePaint).toBe(seen.spacePaint);
-    expect(seen.hidePaint).not.toBe(seen.donePaint);
-    // It still puts the keys away.
-    await keys(page).getByRole('button', { name: 'Hide', exact: true }).click();
-    await expect.poll(() => keys(page).count()).toBe(0);
+    const keyboard = keys(page);
+    const hide = keyboard.getByRole('button', { name: 'Hide', exact: true });
+    expect(await hide.textContent()).toBe('Hide');
+    const plainKeyPaint = await keyboard.getByRole('button', { name: 'Space', exact: true }).evaluate(el => getComputedStyle(el).backgroundColor);
+    expect(await hide.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(plainKeyPaint);
+    expect(await keyboard.getByRole('button', { name: /Done|Continue/ }).count()).toBe(0);
+    await hide.click();
+    await expect.poll(() => keyboard.count()).toBe(0);
+    expect(await page.locator('[aria-current=step]').textContent()).toMatch(/Details/);
+    expect(await page.getByTestId('consent-done-bar').getByRole('button', { name: /Continue/ }).count()).toBe(1);
   }, TAPS);
 });
 
@@ -402,11 +305,10 @@ async function lineAndButton(page: Page, lang: 'en' | 'th') {
   }, LANGUAGE_BUTTON[lang]);
 }
 
-const headingTop = (page: Page) => page.evaluate(() => [...document.querySelectorAll('span')]
-  .find((span) => /^(Playing with us today|มาเล่นกับเราวันนี้)$/.test(span.textContent ?? ''))!.getBoundingClientRect().top);
+const headingTop = async (page: Page) => (await page.locator('.df-head h1').boundingBox())!.y;
 
 describe.skipIf(!harness)('SCRUM-954 (3): the reconnecting line leaves the language button in sight', () => {
-  for (const shape of SHAPES) {
+  for (const shape of [...SHAPES, { name: 'phone', width: 390, height: 844 }]) {
     it(`${shape.name}: the button is drawn over the line, the line's words clear of it, and the form not moved`, async () => {
       const page = await harness!.open('screen=display&keyboard=screen&step=agreements&reconnecting=1', shape);
       const seen = await lineAndButton(page, 'en');
@@ -453,13 +355,20 @@ describe.skipIf(!harness)('SCRUM-954 (4): every press of the display’s form is
   for (const shape of SHAPES) {
     for (const step of ['children', 'care', 'agreements'] as const) {
       it(`${shape.name}, ${step}: the bar's buttons, the step pills and the language button are 44px or taller`, async () => {
-        const page = await harness!.open(`screen=display&keyboard=screen&step=${step}`, shape);
+        const savedDetails = step === 'agreements' ? '&readyForAgreements=1' : '';
+        const page = await harness!.open(`screen=display&keyboard=screen&step=${step}${savedDetails}`, shape);
         const seen = await pressHeights(page);
         const detail = JSON.stringify(seen);
         expect(seen.language, detail).toBeGreaterThanOrEqual(44);
         expect(seen.pills, detail).toHaveLength(3);
         for (const pill of seen.pills) expect(pill, detail).toBeGreaterThanOrEqual(44);
-        expect(seen.barHeights.length, detail).toBeGreaterThanOrEqual(2);
+        expect(seen.barHeights, detail).toHaveLength(step === 'care' ? 2 : 1);
+        const current = page.getByTestId('consent-steps').locator('[aria-current="step"]');
+        expect(await current.textContent()).toMatch({ children: /1/, care: /2/, agreements: /3/ }[step]);
+        if (step === 'agreements') {
+          const agree = await page.getByRole('button', { name: 'Agree to all' }).boundingBox();
+          expect(agree!.height).toBeGreaterThanOrEqual(44);
+        }
         for (const press of seen.barHeights) expect(press, detail).toBeGreaterThanOrEqual(44);
       }, TAPS);
     }
@@ -476,11 +385,13 @@ describe.skipIf(!harness)('SCRUM-954 (4): every press of the display’s form is
 
 /** The age picker's look against the look of the screen its button sits on. */
 async function pickerLook(page: Page) {
-  await page.locator('button', { hasText: /yrs|Tap to set age/ }).first().click();
+  const newPicker = page.getByTestId('consent-age');
+  const trigger = await newPicker.count() ? newPicker : page.locator('button', { hasText: /yrs|Tap to set age/ }).first();
+  await trigger.click();
   await page.getByRole('dialog').waitFor({ timeout: 10_000 });
   return page.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]')!;
-    const trigger = [...document.querySelectorAll('button')].find((b) => /yrs|Tap to set age/.test(b.textContent ?? ''))!;
+    const trigger = document.querySelector('[data-testid="consent-age"]') ?? [...document.querySelectorAll('button')].find((b) => /yrs|Tap to set age/.test(b.textContent ?? ''))!;
     const token = (el: Element) => getComputedStyle(el).getPropertyValue('--background').trim();
     const surface = trigger.closest('.dark, .light');
     return { dialog: token(dialog), screen: token(trigger), surface: surface?.classList.contains('dark') ? 'dark' : 'light',
@@ -682,7 +593,11 @@ describe.skipIf(!harness)('SCRUM-963 (2): the language list reads on the display
       const detail = JSON.stringify(seen);
       expect(seen.list, detail).toEqual(await painted(page, tailwindColour('slate-900')));
       const [chosen, ...others] = seen.choices;
-      expect(chosen!.ink, detail).toEqual(seen.primary);
+      if (screen === 'half') expect(chosen!.ink, detail).toEqual(seen.primary);
+      else {
+        expect(chosen!.ratio, detail).toBeGreaterThanOrEqual(4.5);
+        for (const other of others) expect(other.back, detail).not.toEqual(chosen!.back);
+      }
       for (const other of others) expect(other.ratio, `${other.text}: ${detail}`).toBeGreaterThanOrEqual(4.5);
     }, TAPS);
   }
@@ -750,7 +665,7 @@ describe.skipIf(!harness)('SCRUM-963 (3): the returning family’s badges', () =
 });
 
 /** The age picker's own presses: its close, its crumbs and (after an age) its back. */
-async function pickerPresses(page: Page) {
+async function legacyPickerPresses(page: Page) {
   await page.locator('button', { hasText: /yrs|Tap to set age/ }).first().click();
   await page.getByRole('dialog').waitFor({ timeout: 10_000 });
   // Read once the dialog has finished opening (it zooms in from 95 per cent).
@@ -777,21 +692,27 @@ const channelHeights = (page: Page) => page.evaluate(() => ['WhatsApp', 'Telegra
 
 describe.skipIf(!harness)('SCRUM-963 (4): a finger’s presses on the display’s form', () => {
   for (const shape of SHAPES) {
-    it(`${shape.name}: the age picker’s close, crumbs and back are 44 pixels or more, and it fits the screen`, async () => {
-      const seen = await pickerPresses(await harness!.open('screen=display&keyboard=screen&step=children&theme=light', shape));
-      const detail = JSON.stringify(seen);
-      for (const step of [seen.atAge, seen.atMonth]) {
-        expect(step.close.width, detail).toBeGreaterThanOrEqual(44);
-        expect(step.close.height, detail).toBeGreaterThanOrEqual(44);
-        expect(step.crumbs, detail).toHaveLength(3);
-        for (const crumb of step.crumbs) {
-          expect(crumb.height, detail).toBeGreaterThanOrEqual(44);
-          expect(crumb.width, detail).toBeGreaterThanOrEqual(44);
-        }
-        expect(step.inWindow, detail).toBe(true);
+    it(`${shape.name}: the age grid fits and its controls are at least 44 pixels`, async () => {
+      const page = await harness!.open('screen=display&keyboard=screen&step=children&theme=light', shape);
+      await page.getByTestId('consent-age').click();
+      const dialog = page.getByRole('dialog');
+      await dialog.waitFor();
+      const older = dialog.getByRole('button', { name: /13.*17/ });
+      await older.click();
+      const lastAge = dialog.getByRole('button', { name: '17', exact: true });
+      await lastAge.waitFor();
+      const buttons = await dialog.getByRole('button').all();
+      expect(buttons.length).toBeGreaterThanOrEqual(19);
+      for (const button of buttons) {
+        const rect = await button.boundingBox();
+        expect(rect!.height, await button.textContent()).toBeGreaterThanOrEqual(44);
+        expect(rect!.width, await button.textContent()).toBeGreaterThanOrEqual(44);
       }
-      expect(seen.atMonth.back!.height, detail).toBeGreaterThanOrEqual(44);
-      expect(seen.atMonth.back!.width, detail).toBeGreaterThanOrEqual(44);
+      const rect = await dialog.boundingBox();
+      expect(rect!.y).toBeGreaterThanOrEqual(0);
+      expect(rect!.y + rect!.height).toBeLessThanOrEqual(shape.height);
+      await lastAge.click();
+      expect(await page.getByTestId('consent-age').textContent()).toContain('17');
     }, TAPS);
 
     it(`${shape.name}: WhatsApp, Telegram and LINE are 44 pixels tall`, async () => {
@@ -811,7 +732,7 @@ describe.skipIf(!harness)('SCRUM-963 (4): a finger’s presses on the display’
   it('the till’s own customer half at a desk keeps its sizes: crumbs 28, the close 16, back 36, the pills 28', async () => {
     const page = await harness!.open('screen=half', { width: 1180, height: 820 });
     expect(await channelHeights(page)).toEqual([28, 28, 28]);
-    const seen = await pickerPresses(page);
+    const seen = await legacyPickerPresses(page);
     expect(seen.atAge.close).toEqual({ width: 16, height: 16 });
     expect(seen.atAge.crumbs.map((c) => c.height)).toEqual([28, 28, 28]);
     expect(seen.atMonth.back).toEqual({ width: 36, height: 36 });
@@ -825,7 +746,7 @@ describe.skipIf(!harness)('SCRUM-963 (4): a finger’s presses on the display’
  */
 async function numberBoxClear(page: Page) {
   return page.evaluate(() => {
-    const box = Array.from(document.querySelectorAll('div')).find((el) => el.classList.contains('h-16') && el.textContent?.includes('8X XXX XXXX'))!;
+    const box = document.querySelector('button.h-16.flex-1[aria-label]')!;
     const button = document.querySelector('[aria-label="Change language"]')!;
     let scroller = box.parentElement;
     while (scroller && getComputedStyle(scroller).overflowY !== 'auto') scroller = scroller.parentElement;
