@@ -33,7 +33,7 @@ interface StationHeaderProps {
    * harness (Tickets, F&B, Shop): the "Customer screen" button at the right of
    * the row and its entry in Settings → Display.
    */
-  customerScreen?: CustomerScreenControl;
+  customerScreen?: CustomerScreenControl & { openWindow?: () => void };
 }
 
 /**
@@ -224,7 +224,7 @@ export function CustomerScreenButton({
   compact,
   iconOnly = false,
 }: {
-  control: CustomerScreenControl;
+  control: CustomerScreenControl & { openWindow?: () => void };
   compact: boolean;
   /** SCRUM-1236 — the top row draws the monitor icon alone, a square like its neighbours; "Customer screen" is its tooltip. */
   iconOnly?: boolean;
@@ -248,7 +248,7 @@ export function CustomerScreenButton({
     };
   }, [showNotice]);
 
-  if (!control.onToggle) return null;
+  if (!control.onToggle && !control.openWindow) return null;
   // SCRUM-1236 — on the row, a square like its neighbours (`--icon`: 44px, 36px under 1000px wide).
   const className = `shrink-0 flex items-center gap-2 rounded-[12px] border text-sm font-semibold transition-colors ${
     iconOnly ? 'h-(--icon) w-(--icon) justify-center narrow:rounded-[10px]' : 'h-11 px-3'
@@ -261,9 +261,10 @@ export function CustomerScreenButton({
       <div ref={wrapRef} className="relative shrink-0">
         <button
           type="button"
-          onClick={() => setNotice((open) => !open)}
+          onClick={control.openWindow ?? (() => setNotice((open) => !open))}
           aria-label="Customer screen: on the paired display"
-          aria-expanded={showNotice}
+          aria-haspopup={control.openWindow ? "dialog" : undefined}
+          aria-expanded={control.openWindow ? undefined : showNotice}
           title="Customer screen"
           className={className}
         >

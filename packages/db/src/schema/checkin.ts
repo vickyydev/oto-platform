@@ -363,6 +363,7 @@ export const registration = crm.table(
     guardianName: text('guardian_name').notNull(),
     /** E.164 when given. */
     guardianPhone: text('guardian_phone'),
+    guardianLineId: text('guardian_line_id'),
     contactChannel: text('contact_channel').notNull().default('whatsapp'),
     /**
      * SCRUM-857 — when the family confirmed that `guardian_phone` is the number

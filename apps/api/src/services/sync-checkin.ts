@@ -32,6 +32,7 @@ import {
   newId,
   normaliseBandCode,
   normalizePhone,
+  validateDropoffPhone,
   parseBandCode,
   prepaidPaidMismatchRefusal,
   verifyBandCode,
@@ -223,7 +224,8 @@ async function applyCheckinCreated(
   }
   let guardianPhone: string | null = null;
   if (payload.guardianPhone?.trim()) {
-    guardianPhone = normalizePhone(payload.guardianPhone);
+    const checked = validateDropoffPhone(payload.guardianPhone);
+    guardianPhone = checked.ok ? checked.e164 : normalizePhone(payload.guardianPhone);
     if (!guardianPhone) throw poison('SYNC_PHONE_INVALID', 'The guardian’s phone number is not usable');
   }
   const at = event.occurredAt;

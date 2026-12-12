@@ -64005,6 +64005,11 @@
                     "maxLength": 40,
                     "nullable": true
                   },
+                  "guardianLineId": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "nullable": true
+                  },
                   "contactChannel": {
                     "type": "string",
                     "enum": [

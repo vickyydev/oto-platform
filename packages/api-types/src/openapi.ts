@@ -25933,6 +25933,7 @@ export interface paths {
                         guardianName: string;
                         guestEdited?: ("name" | "phone")[];
                         guardianPhone?: string | null;
+                        guardianLineId?: string | null;
                         /**
                          * @default whatsapp
                          * @enum {string}

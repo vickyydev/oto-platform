@@ -27,6 +27,7 @@ export interface TicketGateDraft {
   guestEdited?: ('name' | 'phone')[];
   parentName: string;
   parentPhone: string;
+  guardianLineId?: string;
   parentChannel: ContactChannel;
   guardianFromProfile: boolean;
   visiting: string[] | null;

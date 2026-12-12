@@ -14,6 +14,8 @@
  * On-screen keypad: reuses NumberKeypad (kiosk) — no duplication of pad logic.
  */
 
+import { dropoffText } from '@/components/till/dropoffWords';
+import { dropoffDigitCount } from '@oto/shared';
 import { useState, useRef, useEffect } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -29,6 +31,8 @@ import { CONTACT_CHANNELS, CHANNEL_ICON, CHANNEL_COLOR, CHANNEL_LABEL, normalize
 import { useLanguage } from '@/i18n/LanguageContext';
 
 interface PhoneInputProps {
+  dropoff?: boolean;
+  onCountryOpen?: (open: boolean) => void;
   value: string;
   onChange: (next: string) => void;
   showKeypad?: boolean;
@@ -88,6 +92,8 @@ export function ChannelSelector({
             key={c}
             type="button"
             title={CHANNEL_LABEL[c]}
+            aria-label={CHANNEL_LABEL[c]}
+            aria-pressed={active}
             onClick={() => onChange(c)}
             className={cn(
               'flex items-center gap-1.5 rounded-full border font-semibold transition-colors',
@@ -158,7 +164,9 @@ function CountryPicker({
   onSelect,
   kiosk,
   translate,
+  onOpen,
 }: {
+  onOpen?: (open: boolean) => void;
   selected: CountryOption;
   onSelect: (c: CountryOption) => void;
   kiosk: boolean;
@@ -169,6 +177,7 @@ function CountryPicker({
   const noResultsLabel = translate ? t('phoneInput.noResults') : 'No results';
   const selectCountryLabel = translate ? t('phoneInput.selectCountry') : 'Select country code';
   const [open, setOpen] = useState(false);
+  useEffect(() => { onOpen?.(open); }, [open, onOpen]);
   const [query, setQuery] = useState('');
   const touchSearch = kioskFlags.screenKeyboard && (kiosk || translate);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -313,8 +322,10 @@ export function PhoneInput({
   onChannelChange,
   translate = false,
   channelClassName,
+  dropoff = false,
+  onCountryOpen,
 }: PhoneInputProps) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const resolvedLabel = label !== undefined ? label : translate ? t('phoneInput.label') : 'Phone Number';
   const nationalNumberPlaceholder = translate ? t('phoneInput.nationalNumberPlaceholder') : 'national number';
   const storedAsLabel = translate ? t('phoneInput.storedAs') : 'Stored as:';
@@ -338,10 +349,19 @@ export function PhoneInput({
   };
 
   const handleNationalNumberChange = (digits: string) => {
+    if (dropoff && digits.trimStart().startsWith('+')) {
+      const pasted = parseInternationalPhone(digits);
+      setCountry(pasted.country);
+      onChange(composePhone(pasted.country, pasted.nationalNumber));
+      return;
+    }
     const clean = digits.replace(/\D/g, '');
     onChange(composePhone(country, clean));
   };
 
+  const [padOpen, setPadOpen] = useState(false);
+  const digits = dropoffDigitCount(country.dialCode, nationalNumber);
+  const count = dropoff && <small aria-live="polite" className="df-digit-count">{digits.length} / {digits.target} {dropoffText(lang, 'digits')}</small>;
   if (showKeypad) {
     // Kiosk / customer-display mode: styled display + NumberKeypad (reused from till/)
     return (
@@ -349,10 +369,11 @@ export function PhoneInput({
         {resolvedLabel && <label className="text-foreground/70 text-lg">{resolvedLabel}</label>}
 
         <div className="flex items-stretch gap-2">
-          <CountryPicker selected={country} onSelect={handleCountryChange} kiosk translate={translate} />
+          <CountryPicker selected={country} onSelect={handleCountryChange} onOpen={onCountryOpen} kiosk translate={translate} />
 
           {/* Number display */}
-          <div className={cn('h-16 flex-1 rounded-2xl bg-foreground/5 border border-foreground/10 flex items-center px-5 font-bold tracking-wider select-none', keypadReadoutSize(country.dialCode, nationalNumber))}>
+          <button type="button" disabled={disabled || !dropoff} aria-expanded={dropoff ? padOpen : undefined}
+            aria-label={resolvedLabel || t('phoneInput.label')} onClick={() => setPadOpen(open => !open)} className={cn('h-16 flex-1 rounded-2xl bg-foreground/5 border border-foreground/10 flex items-center px-5 font-bold tracking-wider select-none', keypadReadoutSize(country.dialCode, nationalNumber))}>
             {nationalNumber ? (
               <span className="whitespace-nowrap">
                 <span className="text-foreground/50">+{country.dialCode} </span>
@@ -363,17 +384,18 @@ export function PhoneInput({
                 {country.dialCode === '66' ? '8X XXX XXXX' : nationalNumberPlaceholder}
               </span>
             )}
-          </div>
+          </button>
         </div>
+        {count}
 
         {/* Reuse NumberKeypad from till/ — drives the national-number portion */}
-        <NumberKeypad
+        {(!dropoff || padOpen) && <NumberKeypad
           value={nationalNumber}
           onChange={handleNationalNumberChange}
           maxLength={15}
           clearLabel={translate ? t('display.keypad.clear') : 'Clear'}
           backspaceLabel={translate ? t('display.keyboard.backspace') : 'Backspace'}
-        />
+        />}
 
         {showChannelSelector && (
           <ChannelSelector channel={channel} onChange={onChannelChange!} kiosk pillClassName={channelClassName} />
@@ -391,9 +413,10 @@ export function PhoneInput({
         </label>
       )}
       <div className="flex items-center gap-2">
-        <CountryPicker selected={country} onSelect={handleCountryChange} kiosk={false} translate={translate} />
+        <CountryPicker selected={country} onSelect={handleCountryChange} onOpen={onCountryOpen} kiosk={false} translate={translate} />
         <input
           type="tel"
+          aria-label={resolvedLabel || t('phoneInput.label')}
           inputMode="numeric"
           value={nationalNumber}
           onChange={(e) => handleNationalNumberChange(e.target.value)}
@@ -411,7 +434,8 @@ export function PhoneInput({
       {showChannelSelector && (
         <ChannelSelector channel={channel} onChange={onChannelChange!} kiosk={false} pillClassName={channelClassName} />
       )}
-      {value && (
+      {count}
+      {value && !dropoff && (
         <p className="text-xs text-muted-foreground">
           {storedAsLabel} <span className="font-mono">{storedPhoneHint(value)}</span>
         </p>

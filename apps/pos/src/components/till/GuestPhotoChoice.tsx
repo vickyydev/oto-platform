@@ -1,3 +1,4 @@
+import type { ApiBody, ApiResponse } from '@oto/api-types';
 import { useEffect, useRef, useState } from 'react';
 import { newId } from '@oto/shared';
 import { api, idemKey } from '@/api/client';
@@ -5,16 +6,25 @@ import { displayRequest } from '@/api/display';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { Button } from '@/components/ui/button';
 
-type Choice = 'matches' | 'new';
-type Offer = { generation: string; choice: Choice | null };
-type Answer = { offer: Offer | null };
+type Offer = NonNullable<ApiResponse<'/display/guest-photo', 'get'>['offer']>;
+type Choice = NonNullable<Offer['choice']>;
 
-export function SavedPhotoButtons({ url, choice, disabled, onChoose }: {
+export function SavedPhotoButtons({ url, choice, disabled, onChoose, registerMatch }: {
+  registerMatch?: (accept: (() => void) | null) => void;
   url: string; choice: Choice | null; disabled?: boolean; onChoose: (value: Choice) => void;
 }) {
   const { t } = useLanguage();
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const choose = useRef(onChoose);
+  choose.current = onChoose;
+  const register = useRef(registerMatch);
+  register.current = registerMatch;
+  useEffect(() => {
+    register.current?.(loaded === url && !choice && !disabled ? () => choose.current('matches') : null);
+    return () => register.current?.(null);
+  }, [loaded, url, choice, disabled]);
   return <div className="space-y-3" data-testid="guest-saved-photo">
-    <img src={url} alt={t('guestPhoto.previous')} className="max-h-48 max-w-full rounded-xl object-contain" />
+    <img src={url} onLoad={() => setLoaded(url)} alt={t('guestPhoto.previous')} className="max-h-48 max-w-full rounded-xl object-contain" />
     <div className="flex flex-wrap gap-3">
       {(['matches', 'new'] as const).map(value => <Button key={value} type="button" disabled={disabled}
         aria-pressed={choice === value} variant={choice === value ? 'default' : 'outline'} className="min-h-14 px-5 text-lg"
@@ -25,7 +35,8 @@ export function SavedPhotoButtons({ url, choice, disabled, onChoose }: {
 
 /** The box continues to carry its existing consent form. The paired screen
  * reads the private preview separately, with its own display credential. */
-export function PairedSavedPhoto({ bearer, visitorId, slotId, revision, disabled, onPending }: {
+export function PairedSavedPhoto({ bearer, visitorId, slotId, revision, disabled, onPending, registerMatch }: {
+  registerMatch?: (accept: (() => void) | null) => void;
   bearer: string; visitorId: string; slotId: string; revision: string; disabled: boolean; onPending: (pending: boolean) => void;
 }) {
   const { t } = useLanguage();
@@ -37,7 +48,7 @@ export function PairedSavedPhoto({ bearer, visitorId, slotId, revision, disabled
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     const abort = new AbortController();
-    displayRequest<Answer>(bearer, 'GET', '/guest-photo?' + query, undefined, abort.signal)
+    displayRequest<ApiResponse<'/display/guest-photo', 'get'>>(bearer, 'GET', '/guest-photo?' + query, undefined, abort.signal)
       .then(result => { if (!abort.signal.aborted) setOffer(result.offer); })
       .catch(() => { if (!abort.signal.aborted) setOffer(null); });
     return () => abort.abort();
@@ -50,7 +61,7 @@ export function PairedSavedPhoto({ bearer, visitorId, slotId, revision, disabled
   useEffect(() => {
     if (!generation) return;
     const abort = new AbortController();
-    displayRequest<{ url: string }>(bearer, 'GET', '/guest-photo/preview?' + query + '&generation=' + generation, undefined, abort.signal)
+    displayRequest<ApiResponse<'/display/guest-photo/preview', 'get'>>(bearer, 'GET', '/guest-photo/preview?' + query + '&generation=' + generation, undefined, abort.signal)
       .then(result => { if (!abort.signal.aborted) { setPreview({ generation, url: result.url }); setFailed(false); } })
       .catch(() => { if (!abort.signal.aborted) setFailed(true); });
     return () => abort.abort();
@@ -67,7 +78,7 @@ export function PairedSavedPhoto({ bearer, visitorId, slotId, revision, disabled
     finally { setPending(false); }
   };
   return <div>
-    {preview && preview.generation === generation && <SavedPhotoButtons url={preview.url} choice={offer.choice}
+    {preview && preview.generation === generation && <SavedPhotoButtons url={preview.url} choice={offer.choice} registerMatch={registerMatch}
       disabled={disabled || pending || offer.choice !== null} onChoose={value => { void choose(value); }} />}
     {failed && <Button variant="outline" onClick={() => setRetry(n => n + 1)}>{t('guestPhoto.retry')}</Button>}
   </div>;
@@ -83,10 +94,12 @@ export function PublishSavedPhoto({ stationId, visitorId, slotId, childId, fileI
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     let generation = newId();
-    const path = '/stations/' + encodeURIComponent(stationId) + '/guest-photo';
     const form = { visitorId, slotId };
     const query = new URLSearchParams(form).toString();
-    const post = (offer: object) => api.post(path, { ...form, offer }, { idempotencyKey: idemKey() });
+    const post = (offer: ApiBody<'/stations/{id}/guest-photo', 'post'>['offer']) =>
+      api.post<ApiResponse<'/stations/{id}/guest-photo', 'post'>>(
+        `/stations/${encodeURIComponent(stationId)}/guest-photo`, { ...form, offer }, { idempotencyKey: idemKey() },
+      );
     const close = (id: string) => post({ close: id }).catch(() => undefined);
     async function sync(publish: boolean) {
       try {
@@ -96,7 +109,9 @@ export function PublishSavedPhoto({ stationId, visitorId, slotId, childId, fileI
           callbacks.current.onReady();
         }
         if (!choice) {
-          const result = await api.get<Answer>(path + '?' + query);
+          const result = await api.get<ApiResponse<'/stations/{id}/guest-photo', 'get'>>(
+            `/stations/${encodeURIComponent(stationId)}/guest-photo?${query}`,
+          );
           if (stopped) return;
           if (!result.offer) { generation = newId(); timer = setTimeout(() => void sync(true), 1000); return; }
           if (result.offer.generation !== generation) return;

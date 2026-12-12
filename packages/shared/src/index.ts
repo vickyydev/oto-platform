@@ -2,6 +2,7 @@ export * from './ids';
 export * from './inbox-access';
 export * from './money';
 export * from './phone';
+export * from './dropoff-phone';
 export * from './dates';
 export * from './business-date';
 export * from './pricing-mode';

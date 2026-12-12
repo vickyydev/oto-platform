@@ -1,4 +1,4 @@
-import { normalizePhone, validateMessagingPhone, type ConsentAction, type ConsentFormStep, type FilledConsentSlot } from '@oto/shared';
+import { validateDropoffPhone, type ConsentAction, type ConsentFormStep, type FilledConsentSlot } from '@oto/shared';
 import type { SupervisedSlot } from '@/components/till/SupervisionGate';
 import { displayCarePatch } from '@/lib/displayCareNotes';
 import { slotFoodFromFamily } from '@/lib/dropOffFoodCredit';
@@ -45,12 +45,27 @@ export function consentSlotPatches(
       name: child.name,
       dateOfBirth: child.dateOfBirth ?? undefined,
       age: child.ageYears === null ? '' : String(child.ageYears),
-      ...(slot.savedChildId ? savedCare : { allergiesMedical: child.allergiesMedical, foodRestrictions: child.foodRestrictions }),
+      ...(slot.savedChildId ? savedCare : { allergiesMedical: child.allergiesMedical, foodRestrictions: child.foodRestrictions, ...(child.medicalNotes !== undefined ? { medicalNotes: child.medicalNotes } : {}) }),
       ...food,
       ...(child.orderWithIncludedCredit !== undefined ? { orderWithIncludedCredit: child.orderWithIncludedCredit } : {}),
     };
     return [{ id: slot.id, patch }];
   });
+}
+
+/** The visit has one care-note field. Keep both answers available to reception. */
+export function visitCareNote(slot: Pick<SupervisedSlot, 'allergiesMedical' | 'medicalNotes'>): string | null {
+  const notes = [slot.allergiesMedical.trim(), slot.medicalNotes?.trim()].filter(Boolean);
+  return [...new Set(notes)].join('\n').slice(0, 1000) || null;
+}
+
+/** Apply only what staff changed, preserving concurrent edits on other fields. */
+export function staffConsentSlotChange(slots: SupervisedSlot[], before: FilledConsentSlot, after: FilledConsentSlot, care?: DisplayCareContext): Partial<SupervisedSlot> {
+  const previous = consentSlotPatches(slots, [before], care)[0]?.patch;
+  const next = consentSlotPatches(slots, [after], care)[0]?.patch;
+  if (!previous || !next) return {};
+  return Object.fromEntries(Object.entries(next).filter(([key, value]) =>
+    JSON.stringify(previous[key as keyof SupervisedSlot]) !== JSON.stringify(value)));
 }
 
 /**
@@ -73,7 +88,8 @@ export interface DisplayCareContext {
  */
 export function consentFormPhone(typed: string): string {
   const trimmed = typed.trim();
-  return (normalizePhone(trimmed) ?? trimmed).slice(0, 32);
+  const checked = validateDropoffPhone(trimmed);
+  return (checked.ok ? checked.e164 : trimmed).slice(0, 32);
 }
 
 /**
@@ -137,7 +153,7 @@ export function contactChangeWithdraws(
  * messages (the shared check, which the api repeats). Null when it can.
  */
 export function messagingPhoneProblem(phone: string): 'empty' | 'invalid' | null {
-  const checked = validateMessagingPhone(phone);
+  const checked = validateDropoffPhone(phone);
   if (checked.ok) return null;
   return checked.problem === 'empty' ? 'empty' : 'invalid';
 }
@@ -160,6 +176,7 @@ export interface ConsentFormTill {
   setGuardianName: (name: string) => void;
   setGuardianPhone: (phone: string) => void;
   /** SCRUM-863 — the channel the check-in confirmation goes to, as the family chose it on the form. */
+  setLineId?: (value: string) => void;
   setContactChannel: (channel: ContactChannel) => void;
   setConsentAcknowledged: (value: boolean) => void;
   setAcknowledgedConfirmationIds: (ids: string[]) => void;
@@ -252,6 +269,7 @@ export function takeConsentAction(action: ConsentAction, till: ConsentFormTill):
       const phone = consentFormPhone(action.guardianPhone);
       if (phone !== till.guardianPhone.trim()) till.setGuardianPhone(phone);
     }
+    if (action.guardianLineId !== undefined) till.setLineId?.(action.guardianLineId);
     if (action.contactChannel !== undefined) till.setContactChannel(action.contactChannel);
     // SCRUM-857 — where the family is on their screen; a step from a display
     // (or a station between) that does not send it leaves the till not knowing.

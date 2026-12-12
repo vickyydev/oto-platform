@@ -26,10 +26,16 @@ const standard: Record<string, Record<GuestLanguage, string>> = {
   },
 };
 
+const previousWording: Record<string, string> = {
+  'confirm-15min': 'I will remain within 15 minutes of the venue',
+  'confirm-no-refund': 'I understand early pickup does not qualify for refund',
+  'confirm-evac': 'I acknowledge the emergency evacuation point',
+};
+
 export function confirmationText(item: Confirmation, lang: SupportedLang = 'en'): string {
   if (lang === 'en') return item.text;
   const custom = item.translations?.[lang]?.trim();
   if (custom) return custom;
   const original = DEFAULT_SUPERVISION_POLICY.confirmations.find(line => line.id === item.id);
-  return original?.text === item.text ? standard[item.id]?.[lang] ?? item.text : item.text;
+  return original?.text === item.text || previousWording[item.id] === item.text ? standard[item.id]?.[lang] ?? item.text : item.text;
 }

@@ -35,7 +35,7 @@ import {
   getRateModeForDate,
   newId,
   normalizePhone,
-  validateMessagingPhone,
+  validateDropoffPhone,
   parseDayStart,
   prepaidItemNotOnMenuRefusal,
   prepaidItemPriceRefusal,
@@ -250,6 +250,7 @@ export interface RegistrationView {
   memberId: string | null;
   guardianName: string;
   guardianPhone: string | null;
+  guardianLineId?: string | null;
   contactChannel: string;
   /** SCRUM-857 — when the family confirmed the number for the channel, and who gave the tick. Null when it was not taken. */
   contactConfirmedAt: string | null;
@@ -299,6 +300,7 @@ async function registrationViewOf(db: Exec, row: RegistrationRow): Promise<Regis
     memberId: row.memberId,
     guardianName: row.guardianName,
     guardianPhone: row.guardianPhone,
+    guardianLineId: row.guardianLineId,
     contactChannel: row.contactChannel,
     contactConfirmedAt: row.contactConfirmedAt?.toISOString() ?? null,
     contactConfirmedBy: row.contactConfirmedBy ?? null,
@@ -805,8 +807,8 @@ export async function createRegistration(
   // the family confirms it; this is the api's own check behind it.
   let guardianPhone: string | null = null;
   if (input.guardianPhone?.trim()) {
-    const checked = validateMessagingPhone(input.guardianPhone);
-    if (!checked.ok) throw errors.badRequest(messagingPhoneRefusal(checked.problem));
+    const checked = validateDropoffPhone(input.guardianPhone);
+    if (!checked.ok) throw errors.badRequest('Check the number of digits for the selected country.');
     guardianPhone = checked.e164;
   }
   // The family's confirmation names a number that is there, and is not from
@@ -826,6 +828,7 @@ export async function createRegistration(
     memberId: input.memberId ?? null,
     guardianName: input.guardianName.trim(),
     guardianPhone,
+    guardianLineId: input.contactChannel === 'line' ? input.guardianLineId?.trim() || null : null,
     contactChannel: input.contactChannel,
     contactConfirmedAt: confirmedAt,
     contactConfirmedBy: confirmation?.by ?? null,
@@ -2336,16 +2339,12 @@ export async function editCheckin(
     let phone = reg.guardianPhone;
     if (input.guardianPhone !== undefined) {
       if (input.guardianPhone?.trim()) {
-        phone = normalizePhone(input.guardianPhone);
-        if (!phone) throw errors.badRequest("That phone number doesn't look right — check it with the guardian.");
-        // SCRUM-914 — a new number is held to the form's rule: one the park
-        // can message the family on (not a landline or a service line). The
-        // number already on the registration, sent back unchanged, is kept.
-        if (phone !== reg.guardianPhone) {
-          const checked = validateMessagingPhone(input.guardianPhone);
-          if (!checked.ok) throw errors.badRequest(messagingPhoneRefusal(checked.problem));
-          phone = checked.e164;
+        const checked = validateDropoffPhone(input.guardianPhone);
+        if (checked.ok) phone = checked.e164;
+        else if (normalizePhone(input.guardianPhone) !== reg.guardianPhone || !reg.guardianPhone) {
+          throw errors.badRequest('Check the number of digits for the selected country.');
         }
+
       } else {
         phone = null;
       }
