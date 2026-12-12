@@ -13,6 +13,47 @@ apply. Where the two differ, this file wins.
 Decisions and pictures: [owner-review-20261212/PLAN.md](../progress/plans/owner-review-20261212/PLAN.md)
 and each Jira ticket. Read the ticket's comments before building: the owner's answers are there.
 
+## 0a. Morning release before opening (owner's go, 12 Dec 08:45)
+
+The owner wants the screen-only fixes live **before the park opens at 10:00**. This is his go for
+one production release of **pos and pos-web only**, under these conditions. Agent A runs it.
+
+| Ticket | What |
+|---|---|
+| SCRUM-1279 | F&B payment: "Add wristband credit" on its own row; Cash, Card, PromptPay in one row |
+| SCRUM-1274 | F&B tabs button beside "Waiting for pickup" on History |
+| SCRUM-1271 | Tap the words to tick, on the till and the customer display |
+| SCRUM-1283 | Drop-off form scrolls to the next empty required field and highlights it |
+| SCRUM-1272 | After the last Confirm the form moves on by itself (1 second at most) |
+| SCRUM-1262 | Add time note wording |
+| SCRUM-1285 | Customer display: waiting screen instead of the lock screen (English only); language choice keeps its old layout with an English heading |
+| SCRUM-1284 | iPad keyboard opens on the discount field; windows sit above the keyboard (moved from Agent B to Agent A for this morning) |
+
+**Rules for the morning release:**
+
+1. **Screens only.** No api change, no migration and no `packages/box-agent` change. If a ticket
+   turns out to need the server, it moves to tonight. The production api stays on `09576cd73`.
+2. **09:15: last landing.** Land whatever is finished and checked by then. Anything not ready
+   waits for tonight. Never rush a half-built change in.
+3. **09:15 to 09:25:** deploy staging pos and pos-web at the main tip **X**, then walk every
+   morning ticket there. Take pictures, and follow the staging rules in section 0 (no Charge, no
+   prints).
+4. **By 09:30:** deploy **production pos and pos-web only**, at X. Do not deploy anything else:
+   no api, console, launcher, oto-app or radar. **Nothing goes to production after 09:40.** If X
+   is not out by then, the morning release is cancelled and everything goes out tonight.
+5. **Check:** the production till page loads in a browser (not on a till) and serves X. Then
+   write the time it went out on each ticket. The tills, F&B iPads and displays take the new
+   version through the till's own updater: a till offers "A new version of the till is ready",
+   never reloads during a sale, and displays update when idle. Nobody restarts a box or a kiosk.
+6. **Rollback is approved in advance.** If a till or display misbehaves after the release,
+   redeploy production pos and pos-web at `09576cd73` straight away, then tell the owner.
+7. Agent B does not deploy staging pos or api before 09:40. It works on Part 1 (staging oto-app
+   only).
+
+Everything else in this plan stays as written for tonight. That includes SCRUM-1273 and SCRUM-1280
+(they need the server), SCRUM-1275 (finding a family's orders by phone needs the server),
+SCRUM-1281 and SCRUM-1277.
+
 ## 0. The park is live and busy today
 
 The park opens at 10:00 on the production POS, Saturday, a busy day. Stability comes first.
@@ -31,7 +72,7 @@ The park opens at 10:00 on the production POS, Saturday, a busy day. Stability c
 | Agent | Work, in order | Staging services it deploys |
 |---|---|---|
 | **A, tills** | SCRUM-1279, 1271, 1274, 1262, 1281, the drop-off form group (1283, 1272, 1273, 1280), 1277, 1285, 1278, 1282, 1276, 1275 | api, pos, pos-web (radar if touched) |
-| **B, alignment and vouchers** | Part 1 (HR line into main), then SCRUM-1284, 1286, 1288, 1287 | oto-app; api, pos, pos-web for its tickets |
+| **B, alignment and vouchers** | Part 1 (HR line into main), then SCRUM-1286, 1288, 1287 (SCRUM-1284 moved to Agent A, section 0a) | oto-app; api, pos, pos-web for its tickets |
 
 Both agents deploy staging api and pos. Do it **one deploy per service at a time**, and only the
 fetched `origin/main` tip. Before deploying, check that staging's live commit is an ancestor of
