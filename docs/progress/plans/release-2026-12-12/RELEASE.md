@@ -1,6 +1,37 @@
 # 12 December release
 
-## Drop-off and layout first
+## Drop-off release decision
+
+The release source is `80f28b23a6ad71af150b845055548580683519ef` on `lane/dropoff-first-20261212`. It contains the drop-off and care form, staff Customer screen, guest contact and photo handling, light and dark themes, translations and optional LINE ID. It branches from the recorded production till source. The wider evening fixes are preserved separately. The nanny-time extension remains paused.
+
+| Staging service | Exact deploy |
+| --- | --- |
+| API | `dep-dcelstgn74is738rhupg` |
+| POS | `dep-dcelvnt9fdbs73fiatkg` |
+| POS-web | `dep-dcelvo7f3r2c73d576k0` |
+
+Only three automated test files changed after the drop-off runtime was verified at `847d234bc`. On that revision, GitHub passed all 12 till smoke journeys and the four online-paid drop-off cases. Two subsequent food-and-drink handover tests stopped before reaching payment because the pickup dialog labels used different capitalisation. The final test revision uses the actual labels. All five payment handover checks passed on the dedicated local simulator, including both previously failing cases and verification of one sale or receipt. The partly-paid food order also passed. Four local smoke cases that timed out in the first run subsequently passed on the same release assets. [Earlier hosted run](https://github.com/vickyydev/oto-platform/actions/runs/48984555142) | [Final exact-source workflow](https://github.com/vickyydev/oto-platform/actions/runs/48987453124)
+
+The correction for slow guest typing kept retries and acknowledgement identity intact. In a repeatable browser case with the counter acknowledgement arriving just after a poll, three measurements improved from 1,349 to 1,361 ms to 163 to 169 ms. The 99 focused checks, POS typechecks and affected-file lint passed. On the 600 px Russian form, Language cleared the decorative wordmark by 166 px and both controls cleared the outage warning by 64 px. During an outage the background of the warning covers the top 7 px of the decorative wordmark. The controls and warning stay readable. [Dark form](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-847d234-staging-dark.png) | [Simulated outage on staged assets](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-847d234-staging-outage.png)
+
+### Final staging decision at 22:01 Bangkok
+
+All three services reported the source above as live. API health and readiness returned HTTP 200. The sign-in page loaded in both till browsers and both sites served identical JavaScript and CSS. The shared staging services now run this isolated release. GitHub main remains at `8086b0e6dc69b0e2e22e717415850dd58e249c3f`. Deploying main would select a different set of changes.
+
+| Staging walkthrough | Result |
+| --- | --- |
+| First visit | Guest and counter edits appeared on both sides. After the guest agreed to all four items, the screen said "Thank you. The team will complete the staff checks." When staff took the synthetic photo, the form closed automatically and the API recorded exactly one registration. [Guest form](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-80f28b2-guest.png), [waiting for staff](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-80f28b2-photo-wait.png), [staff view](../../../qa/jira-comments/attachments/SCRUM-1293/20261212-80f28b2-staff.png) |
+| Returning family | The guest could review a saved dietary note and change it. The change reached the counter and survived reopening. The optional LINE ID also passed save and reopen. [Returning guest review](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-80f28b2-returning.png) |
+| Old till on the new API | The archived production staff and guest applications at `09576cd73` signed in, paired, obtained a real staging price quote and reopened the old form with the saved contact. [Old guest screen](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-80f28b2-old-till.png) |
+| Speed of guest edits on the counter | 336, 179 and 243 ms with the event stream. With that stream disabled, the fallback took 439, 452 and 627 ms. All six met the one-second target. |
+
+The staged browsers used a fictitious station and a simulated camera. Physical counter-box and camera behaviour remains unverified. The test registrations were cancelled, temporary families and stations archived, and guest credentials revoked. No payment or print was triggered on staging. The dark and outage pictures above came from the previous source revision with matching shipped assets.
+
+The three order-line browser cases passed individually, covering card recovery, QR payment and fractional cash pricing. An earlier combined local payment run encountered overlapping station fixtures before payment. Dedicated runs on fresh test data passed. As of 22:01 the exact-source GitHub run was pending. Staging is ready. Hold production for a green result, Close Day on both tills and the owner's separate release approval.
+
+Allow 15 to 25 minutes after approval for the API, both till sites and browser verification. Recheck the recorded production deploy IDs at the authorised preflight. Roll back POS to `dep-dcdvmm8u01pc73bs6t60` and POS-web to `dep-dcdvmmd6e07s73ahhsa0`, then API to `dep-dcdvjvek1f9s73a2ming`. Their recorded source is `09576cd73a242b110eb2cf5b1c3331b9f0e7ea41`. Migrations 0164 and 0165 add nullable columns that stay in place on rollback. No Pi, printer or box update is required. Production was untouched.
+
+## Earlier drop-off candidate
 
 The release candidate is based on the recorded production till revision `09576cd73`. It carries the three-step guest form, light and dark themes, the staff window, guest photo and contact corrections, translated confirmations and optional LINE ID. The proposed services are API, POS and POS-web. The split excludes the HR app, vouchers, refunds, History additions, paid receipt timer, printer and box package.
 

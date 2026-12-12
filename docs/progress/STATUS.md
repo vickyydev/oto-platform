@@ -1,3 +1,7 @@
+## 12 December 2026 - final drop-off staging verification at 22:01 Bangkok
+
+Staging API, POS and POS-web serve `80f28b23a6ad71af150b845055548580683519ef` from the isolated drop-off release branch. First visit, automatic completion after the staff photo, returning family, old till and six sub-second counter updates passed. The exact GitHub run was pending at 22:01 Bangkok. Production awaits green checks, Close Day on both tills and separate owner approval. No park hardware was used. [Staging evidence and rollback record](plans/release-2026-12-12/RELEASE.md)
+
 ## 12 December 2026 - isolated drop-off release verified on staging
 
 Staging API, POS and POS-web serve `d0307c598ca50d5340960e9e836a4e2cbb139150`. Guest and staff edits reached both browsers. A first-time guest saw the staff-checks message until reception took a synthetic photo, then one registration was saved automatically. A returning care-note edit and the old till against this staging API passed. The Russian outage control works. A one-second counter mirror timing check on the polling fallback exceeded its target locally. Production remains held for verification and owner approval after Close Day. The broader evening build is preserved separately. [Staging evidence and rollback record](plans/release-2026-12-12/RELEASE.md)
