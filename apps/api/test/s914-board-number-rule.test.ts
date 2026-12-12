@@ -58,17 +58,16 @@ describe('PATCH /checkin/checkins/:id — the number', () => {
     const { registrationId, stayId } = await confirmedStay();
     const res = await edit(stayId, { guardianPhone: '021234567' });
     expect(res.statusCode).toBe(400);
-    expect(res.json().error.message).toMatch(/landline or a service line/);
+    expect(res.json().error.message).toMatch(/number of digits/);
     const after = await row(registrationId);
     expect(after.guardianPhone).toBe('+66898914001');
     expect(after.contactConfirmedBy).toBe('family');
   });
 
-  it('refuses a number that is not one of its country, as the form does', async () => {
+  it('accepts the same digit count as the form for a staff correction', async () => {
     const { stayId } = await confirmedStay();
     const res = await edit(stayId, { guardianPhone: '0112345678' });
-    expect(res.statusCode).toBe(400);
-    expect(res.json().error.message).toMatch(/not a valid number for its country/);
+    expect(res.statusCode, res.body).toBe(200);
   });
 
   it('takes the number already on the registration sent back in another form, and withdraws nothing', async () => {

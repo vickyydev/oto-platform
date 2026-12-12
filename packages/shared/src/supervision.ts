@@ -47,7 +47,14 @@ export interface SiblingWaiverPolicy {
   staffOnly: boolean;
 }
 
+const translatedLine = z.string().trim().max(300);
+export const ConfirmationTranslationsSchema = z.object({
+  th: translatedLine, zh: translatedLine, ru: translatedLine, fr: translatedLine,
+}).partial();
+export type ConfirmationTranslations = z.infer<typeof ConfirmationTranslationsSchema>;
+
 export interface ConfirmationItem {
+  translations?: ConfirmationTranslations;
   id: string;
   text: string;
   required: boolean;
@@ -76,9 +83,9 @@ export const DEFAULT_SUPERVISION_POLICY: SupervisionPolicy = {
   ],
   siblingWaiver: { enabled: true, guardianMinAge: 9, waivableRequirement: 'drop_off', staffOnly: true },
   confirmations: [
-    { id: 'confirm-15min', text: 'I will remain within 15 minutes of the venue', required: true, order: 0 },
-    { id: 'confirm-no-refund', text: 'I understand early pickup does not qualify for refund', required: true, order: 1 },
-    { id: 'confirm-evac', text: 'I acknowledge the emergency evacuation point', required: true, order: 2 },
+    { id: 'confirm-15min', text: 'I will stay within 15 minutes of the park.', required: true, order: 0 },
+    { id: 'confirm-no-refund', text: 'I understand that early pick-up does not qualify for a refund.', required: true, order: 1 },
+    { id: 'confirm-evac', text: 'I know where the emergency evacuation point is.', required: true, order: 2 },
   ],
 };
 
@@ -516,7 +523,9 @@ export const CreateRegistrationSchema = z
     memberId: uuid.nullable().optional(),
     visitId: uuid.nullable().optional(),
     guardianName: name,
+    guestEdited: z.array(z.enum(['name', 'phone'])).min(1).max(2).optional(),
     guardianPhone: z.string().trim().max(40).nullable().optional(),
+    guardianLineId: z.string().trim().max(100).nullable().optional(),
     contactChannel: z.enum(['whatsapp', 'telegram', 'line']).default('whatsapp'),
     consentAcknowledged: z.boolean(),
     acknowledgedConfirmationIds: z.array(z.string().min(1).max(200)).max(50).default([]),

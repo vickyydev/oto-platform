@@ -14573,6 +14573,28 @@
                                   "id": {
                                     "type": "string"
                                   },
+                                  "translations": {
+                                    "type": "object",
+                                    "properties": {
+                                      "th": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      },
+                                      "zh": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      },
+                                      "ru": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      },
+                                      "fr": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
                                   "text": {
                                     "type": "string"
                                   },
@@ -33407,6 +33429,382 @@
                   "required": [
                     "next",
                     "scans"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stations/{id}/guest-photo": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "visitorId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "slotId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "offer": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "generation": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "childId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "fileId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "choice": {
+                            "type": "string",
+                            "enum": [
+                              "matches",
+                              "new"
+                            ],
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "generation",
+                          "childId",
+                          "fileId",
+                          "choice"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "close": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "close"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "visitorId",
+                  "slotId",
+                  "offer"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "visitorId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "slotId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "offer": {
+                      "type": "object",
+                      "properties": {
+                        "generation": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "choice": {
+                          "type": "string",
+                          "enum": [
+                            "matches",
+                            "new"
+                          ],
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "generation",
+                        "choice"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "offer"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/display/guest-photo": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "visitorId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "slotId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "offer": {
+                      "type": "object",
+                      "properties": {
+                        "generation": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "choice": {
+                          "type": "string",
+                          "enum": [
+                            "matches",
+                            "new"
+                          ],
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "generation",
+                        "choice"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "offer"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/display/guest-photo/preview": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "visitorId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "slotId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "generation",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/display/guest-photo/choice": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "visitorId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "slotId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "generation": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "choice": {
+                    "type": "string",
+                    "enum": [
+                      "matches",
+                      "new"
+                    ]
+                  }
+                },
+                "required": [
+                  "visitorId",
+                  "slotId",
+                  "generation",
+                  "choice"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
                   ],
                   "additionalProperties": false
                 }
@@ -63315,6 +63713,28 @@
                               "id": {
                                 "type": "string"
                               },
+                              "translations": {
+                                "type": "object",
+                                "properties": {
+                                  "th": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "zh": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "ru": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "fr": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
                               "text": {
                                 "type": "string"
                               },
@@ -63542,9 +63962,26 @@
                     "minLength": 1,
                     "maxLength": 100
                   },
+                  "guestEdited": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "name",
+                        "phone"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 2
+                  },
                   "guardianPhone": {
                     "type": "string",
                     "maxLength": 40,
+                    "nullable": true
+                  },
+                  "guardianLineId": {
+                    "type": "string",
+                    "maxLength": 100,
                     "nullable": true
                   },
                   "contactChannel": {
@@ -64913,6 +65350,28 @@
                               "id": {
                                 "type": "string"
                               },
+                              "translations": {
+                                "type": "object",
+                                "properties": {
+                                  "th": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "zh": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "ru": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "fr": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
                               "text": {
                                 "type": "string"
                               },
@@ -65062,6 +65521,28 @@
                           "type": "string",
                           "maxLength": 300
                         },
+                        "translations": {
+                          "type": "object",
+                          "properties": {
+                            "th": {
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "zh": {
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "ru": {
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "fr": {
+                              "type": "string",
+                              "maxLength": 300
+                            }
+                          },
+                          "additionalProperties": false
+                        },
                         "required": {
                           "type": "boolean"
                         },
@@ -65185,6 +65666,28 @@
                             "properties": {
                               "id": {
                                 "type": "string"
+                              },
+                              "translations": {
+                                "type": "object",
+                                "properties": {
+                                  "th": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "zh": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "ru": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "fr": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  }
+                                },
+                                "additionalProperties": false
                               },
                               "text": {
                                 "type": "string"
@@ -65501,6 +66004,28 @@
                             "properties": {
                               "id": {
                                 "type": "string"
+                              },
+                              "translations": {
+                                "type": "object",
+                                "properties": {
+                                  "th": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "zh": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "ru": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "fr": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  }
+                                },
+                                "additionalProperties": false
                               },
                               "text": {
                                 "type": "string"
@@ -139457,6 +139982,28 @@
                                 "properties": {
                                   "id": {
                                     "type": "string"
+                                  },
+                                  "translations": {
+                                    "type": "object",
+                                    "properties": {
+                                      "th": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      },
+                                      "zh": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      },
+                                      "ru": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      },
+                                      "fr": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      }
+                                    },
+                                    "additionalProperties": false
                                   },
                                   "text": {
                                     "type": "string"

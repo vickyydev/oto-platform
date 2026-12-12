@@ -35,7 +35,7 @@ import {
   getRateModeForDate,
   newId,
   normalizePhone,
-  validateMessagingPhone,
+  validateDropoffPhone,
   parseDayStart,
   prepaidItemNotOnMenuRefusal,
   prepaidItemPriceRefusal,
@@ -54,6 +54,9 @@ import {
   type SupervisionRequirement,
 } from '@oto/shared';
 import { AppError, errors } from '../lib/errors';
+import { pgErrorOf } from '../lib/scrub';
+import { memberCacheView } from './members';
+import { recordChange } from './sync';
 import { childFoodMenu } from './child-food-menu';
 import { audit } from './audit';
 import { paidOnlineRefusal, paidOnlineStaysOf, type PaidOnlineBooking } from './booking-supervision';
@@ -137,12 +140,12 @@ export async function supervisionConfigOf(db: Exec, branchId: string): Promise<S
           waivableRequirement: policyRow.waivableRequirement,
           staffOnly: policyRow.waiverStaffOnly,
         },
-        confirmations: items.map((i) => ({ id: i.code, text: i.text, required: i.required, order: i.sortOrder })),
+        confirmations: items.map((i) => ({ id: i.code, text: i.text, ...(i.translations && { translations: i.translations }), required: i.required, order: i.sortOrder })),
       }
     : {
         ...DEFAULT_SUPERVISION_POLICY,
         confirmations: items.length
-          ? items.map((i) => ({ id: i.code, text: i.text, required: i.required, order: i.sortOrder }))
+          ? items.map((i) => ({ id: i.code, text: i.text, ...(i.translations && { translations: i.translations }), required: i.required, order: i.sortOrder }))
           : DEFAULT_SUPERVISION_POLICY.confirmations,
       };
   const pricing: DropOffPricingConfig = pricingRow
@@ -241,11 +244,13 @@ export interface CheckinView {
 }
 
 export interface RegistrationView {
+  guestContact?: { changedBy: 'guest'; changedAt: string; visitOnly: boolean };
   id: string;
   branchId: string;
   memberId: string | null;
   guardianName: string;
   guardianPhone: string | null;
+  guardianLineId?: string | null;
   contactChannel: string;
   /** SCRUM-857 — when the family confirmed the number for the channel, and who gave the tick. Null when it was not taken. */
   contactConfirmedAt: string | null;
@@ -295,6 +300,7 @@ async function registrationViewOf(db: Exec, row: RegistrationRow): Promise<Regis
     memberId: row.memberId,
     guardianName: row.guardianName,
     guardianPhone: row.guardianPhone,
+    guardianLineId: row.guardianLineId,
     contactChannel: row.contactChannel,
     contactConfirmedAt: row.contactConfirmedAt?.toISOString() ?? null,
     contactConfirmedBy: row.contactConfirmedBy ?? null,
@@ -700,6 +706,57 @@ async function insertStays(
   }
 }
 
+/** Keep the display edit and its audit in the registration transaction. A unique
+ * phone collision rolls back just the profile write, including any name edit. */
+async function saveGuestContact(tx: Tx, actor: Actor, input: CreateRegistrationInput,
+  phone: string | null, now: Date): Promise<RegistrationView['guestContact']> {
+  if (!input.guestEdited?.length) return;
+  let visitOnly = false;
+  if (input.memberId) {
+    const target = and(eq(member.operatorId, actor.operatorId), eq(member.id, input.memberId), isNull(member.archivedAt));
+    const [profile] = await tx.select().from(member).where(target).for('update');
+    if (!profile) throw errors.notFound('Member not found');
+    const patch: Partial<Pick<typeof profile, 'nickname' | 'phone'>> = {};
+    if (input.guestEdited.includes('name') && input.guardianName.trim() !== profile.nickname) patch.nickname = input.guardianName.trim();
+    if (input.guestEdited.includes('phone') && phone && phone !== profile.phone) patch.phone = phone;
+    if (patch.phone) {
+      const [other] = await tx.select({ id: member.id }).from(member).where(and(eq(member.operatorId, actor.operatorId),
+        eq(member.phone, patch.phone), ne(member.id, profile.id), isNull(member.archivedAt))).limit(1);
+      visitOnly = !!other;
+    }
+    if (!visitOnly && Object.keys(patch).length) {
+      try {
+        await tx.transaction(async savepoint => {
+          const [updated] = await savepoint.update(member).set({ ...patch, updatedAt: now }).where(target).returning();
+          await recordChange(savepoint, { operatorId: actor.operatorId, branchId: null }, {
+            scope: 'members', entityType: 'member', entityId: profile.id, payload: memberCacheView(updated!),
+          });
+          await audit.record(savepoint, { actorAccountId: actor.accountId, operatorId: actor.operatorId,
+            branchId: input.branchId, requestId: actor.requestId, action: 'member.update', entityType: 'member',
+            entityId: profile.id, before: { nickname: profile.nickname, phone: profile.phone },
+            after: { ...patch, changedBy: 'guest', registrationId: input.id, stationId: input.stationId ?? null } });
+        });
+      } catch (error) {
+        const cause = pgErrorOf(error);
+        if (cause?.code !== '23505' || cause.constraint !== 'member_phone_unique') throw error;
+        visitOnly = true;
+      }
+    }
+  } else if (input.guestEdited.includes('phone') && phone) {
+    const [owner] = await tx.select({ id: member.id }).from(member).where(and(eq(member.operatorId, actor.operatorId),
+      eq(member.phone, phone), isNull(member.archivedAt))).limit(1);
+    visitOnly = !!owner;
+  }
+  return { changedBy: 'guest', changedAt: now.toISOString(), visitOnly };
+}
+
+/** Read the original outcome after a lost create response. */
+export async function registrationGuestContact(db: Exec, operatorId: string, id: string) {
+  const [entry] = await db.select({ after: auditLog.after }).from(auditLog).where(and(eq(auditLog.operatorId, operatorId),
+    eq(auditLog.entityType, 'registration'), eq(auditLog.entityId, id), eq(auditLog.action, 'registration.create'))).limit(1);
+  return (entry?.after as { guestContact?: RegistrationView['guestContact'] } | null)?.guestContact;
+}
+
 /**
  * ONE REGISTRATION for the family left with the park, from the gate.
  *
@@ -756,8 +813,8 @@ export async function createRegistration(
   // the family confirms it; this is the api's own check behind it.
   let guardianPhone: string | null = null;
   if (input.guardianPhone?.trim()) {
-    const checked = validateMessagingPhone(input.guardianPhone);
-    if (!checked.ok) throw errors.badRequest(messagingPhoneRefusal(checked.problem));
+    const checked = validateDropoffPhone(input.guardianPhone);
+    if (!checked.ok) throw errors.badRequest('Check the number of digits for the selected country.');
     guardianPhone = checked.e164;
   }
   // The family's confirmation names a number that is there, and is not from
@@ -777,6 +834,7 @@ export async function createRegistration(
     memberId: input.memberId ?? null,
     guardianName: input.guardianName.trim(),
     guardianPhone,
+    guardianLineId: input.contactChannel === 'line' ? input.guardianLineId?.trim() || null : null,
     contactChannel: input.contactChannel,
     contactConfirmedAt: confirmedAt,
     contactConfirmedBy: confirmation?.by ?? null,
@@ -786,6 +844,7 @@ export async function createRegistration(
     stationId: input.stationId ?? null,
     createdByAccountId: actor.accountId,
   };
+  const guestContact = await saveGuestContact(tx, actor, input, guardianPhone, now);
   await tx.insert(registration).values(row);
   await audit.record(tx, {
     actorAccountId: actor.accountId,
@@ -797,6 +856,7 @@ export async function createRegistration(
     requestId: actor.requestId,
     actionId: actor.actionId ?? null,
     after: {
+      ...(guestContact ? { guestContact, guestEdited: input.guestEdited, stationId: row.stationId } : {}),
       memberId: row.memberId,
       guardianName: row.guardianName,
       guardianPhone,
@@ -822,7 +882,7 @@ export async function createRegistration(
     await reuseRegistrationPhoto(tx, actor, written!, { children: input.photoReuse }, now);
   }
   await autoSendRegistrationContact(tx, actor, row, sms);
-  return getRegistration(tx, actor.operatorId, input.id);
+  return { ...await getRegistration(tx, actor.operatorId, input.id), ...(guestContact ? { guestContact } : {}) };
 }
 
 /** The add-sibling path: more children on a registration that is still waiting. */
@@ -2082,15 +2142,18 @@ export async function assignNanny(
   checkinId: string,
   nannyId: string,
   now: Date = new Date(),
-): Promise<{ checkin: BoardChild; warnings: string[] }> {
+): Promise<{ checkin: BoardChild; warnings: string[]; bandSaleId: string | null }> {
   const stay = await loadStayForUpdate(tx, actor.operatorId, checkinId);
   if (stay.status === 'out') {
     throw errors.conflict('CHECKIN_OUT', `${stay.childName} has already been collected — no nanny is needed.`);
   }
   if (stay.status === 'cancelled') throw notWaitingRefusal(stay);
   const { name, warning } = await checkNannyFor(tx, stay.branchId, nannyId, stay.id, now);
+  const [issued] = stay.bandId ? await tx.select({ saleId: band.saleId }).from(band)
+    .where(and(eq(band.id, stay.bandId), eq(band.operatorId, actor.operatorId), eq(band.branchId, stay.branchId))).limit(1) : [];
+  const bandSaleId = issued?.saleId ?? null;
   if (stay.nannyId === nannyId && stay.service === 'nanny') {
-    return { checkin: await boardChildById(tx, stay.id), warnings: warning ? [warning] : [] };
+    return { bandSaleId, checkin: await boardChildById(tx, stay.id), warnings: warning ? [warning] : [] };
   }
   const names = await nannyNamesOf(tx, [stay.nannyId]);
   await tx.update(checkin).set({ nannyId, service: 'nanny', updatedAt: now }).where(eq(checkin.id, stay.id));
@@ -2110,7 +2173,7 @@ export async function assignNanny(
     },
     after: { nannyId, nannyName: name, ...(stay.service !== 'nanny' ? { service: 'nanny' } : {}), event: 'assign_nanny' },
   });
-  return { checkin: await boardChildById(tx, stay.id), warnings: warning ? [warning] : [] };
+  return { bandSaleId, checkin: await boardChildById(tx, stay.id), warnings: warning ? [warning] : [] };
 }
 
 // --- The audited edit -----------------------------------------------------------
@@ -2282,16 +2345,12 @@ export async function editCheckin(
     let phone = reg.guardianPhone;
     if (input.guardianPhone !== undefined) {
       if (input.guardianPhone?.trim()) {
-        phone = normalizePhone(input.guardianPhone);
-        if (!phone) throw errors.badRequest("That phone number doesn't look right — check it with the guardian.");
-        // SCRUM-914 — a new number is held to the form's rule: one the park
-        // can message the family on (not a landline or a service line). The
-        // number already on the registration, sent back unchanged, is kept.
-        if (phone !== reg.guardianPhone) {
-          const checked = validateMessagingPhone(input.guardianPhone);
-          if (!checked.ok) throw errors.badRequest(messagingPhoneRefusal(checked.problem));
-          phone = checked.e164;
+        const checked = validateDropoffPhone(input.guardianPhone);
+        if (checked.ok) phone = checked.e164;
+        else if (normalizePhone(input.guardianPhone) !== reg.guardianPhone || !reg.guardianPhone) {
+          throw errors.badRequest('Check the number of digits for the selected country.');
         }
+
       } else {
         phone = null;
       }
@@ -2900,7 +2959,7 @@ export async function saveConfirmations(
   tx: Tx,
   actor: Actor,
   branchId: string,
-  items: readonly { id: string; text: string; required: boolean; order: number }[],
+  items: ReadonlyArray<SupervisionPolicy['confirmations'][number]>,
 ): Promise<SupervisionConfig> {
   await assertBranchOf(tx, actor.operatorId, branchId);
   const codes = items.map((i) => i.id);
@@ -2935,6 +2994,10 @@ export async function saveConfirmations(
   for (const i of items) {
     const text = i.text.trim();
     const existing = byCode.get(i.id);
+    const translations = i.translations === undefined ? existing?.translations ?? null
+      : Object.fromEntries(Object.entries(i.translations).filter(([, value]) => value?.trim()).sort());
+    const previousTranslations = Object.entries(existing?.translations ?? {}).sort();
+    const wordingChanged = JSON.stringify(previousTranslations) !== JSON.stringify(Object.entries(translations ?? {}).sort());
     if (!existing) {
       const id = newId();
       await tx.insert(confirmationItem).values({
@@ -2942,7 +3005,7 @@ export async function saveConfirmations(
         operatorId: actor.operatorId,
         branchId,
         code: i.id,
-        text,
+        text, translations,
         required: i.required,
         sortOrder: i.order,
       });
@@ -2950,21 +3013,21 @@ export async function saveConfirmations(
         ...base,
         action: 'confirmation_item.create',
         entityId: id,
-        after: { code: i.id, text, required: i.required, sortOrder: i.order },
+        after: { code: i.id, text, translations, required: i.required, sortOrder: i.order },
       });
       continue;
     }
-    if (existing.text === text && existing.required === i.required && existing.sortOrder === i.order) continue;
+    if (existing.text === text && existing.required === i.required && existing.sortOrder === i.order && !wordingChanged) continue;
     await tx
       .update(confirmationItem)
-      .set({ text, required: i.required, sortOrder: i.order, updatedAt: now })
+      .set({ text, translations, required: i.required, sortOrder: i.order, updatedAt: now })
       .where(eq(confirmationItem.id, existing.id));
     await audit.record(tx, {
       ...base,
       action: 'confirmation_item.update',
       entityId: existing.id,
-      before: { text: existing.text, required: existing.required, sortOrder: existing.sortOrder },
-      after: { text, required: i.required, sortOrder: i.order },
+      before: { text: existing.text, translations: existing.translations, required: existing.required, sortOrder: existing.sortOrder },
+      after: { text, translations, required: i.required, sortOrder: i.order },
     });
   }
   return supervisionConfigOf(tx, branchId);

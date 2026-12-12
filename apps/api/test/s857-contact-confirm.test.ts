@@ -124,22 +124,21 @@ describe('POST /checkin/registrations with the number confirmed', () => {
 });
 
 describe('POST /checkin/registrations checks the number itself', () => {
-  it('refuses a landline with a line that says so', async () => {
+  it('refuses a Thai local number with a digit missing', async () => {
     const { res } = await register({ guardianPhone: '021234567' });
     expect(res.statusCode).toBe(400);
-    expect(res.json().error.message).toMatch(/landline/);
+    expect(res.json().error.message).toMatch(/number of digits/);
   });
 
-  it('refuses a number of the right length that is not a number of its country', async () => {
+  it('accepts a number with the right digit count', async () => {
     const { res } = await register({ guardianPhone: '0112345678' });
-    expect(res.statusCode).toBe(400);
-    expect(res.json().error.message).toMatch(/not a valid number for its country/);
+    expect(res.statusCode, res.body).toBe(200);
   });
 
   it('refuses something that cannot be a phone number, as before', async () => {
     const { res } = await register({ guardianPhone: 'call me' });
     expect(res.statusCode).toBe(400);
-    expect(res.json().error.message).toMatch(/doesn't look right/);
+    expect(res.json().error.message).toMatch(/number of digits/);
   });
 
   it('takes a mobile typed any way a family types it, and a number from abroad', async () => {

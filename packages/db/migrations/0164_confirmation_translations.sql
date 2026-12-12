@@ -1,0 +1,1 @@
+ALTER TABLE "pos"."confirmation_item" ADD COLUMN "translations" jsonb;

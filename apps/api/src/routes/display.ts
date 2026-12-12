@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   DisplayConsentPhotoUploadSchema, DisplaySnapshotResponseSchema, StationIntentSchema, StationSessionDocumentSchema,
 } from '@oto/shared';
+import { guestPhotoRoutes } from './guest-photo';
 import type { App } from '../app';
 import { AppError } from '../lib/errors';
 import { displayDeviceOf, displayPairingHashOf } from '../plugins/credential';
@@ -23,6 +24,7 @@ const DocumentSchema = z.object({ document: StationSessionDocumentSchema });
 
 /** Device credentials and finite snapshots never depend on the staff session. */
 export async function displayRoutes(app: App): Promise<void> {
+  await guestPhotoRoutes(app);
   app.post('/display/pairing', {
     config: { credential: 'display-pairing', secretResponse: true, rateLimit: { max: 60, timeWindow: 60_000 } },
     schema: {

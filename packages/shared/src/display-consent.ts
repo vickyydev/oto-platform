@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ConfirmationTranslationsSchema } from './supervision';
 
 const id = z.string().min(1).max(200);
 const requestId = z.string().min(1).max(64);
@@ -25,6 +26,9 @@ const formView = z.object({
   offset: z.number().int().min(-1000).max(1000),
   progress: z.number().int().min(0).max(1000),
   active: fieldIndex.nullable(),
+  warnings: z.boolean().optional(),
+  reviewItem: z.string().min(1).max(215).optional(),
+  popup: z.enum(['age', 'country', 'camera']).optional(),
 }).strict();
 
 const promptObject = z.object({
@@ -106,7 +110,7 @@ const promptObject = z.object({
     photo: z.enum(['needed', 'taken']).optional(),
   })).min(1).max(50),
   guardianName, consentRequired: z.boolean(), consentAcknowledged: z.boolean(),
-  confirmations: z.array(z.object({ id, text: z.string().min(1).max(1_000),
+  confirmations: z.array(z.object({ id, translations: ConfirmationTranslationsSchema.optional(), text: z.string().min(1).max(1_000),
     required: z.boolean(), acknowledged: z.boolean() })).max(50),
   /**
    * SCRUM-863 — the parent's number and channel as the till holds them: the
@@ -117,6 +121,8 @@ const promptObject = z.object({
    * field yet) is shown as before, the number fixed once one was given.
    */
   guardianPhone: z.string().max(32).optional(),
+  guardianLineId: z.string().max(100).optional(),
+  guardianKnown: z.boolean().optional(),
   contactChannel: contactChannel.optional(),
   /**
    * SCRUM-857 — whether the family has confirmed that this number is the one
@@ -156,6 +162,7 @@ const promptObject = z.object({
    * station from before it shows the three steps as before.
    */
   agreementsOnly: z.boolean().optional(),
+  returningReview: z.boolean().optional(),
   /**
    * SCRUM-1053 — every photo the form still needs is one staff are deciding
    * on the till (a returning child's last photo, "Still matches" or "Take a
@@ -302,7 +309,7 @@ export const ConsentActionSchema = z.discriminatedUnion('action', [
    */
   fence.extend({ action: z.literal('fill'), slots: z.array(FilledSlotSchema).max(50)
     .refine(value => new Set(value.map(slot => slot.id)).size === value.length),
-  guardianName, guardianPhone: z.string().trim().max(32).optional(), contactChannel: contactChannel.optional(),
+  guardianName, guardianLineId: z.string().max(100).optional(), guardianPhone: z.string().trim().max(32).optional(), contactChannel: contactChannel.optional(),
   contactConfirmed: z.boolean().optional(),
   /**
    * SCRUM-857 — the step the family is on, from a form whose prompt carried
@@ -339,7 +346,7 @@ export function consentActionAllowed(prompt: ConsentPrompt, action: ConsentActio
   if (action.requestId !== prompt.requestId || action.visitorId !== prompt.visitorId || prompt.completed) return false;
   // SCRUM-857 — a till that asks the family to confirm their messaging number
   // takes no `done` before they have (`contactConfirmed` is `false` until then).
-  if (action.action === 'view') return prompt.familyView !== undefined && action.view.step === (prompt.agreementsOnly ? 'agreements' : prompt.familyStep);
+  if (action.action === 'view') return prompt.familyView !== undefined && action.view.step === prompt.familyStep;
   if (action.action === 'done') return prompt.canContinue && prompt.contactConfirmed !== false;
   // SCRUM-857 — a photo only for a child whose form asks the display for one.
   if (action.action === 'photo') return prompt.slots.some(slot => slot.id === action.slotId && slot.photo !== undefined);
@@ -347,6 +354,7 @@ export function consentActionAllowed(prompt: ConsentPrompt, action: ConsentActio
     if (action.consentAcknowledged && !action.guardianName.trim() && (action.action === 'fill' || prompt.consentRequired)) {
       return false;
     }
+    if (action.action === 'fill' && action.guardianLineId !== undefined && prompt.guardianLineId === undefined) return false;
     if (action.action === 'fill' && action.view && (prompt.familyView === undefined || action.view.step !== action.step)) return false;
     if (action.action === 'fill' && !action.slots.every(slot => prompt.slots.some(item => item.id === slot.id))) return false;
     // SCRUM-1020 — "no allergies" only for a saved child whose care notes the form shows.
@@ -354,7 +362,7 @@ export function consentActionAllowed(prompt: ConsentPrompt, action: ConsentActio
       || prompt.slots.some(item => item.id === slot.id && item.saved === true && item.careShown === true))) return false;
     // SCRUM-1020 fix round — medical notes likewise, only where the form sent them.
     if (action.action === 'fill' && !action.slots.every(slot => slot.medicalNotes === undefined
-      || prompt.slots.some(item => item.id === slot.id && item.saved === true && item.careShown === true && item.medicalNotes !== undefined))) return false;
+      || prompt.slots.some(item => item.id === slot.id && (!item.saved || item.careShown === true) && item.medicalNotes !== undefined))) return false;
     // SCRUM-1021 — extra food credit only for a child whose form asks the family to choose it.
     if (action.action === 'fill' && !action.slots.every(slot => slot.extraCreditTHB === undefined
       || prompt.slots.some(item => item.id === slot.id && item.extraCreditTHB !== undefined))) return false;

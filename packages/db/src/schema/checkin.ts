@@ -163,6 +163,7 @@ export const confirmationItem = pos.table(
     /** The prototype's own stable key (`confirm-15min`), so a seed re-run finds its row. */
     code: text('code').notNull(),
     text: text('text').notNull(),
+    translations: jsonb('translations').$type<Partial<Record<'th' | 'zh' | 'ru' | 'fr', string>>>(),
     required: boolean('required').notNull().default(true),
     sortOrder: integer('sort_order').notNull().default(0),
     ...timestamps,
@@ -362,6 +363,7 @@ export const registration = crm.table(
     guardianName: text('guardian_name').notNull(),
     /** E.164 when given. */
     guardianPhone: text('guardian_phone'),
+    guardianLineId: text('guardian_line_id'),
     contactChannel: text('contact_channel').notNull().default('whatsapp'),
     /**
      * SCRUM-857 — when the family confirmed that `guardian_phone` is the number

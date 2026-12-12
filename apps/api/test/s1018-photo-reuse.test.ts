@@ -1,6 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auditLog, branch, checkin, child, fileObject, member, registration, station } from '@oto/db';
+import { choosePhoto, guestPreview, photoOffer, publishPhoto } from '../src/services/guest-photo';
 import { PHOTO_REUSE_REFUSED, newId } from '@oto/shared';
 import {
   CHALONG_BRANCH_CODE,
@@ -77,7 +78,7 @@ async function register(kid: { childId: string; memberId: string; name: string }
 function registerRaw(
   kid: { childId: string; memberId: string; name: string },
   ids: { registrationId: string; checkinId: string },
-  options: { cookie?: string; branchId?: string; stationId?: string | null; photoReuse?: { checkinId: string; fromCheckinId: string }[] } = {},
+  options: { guestEdited?: ('name' | 'phone')[]; guardianPhone?: string; guardianName?: string; cookie?: string; branchId?: string; stationId?: string | null; photoReuse?: { checkinId: string; fromCheckinId: string }[] } = {},
 ) {
   const { registrationId, checkinId } = ids;
   return ctx.app.inject({
@@ -90,8 +91,9 @@ function registerRaw(
       stationId: options.stationId === undefined ? stationId : options.stationId,
       ...(options.photoReuse ? { photoReuse: options.photoReuse } : {}),
       memberId: kid.memberId,
-      guardianName: 'ZZ TEST guardian',
-      guardianPhone: '0898020001',
+      guardianName: options.guardianName ?? 'ZZ TEST guardian',
+      guardianPhone: options.guardianPhone ?? '0898020001',
+      ...(options.guestEdited ? { guestEdited: options.guestEdited } : {}),
       contactChannel: 'whatsapp',
       consentAcknowledged: true,
       acknowledgedConfirmationIds: ALL_CONFIRMATIONS,
@@ -151,6 +153,27 @@ describe('the last photo of a returning child', () => {
     expect(res.json().photo).toMatchObject({ checkinId: reg.checkinId, registrationId: reg.registrationId, fileId });
     // Another family's child still has none: the photo is found by the child.
     expect((await lastPhoto(theirs.childId)).json()).toEqual({ photo: null });
+  });
+
+  it('offers only the current photo at its station and keeps a staff override after a guest answer', async () => {
+    const [till] = await ctx.db.select().from(station).where(eq(station.id, stationId));
+    const [author] = await ctx.db.select({ id: registration.createdByAccountId }).from(registration).where(eq(registration.id, earlier.registrationId));
+    const form = { visitorId: newId(), slotId: 'first' };
+    const generation = newId();
+    const previous = { childId: mine.childId, fileId: earlier.fileId, generation, choice: null };
+    await ctx.db.transaction(tx => publishPhoto(tx, till!, form, author!.id!, previous));
+    expect(await photoOffer(ctx.db, { ...till!, id: newId() }, form)).toBeNull();
+    expect(await photoOffer(ctx.db, till!, { ...form, visitorId: newId() })).toBeNull();
+    const preview = await ctx.db.transaction(tx => guestPreview(tx, ctx.app.fileStorage, till!, form, generation, newId()));
+    expect(typeof preview.url === 'string' && preview.url.length > 0).toBe(true);
+    await ctx.db.transaction(tx => choosePhoto(tx, till!, form, generation, 'matches', newId()));
+    expect((await photoOffer(ctx.db, till!, form))?.choice).toBe('matches');
+    const staff = newId();
+    await ctx.db.transaction(tx => publishPhoto(tx, till!, form, author!.id!, { ...previous, generation: staff, choice: 'new' }));
+    await ctx.db.transaction(tx => publishPhoto(tx, till!, form, author!.id!, { close: generation }));
+    expect((await photoOffer(ctx.db, till!, form))?.choice).toBe('new');
+    await ctx.db.transaction(tx => publishPhoto(tx, till!, form, author!.id!, { close: staff }));
+    expect((await photoOffer(ctx.db, till!, form))?.closed).toBe(true);
   });
 
   it('an unknown child is not found', async () => {
@@ -290,5 +313,42 @@ describe("the reuse in the registration's own write", () => {
     expect(separate.statusCode).toBe(404);
     const [stay] = await ctx.db.select().from(checkin).where(eq(checkin.id, here.checkinId));
     expect(stay!.photoFileId).toBeNull();
+  });
+});
+
+describe('guest contact edits on a registration', () => {
+  const profile = async (id: string) => (await ctx.db.select().from(member).where(eq(member.id, id)))[0]!;
+  it('keeps old till requests visit-only, then replaces an edited name and phone together', async () => {
+    const before = await profile(mine.memberId);
+    const old = await registerRaw(mine, { registrationId: newId(), checkinId: newId() });
+    expect(old.statusCode).toBe(200);
+    expect(old.json().guestContact).toBeUndefined();
+    expect((await profile(mine.memberId)).phone === before.phone).toBe(true);
+    const ids = { registrationId: newId(), checkinId: newId() };
+    const edit = { guestEdited: ['name', 'phone'] as ('name' | 'phone')[], guardianName: 'ZZ TEST corrected',
+      guardianPhone: '0800000321' };
+    const saved = await registerRaw(mine, ids, edit);
+    expect(saved.statusCode, saved.json().error?.code).toBe(200);
+    expect(saved.json().guestContact).toMatchObject({ changedBy: 'guest', visitOnly: false, changedAt: expect.any(String) });
+    const after = await profile(mine.memberId);
+    expect(after.nickname).toBe(edit.guardianName);
+    expect(after.phone === saved.json().guardianPhone && after.phone !== before.phone).toBe(true);
+    const again = await registerRaw(mine, ids, edit);
+    expect(again.json().guestContact).toEqual(saved.json().guestContact);
+  });
+
+  it('uses a number owned by a different member for the visit, preserves both profiles and replays the same notice', async () => {
+    const before = await profile(mine.memberId);
+    const other = await profile(theirs.memberId);
+    const ids = { registrationId: newId(), checkinId: newId() };
+    const edit = { guestEdited: ['name', 'phone'] as ('name' | 'phone')[], guardianName: 'ZZ TEST visit only', guardianPhone: other.phone };
+    const saved = await registerRaw(mine, ids, edit);
+    expect(saved.statusCode, saved.json().error?.code).toBe(200);
+    expect(saved.json().guardianPhone === other.phone).toBe(true);
+    expect(saved.json().guestContact).toMatchObject({ changedBy: 'guest', visitOnly: true });
+    const same = await profile(mine.memberId);
+    expect(same.nickname === before.nickname && same.phone === before.phone).toBe(true);
+    expect((await profile(theirs.memberId)).nickname === other.nickname).toBe(true);
+    expect((await registerRaw(mine, ids, edit)).json().guestContact).toEqual(saved.json().guestContact);
   });
 });

@@ -7201,6 +7201,12 @@ export interface paths {
                                     };
                                     confirmations: {
                                         id: string;
+                                        translations?: {
+                                            th?: string;
+                                            zh?: string;
+                                            ru?: string;
+                                            fr?: string;
+                                        };
                                         text: string;
                                         required: boolean;
                                         order: number;
@@ -14894,6 +14900,234 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stations/{id}/guest-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    visitorId: string;
+                    slotId: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            offer: {
+                                /** Format: uuid */
+                                generation: string;
+                                /** @enum {string|null} */
+                                choice: "matches" | "new" | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        visitorId: string;
+                        slotId: string;
+                        offer: {
+                            /** Format: uuid */
+                            generation: string;
+                            /** Format: uuid */
+                            childId: string;
+                            /** Format: uuid */
+                            fileId: string;
+                            /** @enum {string|null} */
+                            choice: "matches" | "new" | null;
+                        } | {
+                            /** Format: uuid */
+                            close: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/display/guest-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    visitorId: string;
+                    slotId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            offer: {
+                                /** Format: uuid */
+                                generation: string;
+                                /** @enum {string|null} */
+                                choice: "matches" | "new" | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/display/guest-photo/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    visitorId: string;
+                    slotId: string;
+                    generation: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            url: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/display/guest-photo/choice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        visitorId: string;
+                        slotId: string;
+                        /** Format: uuid */
+                        generation: string;
+                        /** @enum {string} */
+                        choice: "matches" | "new";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -25590,6 +25824,12 @@ export interface paths {
                                 };
                                 confirmations: {
                                     id: string;
+                                    translations?: {
+                                        th?: string;
+                                        zh?: string;
+                                        ru?: string;
+                                        fr?: string;
+                                    };
                                     text: string;
                                     required: boolean;
                                     order: number;
@@ -25687,7 +25927,9 @@ export interface paths {
                         /** Format: uuid */
                         visitId?: string | null;
                         guardianName: string;
+                        guestEdited?: ("name" | "phone")[];
                         guardianPhone?: string | null;
+                        guardianLineId?: string | null;
                         /**
                          * @default whatsapp
                          * @enum {string}
@@ -26556,6 +26798,12 @@ export interface paths {
                                 };
                                 confirmations: {
                                     id: string;
+                                    translations?: {
+                                        th?: string;
+                                        zh?: string;
+                                        ru?: string;
+                                        fr?: string;
+                                    };
                                     text: string;
                                     required: boolean;
                                     order: number;
@@ -26616,6 +26864,12 @@ export interface paths {
                         items: {
                             id: string;
                             text: string;
+                            translations?: {
+                                th?: string;
+                                zh?: string;
+                                ru?: string;
+                                fr?: string;
+                            };
                             required: boolean;
                             order: number;
                         }[];
@@ -26648,6 +26902,12 @@ export interface paths {
                                 };
                                 confirmations: {
                                     id: string;
+                                    translations?: {
+                                        th?: string;
+                                        zh?: string;
+                                        ru?: string;
+                                        fr?: string;
+                                    };
                                     text: string;
                                     required: boolean;
                                     order: number;
@@ -26750,6 +27010,12 @@ export interface paths {
                                 };
                                 confirmations: {
                                     id: string;
+                                    translations?: {
+                                        th?: string;
+                                        zh?: string;
+                                        ru?: string;
+                                        fr?: string;
+                                    };
                                     text: string;
                                     required: boolean;
                                     order: number;
@@ -52671,6 +52937,12 @@ export interface paths {
                                     };
                                     confirmations: {
                                         id: string;
+                                        translations?: {
+                                            th?: string;
+                                            zh?: string;
+                                            ru?: string;
+                                            fr?: string;
+                                        };
                                         text: string;
                                         required: boolean;
                                         order: number;

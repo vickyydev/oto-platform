@@ -1,3 +1,4 @@
+import { ConfirmationTranslationsSchema } from '@oto/shared';
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
 import { branch, registration, sale, supervisionWaiver } from '@oto/db';
@@ -26,6 +27,7 @@ import {
   checkInNow,
   checkinHistory,
   createRegistration,
+  registrationGuestContact,
   dropOffToday,
   editCheckin,
   filterBoard,
@@ -159,6 +161,9 @@ export async function checkinRoutes(app: App): Promise<void> {
       if (req.body.photoReuse && req.body.photoReuse.length > 0) {
         await req.requirePermission('pos:checkin:update', { branchId: req.body.branchId });
       }
+      if (req.body.guestEdited?.length && req.body.memberId) {
+        await req.requirePermission('pos:member:update', { branchId: req.body.branchId });
+      }
       const claim = await claimClientId(
         req.body.id,
         async (id) => (await app.db.select().from(registration).where(eq(registration.id, id)).limit(1))[0],
@@ -166,7 +171,10 @@ export async function checkinRoutes(app: App): Promise<void> {
       );
       if (claim.replay) {
         reply.header(REPLAY_HEADER, 'true');
-        return getRegistration(app.db, actor.operatorId, claim.id);
+        const existing = await getRegistration(app.db, actor.operatorId, claim.id);
+        if (!req.body.guestEdited?.length) return existing;
+        const guestContact = await registrationGuestContact(app.db, actor.operatorId, claim.id);
+        return { ...existing, ...(guestContact ? { guestContact } : {}) };
       }
       const config = await supervisionConfigOf(app.db, req.body.branchId);
       return withTx(app.db, { ...opCtx(req), branchId: req.body.branchId }, 'registration.create', (tx) =>
@@ -188,7 +196,9 @@ export async function checkinRoutes(app: App): Promise<void> {
       const actor = actorOf(req);
       const reg = await loadRegistration(app.db, actor.operatorId, req.params.id);
       await req.requirePermission('pos:checkin:read', { branchId: reg.branchId });
-      return getRegistration(app.db, actor.operatorId, reg.id);
+      const result = await getRegistration(app.db, actor.operatorId, reg.id);
+      const guestContact = await registrationGuestContact(app.db, actor.operatorId, reg.id);
+      return { ...result, ...(guestContact ? { guestContact } : {}) };
     },
   );
 
@@ -394,7 +404,7 @@ const SupervisionConfigSchema = z.object({
       id: z.string(), label: z.string(), minAge: z.number(), maxAge: z.number().nullable(), requirement: SERVICE,
     })),
     siblingWaiver: z.object({ enabled: z.boolean(), guardianMinAge: z.number(), waivableRequirement: SERVICE, staffOnly: z.boolean() }),
-    confirmations: z.array(z.object({ id: z.string(), text: z.string(), required: z.boolean(), order: z.number().int() })),
+    confirmations: z.array(z.object({ id: z.string(), translations: ConfirmationTranslationsSchema.optional(), text: z.string(), required: z.boolean(), order: z.number().int() })),
   }),
   pricing: z.object({
     oneTimeFee: WeekdayWeekend, nannyHourly: WeekdayWeekend, extraHour: WeekdayWeekend,
@@ -654,6 +664,7 @@ async function boardRoutes(app: App): Promise<void> {
                 z.object({
                   id: z.string().min(1).max(100),
                   text: z.string().max(300),
+                  translations: ConfirmationTranslationsSchema.optional(),
                   required: z.boolean(),
                   order: z.number().int().min(0).max(1000),
                 }),

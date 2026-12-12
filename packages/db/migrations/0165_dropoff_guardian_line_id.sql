@@ -1,0 +1,1 @@
+ALTER TABLE "crm"."registration" ADD COLUMN "guardian_line_id" text;
