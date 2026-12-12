@@ -122,6 +122,7 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
+| A | SCRUM-1295 | Nanny care extension, History Edit order, sale extension payment lifecycle and tests. Staging only. | 12 Dec Bangkok |
 | C | SCRUM-1292 and 1293 | The drop-off form, the customer display page and the Customer screen button. File list in section 0e of the release plan of 12 December | 14:33 Bangkok |
 | C | SCRUM-1292 | Registration LINE ID, schema and migration 0165 (0164 is confirmation translations on main), generated API types, shared drop-off phone check and registration contracts | 15:35 Bangkok |
 
