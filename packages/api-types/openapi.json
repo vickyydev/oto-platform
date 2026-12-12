@@ -10335,6 +10335,17 @@
               ]
             },
             "in": "query",
+            "name": "familyHistory",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            },
+            "in": "query",
             "name": "shopPaymentRecovery",
             "required": false
           },
@@ -12938,6 +12949,10 @@
                       "merch_receipt",
                       "missed_prep"
                     ]
+                  },
+                  "bandId": {
+                    "type": "string",
+                    "format": "uuid"
                   },
                   "stationId": {
                     "type": "string",

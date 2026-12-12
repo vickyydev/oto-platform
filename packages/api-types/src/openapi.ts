@@ -4601,6 +4601,7 @@ export interface paths {
                 query?: {
                     branchId?: string;
                     stationId?: string;
+                    familyHistory?: "true";
                     shopPaymentRecovery?: "true";
                     waitingFoodPickup?: "true";
                     pickupSearch?: string;
@@ -6143,6 +6144,8 @@ export interface paths {
                     "application/json": {
                         /** @enum {string} */
                         kind: "receipt" | "kids_bands" | "adult_bands" | "prep" | "merch_receipt" | "missed_prep";
+                        /** Format: uuid */
+                        bandId?: string;
                         /** Format: uuid */
                         stationId?: string;
                         reason?: string;
