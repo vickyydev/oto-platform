@@ -1,5 +1,41 @@
 # 12 December release
 
+## Drop-off and layout first
+
+The release candidate is based on the recorded production till revision `09576cd73`. It carries the three-step guest form, light and dark themes, the staff window, guest photo and contact corrections, translated confirmations and optional LINE ID. The proposed services are API, POS and POS-web. The split excludes the HR app, vouchers, refunds, History additions, paid receipt timer, printer and box package.
+
+The existing migrations 0164 and 0165 add nullable columns for the confirmation translations and the guardian LINE ID. Their SQL and journal match the versions already applied on staging. Under a rollback, the extra columns stay in place. The previous till opened paid children, prevented a second charge and checked in a paid child without payment against the isolated API in three local browser journeys.
+
+On `2e0f4f2e6`, all 621 checks in the 43 affected till suites passed together without skips. The separate built browser smoke passed all 12, including the staff photo handoff, automatic completion, two consecutive requests for staff help, lost replies and receipt checks. The scoped API passed 95 registration-related checks and 61 route checks. All 35 shared supervision checks passed.
+
+The release is pinned on GitHub at `d0307c598ca50d5340960e9e836a4e2cbb139150` on `lane/dropoff-first-20261212`. The wider evening work remains on its own branch. Main was `8086b0e6d` at readback. The three earlier daytime fixes were reconciled on main at `e2d1d5223` as recorded in section 0e.
+
+The Linux run for the earlier revision exposed a real overlap between the Russian reconnect notice and the language control at 600 px. The correction preserved the positions of both controls across 30 combinations of width, language and theme. The local phone suite passed 22/22, split view 87/87 and neighbouring form geometry 63/63. The Saturday pricing fixture now uses its recorded weekday when comparing screenshots. The test harness waits for the initial screen and the payment panel to finish rendering before measuring them.
+
+### Final staging walkthrough, 12 December at 21:01 Bangkok
+
+| Service | Live source | Render deploy |
+| --- | --- | --- |
+| API | `d0307c598ca50d5340960e9e836a4e2cbb139150` | `dep-dcel0kegekts73c7sn60` |
+| POS | same | `dep-dcel3qifngtc73df8q2g` |
+| POS-web | same | `dep-dcel3qon74is738pfe7g` |
+
+The API deployed first. Health and readiness returned HTTP 200 before either till deploy started. Both till URLs loaded staff sign-in in Chromium and served identical JavaScript with SHA-256 `24743d4aab0d9150166a758e4f144f3fbb5cd89771bd22b942443b7fc76ae556`. The release is available for owner review on shared staging. The previously staged wider build is preserved at `1d454c426f2450b01e4836730f7b5f702c6a52a0`.
+
+| Walkthrough | What was observed |
+| --- | --- |
+| First-time family and counter | The staff mirror received the guest?s child, age and guardian details. Reception corrected the guardian in Customer screen, closed it and the guest saw the correction. [Guest](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-dropoff-first-staging-guest.png) ? [Staff](../../../qa/jira-comments/attachments/SCRUM-1293/20261212-dropoff-first-staging-staff.png) |
+| First-time child missing a photo | The guest ticked all four agreements and saw ?Thank you. The team will complete the staff checks.? After reception captured a synthetic photo, the guest form closed on its own. The staging API recorded exactly one registration. [Waiting screen](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-dropoff-first-staging-photo-wait.png) |
+| Returning family | The guest reviewed their saved care note, changed it and saw the new wording in the review. The same edit appeared at the counter. A separate staging API save and reopen preserved the optional LINE ID. [Returning family](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-dropoff-first-staging-returning.png) |
+| Older till during rollout or rollback | Archived staff and guest assets from `09576cd73` signed in, paired, obtained a live price quote and opened the old form with the saved family contact against the final shared staging API. Three local old-till payment checks also passed. [Old guest screen on the new API](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-dropoff-first-staging-old-till.png) |
+| Theme and connection loss | On both deployed till sites the guest switched from light to dark with the simulated counter. At 600 px the Russian reconnect message had 64 px clearance and the language menu opened during the outage. The message cleared on recovery. The Russian language button overlaps the end of the decorative English wordmark by 21 px on this size when connected. [Dark form](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-dropoff-first-staging-dark.png) ? [Russian reconnect notice](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-dropoff-first-staging-russian.png) |
+
+The first-time, returning-family and old-till journeys each used two browsers and the real shared staging API. Each test station had an unclaimed logical box and no devices. The theme and outage pictures used the deployed page with simulated display transport. Each new registration was cancelled and checked, the synthetic families and stations were archived, and the display credentials were revoked. No sale or print was requested. A physical counter box and camera were outside the walkthrough.
+
+The paired-staging measurements for three typed guardian names were 996 ms, 538 ms and 979 ms from the last keystroke to the full name at the counter. A separate local release-browser run forced the fallback transport and exceeded its one-second target, showing only part of the name at that instant. The real staging walkthrough verified delivery. The release decision is held while the fallback timing is checked. [Exact GitHub checks](https://github.com/vickyydev/oto-platform/actions/runs/48981481567)
+
+The staging rollout took about 11 minutes. Allow 15?25 minutes for a production rollout and browser verification after Close Day on both tills and the owner?s separate approval. At the authorised preflight, reconcile the three currently live deploy IDs with the recorded rollback targets in this report. Deploy API first, verify health and readiness, then deploy POS and POS-web. This split requires no Pi or printer update.
+
 ## Evening till repair verification
 
 Production is on hold. At the last Render readback, the staging API and both till sites served `1d454c426f2450b01e4836730f7b5f702c6a52a0`. Reception checked the designated test till during the evening walkthrough. Another session held it. Reception signed out without taking the station.
