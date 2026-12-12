@@ -1098,6 +1098,9 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       {needs.some(item => item.field === key) && <span className="df-error">{t('dropoffForm.checkMarked')}</span>}</div>
     {editable && <button type="button" disabled={!!mirror || locked} onClick={() => openItem(key, at)}>{label('Change')}</button>}
   </div>;
+  const offeredFood = prompt.slots.filter(slot => (slot.includedCreditTHB ?? 0) > 0 || slot.extraCreditTHB !== undefined);
+  const foodCard = offeredFood.length > 0 && <section className="df-card"><h2><Wallet />{label('Food credit')}</h2>
+    {offeredFood.map(slot => <Fragment key={slot.id}>{prompt.slots.length > 1 && <strong>{draft.slots[slot.id]?.name || slot.name}</strong>}{foodField(slot)}</Fragment>)}</section>;
   const review = <section className="df-card">
     {prompt.slots.flatMap(slot => [
       reviewRow(fieldOf('name', slot.id), label('Child’s name'), draft.slots[slot.id]!.name, 'children'),
@@ -1133,7 +1136,6 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   };
   const titles = [prompt.slots.length > 1 ? 'Tell us about your children' : 'Tell us about your child', 'Photo and care notes', 'One last step'];
   const title = reviewing ? 'Welcome back' : reviewEdit ? 'Change your details' : titles[index]!;
-  const offeredFood = prompt.slots.filter(slot => (slot.includedCreditTHB ?? 0) > 0 || slot.extraCreditTHB !== undefined);
   const showGuardian = showItem('guardian') && prompt.consentRequired && ((!nameFixed && !prompt.guardianKnown) || reviewEdit === 'guardian' || !!staffEdit && !draft.guardianName.trim());
   return <div className="df-shell light" data-testid={mirror ? 'consent-mirror' : 'display-consent'}
     onBlurCapture={mirror ? undefined : () => { urgent.current = true; flush.current(); }}>
@@ -1157,7 +1159,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       {prompt.completed || submitted && !prompt.notSaved ? <section className="df-card df-status" role="status" data-testid="consent-finished">
         <h2>{label(prompt.completed && !prompt.finishing ? 'Thank you!' : 'Sending your form')}</h2>
         <p>{label(prompt.completed && !prompt.finishing ? 'Your details have been sent to reception.' : 'Please wait…')}</p></section> : <>
-      {reviewing && review}
+      {reviewing && <>{review}{foodCard}</>}
       {reviewing && reviewWaiting && <p role="status">{t('display.sending')}</p>}
       {shows('children') && <>
         {childRows.some(Boolean) && <section className="df-card"><h2><Baby />{label('Child details')}</h2>{childRows}</section>}
@@ -1202,8 +1204,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
             <FormText value={draft.slots[slot.id]!.medicalNotes ?? ''} maxLength={500} multiline disabled={locked || readOnly}
               testId="consent-medical" onChange={medicalNotes => setChild(slot.id, { medicalNotes })} /></>}
           {needLine(fieldOf('care', slot.id), t('superviseConsent.careClearedLine', { name: slot.name }))}</section>)}
-        {!reviewEdit && offeredFood.length > 0 && <section className="df-card"><h2><Wallet />{label('Food credit')}</h2>
-          {offeredFood.map(slot => <Fragment key={slot.id}>{offeredFood.length > 1 && <strong>{slot.name}</strong>}{foodField(slot)}</Fragment>)}</section>}
+        {!reviewEdit && foodCard}
       </>}
       {shows('agreements') && !blocked && <section className="df-card df-checks" inert={!!mirror}>
         <h2><ClipboardCheck />{label('Please read and tick each box')} <small>{count - left} / {count}</small></h2>
