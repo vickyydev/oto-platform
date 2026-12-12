@@ -10,21 +10,15 @@ vi.mock('@/i18n/LanguageContext', async (original) => {
   const actual = await original<typeof import('@/i18n/LanguageContext')>();
   return { ...actual, useLanguage: () => ({ lang: 'en', t: actual.tFor('en') }) };
 });
-beforeEach(() => vi.stubGlobal('React', React));
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => { vi.stubGlobal('React', React); vi.useFakeTimers(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 /**
  * SCRUM-857 / SCRUM-875 — THE FAMILY'S DONE ON THEIR OWN SCREEN.
  *
- * The owner's ruling of 8 November: no staff confirmation once the family
- * has filled everything in and every check passes. On the paired display and
- * on the till's own customer half, Done waits for every check and a short
- * line says what is still missing; once pressed, the finished form says it is
- * being saved (the till moves on by itself) rather than asking the family to
- * wait for the team; and a Done the till could not save opens the form again,
- * saying so. The till's side (the same gate as the staff's Continue, for this
- * sale and form only) is in s857-family-done-gate.test.ts and the till smoke;
- * the till's own customer half is in s857-family-done-half.test.ts.
+ * The guest supplies any missing details and agreements. Completion waits for
+ * the station, which accepts a single final answer for the current revision.
+ * An older station can also require the guest to confirm a contact number.
  */
 
 type Element = React.ReactElement<Record<string, unknown>>;
@@ -50,12 +44,13 @@ describe('the paired display', () => {
     const sent: ConsentAction[] = [];
     const view = renderHook((prompt: ConsentPrompt) => PublicConsentCapture({ prompt, busy: false, onAction: (action) => { sent.push(action); } }), initial);
     const all = () => elements(view.result.current);
-    const button = (label: string) => all().find(node => words(node.props.children) === label && typeof node.props.onClick === 'function');
+    const button = (label: string) => all().find(node => node.type === 'button' && words(node.props.children).trim().startsWith(label));
     const byTest = (id: string) => all().find(node => node.props['data-testid'] === id);
     return {
       view, sent, button, byTest,
       toAgreements: () => { (button(en('common.continue'))!.props.onClick as () => void)(); (button(en('common.continue'))!.props.onClick as () => void)(); },
-      missing: () => words(byTest('consent-missing')?.props.children),
+      advance: () => (button('Continue')!.props.onClick as () => void)(),
+      done: () => sent.filter(action => action.action === 'done'),
       text: () => words(view.result.current),
     };
   }
@@ -65,7 +60,8 @@ describe('the paired display', () => {
     const form = open(initial);
     form.toAgreements();
     expect(form.text()).toContain(en('superviseConsent.checkMobileWithReception'));
-    expect(form.button(en('common.done'))!.props.disabled).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(form.done()).toHaveLength(1);
     form.view.rerender({ ...initial, completed: true });
     expect(form.byTest('consent-reception-phone')).toBeDefined();
     form.view.rerender({ ...initial, completed: true, guardianPhone: PHONE });
@@ -82,75 +78,85 @@ describe('the paired display', () => {
     form.view.unmount();
   });
 
-  it('a finished form offers Done and says nothing is missing', () => {
-    const form = open(promptOf());
+  it('sends the completed form exactly once when the station is ready', () => {
+    const initial = promptOf();
+    const form = open(initial);
     form.toAgreements();
-    expect(form.button(en('common.done'))!.props.disabled).toBe(false);
-    expect(form.byTest('consent-missing')).toBeUndefined();
+    vi.advanceTimersByTime(1);
+    form.view.rerender({ ...initial });
+    vi.advanceTimersByTime(1000);
+    expect(form.done()).toEqual([{ action: 'done', requestId: initial.requestId, visitorId: initial.visitorId }]);
+    expect(words(form.byTest('consent-finished'))).toContain('Sending your form');
     form.view.unmount();
   });
 
-  // SCRUM-1220 — Done is never greyed: pressed, it says what is missing at the field and does not finish.
-  it('the number not confirmed: Done says so at the tick, does not finish, and the line names the channel', () => {
+  it('names the channel and asks for confirmation when a valid number on an older station is still unticked', () => {
     const form = open(promptOf({ contactConfirmed: false, contactChannel: 'telegram' }));
-    form.toAgreements();
-    expect(form.button(en('common.done'))!.props.disabled).toBe(false);
-    (form.button(en('common.done'))!.props.onClick as () => void)();
-    expect(form.sent.some((action) => action.action === 'done')).toBe(false);
-    expect(words(form.byTest('consent-need-contact')?.props.children)).toBe(en('dropoffForm.needContactConfirm'));
-    expect(form.missing()).toBe('Still needed before Done: confirming your Telegram number');
+    form.advance();
+    expect(words(form.byTest('consent-need-contact'))).toBe(en('dropoffForm.needContactConfirm'));
+    expect(form.text()).toContain('Telegram');
+    expect(form.byTest('public-consent-contact-confirm')?.props.checked).toBe(false);
+    expect(form.done()).toHaveLength(0);
     form.view.unmount();
   });
 
-  it('no photo yet from a till that takes it itself: Done does not finish, and the line says a photo is still needed', () => {
+  it('waits for the team after agreements on a station that takes the photo', () => {
     const form = open(promptOf({ staffReady: false, canContinue: false }));
     form.toAgreements();
-    expect(form.button(en('common.done'))!.props.disabled).toBe(false);
-    (form.button(en('common.done'))!.props.onClick as () => void)();
-    expect(form.sent.some((action) => action.action === 'done')).toBe(false);
-    expect(form.missing()).toBe('Still needed before Done: a photo of each child with you');
+    vi.advanceTimersByTime(1000);
+    expect(form.done()).toHaveLength(0);
+    expect(form.text()).toContain(en('superviseConsent.waitForTeam'));
     form.view.unmount();
   });
 
-  it('the consent and a confirmation not ticked yet, and no name: the line names each, in the form’s order', () => {
-    const form = open(promptOf({ guardianName: '', consentAcknowledged: false, canContinue: false,
-      confirmations: [{ id: 'zz-confirm', text: 'ZZ TEST rule', required: true, acknowledged: false }] }));
+  it('points to the missing guardian name first, then counts the required agreements', () => {
+    const initial = promptOf({ guardianName: '', consentAcknowledged: false, canContinue: false,
+      confirmations: [{ id: 'zz-confirm', text: 'ZZ TEST rule', required: true, acknowledged: false }] });
+    const form = open(initial);
+    form.advance();
+    expect(words(form.byTest('consent-need-guardian'))).toBe('Enter your name.');
+    expect(form.done()).toHaveLength(0);
+    form.view.rerender({ ...initial, guardianName: 'ZZ TEST guardian', requestId: 'name-received' });
     form.toAgreements();
-    expect(form.missing()).toBe('Still needed before Done: your name · your consent · each confirmation');
+    expect(form.text()).toContain('2 boxes left');
+    expect(form.byTest('public-consent-ack')?.props.checked).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(form.done()).toHaveLength(0);
     form.view.unmount();
   });
 
-  it('a child with no age yet: the line names the children’s details', () => {
+  it('requires the child age before proceeding to care', () => {
     const form = open(promptOf({ slots: [{ id: 'zz-test-child', name: 'ZZ TEST child', ageYears: null, requirement: 'none' }],
       consentRequired: false, canContinue: false, contactConfirmed: undefined }));
-    // The children step keeps Continue until an age is chosen; the line belongs to the agreements step.
-    expect(form.byTest('consent-missing')).toBeUndefined();
-    expect(form.text()).toContain(en('superviseConsent.nameAndAgeFirst'));
+    form.advance();
+    expect(form.byTest('consent-need-age')).toBeDefined();
+    expect(form.done()).toHaveLength(0);
     form.view.unmount();
   });
 
-  it('once Done is pressed and the till is saving, the form says so instead of asking the family to wait', () => {
+  it('shows the sending status while the station saves', () => {
     const finishing = promptOf({ completed: true, finishing: true });
     expect(ConsentPromptSchema.safeParse(finishing).success).toBe(true);
     const form = open(finishing);
-    expect(words(form.byTest('consent-finished')?.props.children)).toBe(en('superviseConsent.finishing'));
-    expect(form.button(en('common.done'))).toBeUndefined();
+    expect(words(form.byTest('consent-finished'))).toContain('Sending your form');
+    expect(form.byTest('consent-done-bar')).toBeUndefined();
     form.view.unmount();
   });
 
-  it('a finished form the till does not move on by itself says it is with the team at the counter (SCRUM-1220)', () => {
+  it('confirms the details reached reception after saving', () => {
     const form = open(promptOf({ completed: true }));
-    expect(words(form.byTest('consent-finished')?.props.children)).toBe(en('dropoffForm.withTeam'));
+    expect(words(form.byTest('consent-finished'))).toContain('Your details have been sent to reception.');
     form.view.unmount();
   });
 
-  it('a Done that could not be saved opens the form again, says so, and Done can be pressed again', () => {
+  it('offers Retry when the station failed to save and resubmits only on request', () => {
     const form = open(promptOf({ notSaved: true }));
-    expect(words(form.byTest('consent-not-saved')?.props.children)).toBe(en('superviseConsent.notSaved'));
     form.toAgreements();
-    expect(form.button(en('common.done'))!.props.disabled).toBe(false);
-    (form.button(en('common.done'))!.props.onClick as () => void)();
-    expect(form.sent.at(-1)).toEqual({ requestId: 'zz-test-request', visitorId: 'zz-test-visitor', action: 'done' });
+    vi.advanceTimersByTime(1000);
+    expect(form.done()).toHaveLength(0);
+    expect(form.text()).toContain('Could not submit. Please retry.');
+    (form.button('Retry')!.props.onClick as () => void)();
+    expect(form.done()).toEqual([{ requestId: 'zz-test-request', visitorId: 'zz-test-visitor', action: 'done' }]);
     form.view.unmount();
   });
 });

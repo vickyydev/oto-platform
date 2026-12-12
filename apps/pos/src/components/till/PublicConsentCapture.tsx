@@ -674,6 +674,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   const digitCount = dropoffDigitCount(national.country.dialCode, national.nationalNumber);
   const contactProblem = asksConfirm || editsContact ? (!draft.guardianPhone.trim() ? 'empty'
     : !digitCount.valid ? 'invalid' : messagingPhoneProblem(draft.guardianPhone)) : null;
+  const receptionMustCorrectPhone = takesContact && !asksConfirm && (phoneFixed || prompt.completed)
+    && messagingPhoneProblem(prompt.guardianPhone ?? '') !== null;
   const contactChannel = draft.contactChannel ?? prompt.contactChannel ?? 'whatsapp';
   const { localView, events: viewportEvents } = useConsentViewport({
     scroller, step, prompt, mirror: !!mirror, warnings: doneTried, reviewItem: localReviewEdit, popup: ageFor ? 'age' : cameraOpen ? 'camera' : countryOpen ? 'country' : undefined,
@@ -1179,6 +1181,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       {mirror && prompt.familyView?.popup && <p role="status">{prompt.familyView.popup === 'age' ? label('Age in years') :
         prompt.familyView.popup === 'camera' ? label('Pick-up photo') : label('Country code')} · {t('superviseConsent.mirrorFilling')}</p>}
       {staffEdit && prompt.familyView?.active != null && <p role="status">The guest is working in the highlighted field.</p>}
+      {!mirror && receptionMustCorrectPhone && (step === 'agreements' || prompt.completed) &&
+        <p role="status" data-testid="consent-reception-phone">{t('superviseConsent.checkMobileWithReception')}</p>}
       {prompt.completed || submitted && !prompt.notSaved ? <section className="df-card df-status" role="status" data-testid="consent-finished">
         <h2>{label(prompt.completed && !prompt.finishing ? 'Thank you!' : 'Sending your form')}</h2>
         <p>{label(prompt.completed && !prompt.finishing ? 'Your details have been sent to reception.' : 'Please wait…')}</p></section> : <>
@@ -1199,7 +1203,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
                 {(value, change) => <PhoneInput value={value} label="" translate dropoff popupTheme={theme} onCountryOpen={setCountryOpen}
                   disabled={locked || readOnly} onChange={change} showKeypad={kioskFlags.screenKeyboard && !mirror} />}
               </DropoffField>}
-            {needLine('contact', contactProblem === 'empty' ? label('Enter your mobile number.') : !digitCount.valid ? label('Mobile number') + ' · ' + digitCount.length + ' / ' + digitCount.target : t('superviseConsent.phoneInvalid'))}</div>}
+            {needLine('contact', contactProblem === 'empty' ? label('Enter your mobile number.') : !digitCount.valid ? label('Mobile number') + ' · ' + digitCount.length + ' / ' + digitCount.target : contactProblem ? t('superviseConsent.phoneInvalid') : t('dropoffForm.needContactConfirm'))}</div>}
           {asksConfirm && <label><ConsentCheckbox data-testid="public-consent-contact-confirm" checked={draft.contactConfirmed === true} disabled={!!mirror || locked || contactProblem !== null}
             onCheckedChange={value => choose(current => ({ ...current, contactConfirmed: value === true }))} /> {t('superviseConsent.confirmContact', { channel: CHANNEL_LABEL[contactChannel] })}</label>}
           {takesContact && showItem('app') && <div data-review-item="" data-consent-field=""><label>{label('Where can we reach you?')}</label>
