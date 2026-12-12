@@ -118,6 +118,7 @@ export interface OfflineBandPlan {
   supervisionBadge?: 'DROP-OFF' | 'NANNY' | null;
   entryStartedAt?: string | null;
   nannyName?: string | null;
+  nannyNickname?: string | null;
   /**
    * The Gate access of the band's line's ticket package (SCRUM-494). Absent
    * reads as off; a kids band never has it.
@@ -619,7 +620,7 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
     plan: readonly OfflineBandPlan[],
     prefix: string,
     notes: string[],
-  ): Array<OfflineBandFact & Pick<OfflineBandPlan, 'childName' | 'allergies' | 'medicalNotes' | 'dietary' | 'supervisionBadge' | 'nannyName' | 'entryStartedAt'>> {
+  ): Array<OfflineBandFact & Pick<OfflineBandPlan, 'childName' | 'allergies' | 'medicalNotes' | 'dietary' | 'supervisionBadge' | 'nannyName' | 'nannyNickname' | 'entryStartedAt'>> {
     if (plan.length === 0) return [];
     const key = deps.bandKey();
     if (!key) {
@@ -644,6 +645,7 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
         supervisionBadge: band.supervisionBadge,
         entryStartedAt: band.entryStartedAt,
         nannyName: band.nannyName,
+        nannyNickname: band.nannyNickname,
       };
     });
   }
@@ -911,6 +913,7 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
                 supervisionBadge: b.supervisionBadge,
                 issuedAt: at, entryStartedAt: b.entryStartedAt ?? null,
                 nannyName: b.nannyName,
+                nannyNickname: b.nannyNickname,
               })),
             }
           : null;
@@ -1270,6 +1273,7 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
             supervisionBadge: b.supervisionBadge,
             issuedAt: at, entryStartedAt: b.entryStartedAt ?? null,
             nannyName: b.nannyName,
+            nannyNickname: b.nannyNickname,
           })),
           orderChildren: [],
           note: null,

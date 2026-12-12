@@ -731,6 +731,20 @@ describe('reprints from History', () => {
     expect(jobs.filter((j) => j.reprintOf === original.id)).toHaveLength(2);
   });
 
+  it('queues only the assigned child’s issued band and rejects another sale’s band', async () => {
+    const { saleId } = await ticketSale({ kids: 2, adults: 1 });
+    const others = await ticketSale({ kids: 1, adults: 0 });
+    const first = (await detail(saleId)).bands.find((row: { kind: string }) => row.kind === 'kid')!;
+    const foreign = (await detail(others.saleId)).bands[0]!;
+    const request = (bandId: string) => ctx.app.inject({ method: 'POST', url: `/sales/${saleId}/reprints`,
+      headers: { cookie: reception }, payload: { kind: 'kids_bands', bandId, actionId: newId() } });
+    expect((await request(foreign.id)).statusCode).toBe(409);
+    const selected = await request(first.id);
+    expect(selected.statusCode, selected.body).toBe(200);
+    expect(selected.json().jobs).toHaveLength(1);
+    expect(selected.json().jobs[0].subjectId).toBe(first.id);
+  });
+
   it('names on the sale detail who asked for a reprint', async () => {
     const { saleId } = await ticketSale({ kids: 1, adults: 1 });
     const res = await ctx.app.inject({

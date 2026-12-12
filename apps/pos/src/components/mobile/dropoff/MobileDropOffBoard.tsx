@@ -1,3 +1,4 @@
+import { nannyBandReprintOffer } from '@/components/dropoff/NannyBandReprint';
 import { useBoardPhotos } from '@/hooks/useBoardPhotos';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EVENT_CHECKIN_REFUSALS, newId, type ReleaseView } from '@oto/shared';
@@ -519,6 +520,7 @@ export function MobileDropOffBoard() {
       const res = await boardApi.assignNanny(assignFor.id, nannyId);
       toast({
         title: 'Nanny assigned',
+        action: nannyBandReprintOffer({ saleId: res.bandSaleId ?? res.checkin.saleId, bandId: res.checkin.bandId }),
         description: [`${res.checkin.nannyName ?? 'The nanny'} is looking after ${res.checkin.childName}.`, ...res.warnings].join(' '),
       });
     } catch (err) {

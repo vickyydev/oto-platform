@@ -1,3 +1,4 @@
+import { nannyBandReprintOffer } from '@/components/dropoff/NannyBandReprint';
 import { useBoardPhotos } from '@/hooks/useBoardPhotos';
 import { useOperator } from '@/auth/OperatorContext';
 import { useTenderDisplay } from '@/lib/tenderDisplay';
@@ -628,6 +629,7 @@ function DropOffBoardPage() {
       const res = await boardApi.assignNanny(assignFor.id, nannyId);
       toast({
         title: 'Nanny assigned',
+        action: nannyBandReprintOffer({ saleId: res.bandSaleId ?? res.checkin.saleId, bandId: res.checkin.bandId }),
         description: [`${res.checkin.nannyName ?? 'The nanny'} is looking after ${res.checkin.childName}.`, ...res.warnings].join(' '),
       });
     } catch (err) {

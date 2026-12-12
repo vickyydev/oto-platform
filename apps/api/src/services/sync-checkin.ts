@@ -19,6 +19,7 @@ import {
   syncQuarantine,
   visit,
   type Db,
+  employee,
 } from '@oto/db';
 import {
   CHECKIN_FACTS,
@@ -1215,8 +1216,9 @@ async function checkinCacheItemAt(
     : [];
   const releases = stayIds.length ? await db.select().from(release).where(inArray(release.checkinId, stayIds)) : [];
   const nannies = await db
-    .select({ id: nanny.id, name: nanny.name })
+    .select({ id: nanny.id, name: nanny.name, nickname: employee.nickname })
     .from(nanny)
+    .leftJoin(employee, and(eq(employee.id, nanny.employeeId), eq(employee.operatorId, nanny.operatorId)))
     .where(and(eq(nanny.branchId, branchId), isNull(nanny.archivedAt)))
     .orderBy(asc(nanny.name));
   const shifts = nannies.length
@@ -1286,6 +1288,7 @@ async function checkinCacheItemAt(
     config: { policy: config.policy, pricing: config.pricing, photoRetentionDays: config.photoRetentionDays },
     nannies: nannies.map((n) => ({
       id: n.id,
+      ...(n.nickname && { nickname: n.nickname }),
       name: n.name,
       shifts: shifts
         .filter((s) => s.nannyId === n.id)

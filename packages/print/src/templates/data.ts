@@ -174,6 +174,7 @@ export interface BandData {
    */
   holderName?: string;
   supervisionMode?: SupervisionMode;
+  nannyNickname?: string;
   /** e.g. "10:00 – 12:00" */
   startEndTime?: string;
   /** e.g. "2 hours · valid until 16:32" */

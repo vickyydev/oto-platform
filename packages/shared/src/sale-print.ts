@@ -143,6 +143,8 @@ export interface SalePrintBand {
   entryStartedAt?: string | null;
   issuedAt?: string;
   nannyName?: string | null;
+  /** Only the assigned employee’s nickname may appear on a kids band. */
+  nannyNickname?: string | null;
   /**
    * SCRUM-861 — the extra play paid for THIS band after the sale (SCRUM-797's
    * Add time), in minutes: every applied extension that named the band and
@@ -440,6 +442,7 @@ export interface SaleBandDocument {
   allergy?: string;
   /** S2-13 — the badge on a supervised child's kids band. The template's own field names (`BandData`). */
   supervisionMode?: 'DROP-OFF' | 'NANNY';
+  nannyNickname?: string;
   bandCode?: string;
   shortCode?: string;
 }
@@ -927,6 +930,8 @@ export function saleBandDocument(
     dietaryRequirement: band.kind === 'kid' ? band.dietary?.trim() || undefined : undefined,
     allergy,
     ...(band.kind === 'kid' && band.supervisionBadge ? { supervisionMode: band.supervisionBadge } : {}),
+    ...(band.kind === 'kid' && band.supervisionBadge === 'NANNY' && band.nannyNickname?.trim()
+      ? { nannyNickname: band.nannyNickname.trim() } : {}),
     bandCode: band.code,
     shortCode: bandShortCode(band.code) ?? undefined,
   };

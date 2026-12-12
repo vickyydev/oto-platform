@@ -316,6 +316,8 @@ describe('the bands, the prep ticket and the voucher', () => {
       const words = JSON.stringify(doc);
       for (const gone of ['Ploy', 'Mali', 'Fon', '+66', 'T1-000043']) expect(words).not.toContain(gone);
     }
+    expect(saleBandDocument({ ...s, bands }, { ...nanny, nannyNickname: 'ZZ TEST Fon' }).nannyNickname).toBe('ZZ TEST Fon');
+    expect(saleBandDocument({ ...s, bands }, nanny).nannyNickname).toBeUndefined();
     // The care badge stays.
     expect(saleBandDocument({ ...s, bands }, nanny).supervisionMode).toBe('NANNY');
     // The document the box and the platform both print from carries none of them either.

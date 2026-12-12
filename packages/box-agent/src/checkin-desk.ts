@@ -804,7 +804,7 @@ export class CheckinDesk {
       nannyHours: door.nannyHours,
       child: { ...child, service: door.service, nannyId, nannyName: nanny?.name ?? null },
       plan: { ...line, entryStartedAt: null, childId: child.childId, childName: child.childName, allergies: child.allergies,
-        dietary: child.foodRestrictions, supervisionBadge: supervisionBadgeOf(door.service), nannyName: nanny?.name ?? null },
+        dietary: child.foodRestrictions, supervisionBadge: supervisionBadgeOf(door.service), nannyName: nanny?.name ?? null, nannyNickname: nanny?.nickname ?? null },
     };
   }
 
@@ -1626,6 +1626,7 @@ export class CheckinDesk {
         supervisionBadge: supervisionBadgeOf(s.service),
         ...(plan?.doorChoice?.arrival ? { entryStartedAt: null } : {}),
         nannyName: nanny?.name ?? null,
+        nannyNickname: nanny?.nickname ?? null,
         stayHours: hours,
       };
     });

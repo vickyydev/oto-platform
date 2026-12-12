@@ -520,6 +520,7 @@ export interface BridgeReleaseRecord {
 
 /** A nanny on the box's roster: her shifts, so "on shift" is answered with no internet. */
 export interface BridgeNanny {
+  nickname?: string | null;
   id: string;
   name: string;
   shifts: Array<{ startsAt: string; endsAt: string }>;

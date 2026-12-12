@@ -918,13 +918,13 @@ history: (checkinId: string) =>
 assignNanny: (checkinId: string, nannyId: string) =>
     viaLane(
       () =>
-        api.post<{ checkin: ApiBoardChild; warnings: string[] }>(
+        api.post<{ checkin: ApiBoardChild; warnings: string[]; bandSaleId?: string | null }>(
           `/checkin/checkins/${checkinId}/nanny`,
           { nannyId },
           { idempotencyKey: idemKey() },
         ),
       (stationId) =>
-        onBox<{ checkin: ApiBoardChild; warnings: string[] }>(stationId, BRIDGE_CHECKIN_INTENTS.update, {
+        onBox<{ checkin: ApiBoardChild; warnings: string[]; bandSaleId?: string | null }>(stationId, BRIDGE_CHECKIN_INTENTS.update, {
           event: 'assign_nanny',
           checkinId,
           nannyId,

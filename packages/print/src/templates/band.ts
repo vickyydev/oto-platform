@@ -23,15 +23,9 @@
  *   - the QR, the short code and SCAN. The short code is the band's only
  *     reference.
  *
- * NO NAME AND NO NUMBER (the owner, the same evening, after seeing the
- * previews: "remove the name and nanny name an tel number"). No band prints
- * the child's, the member's or the party's name, a receipt number in a name's
- * place, the nanny's name or the adult's phone number, whatever a document
- * carries. That reverses SCRUM-762 (the adult's number on the kids band) on
- * his word. The care badge (DROP-OFF, NANNY) stays: he named the nanny's name,
- * not the badge. A document queued on a box's disk before this still carries
- * `holderName`, `assignedNannyName` and `guardianPhone`; nothing here reads
- * them.
+ * SCRUM-1282 allows the assigned employee’s nickname on a NANNY kids band.
+ * Older documents may contain full names and phone numbers. Only the explicit
+ * nickname field is eligible for printing.
  *
  * Every one-line value — the plan, the day, the time — goes through `fitLine`,
  * which shrinks it to the column and, at its smallest size, shortens it with
@@ -238,6 +232,9 @@ export function buildBand({ template, type, data, device }: BandInput): PrintDoc
           text(data.supervisionMode, { sizeDots: SIZE.bandBody, weight: 'bold', tracking: 2 }, 'center'),
         ],
       });
+    }
+    if (type === 'kids_wristband' && on('supervisionBadge') && data.supervisionMode === 'NANNY' && data.nannyNickname?.trim()) {
+      safety.push(line(`Nanny: ${data.nannyNickname.replace(/\s+/gu, ' ').trim()}`, BAND_LINE.meta));
     }
     // Applicable on the kids band only; `fieldOn` returns false for the adult
     // type because the field is not in its APPLICABLE_FIELDS list.

@@ -67,6 +67,18 @@ const before1Dec = {
   reference: 'T1-000123',
 } as BandData;
 
+describe('SCRUM-1282 — assigned nanny nickname', () => {
+  it('fits the nickname and QR inside the measured kids band window, and omits it on other bands', () => {
+    const data: BandData = { ...typical, supervisionMode: 'NANNY', nannyNickname: 'Mali'.repeat(18) };
+    const job = band('kids_wristband', data);
+    expect(words(job).find(value => value.startsWith('Nanny: '))).toMatch(/^Nanny: .+…$/);
+    expect(job.layout.heightDots).toBeLessThanOrEqual(WINDOW);
+    expect(decodeQrMatrix(qrOf(job).matrix)).toBe(data.bandCode);
+    expect(words(band('adult_wristband', data)).join(' ')).not.toContain('Nanny:');
+    expect(words(band('kids_wristband', { ...data, supervisionMode: 'DROP-OFF' })).join(' ')).not.toContain('Nanny:');
+  });
+});
+
 describe('the order on the band (D1, D5)', () => {
   it.each(['kids_wristband', 'adult_wristband'] as const)('fits the print stamp and next-day estimate on a 25 mm %s', kind => {
     const page = band(kind, {

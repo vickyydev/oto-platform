@@ -57,7 +57,7 @@ import {
   type TaxBreakdown,
 } from '@oto/shared';
 import type { PrintJob as RenderJob } from '@oto/print';
-import { AppError } from '../lib/errors';
+import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
 import { boxSettings } from './box';
 import { childOfMember, familyProfilesMode } from './family';
@@ -1080,6 +1080,8 @@ function prepStationOf(line: SaleLineRow): string | null {
 
 export interface ReprintSaleInput {
   kind: SaleReprintKind;
+  /** The one issued child band the care board offers after a nanny assignment. */
+  bandId?: string;
   /** Where to print: the station the reprint was asked at; the sale's own when none. */
   stationId?: string | null;
   reason?: string | null;
@@ -1138,6 +1140,9 @@ export async function reprintSale(
   input: ReprintSaleInput,
   now: Date = new Date(),
 ): Promise<ReprintSaleResult> {
+  if (input.bandId && input.kind !== 'kids_bands') {
+    throw errors.badRequest('Choose a child band for this reprint.');
+  }
   if (!saleRow.receiptNumber || (saleRow.status !== 'finalised' && saleRow.status !== 'refunded')) {
     throw new AppError(409, 'SALE_NOT_FINALISED', 'Only a finalised sale has anything to reprint');
   }
@@ -1218,8 +1223,12 @@ export async function reprintSale(
     let bands = await tx
       .select()
       .from(band)
-      .where(and(eq(band.saleId, saleRow.id), eq(band.kind, kind)))
+      .where(and(eq(band.saleId, saleRow.id), eq(band.kind, kind),
+        ...(input.bandId ? [eq(band.id, input.bandId)] : [])))
       .orderBy(asc(band.createdAt), asc(band.id));
+    if (input.bandId && (!bands.length || bands[0]!.status === 'revoked')) {
+      throw new AppError(409, 'BAND_UNAVAILABLE', 'This child’s band is no longer available. Refresh the board.');
+    }
     if (
       bands.length === 0 &&
       // A refunded sale's bands stay off: nothing is issued for it.
@@ -1603,11 +1612,13 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
         foodRestrictions: checkin.foodRestrictions,
       },
       nannyName: nanny.name,
+      nannyNickname: employee.nickname,
     })
     .from(band)
     .leftJoin(child, eq(child.id, band.childId))
     .leftJoin(checkin, and(eq(checkin.bandId, band.id), eq(checkin.operatorId, saleRow.operatorId), eq(checkin.branchId, saleRow.branchId)))
     .leftJoin(nanny, eq(nanny.id, checkin.nannyId))
+    .leftJoin(employee, and(eq(employee.id, nanny.employeeId), eq(employee.operatorId, saleRow.operatorId)))
     .where(eq(band.saleId, saleRow.id))
     .orderBy(asc(band.createdAt), asc(band.id));
   /**
@@ -1717,7 +1728,7 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
       changeSatang: a.changeSatang,
     })),
     ...(await partyDepositCarriedOfSale(db, saleRow.id, lines)),
-    bands: bandRows.map(({ band: b, childName, allergies, medicalNotes, dietary, stay, nannyName }) => {
+    bands: bandRows.map(({ band: b, childName, allergies, medicalNotes, dietary, stay, nannyName, nannyNickname }) => {
       // A supervised child's band reads what the guardian told the counter for
       // THIS stay — the check-in's snapshot — and falls back to the saved
       // record for anything the stay left blank. A walk-in whose guardian left
@@ -1739,6 +1750,7 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
             checkedInAt: stay.checkedInAt?.toISOString() ?? null, scheduledFor: stay.scheduledFor?.toISOString() ?? null } } : {}),
           ...timing,
           nannyName: badge === 'NANNY' ? (nannyName ?? null) : null,
+          nannyNickname: badge === 'NANNY' ? nannyNickname : null,
           ...extraOf(b.id),
         };
       }
