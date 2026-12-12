@@ -68,7 +68,7 @@ describe('the display’s short form for a returning family', () => {
 
   it('keeps outstanding station photos off the guest agreements on current and older tills', () => {
     expect(ConsentPromptSchema.safeParse(promptOf({ photoWithStaff: true })).success).toBe(true);
-    for (const extra of [{ photoWithStaff: true }, {}]) {
+    for (const extra of [{ photoWithStaff: true }, {}] as const) {
       const deciding = display(promptOf(extra));
       expect(deciding).toContain('Please read and tick each box');
       expect(deciding).not.toContain('Take photo');
