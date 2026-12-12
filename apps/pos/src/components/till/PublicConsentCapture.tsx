@@ -808,7 +808,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
    * the team, as does a photo staff are deciding on. A picture taken here counts
    * from the moment it is stored, before the till shows it.
    */
-  const familyCamera = (takesPhotos || !!localPhoto && marked) && presence !== 'none' && cameraTrouble !== 'refused';
+  const familyCamera = (takesPhotos || !!localPhoto && marked) && presence !== 'none' && !cameraTrouble;
   const photoGiven = (slotId: string) => named.current.has(slotId) || photosToName.some((item) => item.slotId === slotId);
   const careStep: Step = 'care';
   /** One field of the form, for the line that says what it still needs. */
@@ -1217,7 +1217,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       {shows('care') && <>
         {showItem('photo') && <section className="df-card" data-review-item="" data-consent-field="">
           <h2><Camera />{label('Pick-up photo')}</h2><div className="df-photo"><img src={picture ?? familyArt} alt={picture ? label('Pick-up photo') : ''} /><div>
-          <p>{label(!groupSlots.length || presence === 'none' || cameraTrouble ? 'Our team will take your photo at the counter.' :
+          <p>{label(!groupSlots.length || !mirror && !familyCamera ? 'Our team will take your photo at the counter.' :
             prompt.slots.length > 1 ? 'Take one photo with all your children for pick-up verification.' : 'Take a photo with your child for pick-up verification.')}</p>
           {groupPhoto}</div></div>{prompt.slots.map(slot => <Fragment key={slot.id}>{photoOf(slot)}
             {needLine(fieldOf('photo', slot.id), label('Take a photo together before continuing.'))}</Fragment>)}</section>}

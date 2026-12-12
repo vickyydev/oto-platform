@@ -16,7 +16,7 @@ vi.mock('@/i18n/LanguageContext', () => ({ tFor: () => (key: string) => key,
 const apiGet = vi.hoisted(() => vi.fn());
 vi.mock('@/api/client', () => ({ api: { get: apiGet } }));
 beforeEach(() => vi.stubGlobal('React', React));
-afterEach(() => { vi.restoreAllMocks(); apiGet.mockReset(); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); apiGet.mockReset(); });
 
 /**
  * SCRUM-857 — THE FAMILY TAKES THE CHILD'S PHOTO ON THE PAIRED DISPLAY.
@@ -170,22 +170,22 @@ function form(initial: ConsentPrompt, sendPhoto?: (form: { id: string; visitorId
   const view = renderHook((props: { prompt: ConsentPrompt; busy: boolean }) => PublicConsentCapture({ ...props,
     onAction: (action) => { sent.push(action); }, ...(sendPhoto ? { sendPhoto } : {}) }), { prompt: initial, busy: false });
   const all = () => elements(view.result.current);
-  const press = (label: string) => (all().find((node) => words(node.props.children) === label
-    && typeof node.props.onClick === 'function')!.props.onClick as () => void)();
-  const photos = () => all().filter((node) => node.type === DisplayChildPhoto);
-  return { view, sent, all, photos, toCare: () => press('common.continue'), text: () => words(view.result.current) };
+  const press = (label: string) => (all().find(node => node.type === 'button' && words(node.props.children).startsWith(label))!.props.onClick as () => void)();
+  const photos = () => all().filter(node => node.props['data-testid'] === 'consent-photo');
+  const camera = () => all().find(node => node.type === CameraCapture)!;
+  return { view, sent, all, photos, camera, press, toCare: () => press('Continue'), text: () => words(view.result.current) };
 }
 
 describe('the care step on the paired display', () => {
-  it('shows the camera for each child the till marks, and not the reception line', async () => {
+  it('offers one camera for the children marked for a photo', async () => {
     cameraOnScreen('camera');
     const display = form(promptOf(), async () => FILE_ID);
     display.toCare();
     await settle();
     display.view.rerender({ prompt: promptOf(), busy: false });
     expect(display.photos()).toHaveLength(1);
-    expect(display.photos()[0]!.props).toMatchObject({ mark: 'needed', presence: 'available' });
-    expect(display.text()).not.toContain('superviseConsent.photoAtReception');
+    expect(words(display.photos()[0])).toBe('Take photo');
+    expect(display.text()).not.toContain('Our team will take your photo at the counter.');
     display.view.unmount();
   });
 
@@ -195,7 +195,8 @@ describe('the care step on the paired display', () => {
     display.toCare();
     await settle();
     display.view.rerender({ prompt: promptOf(), busy: false });
-    expect(display.photos()[0]!.props.presence).toBe('none');
+    expect(display.photos()).toHaveLength(0);
+    expect(display.text()).toContain('Our team will take your photo at the counter.');
     display.view.unmount();
   });
 
@@ -207,16 +208,31 @@ describe('the care step on the paired display', () => {
     const display = form(prompt, sends ? async () => FILE_ID : undefined);
     display.toCare();
     expect(display.photos()).toHaveLength(0);
-    expect(display.text()).toContain('superviseConsent.photoAtReception');
+    expect(display.text()).toContain('Our team will take your photo at the counter.');
     display.view.unmount();
   });
 
-  it('names the stored picture to the till for this form and child, once the screen is free', () => {
+  it('hands the photo to the team if the camera disappears when the family opens it', async () => {
+    cameraOnScreen('camera');
+    const display = form(promptOf(), async () => FILE_ID);
+    display.toCare();
+    await settle();
+    display.press('Take photo');
+    (display.camera().props.onCameraTrouble as (trouble: 'none') => void)('none');
+    expect(display.text()).toContain('Our team will take your photo at the counter.');
+    expect(display.photos()).toHaveLength(0);
+    display.press('Continue');
+    expect(display.text()).toContain('Please read and tick each box');
+    expect(display.sent.some(action => action.action === 'done')).toBe(false);
+    display.view.unmount();
+  });
+
+  it('names the stored picture to the till for this form and child, once the screen is free', async () => {
     cameraOnScreen('camera');
     const display = form(promptOf(), async () => FILE_ID);
     display.toCare();
     display.view.rerender({ prompt: promptOf(), busy: true });
-    (display.photos()[0]!.props.onStored as (id: string) => void)(FILE_ID);
+    await (display.camera().props.upload as (url: string) => Promise<string>)(PICTURE);
     expect(display.sent).toEqual([]);
     display.view.rerender({ prompt: promptOf(), busy: false });
     expect(display.sent).toEqual([{ action: 'photo', requestId: 'zz-test-request', visitorId: 'zz-test-visitor',
@@ -231,7 +247,7 @@ describe('the care step on the paired display', () => {
     const forms: { id: string; visitorId: string; slotId: string }[] = [];
     const display = form(promptOf(), async (photoForm) => { forms.push(photoForm); return FILE_ID; });
     display.toCare();
-    const upload = display.photos()[0]!.props.upload as (url: string) => Promise<string>;
+    const upload = display.camera().props.upload as (url: string) => Promise<string>;
     await upload(PICTURE);
     await upload(PICTURE);
     await upload(OTHER_PICTURE);

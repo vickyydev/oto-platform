@@ -224,7 +224,7 @@ describe('3. the photo controls stand on the till’s form', () => {
 
   it('the till draws them beside the family’s form, without Edit details', () => {
     const till = readFileSync(path.resolve(import.meta.dirname, '..', 'src', 'pages', 'Till.tsx'), 'utf8');
-    const mirror = till.match(/guestForm=\{consentMirror && consent && !staffChecksOpen \? \(([\s\S]*?)\) : undefined\}/)?.[1] ?? '';
+    const mirror = till.match(/guestForm=\{staffForm \? \(([\s\S]*?)\) : undefined\}/)?.[1] ?? '';
     expect(mirror).toContain('<FormPhotoControls slots={superSlots} needsPhoto={formPhotoIds} lastPhotos={lastPhotos}');
     expect(mirror).toContain('onUpdateSlot={handleUpdateSlot} onPhotoChoice={handlePhotoChoice} displayPhoto={displayPhoto} busy={gateSaving}');
     expect(till).toContain('const formPhotoIds = consentRows.filter(row => row.outcome.needsConsent).map(row => row.slot.id);');
