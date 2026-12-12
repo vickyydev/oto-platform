@@ -39,6 +39,7 @@ import type { PrepLine, PrepTicketData } from './data';
 import type { PrintTemplate, PrintTemplateType } from './model';
 import { fieldOn } from './model';
 import { fitLine } from './band';
+import { measureText } from '../fonts/shape';
 import { allergyText, divider, footerBlocks, headerBlocks, joinDot, space, text } from './common';
 
 /**
@@ -169,13 +170,13 @@ function dishNameOf(line: PrepLine): string {
 }
 
 /** A row in the dish's own column: the count's column left empty, so it lines up under the name. */
-function underDish(runs: InlineRun[], style: TextStyle, hasQtyColumn: boolean): Block {
+function underDish(runs: InlineRun[], style: TextStyle, hasQtyColumn: boolean, qtyWidth: number): Block {
   if (!hasQtyColumn) return { k: 'text', align: 'left', style, runs };
   return {
     k: 'columns',
     gapDots: 12,
     cells: [
-      { runs: [{ text: '' }], align: 'left', style, widthDots: QTY_DOTS },
+      { runs: [{ text: '' }], align: 'left', style, widthDots: qtyWidth },
       { runs, align: 'left', style, flex: 1 },
     ],
   };
@@ -200,7 +201,7 @@ export function buildPrepTicket({ template, type, data, device }: PrepInput): Pr
   // The template's own logo and header text, as before; the slip's title is
   // the station band below (a box released before SCRUM-1208 prints `title`).
   const blocks: Block[] = data.checkCopy ? [band('CHECK COPY', PREP_SIZE.variant, 4, PREP_GAP.band)] : [];
-  blocks.push(...headerBlocks(template));
+  if (!data.saleOrder) blocks.push(...headerBlocks(template));
 
   // SCRUM-861 — a void or updated slip wears its word as a white-on-black
   // band the width of the paper, before anything else: a cook reading the
@@ -212,10 +213,27 @@ export function buildPrepTicket({ template, type, data, device }: PrepInput): Pr
   }
 
   // SCRUM-1208 — the station, unmissable.
-  blocks.push(band(STATION_WORD[type], PREP_SIZE.station, 8, PREP_GAP.band));
+  const saleOrder = data.saleOrder;
+  const qtyWidth = saleOrder ? 86 : QTY_DOTS;
+  blocks.push(saleOrder
+    ? text(type === 'bar_ticket' ? 'Bar' : 'Kitchen', regular(PREP_SIZE.heading), 'center')
+    : band(STATION_WORD[type], PREP_SIZE.station, 8, PREP_GAP.band));
   blocks.push(space(PREP_GAP.section));
 
-  if (data.takeaway) {
+  if (saleOrder?.pickupCode) {
+    const cells: Cell[] = [
+      { runs: [{ text: 'Pickup code:' }], align: 'left', style: regular(24), widthDots: 145, offsetDots: 10 },
+    ];
+    const badgeWidth = data.takeaway ? 132 : 0;
+    const codeWidth = device.widthDots - 2 * PREP_GAP.side - 145 - badgeWidth - (data.takeaway ? 16 : 8);
+    const codeStyle = fitLine(saleOrder.pickupCode, { from: 44, to: 12, weight: 'bold' }, codeWidth).style;
+    cells.push({ runs: [{ text: saleOrder.pickupCode }], align: 'left', style: codeStyle, widthDots: Math.min(codeWidth, Math.ceil(measureText(saleOrder.pickupCode, codeStyle))) });
+    if (data.takeaway) {
+      cells.push({ runs: [{ text: 'TAKEAWAY' }], align: 'center', style: bold(20), widthDots: badgeWidth, invertPaddingDots: 5 });
+    }
+    blocks.push({ k: 'rule', style: 'solid', thicknessDots: 1 }, space(12),
+      { k: 'columns', gapDots: 8, cells }, space(12), { k: 'rule', style: 'solid', thicknessDots: 1 });
+  } else if (!saleOrder && data.takeaway) {
     const label = `TAKEAWAY - #${data.orderRef}`;
     const width = device.widthDots - 2 * (PREP_GAP.side + PREP_GAP.band);
     const fitted = fitLine(label, { from: PREP_SIZE.variant, to: 16, weight: 'bold' }, width);
@@ -232,7 +250,12 @@ export function buildPrepTicket({ template, type, data, device }: PrepInput): Pr
   // On a party's slip this row is the party's name and when it printed — the
   // slip's own header — so it prints whatever the order-ref toggle says; a
   // void or updated slip must name the order it corrects, so it prints too.
-  if (data.heading || data.variant || fieldOn(template, type, 'orderRefTime')) {
+  if (saleOrder && (data.variant || fieldOn(template, type, 'orderRefTime'))) {
+    blocks.push(space(PREP_GAP.option), text(`Order time: ${joinDot([data.date, data.time])}`, regular(PREP_SIZE.meta)));
+    if (saleOrder.number) blocks.push(text(`Order number: ${saleOrder.number}`, regular(PREP_SIZE.meta)));
+    if (data.takenBy) blocks.push(text(`Taken by: ${data.takenBy}`, regular(PREP_SIZE.meta)));
+    if (data.till) blocks.push(text(data.till, regular(PREP_SIZE.meta)));
+  } else if (data.heading || data.variant || fieldOn(template, type, 'orderRefTime')) {
     const orderRef = data.heading ? data.orderRef : `#${data.orderRef}`;
     const timeWidth = Math.round(PREP_SIZE.order * 3.2);
     const orderStyle = data.takeaway
@@ -316,6 +339,12 @@ export function buildPrepTicket({ template, type, data, device }: PrepInput): Pr
   if (itemized) {
     blocks.push(space(PREP_GAP.section));
     blocks.push({ k: 'rule', style: 'solid', thicknessDots: 3 });
+    if (saleOrder) {
+      blocks.push({ k: 'columns', gapDots: 12, cells: [
+        { runs: [{ text: 'QTY' }], align: 'left', style: regular(22), widthDots: qtyWidth },
+        { runs: [{ text: 'ITEM' }], align: 'left', style: regular(22), flex: 1 },
+      ] }, divider());
+    }
     // SCRUM-1051 — the group heading the previous line printed under, so lines
     // of one group at one time share one heading and a new group gets its own.
     let heading: string | null = null;
@@ -349,20 +378,20 @@ export function buildPrepTicket({ template, type, data, device }: PrepInput): Pr
         cells.push({
           runs: [{ text: `${line.qty}×` }],
           align: 'left',
-          style: bold(long ? PREP_SIZE.qtyLong : PREP_SIZE.qty),
-          widthDots: QTY_DOTS,
-          offsetDots: long ? QTY_LONG_DROP_DOTS : 0,
+          style: saleOrder ? regular(long ? 26 : 36) : bold(long ? PREP_SIZE.qtyLong : PREP_SIZE.qty),
+          widthDots: qtyWidth,
+          offsetDots: long && !saleOrder ? QTY_LONG_DROP_DOTS : 0,
         });
       }
-      const drop = hasQty ? DISH_DROP_DOTS : 0;
-      cells.push({ runs: [{ text: dishNameOf(line) }], align: 'left', style: bold(PREP_SIZE.dish), flex: 1, offsetDots: drop });
+      const drop = hasQty && !saleOrder ? DISH_DROP_DOTS : 0;
+      cells.push({ runs: [{ text: dishNameOf(line) }], align: 'left', style: saleOrder ? regular(36) : bold(PREP_SIZE.dish), flex: 1, offsetDots: drop });
       blocks.push(space(PREP_GAP.dish));
       blocks.push({ k: 'columns', gapDots: 12, cells });
 
       // SCRUM-1208 — every option of the dish on a line of its own, bold.
       for (const option of optionsOf(line)) {
         blocks.push(space(PREP_GAP.option));
-        blocks.push(underDish([{ text: `- ${option}` }], bold(PREP_SIZE.option), hasQty));
+        blocks.push(underDish([{ text: `- ${option}` }], bold(PREP_SIZE.option), hasQty, qtyWidth));
       }
 
       // Item instructions start under the name, including each wrapped line.
@@ -371,8 +400,8 @@ export function buildPrepTicket({ template, type, data, device }: PrepInput): Pr
         if (rows.length > 0) {
           blocks.push(space(PREP_GAP.note));
           rows.forEach((row, index) => {
-            const label = index === 0 ? `NOTE: ${row}` : row;
-            blocks.push(underDish([{ text: label }], bold(PREP_SIZE.note), hasQty));
+            const label = index === 0 ? `${saleOrder ? 'Note' : 'NOTE'}: ${row}` : row;
+            blocks.push(underDish([{ text: label }], saleOrder ? regular(PREP_SIZE.note) : bold(PREP_SIZE.note), hasQty, qtyWidth));
           });
         }
       }

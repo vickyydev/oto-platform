@@ -65,6 +65,7 @@ describe("a refund's slips", () => {
     expect(slips.kitchen.void).toEqual({
       title: 'VOID — Kitchen',
       variant: 'void',
+      saleOrder: { pickupCode: '42', number: 'T1-000001' },
       orderRef: '42',
       time: '14:52',
       holderName: 'Mali',

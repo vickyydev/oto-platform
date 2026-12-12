@@ -38,6 +38,8 @@ export interface InlineRun {
 }
 
 export interface Cell {
+  /** Reverse the text inside this cell, with an inset measured in printer dots. */
+  invertPaddingDots?: number;
   runs: InlineRun[];
   align: Align;
   style: TextStyle;
