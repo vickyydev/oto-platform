@@ -724,14 +724,18 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   const guideToNext = () => {
     const box = scroller.current;
     if (!box || !guidePending.current || mirror || readOnly || locked) return;
-    const focused = box.ownerDocument.activeElement;
+    const focused = box.ownerDocument?.activeElement;
     if (focused?.matches('input:not([type="checkbox"]), textarea') && box.contains(focused)) return;
     guidePending.current = false;
     box.querySelector('[data-next-answer]')?.removeAttribute('data-next-answer');
     const next = box.querySelector<HTMLElement>('[data-answer-missing="true"]');
     if (next) {
       next.setAttribute('data-next-answer', '');
-      next.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      const field = next.getBoundingClientRect();
+      const viewport = box.getBoundingClientRect();
+      if (field.top < viewport.top || field.bottom > viewport.bottom) {
+        next.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      }
     }
   };
   useEffect(() => {

@@ -142,6 +142,17 @@ describe.skipIf(!harness)('SCRUM-767 display — the paired customer screen, agr
     expect(await page().getByRole('checkbox', { name: third.text }).count()).toBe(1);
   }, TAPS);
 
+  it('guides the family from consent to the next unanswered required confirmation', async () => {
+    await words(CONSENT).tap();
+    const next = page().locator('[data-next-answer]');
+    await expect.poll(() => next.textContent({ timeout: 1000 })).toContain(CONFIRMATIONS[0].text);
+    await words(CONFIRMATIONS[0].text).tap();
+    await expect.poll(() => next.textContent({ timeout: 1000 })).toContain(CONFIRMATIONS[1].text);
+    await words(CONFIRMATIONS[0].text).tap();
+    await words(CONSENT).tap();
+    await ticked(box(0), false);
+  }, TAPS);
+
   it('the supervision consent takes one tap on its box or its words', async () => {
     await box(0).tap(); await ticked(box(0), true);
     await words(CONSENT).tap(); await ticked(box(0), false);

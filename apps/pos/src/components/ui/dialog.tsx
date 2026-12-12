@@ -27,14 +27,41 @@ const DialogOverlay = React.forwardRef<
 ))
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
+function useDialogKeyboardBounds() {
+  const [bounds, setBounds] = React.useState<React.CSSProperties>();
+  React.useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const resize = () => {
+      const keyboardOpen = window.innerHeight - viewport.height > 100 && viewport.scale === 1;
+      setBounds(keyboardOpen ? {
+        top: viewport.offsetTop + viewport.height / 2,
+        maxHeight: Math.max(1, viewport.height - 24),
+        overflowY: 'auto',
+      } : undefined);
+    };
+    resize();
+    viewport.addEventListener('resize', resize);
+    viewport.addEventListener('scroll', resize);
+    return () => {
+      viewport.removeEventListener('resize', resize);
+      viewport.removeEventListener('scroll', resize);
+    };
+  }, []);
+  return bounds;
+}
+
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+>(({ className, children, style, ...props }, ref) => {
+  const keyboardBounds = useDialogKeyboardBounds();
+  return (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
+      style={{ ...style, ...keyboardBounds }}
       className={cn(
         // SCRUM-1236 — the owner's responsive note: on a small screen no window runs past the
         // screen's edge; one taller than the screen less 48px scrolls inside.
@@ -51,7 +78,8 @@ const DialogContent = React.forwardRef<
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
   </DialogPortal>
-))
+  );
+})
 DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const DialogHeader = ({

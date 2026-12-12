@@ -173,14 +173,12 @@ export function SavedChildrenReview<Child extends SavedChildrenReviewChoice>({
             <div
               key={slot.id}
               data-testid="saved-child-review-card"
-              data-review-missing={missing}
-              className={`rounded-3xl border p-6 transition-colors data-[review-missing=true]:ring-2 data-[review-missing=true]:ring-primary ${
+              className={`rounded-3xl border p-6 transition-colors ${
                 confirmed
                   ? 'border-emerald-500/40 bg-emerald-500/5'
                   : 'border-foreground/10 bg-foreground/5'
               }`}
             >
-              {missing && <p role="status" className="mb-2 font-semibold">{t(!named ? 'dropoffForm.needChildName' : !aged ? 'dropoffForm.needChildAge' : 'childReview.stillCorrect')}</p>}
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <Badge variant="secondary" className="gap-1.5 px-3 py-1.5 text-base">
                   <Baby className="h-4 w-4" /> {t('childReview.childN', { n: idx + 1 })}
@@ -205,7 +203,7 @@ export function SavedChildrenReview<Child extends SavedChildrenReviewChoice>({
               </div>
 
               <div className="flex flex-col gap-4 sm:flex-row">
-                <div className="flex-1">
+                <div data-review-missing={missing && !named} className="flex-1 rounded-xl data-[review-missing=true]:outline-2 data-[review-missing=true]:outline-primary">
                   <label className="text-lg text-foreground/70">{t('superviseConsent.childName')}</label>
                   {publicMode && kioskFlags.screenKeyboard ? <TouchText
                     ariaLabel={t('childReview.nameAria', { n: idx + 1 })}
@@ -222,8 +220,9 @@ export function SavedChildrenReview<Child extends SavedChildrenReviewChoice>({
                     placeholder={t('superviseConsent.fullName')}
                     className="mt-2 h-14 border-foreground/10 bg-foreground/5 px-4 text-2xl text-foreground placeholder:text-foreground/30"
                   />}
+                  {missing && !named && <p role="status">{t('dropoffForm.needChildName')}</p>}
                 </div>
-                <div className="sm:w-40">
+                <div data-review-missing={missing && named && !aged} className="rounded-xl sm:w-40 data-[review-missing=true]:outline-2 data-[review-missing=true]:outline-primary">
                   <label className="text-lg text-foreground/70">{t('superviseConsent.age')}</label>
                   <ChildDobPicker
                     lang={lang}
@@ -241,6 +240,7 @@ export function SavedChildrenReview<Child extends SavedChildrenReviewChoice>({
                     // SCRUM-963 — and its presses a finger's size there.
                     touch={publicMode}
                   />
+                  {missing && named && !aged && <p role="status">{t('dropoffForm.needChildAge')}</p>}
                 </div>
               </div>
 
@@ -268,7 +268,8 @@ export function SavedChildrenReview<Child extends SavedChildrenReviewChoice>({
                 {prefilled && !confirmed && (
                   <Button
                     size="lg"
-                    className="h-12 rounded-2xl px-6 text-lg font-bold"
+                    data-review-missing={missing && named && aged}
+                    className="h-12 rounded-2xl px-6 text-lg font-bold data-[review-missing=true]:outline-2 data-[review-missing=true]:outline-primary"
                     disabled={busy || !named || !aged}
                     onClick={() => { setConfirmedHere(slot.id); onConfirmSlot(slot.id); }}
                   >

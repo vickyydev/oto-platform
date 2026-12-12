@@ -280,11 +280,14 @@ export function ManualDiscountModal({
                   {type === 'percent' ? 'Percent off' : 'Amount off (฿)'}
                 </p>
                 <div className="flex items-baseline justify-between rounded-lg border bg-muted/40 px-4 h-14">
-                  <span className="text-3xl font-bold tabular-nums">
-                    {type === 'percent'
-                      ? `${value || '0'}%`
-                      : `฿${value || '0'}`}
-                  </span>
+                  <label className="flex min-w-0 items-baseline gap-1 text-3xl font-bold tabular-nums">
+                    {type === 'fixed' && '?'}
+                    <input type="text" inputMode="numeric" pattern="[0-9]*" aria-label={type === 'percent' ? 'Percent off' : 'Amount off'}
+                      className="w-24 min-w-0 bg-transparent" value={value} placeholder="0"
+                      maxLength={type === 'percent' ? 3 : 6}
+                      onChange={event => setValue(event.currentTarget.value.replace(/[^0-9]/g, ''))} />
+                    {type === 'percent' && '%'}
+                  </label>
                   {value !== '' && previewAmount > 0 && (
                     <span className="text-lg font-semibold text-emerald-500 tabular-nums">
                       = −฿{bahtText(previewAmount)}
