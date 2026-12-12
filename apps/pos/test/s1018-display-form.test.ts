@@ -36,9 +36,10 @@ const promptOf = (extra: Partial<ConsentPrompt> = {}): ConsentPrompt => ({
   phoneFixed: true, guardianFixed: true, agreementsOnly: true, ...extra,
 });
 
-function open(initial: ConsentPrompt) {
+function open(initial: ConsentPrompt, staffEdit?: React.ComponentProps<typeof PublicConsentCapture>['staffEdit']) {
   const sent: ConsentAction[] = [];
-  const view = renderHook((prompt: ConsentPrompt) => PublicConsentCapture({ prompt, busy: false, onAction: (action) => { sent.push(action); } }), initial);
+  const view = renderHook((prompt: ConsentPrompt) => PublicConsentCapture({ prompt, busy: false,
+    ...(staffEdit ? { mirror: { step: prompt.familyStep ?? null }, staffEdit } : {}), onAction: (action) => { sent.push(action); } }), initial);
   const all = () => elements(view.result.current);
   const byTest = (id: string) => all().filter((node) => node.props['data-testid'] === id || node.props.testId === id);
   const press = (label: string) => {
@@ -54,12 +55,34 @@ function open(initial: ConsentPrompt) {
   const change = (label: string) => {
     const edit = reviewRow(label).find(node => node.type === 'button');
     expect(edit, label).toBeDefined();
+    expect(edit!.props.disabled, label).toBe(false);
     (edit!.props.onClick as () => void)();
   };
   return { view, sent, all, byTest, press, reviewRow, change, text: () => words(view.result.current) };
 }
 
 describe('the form a returning family is shown', () => {
+  it('lets staff change a saved contact without moving the returning guest out of review', () => {
+    const prompt = promptOf({ phoneFixed: undefined, guardianFixed: undefined });
+    const guest = open(prompt);
+    const edits = { guardian: vi.fn(), phone: vi.fn(), child: vi.fn(), lineId: vi.fn(), channel: vi.fn() };
+    const staff = open(prompt, edits);
+    staff.change('Mobile number');
+    const field = staff.all().find(node => node.type === DropoffField)!;
+    (field.props.onChange as (value: string) => void)('+66890000001');
+    expect(edits.phone).toHaveBeenCalledExactlyOnceWith('+66890000001');
+    const updated = { ...prompt, requestId: 'zz-test-request-2', guardianPhone: '+66890000001' };
+    guest.view.rerender(updated);
+    staff.view.rerender(updated);
+    expect(guest.text()).toContain('Welcome back');
+    expect(guest.reviewRow('Mobile number').some(node => words(node).includes('+66890000001'))).toBe(true);
+    staff.press('Save change');
+    expect(staff.text()).toContain('Welcome back');
+    expect(staff.sent).toHaveLength(0);
+    expect(guest.sent).toHaveLength(0);
+    staff.view.unmount();
+    guest.view.unmount();
+  });
   it('lets the returning guest edit both saved values when the current till sends an editable form', () => {
     const form = open(promptOf({ phoneFixed: undefined, guardianFixed: undefined }));
     form.change('Your name');
@@ -105,7 +128,7 @@ describe('the form a returning family is shown', () => {
     form.view.unmount();
   });
 
-  it('keeps an older till’s fixed number visible while the family can change the messaging app', () => {
+  it('keeps an older tillâ€™s fixed number visible while the family can change the messaging app', () => {
     const form = open(promptOf());
     expect(form.reviewRow('Mobile number').some(node => node.type === 'button')).toBe(false);
     expect(form.text()).toContain(PHONE);

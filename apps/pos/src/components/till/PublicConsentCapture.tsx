@@ -422,7 +422,14 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   const [reviewWaiting, setReviewWaiting] = useState(false);
   const [localReviewEdit, setReviewEdit] = useState<string | null>(null);
   const guardianFieldId = mirror ? 'guardian-' + prompt.requestId : 'public-consent-guardian';
-  const reviewEdit = mirror ? prompt.familyView?.reviewItem ?? null : localReviewEdit;
+  const staffOnReview = !!mirror && !!staffEdit && (mirror.step === null || mirror.step === 'children')
+    && !prompt.familyView?.reviewItem && !prompt.completed;
+  const staffReviewEdit = staffOnReview ? localReviewEdit : null;
+  const reviewEdit = mirror ? staffReviewEdit ?? prompt.familyView?.reviewItem ?? null : localReviewEdit;
+  const guestOwnsReview = !!mirror && !staffOnReview;
+  useEffect(() => {
+    if (guestOwnsReview) setReviewEdit(null);
+  }, [guestOwnsReview]);
   /**
    * SCRUM-874 — a form opening again for the same visitor (the display was
    * paused by a dropped connection, reloaded or paired again) lays the draft
@@ -447,9 +454,9 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   const draft = mirror ? draftOf(prompt) : withArrivedPlaces(localDraft, prompt);
   // SCRUM-1018 — a returning family's form is the agreements alone.
   const agreementsOnly = prompt.agreementsOnly === true || prompt.returningReview === true;
-  const step: Step = mirror ? mirror.step ?? 'children' : localStep;
+  const step: Step = mirror && !staffReviewEdit ? mirror.step ?? 'children' : localStep;
   const reviewing = agreementsOnly && !reviewAccepted && !reviewEdit && step !== 'agreements';
-  const shows = (name: Step) => !reviewing && ((mirror && mirror.step === null) || step === name);
+  const shows = (name: Step) => !reviewing && ((mirror && mirror.step === null && !staffReviewEdit) || step === name);
   // SCRUM-954 — each step opens at its top. The steps share one scrolling
   // part, which kept the last step's place: after a long care step the
   // agreements step opened at the confirmations, with the guardian's name and
@@ -1045,7 +1052,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   }, [step, blockedStep, mirror, prompt.completed]);
   const openItem = (key: string, at: Step) => {
     setReviewEdit(key);
-    goTo(at);
+    if (mirror) setStep(at);
+    else goTo(at);
   };
   useEffect(() => {
     if (!reviewEdit || mirror) return;
@@ -1096,7 +1104,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   const reviewRow = (key: string, caption: string, value: string, at: Step, editable = true) => <div key={key} className="df-review-row">
     <div><small>{caption}</small><strong>{value || '—'}</strong>
       {needs.some(item => item.field === key) && <span className="df-error">{t('dropoffForm.checkMarked')}</span>}</div>
-    {editable && <button type="button" disabled={!!mirror || locked} onClick={() => openItem(key, at)}>{label('Change')}</button>}
+    {editable && <button type="button" disabled={!!mirror && (!staffEdit || key === 'photo') || locked}
+      onClick={() => openItem(key, at)}>{label('Change')}</button>}
   </div>;
   const offeredFood = prompt.slots.filter(slot => (slot.includedCreditTHB ?? 0) > 0 || slot.extraCreditTHB !== undefined);
   const foodCard = offeredFood.length > 0 && <section className="df-card"><h2><Wallet />{label('Food credit')}</h2>
@@ -1225,6 +1234,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       </section>}
       </>}
     </div>
+    {staffReviewEdit && <footer><button type="button" className="df-primary" onClick={() => setReviewEdit(null)}>{label('Save change')}</button></footer>}
     {!mirror && !prompt.completed && !submitted && <footer data-testid="consent-done-bar">
       {(index > 0 || !!reviewEdit) && <button type="button" onClick={() => {
         if (reviewEdit || agreementsOnly) { setReviewEdit(null); setReviewAccepted(false); goTo('children'); }
