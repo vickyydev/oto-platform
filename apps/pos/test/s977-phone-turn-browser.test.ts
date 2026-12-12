@@ -320,8 +320,8 @@ describe.skipIf(!harness)('SCRUM-975 (8): the form’s first line never runs und
       for (const lang of LANGS) {
         await choose(page, at, lang);
         at = lang;
-        const seen = await page.evaluate(([line, label]) => {
-          const span = [...document.querySelectorAll('span')].find((s) => s.textContent === line)!;
+        const seen = await page.evaluate((label) => {
+          const span = document.querySelector('.df-head h1')!;
           const button = document.querySelector(`[aria-label="${label}"]`)!.getBoundingClientRect();
           const range = document.createRange();
           range.selectNodeContents(span);
@@ -329,10 +329,9 @@ describe.skipIf(!harness)('SCRUM-975 (8): the form’s first line never runs und
           const under = rects.some((r) => !(r.right <= button.left || button.right <= r.left || r.bottom <= button.top || button.bottom <= r.top));
           return { under, lines: new Set(rects.map((r) => Math.round(r.top))).size,
             detail: `button ${Math.round(button.left)}-${Math.round(button.right)}; words ${rects.map((r) => `${Math.round(r.left)}-${Math.round(r.right)}@${Math.round(r.top)}`).join(' ')}` };
-        }, [word('superviseConsent.playingToday', lang), word('common.changeLanguage', lang)] as const);
+        }, word('common.changeLanguage', lang));
         expect(seen.under, `${lang}: ${seen.detail}`).toBe(false);
-        // Only the French wraps, and only on the counter display standing.
-        expect(seen.lines, `${lang}: ${seen.detail}`).toBe(lang === 'fr' && shape.width === 600 ? 2 : 1);
+        expect(seen.lines, `${lang}: ${seen.detail}`).toBe(1);
       }
     }, TAPS);
   }

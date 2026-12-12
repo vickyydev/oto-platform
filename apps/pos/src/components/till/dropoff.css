@@ -58,6 +58,12 @@
   .df-head nav button span { display: none; }
   .df-card { gap: .46rem; margin-bottom: .55rem; }
 }
+@media (min-width: 541px) and (max-width: 767px) {
+  [data-testid="display-form-reconnecting"]:has(+ .df-shell) {
+    inset-inline-end: 35%;
+    padding-inline: .5rem;
+  }
+}
 @media (max-width: 540px) {
   /* The language and Help controls share the right side of the guest form header. */
   [data-testid="display-form-reconnecting"]:has(+ .df-shell) {
@@ -147,3 +153,5 @@
 .df-shell.dark .df-tools button[aria-pressed=true] { background: #563a29; color: #ffd2a5; }
 .df-age-popup button { min-height: 44px; min-width: 44px; }
 .df-age-popup > button.absolute { top: 2px; right: 2px; display: grid; place-items: center; }
+
+.df-shell [data-next-answer] { outline: 2px solid currentColor; outline-offset: 2px; border-radius: .45rem; }

@@ -1245,10 +1245,10 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       {shows('agreements') && !blocked && <section className="df-card df-checks" inert={!!mirror}>
         <h2><ClipboardCheck />{label('Please read and tick each box')} <small>{count - left} / {count}</small></h2>
         <button type="button" className="df-primary df-agree" disabled={locked || !!mirror} onClick={chooseAll}>{label('Agree to all')}</button>
-        {prompt.consentRequired && <label><ConsentCheckbox checked={draft.consentAcknowledged} disabled={locked || !!mirror}
+        {prompt.consentRequired && <label data-answer-missing={missingField('consent')}><ConsentCheckbox checked={draft.consentAcknowledged} disabled={locked || !!mirror}
           data-testid="public-consent-ack" onCheckedChange={value => choose(current => ({ ...current, consentAcknowledged: value === true }))} />
           {label('I authorise Oto Play Park staff to supervise my child and use our photo for check-in and pick-up verification.')}</label>}
-        {prompt.confirmations.map(item => <label key={item.id}><ConsentCheckbox checked={draft.confirmations.includes(item.id)}
+        {prompt.confirmations.map(item => <label key={item.id} data-answer-missing={missingField(fieldOf('confirm', item.id))}><ConsentCheckbox checked={draft.confirmations.includes(item.id)}
           disabled={locked || !!mirror} onCheckedChange={value => choose(current => ({ ...current, confirmations:
             value === true ? [...new Set([...current.confirmations, item.id])] : current.confirmations.filter(id => id !== item.id) }))} />
           {confirmationText(item, lang)}{!item.required && <small>{label('Optional')}</small>}</label>)}
