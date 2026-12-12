@@ -126,4 +126,4 @@ attached. Never Done.
 
 ## 12 December 2026 update
 
-New work order: [CODEX_WORK_ORDER_ALIGN_AND_REVIEW_2026-12-12.md](CODEX_WORK_ORDER_ALIGN_AND_REVIEW_2026-12-12.md). Agent A (tills) claims SCRUM-1262, 1271–1283, 1285 and their POS/API files; Agent B (alignment) claims `apps/oto-app/**`, the HR merge and the staging oto-app service, then SCRUM-1284, 1286, 1287, 1288 (vouchers and the iPad keyboard). Earlier claims for finished tickets are released.
+Today's only work order: [CODEX_RELEASE_PLAN_2026-12-12.md](CODEX_RELEASE_PLAN_2026-12-12.md). Its section 2 says who owns which files and which shared files need a claim row here. The next migration number is **0164**. Earlier claims for finished tickets are released.
