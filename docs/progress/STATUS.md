@@ -1,3 +1,11 @@
+## 12 December 2026 — staged till CI repair, production held
+
+The repair branch `lane/staged-ci-repair-20261212` carries four product corrections above the shared staging build `1d454c426`. Paid food and shop orders keep their customer receipts. A changed contact on an older till that requests confirmation needs a fresh confirmation. A returning family's paired display can finish when it rejoins at Agreements. Returning families can view and choose food credit on the review screen. The integrated product and test commit is `9e836a390`. On a disposable local stack the paid food pickup, paid shop receipt and connection recovery journeys passed. The nine-file till rerun passed 96 of 100 checks. The four failures remain in s1018-returning-family.test.ts.
+
+The refund checks now verify the approved immediate sock restock, one return per pair, adult-only credit refunds and a child-ticket refund including its paid extras. All 30 tests in the three refund suites passed locally. The History, birthday guest screen and gate retry suites passed 25 checks. The shared supervision suite passed 35 checks, including recording the exact approved wording. The two food-credit suites passed 29 checks. The API contract suite passed all ten checks on the baseline.
+
+The [CI run on the actual staging build](https://github.com/vickyydev/oto-platform/actions/runs/48971996705) reported 205 failures across 43 till test files. That is the total before these repairs. A fresh staging reception session found the ZZ TEST SCRUM-718 path till occupied and signed out. The live two-screen edit, returning-family sale and paid-order addition through pickup settlement are outstanding. The fixes are on a repair branch for verification. Production remains on hold.
+
 ## 12 December 2026 - SCRUM-1298 ticket additions
 
 An eligible adult admission on the original paid order now counts when reception adds a child ticket. The server verifies the original order and records the link in the same transaction. A new child-only sale still needs the normal supervision checks. The existing extra-time Pay later flow applies play time immediately and keeps the charge owed until pickup. The owner reserved the order-page design for tonight. The focused API tests passed 23 checks and POS tests passed 24. Staging verification is pending.
