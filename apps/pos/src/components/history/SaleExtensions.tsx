@@ -253,8 +253,7 @@ export function useSaleExtensions({
       )}
     </>
   );
-  const button = (
-    <>
+  const addTimeButton = (
     <Button
       variant="outline"
       // SCRUM-1236 — the design's 44px action, white, in the sale's two-by-two grid.
@@ -270,9 +269,10 @@ export function useSaleExtensions({
       <Timer className={compact ? 'w-4 h-4' : 'w-5 h-5'} />
       Add time
     </Button>
-    {scanRefusal && <p role="status" className="text-sm text-muted-foreground">{scanRefusal}</p>}
-    </>
   );
+  const button = scanRefusal
+    ? <>{addTimeButton}<p role="status" className="text-sm text-muted-foreground">{scanRefusal}</p></>
+    : addTimeButton;
   const dialogs = (
     <>
       {open && data && station && resume?.needsReselection && (
