@@ -22,7 +22,7 @@
 .df-tools button,.df-head nav button,.df-shell footer button,.df-review-row button { border-radius: 99px; padding: .55rem .85rem; background: #5135240a; border: 1px solid #5e453020; font-weight: 650; }
 .df-head h1 { font-size: clamp(1.45rem,4cqw,2.25rem); font-weight: 780; margin: .45rem 0 .75rem; line-height: 1.12; }
 .df-head nav { display: flex; gap: .4rem; justify-content: center; }
-.df-head nav button { display: inline-flex; gap: .3rem; align-items: center; line-height: 1.2; }
+.df-head nav button { display: inline-flex; min-height: 44px; gap: .3rem; align-items: center; line-height: 1.2; }
 .df-head nav button b { border-radius: 50%; width: 1.4em; background: #fff8; }
 .df-head nav [aria-current=step],.df-shell .df-primary { background: linear-gradient(#ee783e,#de561f); color: white; border-color: #fff; }
 .df-head nav [data-past=true] { color: #125f51; background: #d9f0e6; }
