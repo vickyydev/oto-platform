@@ -228,10 +228,12 @@ describe('SCRUM-1054 (4): the tills wire it, the box lane leaves it off, and the
 
   it('on the box lane neither till asks it: the counter half, staff’s copies and the phone till’s form', () => {
     const till = read('pages/Till.tsx');
-    // SCRUM-1220 — the customer half and "Edit details": "Private child details" is gone.
-    expect(till.match(/includedCreditTHB=\{slotIncludedCreditTHB\} includedTickOffline=\{lane === 'box'\}/g)).toHaveLength(2);
-    expect(till.match(/<ConsentCapture/g)).toHaveLength(2);
-    expect(read('components/mobile/MobileTill.tsx')).toMatch(/includedCreditTHB=\{formIncludedCreditTHB\}\s+includedTickOffline=\{lane === 'box'\}/);
+    expect(till).toContain("includedTickOffline={lane === 'box'}");
+    expect(till).toContain("lane !== 'box' && asksOrderWithIncluded(slot, included) ? { orderWithIncludedCredit:");
+    const phone = read('components/mobile/MobileTill.tsx');
+    expect(phone).toContain("outcome.needsConsent && lane !== 'box' && asksOrderWithIncluded(slot, included) ? { orderWithIncludedCredit:");
+    expect(phone).toMatch(/<PublicConsentCapture key=\{formVisitor\} prompt=\{mobileForm\}/);
+    expect(phone).toContain('<PublicConsentCapture prompt={mobileForm}');
   });
 
   it('a tick the box lane did not carry is said to staff on both tills, with the child’s name', () => {
