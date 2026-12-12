@@ -23,8 +23,8 @@ customer displays of Till 1 and Till 2.
 
 | New station | Copy of | Receipt prefix | Prints on | Customer display |
 |---|---|---|---|---|
-| Till 1 backup | Till 1 | `PB1` | Till 1's printers | None paired |
-| Till 2 backup | Till 2 | `PB2` | Till 2's printers | None paired |
+| Till 1 backup | `Till 1 (Pi)`, prefix `PI1` | `PB1` | Till 1's printers | None paired |
+| Till 2 backup | `Till 2 (Pi)`, prefix `PI2` | `PB2` | Till 2's printers | None paired |
 
 Guest steps (details, agreement, photo, QR code) happen on the same iPad: **Show customer display**
 on a tablet, the hand-over screens on a phone. This is how the live till already works when no
@@ -54,7 +54,8 @@ Checked in the live code (`09576cd73`):
    server's own `createStation`.
    - Run it with code at `09576cd73`, the commit production runs. The folder the old tool points to
      is older and `fleet.ts` has changed since. Use your own worktree; leave that folder as it is.
-   - Match each source till by its exact live name and fail if there is not exactly one.
+   - The live names are `Till 1 (Pi)` and `Till 2 (Pi)`. Match each source till by its exact name
+     **and** its receipt prefix, and fail if there is not exactly one.
    - Copy kind, box, capabilities, access scope, named staff, device jobs, payment settings and the
      offline credit limit. Copy **no** display pairing and create none.
 2. **Walk on staging, no deploy.** At the till station "ZZ TEST SCRUM-718 path", confirm first that no
