@@ -122,8 +122,11 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
+| C | SCRUM-1298 | Original adult eligibility on a ticket addition in sale.ts, Till.tsx, MobileTill.tsx and orderAddition.ts. Test window released at 18:33 Bangkok. Dedicated test till occupied. Staging build 1d454c426 is live. Paid walkthrough pending. | 12 Dec Bangkok |
+| C | SCRUM-1296 and SCRUM-1297 | Paid receipt composer and renderer, offline sale tests and ticket, food and shop confirmations. Combined release handoff to Agent A. | 12 Dec Bangkok |
 | A | SCRUM-1295 | Nanny care extension, History Edit order, sale extension payment lifecycle and tests. Staging only. | 12 Dec Bangkok |
 | C | SCRUM-1292 and 1293 | The drop-off form, the customer display page and the Customer screen button. File list in section 0e of the release plan of 12 December | 14:33 Bangkok |
+| C | SCRUM-1292 and SCRUM-1293 | Render staging live at 41be0fad1 on all three services. Test station and temporary display released. Owner testing. | 12 Dec |
 | C | SCRUM-1292 | Registration LINE ID, schema and migration 0165 (0164 is confirmation translations on main), generated API types, shared drop-off phone check and registration contracts | 15:35 Bangkok |
 
 
