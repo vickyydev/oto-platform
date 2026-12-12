@@ -158,7 +158,7 @@ describe('the agreement ticks are the family’s alone', () => {
     onParentNameChange: () => undefined, onConsentAckChange: () => { throw new Error('staff ticked'); },
     onUpdateChild: () => undefined, acknowledgedConfirmationIds: [], onToggleConfirmation: () => { throw new Error('staff ticked'); },
   };
-  const ticks = (html: string, id: string) => [...html.matchAll(new RegExp(`<button[^>]*data-testid="${id}"[^>]*>`, 'g'))].map((m) => m[0]);
+  const ticks = (html: string, id: string) => [...html.matchAll(new RegExp(`<input[^>]*data-testid="${id}"[^>]*>`, 'g'))].map((m) => m[0]);
 
   it('staff cannot tick an agreement on their copy of the form; they see whether it is ticked', () => {
     const html = under('en', createElement(ConsentCapture, { ...props, staffScreen: true, ticksReadOnly: true } as never));

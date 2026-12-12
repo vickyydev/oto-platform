@@ -221,22 +221,51 @@ describe('a refunded Eat & Play pass', () => {
     expect(taken.map((e) => e.amountSatang)).toEqual([-10_000]);
   });
 
-  it('a refund of only a pass’s kids line takes the kids’ share, and leaves its adults’ share in the pot', async () => {
+  it('refunding just the paid adult takes only adult credit, leaving the children’s credit in the pot', async () => {
     const pass = newId();
     const { saleId } = await paidSale([{ id: pass, packageId: eatPlayId, kids: 2, adults: 1 }], null);
     const entries = await ctx.db.select().from(walletEntry)
       .where(and(eq(walletEntry.saleId, saleId), eq(walletEntry.kind, 'grant'), eq(walletEntry.source, 'ticket_sale')));
-    const roleOf = (e: (typeof entries)[number]) => (e.payload as { role?: string }).role;
-    const kidsShare = entries.filter((e) => roleOf(e) === 'kid').reduce((s, e) => s + e.amountSatang, 0);
-    expect(entries.some((e) => roleOf(e) === 'adult')).toBe(true);
+    const adultShare = entries.filter((entry) => (entry.payload as { role?: string }).role === 'adult')
+      .reduce((sum, entry) => sum + entry.amountSatang, 0);
     const walletId = entries[0]!.walletId;
     const before = await balanceOf(walletId);
-    const [kidsLine] = await ctx.db.select().from(saleLine)
-      .where(and(eq(saleLine.saleId, saleId), eq(saleLine.cartLineId, pass), eq(saleLine.kind, 'kids')));
+    expect(adultShare).toBeGreaterThan(0);
+    expect(before).toBeGreaterThan(adultShare);
+    const parts = await ctx.db.select().from(saleLine)
+      .where(and(eq(saleLine.saleId, saleId), eq(saleLine.cartLineId, pass)));
+    const adult = parts.find((part) => part.kind === 'adults_paid' && part.grossSatang > 0)!;
+    const child = parts.find((part) => part.kind === 'kids')!;
+    const returnPart = (id: string) => ctx.app.inject({ method: 'POST', url: `/sales/${saleId}/refunds`, headers: { cookie },
+      payload: { mode: 'items', lineIds: [id], reason: 'ZZ TEST refund', actionId: newId() } });
+    const first = await returnPart(adult.id);
+    expect(first.statusCode, first.body).toBe(200);
+    expect(await balanceOf(walletId)).toBe(before - adultShare);
+    const rest = await returnPart(child.id);
+    expect(rest.statusCode, rest.body).toBe(200);
+    expect(await balanceOf(walletId)).toBe(0);
+  });
+
+  it('selecting the child ticket also refunds its paid adult and preserves the other ticket’s credit', async () => {
+    const returned = newId();
+    const kept = newId();
+    const { saleId } = await paidSale([
+      { id: returned, packageId: eatPlayId, kids: 2, adults: 1 },
+      { id: kept, packageId: eatPlayId, kids: 1, adults: 0 },
+    ], null);
+    const { walletId, share } = await sharedOf(saleId, kept);
+    const parts = await ctx.db.select().from(saleLine)
+      .where(and(eq(saleLine.saleId, saleId), eq(saleLine.cartLineId, returned)));
+    const child = parts.find((part) => part.kind === 'kids')!;
+    const adult = parts.find((part) => part.kind === 'adults_paid' && part.grossSatang > 0)!;
     const res = await ctx.app.inject({ method: 'POST', url: `/sales/${saleId}/refunds`, headers: { cookie },
-      payload: { mode: 'items', lineIds: [kidsLine!.id], reason: 'ZZ TEST refund', actionId: newId() } });
+      payload: { mode: 'items', lineIds: [child.id], reason: 'ZZ TEST refund', actionId: newId() } });
     expect(res.statusCode, res.body).toBe(200);
-    expect(await balanceOf(walletId)).toBe(before - kidsShare);
+    expect(res.json().refund.lines).toEqual(expect.arrayContaining([
+      expect.objectContaining({ saleLineId: child.id }), expect.objectContaining({ saleLineId: adult.id }),
+    ]));
+    expect(share).toBeGreaterThan(0);
+    expect(await balanceOf(walletId)).toBe(share);
   });
 
   it('a regular ticket’s refund still leaves its own credit as it always did', async () => {

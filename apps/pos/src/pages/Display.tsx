@@ -699,7 +699,8 @@ export default function Display() {
   }, [idleForUpdate]);
   useEffect(() => () => setDisplayIdle(false), []);
 
-  const paid = document?.stage === 'thankyou';
+  // Food and shop receipts keep the pickup code, items and payment breakdown on screen.
+  const paid = document?.stage === 'thankyou' && !isFnb && !isMerch;
   const idle = !document || document.stage === 'welcome' && !document.member && !document.prompt
     && !document.cart;
   const [thankYouUntil, setThankYouUntil] = useState(0);
@@ -715,7 +716,7 @@ export default function Display() {
     return () => clearTimeout(timer);
   }, [thankYouUntil]);
   const thankYou = (paid || idle) && thankYouUntil > Date.now() && connection !== 'paused';
-  const waiting = connection === 'paused' || (!photo && !tender && (idle || paid));
+  const waiting = !photo && !tender && (idle || paid);
   const waitingScreen = <main lang="en" className="flex flex-1 flex-col items-center justify-center gap-4 bg-gradient-to-b from-[#fff9f3] to-[#fceada] p-8 text-center text-[#27201d]"
     data-testid={thankYou ? 'display-thank-you' : 'display-waiting'}>
     <div aria-label="OTO" className="mb-2 text-6xl font-black tracking-tight text-[#eb683a]">O<span className="text-[#239f9c]">t</span>o</div>
@@ -725,7 +726,7 @@ export default function Display() {
   </main>;
 
   return <div className={`${theme} h-[100dvh] w-full min-w-0 overflow-hidden bg-background text-foreground flex flex-col`} data-testid="separate-display">
-    {session && !waiting && reconnecting && !onConsentForm && !onBirthdayForm && <p role="status" className="shrink-0 px-4 py-2 text-sm">{t('display.reconnecting')}</p>}
+    {session && reconnecting && !onConsentForm && !onBirthdayForm && <p role="status" className="shrink-0 px-4 py-2 text-sm">{t('display.reconnecting')}</p>}
     {overdueAction && overdueAction === awaitingAction && connection === 'connected' && <p role="status"
       data-testid="display-waiting-for-till" className="shrink-0 bg-amber-100 px-4 py-3 text-center text-amber-950">
       {t('display.askAtCounter')}
@@ -748,6 +749,8 @@ export default function Display() {
         <Button variant="outline" onClick={newPairing}>New code</Button>
       </> : pairingMode === 'expiry-error' ? <p>Pairing is paused until code expiry is confirmed.</p>
         : <Loader2 className="h-8 w-8 animate-spin" aria-label={pairingMode === 'expiring' ? 'Expiring code' : 'Connecting'} />}
+    </main> : connection === 'paused' ? <main className="flex-1 flex items-center justify-center p-8 text-center">
+      <h1 role="status" className="text-3xl font-bold">{t('display.connectionPaused')}</h1>
     </main> : waiting ? waitingScreen : photo && photo.deviceId === session.device.id ? <>
       <div className="sr-only" data-testid="display-station">{session.station.name} · {session.device.name}</div>
       <DisplayPhotoRequest key={photo.photoId} prompt={photo} sendAnswer={sendPhotoAnswer}

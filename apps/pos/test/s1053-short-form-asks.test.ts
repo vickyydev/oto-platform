@@ -179,7 +179,7 @@ describe('the till wires it', () => {
     const path = await import('node:path');
     const till = readFileSync(path.resolve(import.meta.dirname, '..', 'src', 'pages', 'Till.tsx'), 'utf8');
     // SCRUM-1230 — staff's alone only where the family's screen cannot take it (`photoWithStaffOnly`).
-    expect(till).toMatch(/const consentPhotoWithStaff = photoWithStaffOnly\(consentRows\.filter\(photoMissing\)\s*\.map\(row => \(\{ photoState: photoStateOf\(row\.slot\), familyAsked: familyPhotoOf\(row\)\.photo !== undefined \}\)\), consentDisplayCamera\);/);
+    expect(till).toMatch(/const consentPhotoWithStaff = !guestChoosingPhoto && photoWithStaffOnly\(consentRows\.filter\(photoMissing\)\s*\.map\(row => \(\{ photoState: photoStateOf\(row\.slot\), familyAsked: familyPhotoOf\(row\)\.photo !== undefined \}\)\), consentDisplayCamera\);/);
     expect(till).toContain("...(consentPhotoWithStaff ? { photoWithStaff: true as const } : {}),");
     expect(till).toContain('profileNoteOf={(slot) => profileCareNote(slot, member?.savedChildren ?? [])}');
   });

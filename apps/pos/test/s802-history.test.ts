@@ -5,6 +5,7 @@ import * as wallet from '@/api/wallet';
 import History from '@/pages/History';
 import { MobileHistory } from '@/components/mobile/history/MobileHistory';
 import { TransactionCard } from '@/components/history/TransactionCard';
+import { FamilyHistoryRows } from '@/components/history/FamilyOrders';
 import { ExtensionPayment, useSaleExtensions } from '@/components/history/SaleExtensions';
 import { useScanField } from '@/lib/useScanField';
 import { SCAN_PACE_QUIET_MS } from '@/lib/pageScan';
@@ -86,15 +87,23 @@ describe.each([['counter', History], ['phone', MobileHistory]] as const)('SCRUM-
   it('rereads the day after the paid time charge without leaving History', async () => {
     const view = renderHook(() => Screen());
     await settle();
-    const card = elements(view.result.current).find(node => node.type === TransactionCard)!;
+    const rows = () => {
+      const list = elements(view.result.current).find(node => node.type === FamilyHistoryRows)!;
+      return FamilyHistoryRows(list.props as React.ComponentProps<typeof FamilyHistoryRows>);
+    };
+    const initial = renderHook(rows);
+    const card = elements(initial.result.current).find(node => node.type === TransactionCard)!;
     click(card);
+    initial.unmount();
     const detail = elements(view.result.current).find(node => typeof node.props.onExtensionPaid === 'function')!;
     vi.mocked(history.listSales).mockResolvedValue([transaction('extra-time'), transaction('admission')]);
     (detail.props.onExtensionPaid as () => void)();
     await settle();
     expect(history.listSales).toHaveBeenCalledTimes(2);
     (detail.props.onBack as () => void)();
-    expect(elements(view.result.current).filter(node => node.type === TransactionCard).map(node => (node.props.txn as history.HistoryTxn).id)).toEqual(['extra-time', 'admission']);
+    const refreshed = renderHook(rows);
+    expect(elements(refreshed.result.current).filter(node => node.type === TransactionCard).map(node => (node.props.txn as history.HistoryTxn).id)).toEqual(['extra-time', 'admission']);
+    refreshed.unmount();
     view.unmount();
   });
 });

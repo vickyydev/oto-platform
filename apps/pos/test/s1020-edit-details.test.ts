@@ -105,7 +105,7 @@ describe('SCRUM-1020 (3): the till adds it where the form stands', () => {
     const open = till.slice(till.indexOf('const openSupervisionGate = '), till.indexOf('const handleUpdateSlot = '));
     // SCRUM-1204 (0d872a53e) made `only.age` optional: Add Drop-Off opens the form for one
     // child with no age asked, so an age is carried only when staff gave one (SCRUM-798).
-    expect(open).toContain("slots.push(emptyGatePlace(l, { age: only?.age !== undefined ? String(only.age) : '' }));");
+    expect(open).toContain("...emptyGatePlace(l, { age: only?.age !== undefined ? String(only.age) : '' }),");
     const back = till.slice(till.indexOf('const handleSupervisionBack = '), till.indexOf('const handleReviewUpdateSlot'));
     expect(back).toContain('setStep(3);');
   });

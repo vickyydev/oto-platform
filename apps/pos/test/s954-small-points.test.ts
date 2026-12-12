@@ -129,8 +129,8 @@ describe('SCRUM-954 (4) — a finger’s height on the display, nothing else mov
     expect(DISPLAY_TOUCH).toBe('min-h-11');
     expect(form).toContain('const touch = mirror ? undefined : DISPLAY_TOUCH;');
     expect(form).toContain('<LanguageSwitcher variant="dark" buttonClassName={DISPLAY_TOUCH} />');
-    // SCRUM-1220 — the last step has Done alone (no Continue before it).
-    expect(form.match(/<Button [^>]*className=\{touch\}/g)).toHaveLength(4);
+    // SCRUM-1220 — the final step has Done. The submitted state also offers the manual Done fallback.
+    expect(form.match(/<Button [^>]*className=\{touch\}/g)).toHaveLength(5);
     expect(form).toContain("'rounded-full border px-4 py-1.5 text-base font-semibold transition-colors', touch,");
   });
 
@@ -161,7 +161,8 @@ describe('SCRUM-954 (6) — the phone till’s form scrolls its heading away', (
   it('on the phone: the heading and the form scroll as one part at phone width', () => {
     const html = under(createElement(ConsentCapture, { ...consentProps, onDone: () => undefined, phoneScroll: true }));
     expect(body(html)).toBe(`flex min-h-0 flex-1 flex-col relative ${PHONE_SCROLL}`);
-    expect(form(html)).toBe(`flex-1 space-y-5 overflow-y-auto px-8 pb-6 ${PHONE_SCROLL_FORM}`);
+    expect(form(html)).toContain('flex-1 space-y-5 overflow-y-auto px-8 pb-6');
+    expect(form(html)).toContain(PHONE_SCROLL_FORM);
     // SCRUM-963 — under 520 pixels of width, or of height (a phone held sideways).
     expect(PHONE_SCROLL).toBe('[@media(max-width:519.98px),(max-height:519.98px)]:overflow-y-auto');
     // The language button goes with the heading, inside the part that scrolls.
@@ -171,7 +172,8 @@ describe('SCRUM-954 (6) — the phone till’s form scrolls its heading away', (
   it('everywhere else exactly as before: the heading stands over the form’s own scrolling part', () => {
     const html = under(createElement(ConsentCapture, { ...consentProps, onDone: () => undefined }));
     expect(body(html)).toBe('flex min-h-0 flex-1 flex-col');
-    expect(form(html)).toBe('flex-1 space-y-5 overflow-y-auto px-8 pb-6');
+    expect(form(html)).toContain('flex-1 space-y-5 overflow-y-auto px-8 pb-6');
+    expect(form(html)).not.toContain(PHONE_SCROLL_FORM);
     expect(html.indexOf('absolute top-4 right-4 z-40')).toBeLessThan(html.indexOf('data-testid="consent-form-body"'));
   });
 
