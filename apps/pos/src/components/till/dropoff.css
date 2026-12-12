@@ -58,18 +58,14 @@
   .df-head nav button span { display: none; }
   .df-card { gap: .46rem; margin-bottom: .55rem; }
 }
-@media (min-width: 541px) and (max-width: 767px) {
-  [data-testid="display-form-reconnecting"]:has(+ .df-shell) {
-    inset-inline-end: 35%;
-    padding-inline: .5rem;
-  }
+/* Give the connection message a row above the form, including on split displays. */
+div:has(> [data-testid="display-form-reconnecting"] + .df-shell) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
 }
-@media (max-width: 540px) {
-  /* The language and Help controls share the right side of the guest form header. */
-  [data-testid="display-form-reconnecting"]:has(+ .df-shell) {
-    inset-inline-end: 54%;
-    padding-inline: .5rem;
-  }
+[data-testid="display-form-reconnecting"]:has(+ .df-shell) {
+  position: static;
+  padding-inline: .5rem;
 }
 
 .df-head,.df-scroll,.df-shell footer { padding-inline: 4.1%; }
