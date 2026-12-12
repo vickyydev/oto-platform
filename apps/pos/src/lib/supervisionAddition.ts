@@ -23,6 +23,7 @@ export interface SupervisionAdditionHandoff {
   stayHours: number | null;
   /** Chosen in Edit order when staff ask specifically for nanny care. */
   nannyHours?: number;
+  confirmedAge?: number;
   /** The admission's rate (`sale.customerTier`), so the form reads the family's prices. */
   tier: string;
   memberId: string | null;

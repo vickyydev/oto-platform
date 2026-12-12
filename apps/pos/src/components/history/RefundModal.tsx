@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { TouchKeypad } from '@/components/shared/TouchKeypad';
 import type { RefundMode } from '@/lib/payments';
-import { refundAmountFor, returnedUnitValue, type RefundItemOption } from '@/api/history';
+import { toggleRefundItem, refundAmountFor, returnedUnitValue, type RefundItemOption } from '@/api/history';
 import { Undo2, Wallet, RefreshCw, HandCoins, WifiOff, AlertTriangle } from 'lucide-react';
 import { PARTY_REFUND_ACK_LABEL, partyGuestsArrived, partyRefundWarning, type PartyRefundNotice } from '@oto/shared';
 import { BandDiscardDialog, type DiscardableBand } from '@/components/bands/BandDiscardDialog';
@@ -18,6 +18,7 @@ import { PartyTabGuestList } from '@/components/bands/PartyTabGuestList';
 import { bahtText } from '@/lib/bahtText';
 
 export interface RefundLineOption {
+  parentId?: string;
   id: string;
   label: string;
   amount: number;
@@ -222,9 +223,7 @@ export function RefundModal({
   }, [open]);
 
   const toggleLine = (id: string) =>
-    setSelectedLineIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+    setSelectedLineIds(previous => toggleRefundItem(previous, id, lines));
 
   // A refund can never exceed what's left to refund on the transaction — the
   // same clamp the platform applies (`refundAmountFor`), in satang, so the

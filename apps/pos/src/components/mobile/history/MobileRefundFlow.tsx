@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { TouchKeypad } from '@/components/shared/TouchKeypad';
 import { ReturnUnitPicker, type RefundLineOption, type RefundResult } from '@/components/history/RefundModal';
-import { refundAmountFor, returnedUnitValue, type RefundItemOption } from '@/api/history';
+import { toggleRefundItem, refundAmountFor, returnedUnitValue, type RefundItemOption } from '@/api/history';
 import type { RefundMode } from '@/lib/payments';
 import { ArrowLeft, Undo2, RefreshCw, HandCoins, Wallet, Check } from 'lucide-react';
 import { bahtText } from '@/lib/bahtText';
@@ -60,9 +60,7 @@ export function MobileRefundFlow({
   }, []);
 
   const toggleLine = (id: string) =>
-    setSelectedLineIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+    setSelectedLineIds(previous => toggleRefundItem(previous, id, lines));
 
   const resolved = useMemo(() => {
     const options: RefundItemOption[] = lines.map((line) => ({

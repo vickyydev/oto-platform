@@ -275,8 +275,10 @@ describe('SCRUM-934 — By item names the child each row frees', () => {
   it('two drop-off children are two rows that name them; a plain ticket reads as before', () => {
     const rows = refundItemOptions(twoChildren, () => '1 Hour Play');
     expect(rows.map((r) => [r.id, r.label, r.amountSatang])).toEqual([
-      ['stay-a1', 'ZZ TEST Mint · 1 Hour Play · 1 ppl', 91_500],
-      ['stay-a2', 'ZZ TEST Pang · 1 Hour Play · 1 ppl', 91_500],
+      ['stay-a1', 'ZZ TEST Mint · 1 Hour Play · 1 ppl · includes remaining paid extras', 91_500],
+      ['a1-fee', 'ZZ TEST Mint · Drop-off service', 22_500],
+      ['stay-a2', 'ZZ TEST Pang · 1 Hour Play · 1 ppl · includes remaining paid extras', 91_500],
+      ['a2-fee', 'ZZ TEST Pang · Drop-off service', 22_500],
       ['cart-plain', '1 Hour Play · 1 ppl', 69_000],
     ]);
   });
@@ -284,7 +286,8 @@ describe('SCRUM-934 — By item names the child each row frees', () => {
   it('an older platform that names no child reads exactly as before', () => {
     const old = { lines: twoChildren.lines.map(({ childName: _gone, ...rest }) => rest as ApiSaleLine), refunds: [] };
     expect(refundItemOptions(old, () => '1 Hour Play').map((r) => r.label)).toEqual([
-      '1 Hour Play · 1 ppl', '1 Hour Play · 1 ppl', '1 Hour Play · 1 ppl',
+      '1 Hour Play · 1 ppl · includes remaining paid extras', 'Drop-off service',
+      '1 Hour Play · 1 ppl · includes remaining paid extras', 'Drop-off service', '1 Hour Play · 1 ppl',
     ]);
   });
 

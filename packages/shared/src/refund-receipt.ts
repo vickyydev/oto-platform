@@ -43,7 +43,7 @@ export interface RefundReceiptInput extends ReceiptCompanyDetails {
   /** When the refund was recorded. */
   at: Date;
   staffName: string | null;
-  lines: readonly Pick<RefundLineEntry, 'label' | 'quantity' | 'grossSatang' | 'restockOnly'>[];
+  lines: readonly Pick<RefundLineEntry, 'label' | 'quantity' | 'grossSatang' | 'taxSatang' | 'restockOnly'>[];
   amountSatang: number;
   /** The sale's gross and its tax breakdown, for the VAT part of the refund. */
   saleGrossSatang: number;
@@ -160,11 +160,15 @@ export function refundReceiptDocument(input: RefundReceiptInput): { kind: 'recei
   // SCRUM-1208 — the lines print with their amounts only when they add up to
   // the TOTAL; a whole refund after a custom amount, or a party settlement
   // whose deposit stays with the party, prints the one amount it gave back.
-  const linesAgree = moneyLines.reduce((sum, l) => sum + l.grossSatang, 0) === input.amountSatang;
+  const selectedGross = moneyLines.reduce((sum, line) => sum + line.grossSatang, 0);
+  const linesAgree = selectedGross === input.amountSatang;
   const lines = moneyLines.length > 0 && linesAgree
     ? moneyLines.map((l) => ({ qty: l.quantity, name: l.label, price: formatTHB(l.grossSatang) }))
     : [{ qty: 1, name: 'Amount refunded', price: formatTHB(input.amountSatang) }];
-  const vat = refundVatSatang(input.amountSatang, input.saleGrossSatang, input.saleTaxBreakdown);
+  const vat = selectedGross > 0 && moneyLines.every(line => line.taxSatang !== undefined)
+    ? Math.round(moneyLines.reduce((sum, line) => sum + (line.taxSatang ?? 0), 0) *
+        Math.min(input.amountSatang, selectedGross) / selectedGross)
+    : refundVatSatang(input.amountSatang, input.saleGrossSatang, input.saleTaxBreakdown);
   const tenders = input.slices
     .filter((s) => s.amountSatang > 0)
     .map((s) => ({ label: refundSliceLabel(s), amount: formatTHB(s.amountSatang) }));

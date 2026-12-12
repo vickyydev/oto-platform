@@ -379,7 +379,11 @@ export async function refundSale(
     if (quantity <= 0 || !Number.isInteger(quantity) || quantity > available) {
       throw errors.conflict('REFUND_QUANTITY_UNAVAILABLE', 'The requested units are no longer available to return. Refresh this receipt.');
     }
-    return { ...line, quantity, grossSatang: refundUnitAmount(line.grossSatang, line.quantity, previous, quantity) };
+    return {
+      ...line, quantity,
+      grossSatang: refundUnitAmount(line.grossSatang, line.quantity, previous, quantity),
+      taxSatang: refundUnitAmount(line.taxSatang, line.quantity, previous, quantity),
+    };
   };
   for (const id of Object.keys(input.quantities ?? {})) {
     if (input.mode !== 'items' || saleKind !== 'merch' || !input.lineIds?.includes(id) || !lines.some(l => l.id === id && l.kind === 'merch_item')) {
@@ -400,7 +404,13 @@ export async function refundSale(
         lineIds: again,
       });
     }
-    picked = ids.map((id) => withQuantity(byId.get(id)!));
+    const selectedLines = ids.map(id => byId.get(id)!);
+    const childGroups = new Set(selectedLines.filter(line => line.kind === 'kids').map(line => line.cartLineId));
+    const selectedIds = new Set(ids);
+    for (const line of lines) {
+      if (childGroups.has(line.cartLineId) && line.grossSatang > 0 && !earlierLines.has(line.id)) selectedIds.add(line.id);
+    }
+    picked = [...selectedIds].map(id => withQuantity(byId.get(id)!));
   }
   const amount = resolveRefundAmount({
     mode: input.mode,
@@ -447,12 +457,16 @@ export async function refundSale(
       earlierFullScope: !undo && row.refundedSatang >= row.grossSatang,
     }),
   );
+  for (const line of covered) {
+    if (line.kind === 'socks' && line.grossSatang > 0 && !restocked.has(line.id)) restock.add(line.id);
+  }
   const coveredIds = new Set(covered.map((l) => l.id));
   const lineEntries: RefundLineEntry[] = covered.map((l) => ({
     saleLineId: l.id,
     label: l.label,
     quantity: l.quantity,
     grossSatang: l.grossSatang,
+    ...(saleKind === 'ticket' && input.mode === 'items' && { taxSatang: l.taxSatang }),
     restock: restock.has(l.id) && STOCKED_KINDS.has(l.kind),
   }));
   // A full-scope refund also returns stocked lines whose money it does not

@@ -1020,7 +1020,7 @@ export default function Till() {
     const line = lines.find((l) => l.id === additionGatePending);
     if (!line || !tier) return;
     setAdditionGatePending(null);
-    openSupervisionGate({ lines, lineId: line.id });
+    openSupervisionGate({ lines, lineId: line.id, age: additionRef.current.confirmedAge });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [additionGatePending, lines, tier]);
   useEffect(() => {
@@ -2677,7 +2677,10 @@ export default function Till() {
       // itself, and why, is `lib/editDetails` emptyGatePlace: SCRUM-1020's
       // "Edit details" adds the same place to an open form).
       for (let i = 0; i < l.kids; i++) {
-        slots.push(emptyGatePlace(l, { age: only?.age !== undefined ? String(only.age) : '' }));
+        slots.push({
+          ...emptyGatePlace(l, { age: only?.age !== undefined ? String(only.age) : '' }),
+          ...(additionRef.current?.nannyHours !== undefined && { requestedNanny: true }),
+        });
         // SCRUM-1059 — extra credit staff added for this child opens their form as already chosen.
         const place = slots[slots.length - 1]!;
         places.set(place.id, { lineId: l.id, ordinal: i });
@@ -3158,7 +3161,7 @@ export default function Till() {
     const covers = waiverCovers(superSlots, policy);
     for (const slot of superSlots) {
       const base = reqById.get(slot.id) ?? 'none';
-      const outcome = resolveSupervisionOutcome(base, slot.waived, slot.optIn);
+      const outcome = resolveSupervisionOutcome(base, slot.waived, slot.optIn, slot.requestedNanny);
       const covering = covers.get(slot.id);
       if (covering) waiversToAudit.push({ slot, covering });
       // outcome.service is 'nanny'/'drop_off' (mandatory) or 'none' (no-fee
@@ -3172,9 +3175,6 @@ export default function Till() {
     }
     // SCRUM-1204 — a child already inside whose age needs no Drop-Off or
     // Nanny: said, and nothing is written or charged.
-    if (additionRef.current?.nannyHours !== undefined && !supervised.some(({ service }) => service === 'nanny')) {
-      return { ok: false, message: 'This child’s age and care selection do not qualify for nanny care under the park’s rules. Check the details or go back to the order.' };
-    }
     if (additionRef.current && !supervised.some(({ service }) => service !== 'none')) {
       toast({ title: 'No Drop-Off needed', description: SUPERVISION_ADDITION_REFUSALS.noService });
       additionRef.current = null;
@@ -4651,7 +4651,7 @@ export default function Till() {
   }), supervisionPolicy);
   const consentRows = superSlots.map(slot => ({ slot, outcome: slotAge(slot) === null
     ? { effective: 'none' as const, needsConsent: false, service: null }
-    : resolveSupervisionOutcome(consentRequirements.find(item => item.id === slot.id)?.requirement ?? 'none', slot.waived, slot.optIn) }));
+    : resolveSupervisionOutcome(consentRequirements.find(item => item.id === slot.id)?.requirement ?? 'none', slot.waived, slot.optIn, slot.requestedNanny) }));
   const slotAgeOf = (slot: SupervisedSlot): number | null => {
     const age = slotAge(slot);
     return age === null || age > 17 ? null : age;

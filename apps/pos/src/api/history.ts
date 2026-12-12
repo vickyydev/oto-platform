@@ -846,6 +846,8 @@ export interface RefundItemOption {
   /** The cart line — the row's key. */
   id: string;
   label: string;
+  /** Selecting the child ticket includes this part. */
+  parentId?: string;
   /** The sale lines this row refunds. */
   lineIds: string[];
   amountSatang: number;
@@ -936,9 +938,29 @@ export function refundItemOptions(
       ? { sold: first.quantity, returned: refunded.get(first.id) ?? 0, grossSatang: first.grossSatang }
       : undefined;
     const optionLabel = units ? `${first.label} · ${units.sold} sold` : withChildName(label, lines);
-    options.push({ id: cartLineId, label: optionLabel, lineIds: open.map((line) => line.id), amountSatang, ...(units && { units }) });
+    const ticket = lines.some(line => line.kind === 'kids');
+    const childStillPaid = open.some(line => line.kind === 'kids' && line.grossSatang > 0);
+    const parts = ticket ? open.filter(line => line.kind !== 'kids' && line.kind !== 'adults_free' && line.grossSatang > 0) : [];
+    if (!parts.length || childStillPaid) {
+      options.push({ id: cartLineId, label: parts.length ? `${optionLabel} · includes remaining paid extras` : optionLabel,
+        lineIds: open.map(line => line.id), amountSatang, ...(units && { units }) });
+    }
+    for (const part of parts) {
+      const previous = refunded.get(part.id) ?? 0;
+      options.push({ id: part.id, ...(childStillPaid ? { parentId: cartLineId } : {}),
+        label: withChildName(part.label, lines), lineIds: [part.id],
+        amountSatang: refundUnitAmount(part.grossSatang, part.quantity, previous, part.quantity - previous) });
+    }
   }
   return options;
+}
+
+/** One refund cannot select both a ticket and a part already included in that ticket. */
+export function toggleRefundItem(selected: string[], id: string, options: readonly { id: string; parentId?: string }[]): string[] {
+  if (selected.includes(id)) return selected.filter(value => value !== id);
+  const parent = options.find(option => option.id === id)?.parentId;
+  const children = new Set(options.filter(option => option.parentId === id).map(option => option.id));
+  return [...selected.filter(value => value !== parent && !children.has(value)), id];
 }
 
 /** What a refund may still be for: the detail's figure when it has one, else the totals'. */
@@ -1294,6 +1316,7 @@ export const payLaterExtension = (saleId: string, extensionId: string, body: { a
 // charge linked to the admission, as Add time is. The form is the fresh
 // flow's registration, written first; the child keeps the same wristband.
 export interface SupervisionAdditionBand {
+  childAgeYears?: number | null;
   id: string;
   shortCode: string;
   status: string;

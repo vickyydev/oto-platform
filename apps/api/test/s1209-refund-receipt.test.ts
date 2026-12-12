@@ -383,6 +383,13 @@ describe('SCRUM-1209 — the paper’s words', () => {
     copy: false,
   };
 
+  it('uses the sold VAT of the selected ticket part and apportions a clamped refund', () => {
+    const lines = [{ label: 'Paid socks', quantity: 1, grossSatang: 10700, taxSatang: 700 }];
+    expect(refundReceiptDocument({ ...base, lines, slices: [] }).data.vat).toBe(formatTHB(700));
+    expect(refundReceiptDocument({ ...base, lines, amountSatang: 5350, slices: [] }).data.vat).toBe(formatTHB(350));
+    expect(refundReceiptDocument({ ...base, lines: [{ ...lines[0]!, taxSatang: 0 }], slices: [] }).data.vat).toBeUndefined();
+  });
+
   it('a QR refund the gateway completes later and a card void read as the till words them', () => {
     expect(refundSliceLabel({ method: 'qr', methodCode: 'promptpay', route: 'gateway_refund', status: 'pending', detail: null }))
       .toBe('Promptpay — refund sent to the payment gateway');

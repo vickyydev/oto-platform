@@ -389,10 +389,11 @@ describe('refundItemOptions — the Refund dialog’s "By item" rows', () => {
     expect(returnedUnitValue(option!.units!, 2)).toBe(6667);
   });
 
-  it('offers one row per cart line, named the way the prototype named it', () => {
+  it('offers the child with all remaining extras and a separate paid-adult refund', () => {
     const options = refundItemOptions({ lines, refunds: [] }, (l) => (l.ticketPackageId ? '2 Hours Play' : null));
     expect(options).toEqual([
-      { id: 'cart-1', label: '2 Hours Play · 3 ppl', lineIds: ['l-kids', 'l-adult'], amountSatang: 75000 },
+      { id: 'cart-1', label: '2 Hours Play · 3 ppl · includes remaining paid extras', lineIds: ['l-kids', 'l-adult'], amountSatang: 75000 },
+      { id: 'l-adult', parentId: 'cart-1', label: 'Adults', lineIds: ['l-adult'], amountSatang: 15000 },
       { id: 'cart-2', label: '3× Grip socks', lineIds: ['l-socks'], amountSatang: 9000 },
     ]);
   });
@@ -402,9 +403,10 @@ describe('refundItemOptions — the Refund dialog’s "By item" rows', () => {
       lines: [{ saleLineId: 'l-kids', label: 'Kids', quantity: 2, grossSatang: 60000, restock: false }],
     } as ApiRefund;
     const options = refundItemOptions({ lines, refunds: [earlier] });
-    expect(options.find((o) => o.id === 'cart-1')).toEqual({
-      id: 'cart-1',
-      label: 'Kids · 3 ppl',
+    expect(options.find((o) => o.id === 'cart-1')).toBeUndefined();
+    expect(options.find((o) => o.id === 'l-adult')).toEqual({
+      id: 'l-adult',
+      label: 'Adults',
       lineIds: ['l-adult'],
       amountSatang: 15000,
     });

@@ -85,6 +85,8 @@ export interface RefundLineEntry {
   label: string;
   quantity: number;
   grossSatang: Satang;
+  /** VAT from the sold part, including the original rounding for these units. */
+  taxSatang?: Satang;
   /** Whether this refund returns the line's units to stock (applied by S2-14b). */
   restock: boolean;
   /** Actual eaches posted to the stock ledger for a returned merchandise line. */

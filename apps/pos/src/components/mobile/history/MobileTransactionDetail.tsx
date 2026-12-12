@@ -2,6 +2,7 @@ import { FoodPickupHandoff } from '@/components/fnb/FoodPickupHandoff';
 import { SaleBandDiscards } from '@/components/history/SaleBandDiscards';
 import { MissedPrepNotice } from '@/components/fnb/MissedPrepNotice';
 import { useSaleExtensions } from '@/components/history/SaleExtensions';
+import { useOrderEdit } from '@/components/history/OrderEdit';
 import { useSupervisionAdditions } from '@/components/history/SupervisionAdditions';
 import { useState } from 'react';
 import {
@@ -17,7 +18,7 @@ import {
   Plus,
   Check,
 } from 'lucide-react';
-import { amountLabelOf, baht, lineShownSatang, linesShownSatang, withChildName } from '@/api/history';
+import { isPartySettlementSale, amountLabelOf, baht, lineShownSatang, linesShownSatang, withChildName } from '@/api/history';
 import { PARTY_GUESTS_ARRIVED_REFUSAL, partyGuestsArrived } from '@oto/shared';
 import { getDiscountReasons } from '@/store/catalogStore';
 import { tierLabel } from '@/lib/membership';
@@ -74,9 +75,17 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
     onPaid: props.onExtensionPaid,
   });
   const care = useSupervisionAdditions({
-    saleId: sale.id, enabled: txn.kind === 'ticket' && Boolean(detail) && !detail?.timeExtension && state.kidBands.length > 0,
+    saleId: sale.id, enabled: txn.kind === 'ticket' && Boolean(detail) && !detail?.timeExtension && !isPartySettlementSale(txn.ledger) && !detail?.additionalBillReceipt,
+    hasChildTicket: detail?.lines.some(line => line.kind === 'kids' && line.quantity > 0) ?? false,
     offline, fmt, compact: true,
   });
+  const orderEdit = useOrderEdit({
+    saleId: sale.id, detail, enabled: Boolean(care.editNanny?.needsChild), closed, offline, refundable,
+    mayRefund: state.mayRefund, items: state.refundOptions, openRefund: state.openRefund,
+    refundOpen: state.refundOpen, justRefundedId: state.justRefunded?.id ?? null,
+    onCorrected: state.refresh, fmt, editNanny: care.editNanny, compact: true,
+  });
+  const nannyBlocked = care.editNanny?.needsChild ? orderEdit.addItems?.blocked : care.editNanny?.blocked;
   if (state.refundOpen)
     return (
       <MobileRefundFlow
@@ -86,6 +95,7 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
         restorableCredit={baht(restorableCreditSatang(attempts, detail?.refunds ?? []))}
         lines={state.refundOptions.map((option) => ({
           id: option.id,
+          ...(option.parentId ? { parentId: option.parentId } : {}),
           label: option.label,
           amount: baht(option.amountSatang),
           units: option.units,
@@ -340,6 +350,7 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
           {extensions.card}
           {care.card}
           {care.dialogs}
+          {orderEdit.dialogs}
           {extensions.dialogs}
 
           {state.flash && (
@@ -408,9 +419,11 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
                   Reprint
                 </Button>
                 {extensions.button}
-                {care.editNanny && <Button variant="outline" className="h-12 gap-2" disabled={Boolean(care.editNanny.blocked)}
-                  title={care.editNanny.blocked ?? undefined} onClick={care.editNanny.open} data-testid="edit-order-nanny">
-                  <Baby className="w-4 h-4" />Add nanny
+                {care.editNanny && <Button variant="outline" className="h-12 gap-2" disabled={Boolean(nannyBlocked)}
+                  onClick={care.editNanny.needsChild ? orderEdit.addItems?.open : care.editNanny.open} data-testid="edit-order-nanny">
+                  <Baby className="w-4 h-4" /><span>Add nanny
+                    {(nannyBlocked || care.editNanny.needsChild) && <small className="block whitespace-normal">{nannyBlocked ?? 'Add a child ticket first'}</small>}
+                  </span>
                 </Button>}
               </div>
               {state.paidWithoutReceipt && (

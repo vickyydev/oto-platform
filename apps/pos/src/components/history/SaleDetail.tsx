@@ -1610,7 +1610,8 @@ export function SaleDetail(props: SaleDetailProps) {
   // SCRUM-1204 — the parent leaves: a child of this admission stays on Drop-Off.
   const supervisionAdditions = useSupervisionAdditions({
     saleId: sale.id,
-    enabled: txn.kind === 'ticket' && Boolean(detail) && !detail?.timeExtension && kidBands.length > 0,
+    enabled: txn.kind === 'ticket' && Boolean(detail) && !detail?.timeExtension && !isPartySettlementSale(txn.ledger) && !detail?.additionalBillReceipt,
+    hasChildTicket: detail?.lines.some(line => line.kind === 'kids' && line.quantity > 0) ?? false,
     offline,
     fmt,
   });
@@ -2160,6 +2161,7 @@ export function SaleDetail(props: SaleDetailProps) {
           id: option.id,
           label: option.label,
           amount: baht(option.amountSatang),
+          parentId: option.parentId,
           units: option.units,
         }))}
         reasons={getDiscountReasons()}

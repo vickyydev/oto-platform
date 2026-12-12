@@ -179,6 +179,35 @@ async function stayRow(stayId: string) {
   return row!;
 }
 
+describe('SCRUM-1276 — refund just the chosen part of a ticket', () => {
+  it('keeps admission after refunding the service, and excludes that service from the next child refund', async () => {
+    const child = await register('ZZ TEST ticket parts');
+    const stayId = child.children[0]!.id;
+    const saleId = await paidSale([stayId]);
+    const lines = await ctx.db.select().from(saleLine).where(eq(saleLine.saleId, saleId));
+    const fee = lines.find(line => line.kind === 'service_fee')!;
+    const kid = lines.find(line => line.kind === 'kids')!;
+    const post = (id: string, cookie: string) => ctx.app.inject({
+      method: 'POST', url: `/sales/${saleId}/refunds`, headers: { cookie, 'idempotency-key': newId() },
+      payload: { mode: 'items', lineIds: [id], reason: 'ZZ TEST changed care', actionId: newId() },
+    });
+    const arrived = await boardCheckIn(stayId);
+    expect(arrived.statusCode, arrived.body).toBe(200);
+    const refused = await post(fee.id, reception);
+    expect(refused.statusCode).toBe(403);
+    const part = await post(fee.id, manager);
+    expect(part.statusCode, part.body).toBe(200);
+    expect(part.json().refund).toMatchObject({ amountSatang: fee.grossSatang, lines: [{ saleLineId: fee.id }] });
+    expect((await stayRow(stayId)).status).toBe('in_park');
+    const replay = await post(fee.id, manager);
+    expect(replay.statusCode).toBe(409);
+    const rest = await post(kid.id, manager);
+    expect(rest.statusCode, rest.body).toBe(200);
+    expect(rest.json().refund.amountSatang).toBe(kid.grossSatang);
+    expect(rest.json().refund.lines.some((line: {saleLineId: string}) => line.saleLineId === fee.id)).toBe(false);
+  });
+});
+
 describe('a drop-off child refunded by item from History', () => {
   it('no longer reads as paid at the till, and the booking can be cancelled', async () => {
     const { b, stayB } = await twoChildrenOneRefunded(['ZZ TEST Kid Stays', 'ZZ TEST Kid Goes Home']);

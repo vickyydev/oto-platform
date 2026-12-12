@@ -60,6 +60,7 @@ export function AddDropOffChooser({
   const [chosen, setChosen] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
   const [nannyHours, setNannyHours] = useState(1);
+  const [ageEntry, setAgeEntry] = useState<string | null>(null);
   useEffect(() => {
     let current = true;
     readSupervisionAdditions(saleId)
@@ -77,8 +78,11 @@ export function AddDropOffChooser({
   }, [saleId, preselectBandId]);
   const blocked = addDropOffBlocked({ online: !offline, mayCharge: can('pos:sale:create'), hasStation: Boolean(station), read });
   const band = read?.bands.find((row) => row.id === chosen) ?? null;
+  const ageText = ageEntry ?? String(band?.childAgeYears ?? '');
+  const confirmedAge = /^\d{1,2}$/.test(ageText) && Number(ageText) <= 17 ? Number(ageText) : null;
+  const needsAge = nanny && confirmedAge === null;
   const open = async () => {
-    if (!band || !band.eligible || blocked || opening) return;
+    if (!band || !band.eligible || blocked || opening || needsAge) return;
     setOpening(true);
     setError(null);
     try {
@@ -91,7 +95,7 @@ export function AddDropOffChooser({
         bandShortCode: band.shortCode,
         childName: band.childName,
         stayHours: band.stayHours,
-        ...(nanny ? { nannyHours } : {}),
+        ...(nanny && confirmedAge !== null ? { nannyHours, confirmedAge } : {}),
         tier: detail.sale.customerTier,
         memberId: detail.sale.memberId,
         customerPhone: (detail.sale as { customerPhone?: string | null }).customerPhone ?? null,
@@ -133,7 +137,7 @@ export function AddDropOffChooser({
                   key={row.id}
                   type="button"
                   disabled={!row.eligible}
-                  onClick={() => { setChosen(row.id); setNannyHours(1); }}
+                  onClick={() => { setChosen(row.id); setNannyHours(1); setAgeEntry(null); }}
                   className={`w-full rounded-lg border p-3 text-left transition-colors disabled:opacity-60 ${
                     chosen === row.id && row.eligible ? 'border-primary ring-1 ring-primary bg-primary/5' : 'hover:bg-muted'
                   }`}
@@ -146,12 +150,18 @@ export function AddDropOffChooser({
             })}
           </div>
         )}
+        {nanny && band?.eligible && <label className="block space-y-1 text-sm font-semibold">
+          Confirm the child’s age in years
+          <input className="block h-11 w-full rounded-md border px-3" type="text" inputMode="numeric" maxLength={2}
+            value={ageText} onChange={event => setAgeEntry(event.target.value)} />
+          {needsAge && <span className="text-xs text-muted-foreground">Enter an age from 0 to 17 to open the form.</span>}
+        </label>}
         {nanny && band?.eligible && <NannyHoursSelect ticketHours={band.stayHours}
           fullDayHours={getDropOffPricing().fullDayHours} value={nannyHours} onChange={setNannyHours} />}
         {blocked && read && <p role="status" className="text-sm text-muted-foreground">{blocked}</p>}
         <Button
           className="w-full h-14"
-          disabled={Boolean(blocked) || !band?.eligible || opening}
+          disabled={Boolean(blocked) || !band?.eligible || opening || needsAge}
           onClick={() => void open()}
           data-testid="add-dropoff-open-form"
         >
@@ -170,16 +180,18 @@ export function AddDropOffChooser({
 export function useSupervisionAdditions({
   saleId,
   enabled,
+  hasChildTicket = true,
   offline,
   fmt,
   compact = false,
 }: {
   saleId: string;
   enabled: boolean;
+  hasChildTicket?: boolean;
   offline: boolean;
   fmt: (iso: string) => string;
   compact?: boolean;
-}): { card: ReactNode; button: ReactNode; dialogs: ReactNode; editNanny: { blocked: string | null; open: () => void } | null } {
+}): { card: ReactNode; button: ReactNode; dialogs: ReactNode; editNanny: { blocked: string | null; needsChild: boolean; open: () => void } | null } {
   const { can } = useOperator();
   const { active: station } = useStation();
   const [read, setRead] = useState<SupervisionAdditionsRead | null>(null);
@@ -188,14 +200,14 @@ export function useSupervisionAdditions({
     let current = true;
     setRead(null);
     setMode(null);
-    if (!enabled) return;
+    if (!enabled || !hasChildTicket) return;
     readSupervisionAdditions(saleId)
       .then((answer) => { if (current) setRead(answer); })
       .catch(() => undefined);
     return () => {
       current = false;
     };
-  }, [saleId, enabled]);
+  }, [saleId, enabled, hasChildTicket]);
   if (!enabled) return { card: null, button: null, dialogs: null, editNanny: null };
   const blocked = addDropOffBlocked({ online: !offline, mayCharge: can('pos:sale:create'), hasStation: Boolean(station), read });
   const card = read && read.additions.length > 0 ? (
@@ -243,6 +255,7 @@ export function useSupervisionAdditions({
   );
   const dialogs = mode ? <AddDropOffChooser saleId={saleId} offline={offline} nanny={mode === 'nanny'} onClose={() => setMode(null)} /> : null;
   const editNanny = {
+    needsChild: !hasChildTicket,
     blocked: blocked ?? (read?.bands.some(band => band.eligible) ? null : read?.bands[0]?.refusal?.message ?? 'No child wristband is eligible for care.'),
     open: () => setMode('nanny'),
   };

@@ -25,6 +25,8 @@ import { supervisionIncluded } from '@/lib/campaigns';
 // draft (names, ages, waiver + consent fields) is LIFTED in Till so the staff
 // gate and the customer consent screen read/write the same single state.
 export interface SupervisedSlot {
+  /** The family explicitly chose nanny care for this ticketed child. */
+  requestedNanny?: boolean;
   id: string;
   // The cart line this kid came from (so the conversion knows which ticket /
   // extras to preserve), plus the play ticket priced for the child's drop-off.
@@ -250,7 +252,7 @@ export function SupervisionGate({
     const requirement = aged ? r?.requirement ?? 'none' : 'none';
     const waiverEligible = aged ? !!r?.waiverEligible : false;
     const outcome = aged
-      ? resolveSupervisionOutcome(requirement, slot.waived, slot.optIn)
+      ? resolveSupervisionOutcome(requirement, slot.waived, slot.optIn, slot.requestedNanny)
       : { effective: 'none' as const, needsConsent: false, service: null };
     return {
       slot,

@@ -94,8 +94,8 @@ export function useOrderEdit({
    * credit is offered on what is added at the food station or the shop.
    */
   scannedBand?: string | null;
-  editNanny: { blocked: string | null; open: () => void } | null;
-}): { card: ReactNode; button: ReactNode; dialogs: ReactNode } {
+  editNanny: { blocked: string | null; needsChild?: boolean; open: () => void } | null;
+}): { card: ReactNode; button: ReactNode; dialogs: ReactNode; addItems: { open: () => void; blocked: string | null } | null } {
   const { can } = useOperator();
   const [, setLocation] = useLocation();
   const [read, setRead] = useState<SaleAdditionsRead | null>(null);
@@ -137,7 +137,7 @@ export function useOrderEdit({
     }
   }, [refundOpen, justRefundedId]);
 
-  if (!enabled) return { card: null, button: null, dialogs: null };
+  if (!enabled) return { card: null, button: null, dialogs: null, addItems: null };
 
   const socksLines = detail?.lines.filter(line => line.removableFreeSocks) ?? [];
   const selectedSocks = socksLines.find(line => line.id === socksLineId);
@@ -339,8 +339,9 @@ export function useOrderEdit({
         {step === 'menu' && (
           <div className="space-y-2">
             {editNanny && choice({ icon: <Baby className="w-5 h-5 text-primary shrink-0" />, title: 'Add nanny',
-              note: 'Choose a child and nanny hours on this ticket', blocked: addBlocked ?? editNanny.blocked,
-              onClick: () => { setStep(null); editNanny.open(); }, testId: 'edit-order-nanny' })}
+              note: editNanny.needsChild ? 'Add a child ticket first' : 'Choose a child and nanny hours on this ticket',
+              blocked: addBlocked ?? (editNanny.needsChild ? null : editNanny.blocked),
+              onClick: () => { if (editNanny.needsChild) setStep('add'); else { setStep(null); editNanny.open(); } }, testId: 'edit-order-nanny' })}
             {choice({ icon: <Trash2 className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0" />, danger: true, title: 'Remove an item',
               note: canCorrectSocks ? 'Choose an item to refund or remove the free socks' : 'Refund one item of this order',
               blocked: canCorrectSocks ? null : refundBlocked, onClick: () => setStep('remove'), testId: 'edit-order-remove' })}
@@ -385,5 +386,5 @@ export function useOrderEdit({
     </Dialog>
   ) : null;
 
-  return { card, button, dialogs };
+  return { card, button, dialogs, addItems: { blocked: addBlocked, open: () => setStep('add') } };
 }

@@ -77,7 +77,9 @@ export function resolveSupervisionOutcome(
   requirement: SupervisionRequirement,
   waived: boolean,
   optIn: boolean | undefined,
+  requestedNanny = false,
 ): SupervisionOutcome {
+  if (requestedNanny) return { effective: 'nanny', needsConsent: true, service: 'nanny' };
   const effective = effectiveRequirement(requirement, waived);
   if (effective === 'nanny' || effective === 'drop_off') {
     return { effective, needsConsent: true, service: effective };

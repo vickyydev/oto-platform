@@ -4,7 +4,7 @@ import {
   ticketPackage,
 } from '@oto/db';
 import {
-  additionStayClock, bandShortCode, computeTaxBreakdown, newId, PAYMENT_ATTEMPT_TAKEN_STATUSES, PRICING_ENGINE_VERSION,
+  ageOnDate, isoDateInTz, additionStayClock, bandShortCode, computeTaxBreakdown, newId, PAYMENT_ATTEMPT_TAKEN_STATUSES, PRICING_ENGINE_VERSION,
   requirementLabel, resolveDropOffPricing, resolveRequirement, SERVICE_FEE_ROW_KEY, SUPERVISION_ADDITION_REFUSALS,
   nannyHoursAllowed, supervisionAdditionCharge, type TaxableCategory,
 } from '@oto/shared';
@@ -97,7 +97,7 @@ async function kidBandsOf(db: Exec, sourceSaleId: string, lock = false) {
   const pending = ids.length ? await db.select({ bandId: saleSupervisionAddition.bandId, chargeSaleId: saleSupervisionAddition.chargeSaleId })
     .from(saleSupervisionAddition).where(and(inArray(saleSupervisionAddition.bandId, ids), eq(saleSupervisionAddition.status, 'pending'))) : [];
   const childIds = [...new Set(rows.flatMap((row) => (row.childId ? [row.childId] : [])))];
-  const children = childIds.length ? await db.select({ id: child.id, name: child.name }).from(child).where(inArray(child.id, childIds)) : [];
+  const children = childIds.length ? await db.select({ id: child.id, name: child.name, dateOfBirth: child.dateOfBirth, ageYears: child.ageYears }).from(child).where(inArray(child.id, childIds)) : [];
   return {
     rows,
     refundedLines: await refundedLineIdsOf(db, [sourceSaleId]),
@@ -105,7 +105,7 @@ async function kidBandsOf(db: Exec, sourceSaleId: string, lock = false) {
     extra: await extraMinutesOf(db, ids),
     supervisedBy: new Map(stays.map((row) => [row.bandId!, row])),
     pendingBy: new Map(pending.map((row) => [row.bandId, row])),
-    childName: new Map(children.map((row) => [row.id, row.name])),
+    children: new Map(children.map((row) => [row.id, row])),
   };
 }
 
@@ -143,7 +143,11 @@ export async function readSupervisionAdditions(db: Exec, actor: ActorContext, so
     const clock = line ? additionStayClock({ entryAt, stayHours: line.stayHours, extraMinutes, now }) : null;
     return {
       id: row.id, shortCode: bandShortCode(row.code), status: row.status, childId: row.childId,
-      childName: (row.childId ? facts.childName.get(row.childId) : undefined) ?? facts.supervisedBy.get(row.id)?.childName ?? null,
+      childName: (row.childId ? facts.children.get(row.childId)?.name : undefined) ?? facts.supervisedBy.get(row.id)?.childName ?? null,
+      childAgeYears: row.childId
+        ? ageOnDate(facts.children.get(row.childId)?.dateOfBirth ?? null, isoDateInTz(now, source.timezone))
+          ?? facts.children.get(row.childId)?.ageYears ?? null
+        : null,
       ticketLabel: (line?.ticketPackageId ? packageName.get(line.ticketPackageId) : undefined) ?? line?.label ?? null,
       stayHours: line?.stayHours ?? null,
       enteredAt: entryAt?.toISOString() ?? null,
