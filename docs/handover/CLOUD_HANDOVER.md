@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**12 December 2026, SCRUM-1291. Staff receipt redesign held for the owner.** The bar and kitchen show TAKEAWAY immediately beside the pickup code. Item notes align with their names on white paper. The paid guest designs show the Wi-Fi network in bold. The pending-payment example is a renderer preview. The till has no action for it yet. The current staging footer has no password line and its header has no POS tax ID. The earlier package at `2ba41d8bf` is superseded. The ten-ticket daytime release remains separately held.
+
 **12 December 2026, daytime CI repair. Hold production.** The ten-ticket staging walkthrough is on `e0a56f3fb`. The corrected version `ca3c23271` restores the guest connection warning and food and shop receipts. It also makes the outgoing till page return the guest display before the next page takes it. The correction passed 163 focused checks and all 12 disposable browser journeys in one run. The replacement workflow and an exact-version staging walkthrough are outstanding. [Release record](../progress/plans/release-2026-12-12/RELEASE.md)
 
 **12 December 2026, 12:06 Bangkok. Hold the daytime release.** In the staging test browser, going offline for longer than 15 seconds left Welcome visible. With the corrected screens against the same staging API, the browser said "Connection paused, your order is safe" and recovered after reconnection. Only the test browser was disconnected. All three shared staging services remain at the named build. The scoped rollback uses the recorded production revisions. [Release report](../progress/plans/release-2026-12-12/RELEASE.md)
