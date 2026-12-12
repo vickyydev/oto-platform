@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConsentPromptSchema, type ConsentAction, type ConsentFormStep, type ConsentPrompt } from '@oto/shared';
-import { DisplayChildPhoto, MirrorChildPhoto } from '@/components/till/DisplayChildPhoto';
+import type { DisplayPhotoForm } from '@/api/consentPhoto';
+import { CameraCapture } from '@/components/shared/CameraCapture';
+import { MirrorChildPhoto } from '@/components/till/DisplayChildPhoto';
 import { PHOTO_RESEND_MS, PHOTO_TRIES, PublicConsentCapture, SLOW_SEND_MS } from '@/components/till/PublicConsentCapture';
 import { renderHook } from './support/hooks';
 
@@ -65,6 +67,7 @@ interface Props {
   answerPending?: boolean;
   mirror?: { step: ConsentFormStep | null; photos?: Readonly<Record<string, string>> };
   sends?: boolean;
+  sendPhoto?: (form: DisplayPhotoForm, image: string) => Promise<string>;
 }
 
 function open(initial: Props) {
@@ -72,7 +75,7 @@ function open(initial: Props) {
   let props = initial;
   const view = renderHook((p: Props) => PublicConsentCapture({ prompt: p.prompt, busy: p.busy ?? false,
     answerPending: p.answerPending ?? p.busy ?? false, mirror: p.mirror,
-    ...(p.sends === false ? {} : { sendPhoto: async () => FILE_ID }),
+    ...(p.sends === false ? {} : { sendPhoto: p.sendPhoto ?? (async (_photo: DisplayPhotoForm, image: string) => image === PICTURE ? FILE_ID : OTHER_FILE_ID) }),
     onAction: (action) => { sent.push(action); } }), initial);
   const all = () => elements(view.result.current);
   const set = (next: Partial<Props>) => { props = { ...props, ...next }; view.rerender(props); };
@@ -81,7 +84,7 @@ function open(initial: Props) {
     photosSent: () => sent.filter((action) => action.action === 'photo'),
     /** The till's newer copy of the form, under a new request. */
     till: (extra: Partial<ConsentPrompt>, request: string) => set({ prompt: { ...props.prompt, ...extra, requestId: request } }),
-    familyPhoto: () => all().find((node) => node.type === DisplayChildPhoto),
+    storePhoto: (image = PICTURE) => (all().find(node => node.type === CameraCapture)!.props.upload as (image: string) => Promise<string>)(image),
     mirrorPhoto: () => all().find((node) => node.type === MirrorChildPhoto),
     testId: (testId: string) => all().find((node) => node.props['data-testid'] === testId),
     text: () => words(view.result.current),
@@ -91,10 +94,31 @@ const withCamera = () => vi.stubGlobal('navigator', { mediaDevices: { getUserMed
   enumerateDevices: vi.fn(async () => [{ kind: 'videoinput' }]) } });
 
 describe('the family’s photo and the live form share one answer at a time', () => {
-  it('a photo waits while a live fill is out, then goes', () => {
+  it('keeps the same upload IDs when a group photo has to retry after the second child fails', async () => {
+    withCamera();
+    let offline = true;
+    const sendPhoto = vi.fn(async (photo: DisplayPhotoForm, _image: string) => {
+      if (offline && photo.slotId === 'b') throw new Error('offline');
+      return photo.slotId === 'a' ? FILE_ID : OTHER_FILE_ID;
+    });
+    const form = open({ prompt: promptOf({ slots: [child('a'), child('b')] }), sendPhoto });
+    await expect(form.storePhoto()).rejects.toThrow('offline');
+    expect(form.photosSent()).toEqual([]);
+    offline = false;
+    await form.storePhoto();
+    expect(sendPhoto.mock.calls.slice(2)).toEqual(sendPhoto.mock.calls.slice(0, 2));
+    expect(sendPhoto.mock.calls.every(([, image]) => image === PICTURE)).toBe(true);
+    expect(form.photosSent()).toEqual([
+      expect.objectContaining({ slotId: 'a', fileId: FILE_ID }),
+      expect.objectContaining({ slotId: 'b', fileId: OTHER_FILE_ID }),
+    ]);
+    form.view.unmount();
+  });
+
+  it('a photo waits while a live fill is out, then goes', async () => {
     withCamera();
     const form = open({ prompt: promptOf(), answerPending: true });
-    (form.familyPhoto()!.props.onStored as (id: string) => void)(FILE_ID);
+    await form.storePhoto();
     vi.advanceTimersByTime(PHOTO_RESEND_MS * 2);
     expect(form.photosSent()).toHaveLength(0);
     form.set({ answerPending: false });
@@ -102,10 +126,10 @@ describe('the family’s photo and the live form share one answer at a time', ()
     form.view.unmount();
   });
 
-  it('a photo the till still shows as needed a moment later is named again, a few times in all', () => {
+  it('a photo the till still shows as needed a moment later is named again, a few times in all', async () => {
     withCamera();
     const form = open({ prompt: promptOf() });
-    (form.familyPhoto()!.props.onStored as (id: string) => void)(FILE_ID);
+    await form.storePhoto();
     expect(form.photosSent()).toHaveLength(1);
     // The till took the answer (a new request), but holds no photo yet.
     form.till({}, 'zz-joined-2');
@@ -123,31 +147,31 @@ describe('the family’s photo and the live form share one answer at a time', ()
     form.view.unmount();
   });
 
-  it('once the till holds the child’s photo, it is not named again', () => {
+  it('once the till holds the child’s photo, it is not named again', async () => {
     withCamera();
     const form = open({ prompt: promptOf() });
-    (form.familyPhoto()!.props.onStored as (id: string) => void)(FILE_ID);
+    await form.storePhoto();
     form.till({ slots: [child('a', { photo: 'taken' })], staffReady: true, canContinue: true }, 'zz-joined-2');
     vi.advanceTimersByTime(PHOTO_RESEND_MS * 3);
     expect(form.photosSent()).toHaveLength(1);
     form.view.unmount();
   });
 
-  it('a retake is a new file, named in place of the earlier one', () => {
+  it('a retake is a new file, named in place of the earlier one', async () => {
     withCamera();
     const form = open({ prompt: promptOf(), answerPending: true });
-    (form.familyPhoto()!.props.onStored as (id: string) => void)(FILE_ID);
-    (form.familyPhoto()!.props.onStored as (id: string) => void)(OTHER_FILE_ID);
+    await form.storePhoto();
+    await form.storePhoto(PICTURE + 'different');
     form.set({ answerPending: false });
     expect(form.photosSent()).toEqual([expect.objectContaining({ fileId: OTHER_FILE_ID })]);
     form.view.unmount();
   });
 
-  it('“Ask the team”, waiting for the same free moment, goes first; the photo follows once it is taken', () => {
+  it('“Ask the team”, waiting for the same free moment, goes first; the photo follows once it is taken', async () => {
     withCamera();
     const form = open({ prompt: promptOf(), answerPending: true });
-    (form.familyPhoto()!.props.onStored as (id: string) => void)(FILE_ID);
-    const ask = form.all().find((node) => words(node.props.children) === 'superviseConsent.askTeam');
+    await form.storePhoto();
+    const ask = form.all().find((node) => node.type === 'button' && words(node.props.children) === 'Help');
     (ask!.props.onClick as () => void)();
     form.set({ answerPending: false });
     expect(form.sent.map((action) => action.action)).toEqual(['staff_help']);
@@ -168,7 +192,7 @@ describe('the till’s copy of the family’s screen shows their photo, and neve
     expect(ConsentPromptSchema.safeParse(prompt).success).toBe(true);
     const form = open({ prompt, mirror: { step: 'care', photos: { a: PICTURE } }, sends: false });
     expect(form.mirrorPhoto()!.props).toEqual({ mark: 'taken', photo: PICTURE });
-    expect(form.familyPhoto()).toBeUndefined();
+    expect(form.testId('consent-photo')).toBeUndefined();
     expect(form.text()).not.toContain('superviseConsent.photoAtReception');
     expect(enumerateDevices).not.toHaveBeenCalled();
     expect(getUserMedia).not.toHaveBeenCalled();
@@ -182,7 +206,7 @@ describe('the till’s copy of the family’s screen shows their photo, and neve
     const older = open({ prompt: promptOf({ requestId: 'staff-mirror', slots: [child('a', { photo: undefined })] }),
       mirror: { step: 'care' }, sends: false });
     expect(older.mirrorPhoto()).toBeUndefined();
-    expect(older.text()).toContain('superviseConsent.photoAtReception');
+    expect(older.text()).toContain('Our team will take your photo at the counter.');
     older.view.unmount();
   });
 
@@ -201,8 +225,8 @@ describe('the till’s copy of the family’s screen shows their photo, and neve
 
   it('shows the unticked agreement read-only on the staff mirror and keeps the Done controls on the guest display', () => {
     const form = open({ prompt: promptOf({ requestId: 'staff-mirror', familyStep: undefined, consentAcknowledged: false }),
-      mirror: { step: null }, sends: false });
-    const fields = form.testId('read-only-guest-fields');
+      mirror: { step: 'agreements' }, sends: false });
+    const fields = form.all().find(node => node.props.className === 'df-scroll');
     expect(fields?.props.inert).toBe(true);
     const agreement = elements(fields).find((node) => node.props['data-testid'] === 'public-consent-ack');
     expect(agreement?.props.checked).toBe(false);
@@ -214,34 +238,34 @@ describe('the till’s copy of the family’s screen shows their photo, and neve
 describe('the line under the form: what Done still waits on', () => {
   const agreements = (extra: Partial<ConsentPrompt>) => promptOf({ familyStep: 'agreements', ...extra });
 
-  it('names the photo while the till shows one still needed, whatever staffReady says', () => {
-    // SCRUM-1220 — a photo this screen's camera can take: one it cannot is the team's.
+  it('guides the family to an outstanding camera photo and waits for staff at a counter without one', () => {
     withCamera();
     const needed = open({ prompt: agreements({ staffReady: true }) });
-    expect(words(needed.testId('consent-missing'))).toContain('superviseConsent.missingPhoto');
+    expect(words(needed.testId('consent-need-photo'))).toBe('Take a photo together before continuing.');
+    expect(needed.sent.some(action => action.action === 'done')).toBe(false);
     needed.view.unmount();
-    // Taken, while the till is busy writing (staffReady false): not a missing photo.
     const taken = open({ prompt: agreements({ slots: [child('a', { photo: 'taken' })], staffReady: false }) });
-    expect(taken.testId('consent-missing')).toBeUndefined();
+    expect(taken.testId('consent-need-photo')).toBeUndefined();
+    expect(taken.text()).toContain('superviseConsent.waitForTeam');
     taken.view.unmount();
-    // A till that marks no photo still says it through staffReady.
     const unmarked = open({ prompt: agreements({ slots: [child('a', { photo: undefined })], staffReady: false }) });
-    expect(words(unmarked.testId('consent-missing'))).toContain('superviseConsent.missingPhoto');
+    expect(unmarked.text()).toContain('superviseConsent.waitForTeam');
+    expect(unmarked.sent.some(action => action.action === 'done')).toBe(false);
     unmarked.view.unmount();
   });
 
-  it('says it is sending when Done waits on the last change for more than a moment, and not before', () => {
+  it('indicates a delayed acknowledgement and automatically sends once the pending answer clears', () => {
     const ready = agreements({ slots: [child('a', { photo: 'taken' })], staffReady: true, canContinue: true });
     const form = open({ prompt: ready, answerPending: true });
-    expect(form.testId('consent-missing')).toBeUndefined();
     vi.advanceTimersByTime(SLOW_SEND_MS - 1);
-    expect(form.testId('consent-missing')).toBeUndefined();
+    expect(form.text()).not.toContain('display.sending');
     vi.advanceTimersByTime(1);
-    expect(words(form.testId('consent-missing'))).toBe('display.sending');
+    expect(form.text()).toContain('display.sending');
+    expect(form.sent.some(action => action.action === 'done')).toBe(false);
     form.set({ answerPending: false });
-    expect(form.testId('consent-missing')).toBeUndefined();
-    const done = form.all().find((node) => words(node.props.children) === 'common.done');
-    expect(done!.props.disabled).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(form.text()).not.toContain('display.sending');
+    expect(form.sent.filter(action => action.action === 'done')).toHaveLength(1);
     form.view.unmount();
   });
 });
