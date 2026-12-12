@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ManualDiscountModal } from '@/components/shared/ManualDiscountModal';
 import { OrderSummary } from '@/components/till/OrderSummary';
 import { FnbCart } from '@/components/fnb/FnbCart';
 import { DiscountOrVoucherButton, DiscountOrVoucherWindow } from '@/components/shared/DiscountOrVoucherWindow';
@@ -48,6 +49,17 @@ function summary(over: Partial<Parameters<typeof OrderSummary>[0]> = {}) {
 }
 
 describe('the ticket till’s window', () => {
+  it('labels the native fixed discount input in baht', () => {
+    const hook = renderHook(() => ManualDiscountModal({ open: true, onOpenChange: noop, subtotal: 100,
+      lines: [], reasons: [], operatorId: 'test', operatorName: 'ZZ TEST', onApply: noop }));
+    (pressable(hook.result.current, 'Fixed ฿')!.props.onClick as () => void)();
+    const field = elements(hook.result.current).find(el => el.props['aria-label'] === 'Amount off');
+    expect(field?.type).toBe('input');
+    expect(field?.props.inputMode).toBe('numeric');
+    expect(elements(hook.result.current).some(el => el.type === 'label' && words(el.props.children) === '฿')).toBe(true);
+    hook.unmount();
+  });
+
   it('opens from the button with the panel’s controls; Add manual discount closes it and opens its own', () => {
     let asked = 0;
     const hook = renderHook(() => OrderSummary(summary({ onAddManualDiscount: () => { asked += 1; } })));

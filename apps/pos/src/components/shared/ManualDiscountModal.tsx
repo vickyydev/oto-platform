@@ -281,7 +281,7 @@ export function ManualDiscountModal({
                 </p>
                 <div className="flex items-baseline justify-between rounded-lg border bg-muted/40 px-4 h-14">
                   <label className="flex min-w-0 items-baseline gap-1 text-3xl font-bold tabular-nums">
-                    {type === 'fixed' && '?'}
+                    {type === 'fixed' && '฿'}
                     <input type="text" inputMode="numeric" pattern="[0-9]*" aria-label={type === 'percent' ? 'Percent off' : 'Amount off'}
                       className="w-24 min-w-0 bg-transparent" value={value} placeholder="0"
                       maxLength={type === 'percent' ? 3 : 6}
