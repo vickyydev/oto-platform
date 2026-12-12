@@ -1112,8 +1112,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     {contactChannel === 'line' && draft.guardianLineId !== undefined && reviewRow('line', 'LINE ID', draft.guardianLineId, 'children')}
     {reviewRow('photo', label('Pick-up photo'), groupSlots.some(slot => slot.photo === 'needed') ? label('Take photo') : label('Saved photo'), 'care')}
     {prompt.slots.map(slot => <Fragment key={slot.id}>{slot.saved && photoOf(slot)}
-      {reviewRow(fieldOf('care', slot.id), label('Dietary / Allergic notes') + ' · ' + slot.name, draft.slots[slot.id]!.allergiesMedical, 'care')}
-      {slot.medicalNotes !== undefined && reviewRow(fieldOf('medical', slot.id), label('Medical / Behavioural notes') + ' · ' + slot.name, draft.slots[slot.id]!.medicalNotes ?? '', 'care')}
+      {reviewRow(fieldOf('care', slot.id), label('Dietary / Allergic notes') + ' · ' + slot.name, draft.slots[slot.id]!.allergiesMedical, 'care', !slot.saved || careShown(slot))}
+      {slot.medicalNotes !== undefined && reviewRow(fieldOf('medical', slot.id), label('Medical / Behavioural notes') + ' · ' + slot.name, draft.slots[slot.id]!.medicalNotes ?? '', 'care', !slot.saved || careShown(slot))}
     </Fragment>)}
   </section>;
   const onContinue = () => {

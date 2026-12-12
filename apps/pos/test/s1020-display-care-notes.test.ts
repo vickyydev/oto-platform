@@ -53,7 +53,7 @@ const promptOf = (extra: Partial<ConsentPrompt> = {}): ConsentPrompt => ConsentP
   kind: 'consent', requestId: 'zz-1020-request', visitorId: 'zz-1020-visitor', slots: [mai()],
   guardianName: 'ZZ TEST Ploy', guardianPhone: '+66898020001', contactChannel: 'whatsapp', consentRequired: true,
   consentAcknowledged: true, confirmations: [{ id: 'zz-rule', text: 'ZZ TEST rule', required: true, acknowledged: true }],
-  staffReady: true, canContinue: true, completed: false, familyStep: 'agreements',
+  staffReady: true, canContinue: true, completed: false, familyStep: 'care',
   phoneFixed: true, guardianFixed: true, agreementsOnly: true, ...extra,
 });
 
@@ -62,19 +62,30 @@ function open(initial: ConsentPrompt) {
   const view = renderHook((prompt: ConsentPrompt) => PublicConsentCapture({ prompt, busy: false, onAction: (action) => { sent.push(action); } }), initial);
   const all = () => elements(view.result.current);
   const byTest = (id: string) => all().filter((node) => node.props['data-testid'] === id || node.props.testId === id);
-  const button = (label: string) => all().find((node) => typeof node.props.onClick === 'function' && words(node.props.children) === label);
+  const button = (label: string) => all().find((node) => typeof node.props.onClick === 'function' && words(node.props.children).startsWith(label));
   return { view, sent, all, byTest, button, text: () => words(view.result.current) };
+}
+function editCare(initial = promptOf(), medical = false) {
+  const form = open({ ...initial, familyStep: 'children' });
+  const field = medical ? 'Medical / Behavioural notes' : 'Dietary / Allergic notes';
+  const row = form.all().find(node => node.props.className === 'df-review-row' && words(node).startsWith(field + ' '));
+  const edit = elements(row).find(node => node.type === 'button');
+  expect(edit, field).toBeDefined();
+  (edit!.props.onClick as () => void)();
+  // Echo the step through the till before observing changes to the note.
+  form.view.rerender(initial);
+  form.sent.length = 0;
+  return form;
 }
 const fills = (sent: ConsentAction[]) => sent.filter((action): action is Extract<ConsentAction, { action: 'fill' }> => action.action === 'fill');
 
 describe('SCRUM-1020 (1): the display shows a saved child\'s care notes to update', () => {
   it('on the agreements-only form: the note in its box, from the profile, under the child', () => {
-    const form = open(promptOf());
-    expect(form.byTest('consent-child-shown')).toHaveLength(1);
+    const form = editCare();
     expect(form.byTest('consent-saved-care')).toHaveLength(1);
     const box = form.byTest('consent-saved-allergies')[0]!;
     expect(box.props.value).toBe(PEANUTS);
-    const card = words(form.byTest('consent-child-shown')[0]);
+    const card = words(form.byTest('consent-saved-care')[0]);
     expect(card).toContain('superviseConsent.allergiesMedical');
     expect(card).toContain('superviseConsent.careFromProfile');
     // (The parent's name from the profile still says "Saved on your profile".)
@@ -98,6 +109,9 @@ describe('SCRUM-1020 (1): the display shows a saved child\'s care notes to updat
     const form = open(promptOf({ slots: [mai({ careShown: undefined, allergiesMedical: undefined })] }));
     expect(form.byTest('consent-saved-care')).toHaveLength(0);
     expect(form.text()).not.toContain(PEANUTS);
+    const reviewRow = form.all().find(node => node.props.className === 'df-review-row' && words(node).startsWith('Dietary / Allergic notes'));
+    expect(reviewRow).toBeDefined();
+    expect(elements(reviewRow).some(node => node.type === 'button')).toBe(false);
     const care = open(promptOf({ agreementsOnly: undefined, familyStep: 'care', slots: [mai({ careShown: undefined })] }));
     expect(care.text()).toContain('superviseConsent.savedOnProfile');
     expect(care.byTest('consent-saved-care')).toHaveLength(0);
@@ -114,12 +128,14 @@ describe('SCRUM-1020 (1): the display shows a saved child\'s care notes to updat
     expect(form.byTest('consent-child')).toHaveLength(2);
     expect(form.byTest('consent-child-name').map((node) => node.props.value)).toEqual(['ZZ TEST Mai', '']);
     // The new child is the family's to name before they go on.
-    expect(form.text()).toContain('superviseConsent.nameAndAgeFirst');
+    (form.button('Continue')!.props.onClick as () => void)();
+    expect(form.byTest('consent-need-name')).toHaveLength(1);
+    expect(form.byTest('consent-need-age')).toHaveLength(1);
     form.view.unmount();
   });
 
   it('the family\'s change goes to the till as they type it', async () => {
-    const form = open(promptOf());
+    const form = editCare();
     (form.byTest('consent-saved-allergies')[0]!.props.onChange as (v: string) => void)(`${PEANUTS}, eggs`);
     form.view.rerender(promptOf());
     await vi.advanceTimersByTimeAsync(1_100);
@@ -133,7 +149,7 @@ describe('SCRUM-1020 (1): the display shows a saved child\'s care notes to updat
 
 describe('SCRUM-1020 (2): an emptied note is never sent without the family\'s plain "no allergies"', () => {
   it('the box stands empty, the tick is asked, Done waits and says why; nothing reaches the till', async () => {
-    const form = open(promptOf());
+    const form = editCare();
     (form.byTest('consent-saved-allergies')[0]!.props.onChange as (v: string) => void)('');
     form.view.rerender(promptOf());
     await vi.advanceTimersByTimeAsync(2_000);
@@ -141,17 +157,17 @@ describe('SCRUM-1020 (2): an emptied note is never sent without the family\'s pl
     expect(form.byTest('consent-saved-allergies')[0]!.props.value).toBe('');
     expect(form.byTest('public-consent-allergies-none')).toHaveLength(1);
     expect(form.text()).toContain('superviseConsent.noAllergiesConfirm:ZZ TEST Mai');
-    expect(form.text()).toContain('superviseConsent.careClearedLine:ZZ TEST Mai');
     // SCRUM-1220 — Done can be pressed: it says why at the note, and does not finish.
-    expect(form.button('common.done')!.props.disabled).toBe(false);
-    (form.button('common.done')!.props.onClick as () => void)();
+    expect(form.button('Save change')!.props.disabled).toBe(false);
+    (form.button('Save change')!.props.onClick as () => void)();
     expect(form.byTest('consent-need-care')).toHaveLength(1);
+    expect(form.text()).toContain('superviseConsent.careClearedLine:ZZ TEST Mai');
     expect(form.sent.filter((action) => action.action === 'fill' || action.action === 'done')).toHaveLength(0);
     form.view.unmount();
   });
 
   it('the tick sends the empty note with their word; the till then holds it, and Done is theirs to press', async () => {
-    const form = open(promptOf());
+    const form = editCare();
     (form.byTest('consent-saved-allergies')[0]!.props.onChange as (v: string) => void)('');
     form.view.rerender(promptOf());
     (form.byTest('public-consent-allergies-none')[0]!.props.onCheckedChange as (v: boolean) => void)(true);
@@ -165,7 +181,7 @@ describe('SCRUM-1020 (2): an emptied note is never sent without the family\'s pl
     form.view.rerender(held);
     expect(form.byTest('public-consent-allergies-none')[0]!.props.checked).toBe(true);
     expect(form.text()).not.toContain('superviseConsent.careClearedLine');
-    expect(form.button('common.done')!.props.disabled).toBe(false);
+    expect(form.button('Save change')!.props.disabled).toBe(false);
     form.view.unmount();
   });
 
@@ -321,7 +337,7 @@ describe('SCRUM-1020 (5): the till wires it', () => {
   });
 
   it('takes the family\'s steps with the care it published; a change on the till is the till\'s', () => {
-    expect(till).toMatch(/care: \{ shown: prompt\.data\.slots\.flatMap\(\(slot\) => \(slot\.saved && slot\.careShown \? \[slot\.id\] : \[\]\)\),/);
+    expect(till).toMatch(/care: \{ shown: published\.slots\.flatMap\(\(slot\) => \(slot\.saved && slot\.careShown \? \[slot\.id\] : \[\]\)\),/);
     const update = till.slice(till.indexOf('const handleUpdateSlot = '), till.indexOf('const handleToggleWaiver'));
     expect(update).toContain("('allergiesMedical' in patch || 'medicalNotes' in patch) && !('careSource' in patch)");
     expect(update).toContain('careSource: undefined, careNoneConfirmed: undefined');
@@ -359,13 +375,13 @@ describe('SCRUM-1020 (6): the medical notes beside the allergy line', () => {
   const INHALER = 'ZZ TEST inhaler';
 
   it('the display shows the medical notes to update, and the alert as a line', () => {
-    const form = open(promptOf({ slots: [mai({ medicalNotes: INHALER, medicalAlert: true })] }));
+    const form = editCare(promptOf({ slots: [mai({ medicalNotes: INHALER, medicalAlert: true })] }), true);
     expect(form.byTest('consent-saved-medical')).toHaveLength(1);
     expect(form.byTest('consent-saved-medical')[0]!.props.value).toBe(INHALER);
     expect(form.byTest('consent-saved-medical-alert')).toHaveLength(1);
     form.view.unmount();
     // A till that did not send them: the allergy line alone, as before.
-    const older = open(promptOf());
+    const older = editCare();
     expect(older.byTest('consent-saved-medical')).toHaveLength(0);
     older.view.unmount();
   });
