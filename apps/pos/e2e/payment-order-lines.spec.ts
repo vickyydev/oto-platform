@@ -483,10 +483,10 @@ async function fnbOrderToQr(page: Page): Promise<Frame | null> {
   const total = ((await charge.textContent()) ?? '').replace(/^Charge ฿/, '').replace(/,/g, '').trim();
   const figure = `฿${bahtText(Number(total))}`;
   await charge.click();
-  const pickup = page.getByRole('dialog', { name: 'Pick-up Code', exact: true });
+  const pickup = page.getByRole('dialog', { name: 'Pick-up code', exact: true });
   await pickup.getByRole('button', { name: '8', exact: true }).click();
   await pickup.getByRole('button', { name: '5', exact: true }).click();
-  await pickup.getByRole('button', { name: /^Continue to Payment/ }).click();
+  await pickup.getByRole('button', { name: /^Continue to payment/ }).click();
 
   // Cash: "Amount to pay" with the order's lines, options, note and total beside it.
   await page.getByRole('button', { name: /^Cash / }).click();
@@ -627,9 +627,9 @@ test('a phone cashier recovers the same food receipt after sending a card paymen
     await page.getByRole('dialog').getByRole('button', { name: /^Add to order/ }).click();
     await page.getByRole('button', { name: 'Open cart' }).click();
     await page.getByRole('button', { name: /^Checkout/ }).click();
-    const pickup = page.getByRole('dialog', { name: 'Pick-up Code', exact: true });
+    const pickup = page.getByRole('dialog', { name: 'Pick-up code', exact: true });
     for (const digit of '943') await pickup.getByRole('button', { name: digit, exact: true }).click();
-    await pickup.getByRole('button', { name: /Continue to Payment/ }).click();
+    await pickup.getByRole('button', { name: /Continue to payment/ }).click();
     await page.getByRole('button', { name: 'Customer is ready', exact: true }).click();
     await expect(page.getByText('French Fries', { exact: true }).last()).toBeVisible();
     await page.getByRole('button', { name: 'Customer confirmed — return phone to staff', exact: true }).click();
@@ -691,9 +691,9 @@ test('a fractional food price remains visible on both counters and the cash rece
     await page.getByPlaceholder('Search dish…').fill(name);
     await page.getByRole('button', { name: new RegExp(name) }).click();
     await page.getByRole('button', { name: 'Charge ฿55.25', exact: true }).click();
-    const pickup = page.getByRole('dialog', { name: 'Pick-up Code', exact: true });
+    const pickup = page.getByRole('dialog', { name: 'Pick-up code', exact: true });
     for (const digit of '946') await pickup.getByRole('button', { name: digit, exact: true }).click();
-    await pickup.getByRole('button', { name: /Continue to Payment/ }).click();
+    await pickup.getByRole('button', { name: /Continue to payment/ }).click();
     // SCRUM-1203 — the customer half is drawn only when staff ask for it.
     await showCustomerHalf(page);
     const customer = customerPayment(page);
