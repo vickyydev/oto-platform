@@ -23,7 +23,7 @@ import { membersApi } from '@/api/platform';
 import { apiMemberToMember } from '@/api/mappers';
 import { useBranch } from '@/branch/BranchContext';
 import { explainLookup, useSearchLookup } from '@/lib/historyLookup';
-import { TransactionCard } from '@/components/history/TransactionCard';
+import { FamilyHistoryRows, FamilyOrders, type FamilyFocus } from '@/components/history/FamilyOrders';
 import { MemberActivity } from '@/components/history/MemberActivity';
 import { ClientActivity } from '@/components/history/ClientActivity';
 import { Input } from '@/components/ui/input';
@@ -107,6 +107,7 @@ export function MobileHistory() {
   const [view, setView] = useState<View>('list');
   const [tab, setTab] = useState<TabKey>('all');
   const [query, setQuery] = useState('');
+  const [familyFocus, setFamilyFocus] = useState<FamilyFocus | null>(null);
   const [selected, setSelected] = useState<HistoryTxn | null>(null);
 
   /** The trading day on screen. Empty until the branch's own day is known. */
@@ -165,7 +166,7 @@ export function MobileHistory() {
       setError('This branch is not on the platform, so it has no recorded sales to show.');
       return;
     }
-    listSales(branchApiId, historyDateRange(date, dateFilter))
+    listSales(branchApiId, { ...historyDateRange(date, dateFilter), familyHistory: true })
       .then((sales) => {
         if (!cancelled) setTxns(sales);
       })
@@ -387,6 +388,9 @@ export function MobileHistory() {
       </div>
     );
   }
+
+  if (familyFocus && txns?.some(row => row.ledger.familyId === familyFocus.id)) return <FamilyOrders rows={txns ?? []} focus={familyFocus} timeZone={timeZone}
+              back={() => setFamilyFocus(null)} openSale={setSelected} />;
 
   // ── Bracelet scan (S2-11) ───────────────────────────────────────────────────
 
@@ -703,15 +707,8 @@ export function MobileHistory() {
           </div>
         ) : (
           <div className="space-y-2">
-            {filtered.map((t) => (
-              <TransactionCard
-                key={t.id}
-                txn={t}
-                badge={t.badge}
-                timeZone={timeZone}
-                onClick={() => setSelected(t)}
-              />
-            ))}
+            <FamilyHistoryRows visible={filtered} all={txns ?? []} timeZone={timeZone} openSale={setSelected}
+                      openFamily={setFamilyFocus} filtered={tab !== 'all' || Boolean(query.trim())} />
           </div>
         )}
       </div>

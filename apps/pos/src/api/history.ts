@@ -163,6 +163,8 @@ export interface ApiSale {
 
 /** A sale as the LIST answers it — the row plus the names a card shows. */
 export interface ApiSaleListItem extends ApiSale {
+  familyId?: string;
+  coveredByTabBill?: boolean;
   waitingPickupCode?: string;
   soldBy: { accountId: string; name: string | null } | null;
   stationName: string | null;
@@ -669,10 +671,11 @@ export function historyDateRange(today: string, filter: HistoryDateFilter): { fr
 
 export async function listSales(
   branchId: string | null,
-  opts: { date?: string; from?: string; to?: string; memberId?: string; limit?: number; offset?: number; waitingFoodPickup?: boolean; pickupSearch?: string } = {},
+  opts: { familyHistory?: boolean; date?: string; from?: string; to?: string; memberId?: string; limit?: number; offset?: number; waitingFoodPickup?: boolean; pickupSearch?: string } = {},
 ): Promise<HistoryTxn[]> {
   const params = new URLSearchParams();
   if (branchId) params.set('branchId', branchId);
+  if (opts.familyHistory) params.set('familyHistory', 'true');
   if (opts.date) params.set('businessDate', opts.date);
   if (opts.from) params.set('from', opts.from);
   if (opts.to) params.set('to', opts.to);
@@ -1187,10 +1190,11 @@ export function reprintSale(
   saleId: string,
   kind: SaleReprintKind,
   actionId: string,
+  bandId?: string,
 ): Promise<SaleReprintAnswer> {
   return api.post<SaleReprintAnswer>(
     `/sales/${encodeURIComponent(saleId)}/reprints`,
-    { kind, actionId },
+    { kind, actionId, ...(bandId && { bandId }) },
     {
       idempotencyKey: `reprint:${saleId}:${kind}:${actionId}`,
       headers: { 'x-oto-action-id': actionId },

@@ -1,3 +1,4 @@
+import { familyHistoryPage } from '../services/family-history';
 import { z } from 'zod';
 import type { FastifyRequest } from 'fastify';
 import { and, eq, isNull } from 'drizzle-orm';
@@ -500,6 +501,7 @@ const RefundAnswerSchema = z
 const ReprintBody = z.object({
   /** `TransactionDetail.tsx:171-197`: the receipt, a band group, the pick-up ticket, a shop receipt. */
   kind: z.enum(SALE_REPRINT_KINDS),
+  bandId: z.string().uuid().optional(),
   /** Where to print it. Defaults to the station this session is at, then the sale's own. */
   stationId: z.string().uuid().optional(),
   reason: z.string().trim().max(200).optional(),
@@ -1121,6 +1123,7 @@ export async function saleRoutes(app: App): Promise<void> {
         querystring: z.object({
           branchId: z.string().uuid().optional(),
           stationId: z.string().uuid().optional(),
+          familyHistory: z.literal('true').optional(),
           shopPaymentRecovery: z.literal('true').optional(),
           waitingFoodPickup: z.literal('true').optional(),
           pickupSearch: z.string().trim().max(80).optional(),
@@ -1159,7 +1162,7 @@ export async function saleRoutes(app: App): Promise<void> {
           branchIds = reach.branchIds;
         }
       }
-      return listSales(app.db, auth.operatorId, {
+      const result = await listSales(app.db, auth.operatorId, {
         ...req.query,
         shopPaymentRecovery: req.query.shopPaymentRecovery === 'true',
         waitingFoodPickup: req.query.waitingFoodPickup === 'true',
@@ -1168,6 +1171,7 @@ export async function saleRoutes(app: App): Promise<void> {
         from: req.query.businessDate ?? req.query.from,
         to: req.query.businessDate ?? req.query.to,
       });
+      return req.query.familyHistory && branchId ? familyHistoryPage(app.db, auth.operatorId, branchId, result.sales) : result;
     },
   );
 
@@ -1482,7 +1486,7 @@ export async function saleRoutes(app: App): Promise<void> {
           tx,
           { accountId: auth.accountId, operatorId: auth.operatorId, requestId: req.id, stationId: auth.stationId },
           row,
-          { kind: req.body.kind, stationId: req.body.stationId ?? null, reason: req.body.reason ?? null, actionId },
+          { kind: req.body.kind, bandId: req.body.bandId, stationId: req.body.stationId ?? null, reason: req.body.reason ?? null, actionId },
         );
       });
     },

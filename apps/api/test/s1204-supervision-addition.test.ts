@@ -44,10 +44,10 @@ afterAll(async () => {
 });
 
 /** A family's admission paid at the till: one child and one adult on 2 Hours Play. */
-async function admission(packageId = twoHoursId) {
+async function admission(packageId = twoHoursId, memberId?: string) {
   await takeStation(ctx.app, cookie, stationId);
   const made = await ctx.app.inject({ method: 'POST', url: '/sales', headers: { cookie },
-    payload: { stationId, id: newId(), lines: [{ id: newId(), packageId, kids: 1, adults: 1 }] } });
+    payload: { stationId, ...(memberId ? { memberId } : {}), id: newId(), lines: [{ id: newId(), packageId, kids: 1, adults: 1 }] } });
   expect(made.statusCode, made.body).toBe(200);
   const id = made.json().sale.id as string;
   const closed = await ctx.app.inject({ method: 'POST', url: `/sales/${id}/finalise`, headers: { cookie }, payload: { actionId: newId() } });
@@ -97,6 +97,26 @@ async function stayOf(checkinId: string) {
   const [row] = await ctx.db.select().from(checkin).where(eq(checkin.id, checkinId));
   return row!;
 }
+
+describe('SCRUM-1275 — family History reads', () => {
+  it('includes the rest of the family outside the first page while an ordinary list keeps its page size', async () => {
+    const db = await import('@oto/db');
+    const [savedMember] = await ctx.db.select({ id: db.member.id }).from(db.member)
+      .where(eq(db.member.operatorId, operatorId)).limit(1);
+    expect(savedMember).toBeDefined();
+    const first = await admission(twoHoursId, savedMember!.id);
+    const next = await admission(twoHoursId, savedMember!.id);
+    const path = `/sales?branchId=${branchId}&limit=1`;
+    const single = await ctx.app.inject({ method: 'GET', url: path, headers: { cookie } });
+    expect(single.json().sales).toHaveLength(1);
+    const family = await ctx.app.inject({ method: 'GET', url: path + '&familyHistory=true', headers: { cookie } });
+    expect(family.statusCode, family.body).toBe(200);
+    const rows = family.json().sales as {id: string; familyId?: string}[];
+    const a = rows.find(row => row.id === first.id), b = rows.find(row => row.id === next.id);
+    expect(a?.familyId).toBeTruthy();
+    expect(b?.familyId).toBe(a?.familyId);
+  });
+});
 
 describe('adding Drop-Off to a child already inside', () => {
   it('books four nanny hours on a full-day pass, keeps admission and prices one care booking on retry', async () => {

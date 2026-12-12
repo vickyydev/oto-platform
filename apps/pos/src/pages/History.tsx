@@ -36,7 +36,7 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SaleDetail } from '@/components/history/SaleDetail';
 import { WaitingFoodPickups } from '@/components/fnb/WaitingFoodPickups';
-import { TransactionCard } from '@/components/history/TransactionCard';
+import { FamilyHistoryRows, FamilyOrders, type FamilyFocus } from '@/components/history/FamilyOrders';
 import { MemberActivity } from '@/components/history/MemberActivity';
 import { ClientActivity } from '@/components/history/ClientActivity';
 import { LEDGER_ONLY_NOTICE } from '@/components/history/ledgerNotice';
@@ -127,6 +127,7 @@ export default function History() {
    */
   const search = useSearch();
   const [query, setQuery] = useState(() => new URLSearchParams(search).get('phone')?.trim() ?? '');
+  const [familyFocus, setFamilyFocus] = useState<FamilyFocus | null>(null);
   const [selected, setSelected] = useState<HistoryTxn | null>(null);
   /**
    * SCRUM-797 — while a sale is open, the station's customer display is
@@ -186,7 +187,7 @@ export default function History() {
       setError('This branch is not on the platform, so it has no recorded sales to show.');
       return;
     }
-    listSales(branchApiId, { date })
+    listSales(branchApiId, { date, familyHistory: true })
       .then((sales) => {
         if (!cancelled) setTxns(sales);
       })
@@ -484,6 +485,9 @@ export default function History() {
               // SCRUM-1222 — the bracelet this sale was found by: Edit order's additions offer its credit.
               scannedBand={view === 'band' ? (bandResult?.code ?? null) : lookup.search.kind === 'band' ? lookup.search.code : null}
             />
+          ) : familyFocus && txns?.some(row => row.ledger.familyId === familyFocus.id) ? (
+            <FamilyOrders rows={txns ?? []} focus={familyFocus} timeZone={timeZone}
+              back={() => setFamilyFocus(null)} openSale={setSelected} />
           ) : view === 'scan' ? (
             <div className="flex-1 min-h-0 flex flex-col">
               {back}
@@ -778,15 +782,8 @@ export default function History() {
               ) : (
                 <ScrollArea className="flex-1 -mx-1 px-1">
                   <div className="space-y-1.5">
-                    {filtered.map((t) => (
-                      <TransactionCard
-                        key={t.id}
-                        txn={t}
-                        badge={t.badge}
-                        timeZone={timeZone}
-                        onClick={() => setSelected(t)}
-                      />
-                    ))}
+                    <FamilyHistoryRows visible={filtered} all={txns ?? []} timeZone={timeZone} openSale={setSelected}
+                      openFamily={setFamilyFocus} filtered={tab !== 'all' || Boolean(query.trim())} />
                   </div>
                 </ScrollArea>
               )}
