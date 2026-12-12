@@ -57,8 +57,15 @@ SCRUM-1281 and SCRUM-1277.
 
 The owner wants the guest's photo choice (SCRUM-1273) and the guest's own name and phone
 (SCRUM-1280) live **during the day**, in a second small release **after his approval**. They need
-the server, so this release is api + pos + pos-web. Agent A builds it right after the morning
-release, on the same drop-off form files. The answers are in row A6 of section 6.
+the server, so this release is api + pos + pos-web. The answers are in row A6 of section 6.
+
+**Owner, 08:53: aim for his go at 10:30.** To make that possible, **Agent B builds it, starting
+now**, in parallel with Agent A's morning release. Agent B does Part 1 after it.
+
+- Agent A owns the drop-off form files until its morning release is out. Agent B builds in its
+  own lane and rebases onto Agent A's landed changes (SCRUM-1271, 1283 and 1272 touch the same
+  files). Keep both sides' changes; these are files Agent B changed itself.
+- Agent B lands and deploys staging only after 09:40.
 
 1. **No migration.** If either ticket truly needs one, it waits for tonight. All api changes are
    additive (section 3): the tills still on older screens must keep working against the new api.
@@ -75,8 +82,8 @@ release, on the same drop-off form files. The answers are in row A6 of section 6
    Nothing else. No box or kiosk restart: the tills update themselves.
 5. **Rollback is approved in advance.** If anything misbehaves, put pos and pos-web back to the
    morning commit X first, then the api back to its previous deploy. Then tell the owner.
-6. Aim: ready for his go by about 12:00. Nothing is rushed for that time: if it is not right, it
-   goes tonight.
+6. Aim: the staging walk done by about 10:15 and the owner's go at 10:30. If it is not right
+   by then, it waits; it is never rushed.
 
 ## 0. The park is live and busy today
 
@@ -96,7 +103,7 @@ The park opens at 10:00 on the production POS, Saturday, a busy day. Stability c
 | Agent | Work, in order | Staging services it deploys |
 |---|---|---|
 | **A, tills** | SCRUM-1279, 1271, 1274, 1262, 1281, the drop-off form group (1283, 1272, 1273, 1280), 1277, 1285, 1278, 1282, 1276, 1275 | api, pos, pos-web (radar if touched) |
-| **B, alignment and vouchers** | Part 1 (HR line into main), then SCRUM-1286, 1288, 1287 (SCRUM-1284 moved to Agent A, section 0a) | oto-app; api, pos, pos-web for its tickets |
+| **B, alignment and vouchers** | SCRUM-1273 and 1280 first (section 0b), then Part 1 (HR line into main), then SCRUM-1286, 1288, 1287 (SCRUM-1284 moved to Agent A, section 0a) | oto-app; api, pos, pos-web for its tickets |
 
 Both agents deploy staging api and pos. Do it **one deploy per service at a time**, and only the
 fetched `origin/main` tip. Before deploying, check that staging's live commit is an ancestor of
