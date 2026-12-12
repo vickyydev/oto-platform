@@ -1,3 +1,7 @@
+## 12 December 2026 - guest form retry integrated
+
+The release is held. The integrated till repairs through `053b18eaa` restore Retry when reception loses the final acknowledgement. The earlier candidate has failed GitHub jobs. The staging API and both till services still serve `1d454c426`. The new candidate needs its own checks and the paired till, returning-family and pickup walkthroughs.
+
 ## 12 December 2026 — both guest themes checked locally, release held
 
 Agent C implemented the owner’s decision that the drop-off form follows the till theme. The integration code at `f95f96cfe` contains the receipt and guest-form repairs. In local browser checks, all three steps had identical heading, card, navigation and footer geometry at 390, 600 and 1024 pixels in cream and dark mode. Visual inspection caught an illegible dark wordmark and an indistinct Continue button. Both were corrected before the final screenshots. The section buttons and the age picker controls measured at least 44 pixels in both themes. The phone reconnect notice cleared the language button at all three widths.

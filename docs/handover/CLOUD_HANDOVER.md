@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+The release is held. The integrated till repairs through `053b18eaa` restore Retry when reception loses the final acknowledgement. The earlier candidate has failed GitHub jobs. The staging API and both till services still serve `1d454c426`. The new candidate needs its own checks and the paired till, returning-family and pickup walkthroughs.
+
 **12 December 2026, drop-off form and connected staff window.** The [proposal for SCRUM-1292 and SCRUM-1293](../progress/plans/dropoff-form-redesign/proposal/index.html) is ready for owner review. Build and staging proof follow approval.
 
 

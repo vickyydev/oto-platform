@@ -1,3 +1,7 @@
+## 12 December 2026 - guest form retry integrated
+
+The release is held. The integrated till repairs through `053b18eaa` restore Retry when reception loses the final acknowledgement. The earlier candidate has failed GitHub jobs. The staging API and both till services still serve `1d454c426`. The new candidate needs its own checks and the paired till, returning-family and pickup walkthroughs.
+
 **12 December 2026, SCRUM-1292 and SCRUM-1293.** [Proposal ready for the owner](../progress/plans/dropoff-form-redesign/proposal/index.html). The page holds the four decisions and pictures at three sizes. Agent C resumes the build only on proposal approval. The separate SCRUM-1290 hold on Till 2 backup continues pending Box 2 confirmation.
 
 **12 December 2026, SCRUM-1291. Pending-payment slip on order confirmation.** The release candidate is on `lane/confirmed-order-receipts-1291` at `7c388282c000b83f65fabae29f2db3663a66560b`. Confirming an order with a balance queues one slip with the amount due. The paid receipt follows at settlement. A price check, a repeated confirmation and a fully covered order produce no additional pending slip.
