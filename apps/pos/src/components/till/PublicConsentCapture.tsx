@@ -420,6 +420,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   const photoMatches = useRef(new Map<string, () => void>());
   const [reviewWaiting, setReviewWaiting] = useState(false);
   const [localReviewEdit, setReviewEdit] = useState<string | null>(null);
+  const guardianFieldId = mirror ? 'guardian-' + prompt.requestId : 'public-consent-guardian';
   const reviewEdit = mirror ? prompt.familyView?.reviewItem ?? null : localReviewEdit;
   /**
    * SCRUM-874 — a form opening again for the same visitor (the display was
@@ -1156,8 +1157,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
         {childRows.some(Boolean) && <section className="df-card"><h2><Baby />{label('Child details')}</h2>{childRows}</section>}
         {(showGuardian || showItem('contact') || showItem('app') || showItem('line')) && <section className="df-card">
           {showGuardian && <div data-review-item="" data-consent-field="" data-answer-missing={missingField('guardian')}>
-            <label htmlFor="public-consent-guardian">{label('Your name')}</label>
-            <FormText id="public-consent-guardian" value={draft.guardianName} maxLength={100} disabled={locked || readOnly}
+            <label htmlFor={guardianFieldId}>{label('Your name')}</label>
+            <FormText id={guardianFieldId} value={draft.guardianName} maxLength={100} disabled={locked || readOnly}
               onChange={guardianName => edit(current => ({ ...current, guardianName }))} keyboardLayout="latin-only" testId="consent-guardian" />
             {needLine('guardian', label('Enter your name.'))}</div>}
           {showItem('contact') && <div data-review-item="" data-consent-field="" data-answer-missing={missingField('contact')}>

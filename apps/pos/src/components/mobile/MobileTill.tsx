@@ -24,7 +24,7 @@ import {
 import { makeDropOffLine, normalizeDropOffFees, resolveDropOffPricing } from '@/lib/dropoff';
 import { resolveGroupRequirements, resolveSupervisionOutcome, sortedConfirmations } from '@/lib/supervision';
 import { messagingPhoneProblem, takeConsentAction, staffConsentSlotChange, visitCareNote } from '@/lib/consentForm';
-import { profileGuardianName } from '@/lib/returningFamily';
+import { prefillGate, profileGuardianName } from '@/lib/returningFamily';
 import { extraCreditOfSlot, asksOrderWithIncluded, includedCreditTHB, includedTicksDropped, includedTicksDroppedNotice, ordersWithIncluded } from '@/lib/dropOffFoodCredit';
 import { consentMissing } from '@/lib/consentFinish';
 import { buildSale } from '@/lib/sale';
@@ -1338,7 +1338,7 @@ export default function MobileTill() {
     setFamilyStep('children');
     setFamilyView(null);
     setGuardianLineId('');
-    setSuperSlots(slots);
+    setSuperSlots(prefillGate(slots, member?.savedChildren ?? [], null).slots);
     // SCRUM-1018 — the parent's name comes from the family's profile when the
     // lookup found them, as on the counter (`profileGuardianName`); a first
     // visit is asked it on the form, as before.
@@ -1353,6 +1353,7 @@ export default function MobileTill() {
     setSuperAcknowledgedConfirmationIds([]);
     setFamilyDoneNotSaved(false);
     setMStep('supervision');
+    setHandoffMode('consent');
   };
 
   const handleUpdateSlot = (id: string, patch: Partial<SupervisedSlot>) =>
@@ -2340,7 +2341,7 @@ export default function MobileTill() {
     guardianName: superParentName, guardianKnown: superGuardianFromProfile, guardianPhone: customerPhone,
     ...(lane !== 'box' || guardianLineId ? { guardianLineId } : {}), contactChannel: customerContactChannel,
     consentRequired: mobileRows.some(row => row.outcome.needsConsent), consentAcknowledged: superConsentAck, confirmations: mobileChecks,
-    returningReview: superGuardianFromProfile && superSlots.some(slot => !!slot.savedChildId),
+    returningReview: (member?.savedChildren?.length ?? 0) > 0,
     agreementsOnly: superGuardianFromProfile && superSlots.length > 0 && superSlots.every(slot => !!slot.savedChildId),
     slots: mobileRows.map(({slot, outcome}) => {
       const included = formIncludedCreditTHB(slot);

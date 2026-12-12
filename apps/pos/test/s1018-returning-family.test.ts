@@ -255,7 +255,7 @@ describe('the till wires it', () => {
     expect(till).toContain('kids: ticketKidsDefault(lines, visitingChildIds)');
     const open = till.slice(till.indexOf('const openSupervisionGate = '), till.indexOf('const handleUpdateSlot = '));
     expect(open).toContain('const profileName = profileGuardianName(member, createdMemberId);');
-    expect(open).toMatch(/const prefill = prefillGate\(slots, saved, visitingChildIds\);\s*setSuperSlots\(prefill\.slots\);\s*setConfirmedSavedIds\(prefill\.confirmedIds\);\s*setStep\(prefill\.review \? 8 : 7\);/);
+    expect(open).toMatch(/const prefill = prefillGate\(slots, saved, visitingChildIds\);\s*setSuperSlots\(prefill\.slots\);\s*setConfirmedSavedIds\(prefill\.confirmedIds\);\s*setStep\(7\);/);
     // Only the children on the form are read (each read is access-logged).
     expect(open).toContain('readLastPhotos(prefill.slots.flatMap((slot) => (slot.savedChildId ? [slot.savedChildId] : [])), {});');
     expect(till).toMatch(/const finishReview = \(\) => \{[\s\S]{0,300}?readLastPhotos\(superSlots\.flatMap/);

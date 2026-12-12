@@ -2732,17 +2732,12 @@ export default function Till() {
     setConsentCompletedScope(null);
     setConsentFinishing(null);
     setConsentNotSaved(null);
-    // A returning member with saved children sees the re-confirm step first; their
-    // details pre-fill the slots (text only, never the photo) but are applied only
-    // after they confirm. First-timers / walk-ins skip straight to the gate.
-    // SCRUM-1018 — the children staff ticked as visiting fill the places, already
-    // confirmed at the membership check: when they fill every place the family
-    // is not asked again and the form follows (`prefillGate`).
+    // The family reviews the prefilled places on the drop-off form itself.
     const saved = member?.savedChildren ?? [];
     const prefill = prefillGate(slots, saved, visitingChildIds);
     setSuperSlots(prefill.slots);
     setConfirmedSavedIds(prefill.confirmedIds);
-    setStep(prefill.review ? 8 : 7);
+    setStep(7);
     // SCRUM-1018 — the last photo of each saved child on the form, for staff
     // to compare (a child swapped in at the review is read when it ends).
     setLastPhotos({});
@@ -4780,7 +4775,7 @@ export default function Till() {
     // SCRUM-1018 — a returning family is asked only the agreements (their
     // screen opens on that one step whatever step the till last heard).
     ...(consentAgreementsOnly ? { agreementsOnly: true } : {}),
-    ...(superGuardianFromProfile && superSlots.some(slot => slot.savedChildId) ? { returningReview: true } : {}),
+    ...((member?.savedChildren?.length ?? 0) > 0 ? { returningReview: true } : {}),
     // SCRUM-1053 — the photos still missing are staff's to decide here: the
     // family's screen does not name a photo meanwhile.
     ...(consentPhotoWithStaff ? { photoWithStaff: true as const } : {}),
@@ -5046,6 +5041,8 @@ export default function Till() {
   const staffGivesTicks = staffTicks && linkedDisplay.connected.length > 0;
   // The paired guest form occupies the staff tablet while the family fills it.
   const consentMirror = step === 7 && !!consent && !staffTicks && !inlineDisplay;
+  const staffForm = step === 7 && !staffChecksOpen && (inlineDisplay || consentMirror)
+    ? consentShown : undefined;
   // SCRUM-943 — staff are told when the family's screen cannot take a photo
   // still needed, and that it is taken here. SCRUM-1230 — the true reason:
   // "not at this station" only for a counter-box till or no station.
@@ -5366,7 +5363,7 @@ export default function Till() {
             // form (not the family's mirrored one), the step scrolls as one:
             // the agreements, the children's rows and "Before payment" at
             // their own heights, Back and Continue at its foot (SupervisionGate).
-            <div className={`flex h-full min-h-0 flex-col${consentMirror && consent && !staffChecksOpen ? '' : ' md:max-xl:overflow-y-auto'}`}>
+            <div className={`flex h-full min-h-0 flex-col${staffForm ? '' : ' md:max-xl:overflow-y-auto'}`}>
               {voucher.held && <p role="status" className="mb-2 text-sm text-amber-700">A voucher is held on this sale. Keep this tab open until payment.</p>}
               {customerScreenOffer && <div className="mb-3">{customerScreenOffer}</div>}
               {linkedDisplay.connected.length > 0 && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -5398,7 +5395,13 @@ export default function Till() {
                 {consentCameraLine && <p className="w-full text-sm text-muted-foreground" data-testid="consent-staff-camera">{consentCameraLine}</p>}
               </div>}
               {/* SCRUM-1020 — the till's own customer half (no display paired): "Edit details" all the same. */}
-              {linkedDisplay.connected.length === 0 && <div className="mb-3 flex justify-end">
+              {(member?.savedChildren?.length ?? 0) > 0 && <div className="mb-2">
+                <Button size="sm" variant="outline" disabled={gateSaving || !!consentFinishing || consentCandidate.completed}
+                  onClick={() => setStep(8)}>Choose visiting children</Button>
+              </div>}
+              {linkedDisplay.connected.length === 0 && <div className="mb-3 flex justify-end gap-2">
+                {inlineDisplay && <Button size="sm" variant="outline" aria-pressed={staffChecksOpen}
+                  onClick={() => setStaffChecksOpen(open => !open)}>{staffChecksOpen ? 'Return to guest form' : 'Staff checks'}</Button>}
                 <Button size="sm" variant="outline" disabled={gateSaving} data-testid="edit-details-open"
                   onClick={() => setEditDetailsOpen(true)}>Edit details</Button>
               </div>}
@@ -5408,13 +5411,13 @@ export default function Till() {
               </p>}
               {displayCareLines.map(({ id, line }) => <p key={id} className="mb-3 text-sm text-muted-foreground" role="status"
                 data-testid="consent-display-care">{line}</p>)}
-              {(!consentMirror || staffChecksOpen) && <ConsentTicksStatus consentRequired={consentRequired} consentAcknowledged={superConsentAck}
+              {!staffForm && <ConsentTicksStatus consentRequired={consentRequired} consentAcknowledged={superConsentAck}
                 confirmations={consentConfirmations} />}
-              <div className={`flex-1 min-h-0${consentMirror && consent && !staffChecksOpen ? '' : ' md:max-xl:min-h-fit'}`}><SupervisionGate
-              guestForm={consentMirror && consent && !staffChecksOpen ? (
+              <div className={`flex-1 min-h-0${staffForm ? '' : ' md:max-xl:min-h-fit'}`}><SupervisionGate
+              guestForm={staffForm ? (
                 // SCRUM-1230 — each child's photo controls beside the family's form, without Edit details.
                 <div className="flex h-full min-h-0 flex-col gap-3 md:flex-row">
-                  <div className="min-h-0 flex-1"><LanguageProvider><PublicConsentCapture prompt={{ ...consent, kind: 'consent', requestId: 'staff-mirror' }} busy={false}
+                  <div className="min-h-0 flex-1"><LanguageProvider><PublicConsentCapture prompt={{ ...staffForm, kind: 'consent', requestId: 'staff-mirror' }} busy={false}
                     onAction={() => undefined} mirror={{ step: consentFamilyStep, photos: consentMirrorPhotos }} /></LanguageProvider></div>
                   {formPhotoIds.length > 0 && <div className="max-h-[45%] shrink-0 overflow-y-auto overscroll-contain max-md:order-first md:max-h-none md:w-72">
                     <FormPhotoControls slots={superSlots} needsPhoto={formPhotoIds} lastPhotos={lastPhotos}
