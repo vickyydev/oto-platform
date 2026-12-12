@@ -122,6 +122,7 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
+| A | Ten daytime fixes | Owner requested staging API, POS and POS web at e0a56f3fb, kept there for review. Agent A deploys API first, then both tills. First staging walk 11:33 to 11:52 Bangkok. | 11:32 Bangkok |
 | A | SCRUM-1274, 1284, 1285, 1273 and 1280 | Isolated daytime candidate using the landed discount fix, phone History and display; docs/progress/STATUS.md for the evidence | 11:25 Bangkok |
 
 
