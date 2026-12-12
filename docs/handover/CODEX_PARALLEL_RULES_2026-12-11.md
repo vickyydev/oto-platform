@@ -122,6 +122,7 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
+| A | SCRUM-1276, SCRUM-1278, SCRUM-1284 | SaleDetail.tsx, Till.tsx, ManualDiscountModal.tsx, packages/shared/src/refund.ts and refund-receipt.ts. Evening staging work. | 09:44 Bangkok |
 | B | SCRUM-1273, SCRUM-1280 | Shared source files released. Staging api first, then pos and pos-web. Staging walk from 09:50 Bangkok to 10:10 at the ZZ TEST till. | 09:40 Bangkok |
 
 
