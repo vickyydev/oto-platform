@@ -73,7 +73,7 @@ Source `e0a56f3fb88c24dd02c9c1b88aa1407956c279ce`. The hosted till job reported 
 
 ## API checks
 
-All six cases below failed on the named API code and passed on the correction in the focused local runs. The hosted API shards were still running when the staging report was prepared. Final hosted counts and any further failures were unavailable. The OTO App job passed.
+All six cases below failed on the named API code and passed on the correction in the focused local runs. The hosted API shards have now finished. They confirmed exactly these six failures: three in shard 1, two in shard 2 and one in shard 3. The OTO App job passed.
 
 | File | Failing case | Reason |
 | --- | --- | --- |
