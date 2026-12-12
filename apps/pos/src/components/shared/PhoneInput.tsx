@@ -32,6 +32,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 
 interface PhoneInputProps {
   dropoff?: boolean;
+  popupTheme?: 'light' | 'dark';
   onCountryOpen?: (open: boolean) => void;
   value: string;
   onChange: (next: string) => void;
@@ -165,8 +166,10 @@ function CountryPicker({
   kiosk,
   translate,
   onOpen,
+  popupTheme,
 }: {
   onOpen?: (open: boolean) => void;
+  popupTheme?: 'light' | 'dark';
   selected: CountryOption;
   onSelect: (c: CountryOption) => void;
   kiosk: boolean;
@@ -224,7 +227,8 @@ function CountryPicker({
 
       {open && touchSearch && (
         <Dialog open onOpenChange={setOpen}>
-          <DialogContent aria-describedby={undefined} className="flex max-h-[92dvh] w-[95vw] max-w-xl flex-col overflow-y-auto">
+          <DialogContent aria-describedby={undefined} className={cn('flex max-h-[92dvh] w-[95vw] max-w-xl flex-col overflow-y-auto',
+            popupTheme && `df-popup ${popupTheme} text-foreground`)}>
             <DialogTitle>{selectCountryLabel}</DialogTitle>
             <TouchText value={query} onChange={setQuery} placeholder={searchPlaceholder} ariaLabel={searchPlaceholder}
               initiallyOpen digits screenKeyboard keyboardLayout="language-first" testId="country-search" />
@@ -323,6 +327,7 @@ export function PhoneInput({
   translate = false,
   channelClassName,
   dropoff = false,
+  popupTheme,
   onCountryOpen,
 }: PhoneInputProps) {
   const { t, lang } = useLanguage();
@@ -369,7 +374,7 @@ export function PhoneInput({
         {resolvedLabel && <label className="text-foreground/70 text-lg">{resolvedLabel}</label>}
 
         <div className="flex items-stretch gap-2">
-          <CountryPicker selected={country} onSelect={handleCountryChange} onOpen={onCountryOpen} kiosk translate={translate} />
+          <CountryPicker selected={country} onSelect={handleCountryChange} onOpen={onCountryOpen} popupTheme={popupTheme} kiosk translate={translate} />
 
           {/* Number display */}
           <button type="button" disabled={disabled || !dropoff} aria-expanded={dropoff ? padOpen : undefined}
@@ -413,7 +418,7 @@ export function PhoneInput({
         </label>
       )}
       <div className="flex items-center gap-2">
-        <CountryPicker selected={country} onSelect={handleCountryChange} onOpen={onCountryOpen} kiosk={false} translate={translate} />
+        <CountryPicker selected={country} onSelect={handleCountryChange} onOpen={onCountryOpen} popupTheme={popupTheme} kiosk={false} translate={translate} />
         <input
           type="tel"
           aria-label={resolvedLabel || t('phoneInput.label')}

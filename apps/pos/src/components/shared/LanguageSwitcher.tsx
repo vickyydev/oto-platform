@@ -72,6 +72,7 @@ export function LanguageSwitcher({
             <button
               key={l.code}
               type="button"
+              aria-pressed={l.code === lang}
               onClick={() => {
                 setLang(l.code);
                 setOpen(false);

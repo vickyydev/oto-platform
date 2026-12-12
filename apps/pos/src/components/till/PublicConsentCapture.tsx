@@ -6,6 +6,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { CONSENT_FORM_STEPS, DISPLAY_CONSENT_PHOTO_EDGE, DISPLAY_PHOTO_COUNTDOWN_S, type ConsentAction, type ConsentFormStep, type ConsentPrompt, type FilledConsentSlot } from '@oto/shared';
 import { ClipboardCheck, Baby, HeartPulse, Camera, Phone, Wallet, Minus, Plus } from 'lucide-react';
 import { CameraCapture } from '@/components/shared/CameraCapture';
+import { surfaceThemeOf } from '@/components/shared/ChildDobPicker';
 import { ConsentCheckbox } from './ConsentCheckbox';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -410,6 +411,19 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
 }) {
   const { t, lang } = useLanguage();
   const label = (english: string) => dropoffText(lang, english);
+  const shell = useRef<HTMLDivElement>(null);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  useEffect(() => {
+    const parent = shell.current?.parentElement;
+    if (!parent) return;
+    const read = () => setTheme(surfaceThemeOf(parent) ?? 'light');
+    read();
+    const observer = new MutationObserver(read);
+    for (let element: HTMLElement | null = parent; element; element = element.parentElement) {
+      observer.observe(element, { attributes: true, attributeFilter: ['class'] });
+    }
+    return () => observer.disconnect();
+  }, []);
   const [ageFor, setAgeFor] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [groupPreview, setGroupPreview] = useState<string>();
@@ -1146,7 +1160,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   const titles = [prompt.slots.length > 1 ? 'Tell us about your children' : 'Tell us about your child', 'Photo and care notes', 'One last step'];
   const title = reviewing ? 'Welcome back' : reviewEdit ? 'Change your details' : titles[index]!;
   const showGuardian = showItem('guardian') && prompt.consentRequired && ((!nameFixed && !prompt.guardianKnown) || reviewEdit === 'guardian' || !!staffEdit && !draft.guardianName.trim());
-  return <div className="df-shell light" data-testid={mirror ? 'consent-mirror' : 'display-consent'}
+  return <div ref={shell} className={`df-shell ${theme}`} data-testid={mirror ? 'consent-mirror' : 'display-consent'}
     onBlurCapture={mirror ? undefined : () => { urgent.current = true; flush.current(); }}>
     <header className="df-head">
       <div className="df-tools"><img src={wordmark} alt={t('superviseConsent.playingToday')} />
@@ -1182,7 +1196,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
             <h2><Phone />{label('Mobile number')}</h2>
             {phoneKept || phoneFixed && !staffEdit ? <strong>{formatStoredPhone(draft.guardianPhone)}</strong> :
               <DropoffField value={draft.guardianPhone} onChange={guardianPhone => edit(current => ({ ...current, guardianPhone }))}>
-                {(value, change) => <PhoneInput value={value} label="" translate dropoff onCountryOpen={setCountryOpen}
+                {(value, change) => <PhoneInput value={value} label="" translate dropoff popupTheme={theme} onCountryOpen={setCountryOpen}
                   disabled={locked || readOnly} onChange={change} showKeypad={kioskFlags.screenKeyboard && !mirror} />}
               </DropoffField>}
             {needLine('contact', contactProblem === 'empty' ? label('Enter your mobile number.') : !digitCount.valid ? label('Mobile number') + ' · ' + digitCount.length + ' / ' + digitCount.target : t('superviseConsent.phoneInvalid'))}</div>}
@@ -1245,7 +1259,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
         onClick={onContinue}>{label(reviewEdit ? 'Save change' : reviewing ? 'All correct' : 'Continue')} <span aria-hidden="true">→</span></button>}
     </footer>}
     <Dialog open={cameraOpen && !mirror} onOpenChange={setCameraOpen}>
-      <DialogContent className="w-[94vw] max-w-lg"><DialogTitle>{label('Pick-up photo')}</DialogTitle>
+      <DialogContent className={`df-popup ${theme} w-[94vw] max-w-lg text-foreground`}><DialogTitle>{label('Pick-up photo')}</DialogTitle>
         <p>{label('By taking this photo, I consent to OTO Play Park photographing us for check-in and pick-up verification.')}</p>
         <CameraCapture lang={lang} autoStart countdownSeconds={DISPLAY_PHOTO_COUNTDOWN_S} maxEdge={DISPLAY_CONSENT_PHOTO_EDGE}
           value={capturedFrame} onClear={() => setCapturedFrame(undefined)} onCapture={url => {
@@ -1257,7 +1271,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       </DialogContent>
     </Dialog>
     <Dialog open={ageFor !== null} onOpenChange={open => { if (!open) setAgeFor(null); }}>
-      <DialogContent className="max-w-sm"><DialogTitle>{label('Age in years')}</DialogTitle>
+      <DialogContent className={`df-popup df-age-popup ${theme} max-w-sm text-foreground`}><DialogTitle>{label('Age in years')}</DialogTitle>
         <div className="grid grid-cols-4 gap-2">{Array.from({ length: olderAges ? 18 : 13 }, (_, age) =>
           <Button type="button" key={age} variant="outline" onClick={() => {
             if (!ageFor || locked || readOnly) return;
