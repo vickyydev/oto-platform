@@ -122,7 +122,7 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
-| A | Ten daytime fixes | First walk released. Deploy CI correction e640b70c3 to staging API then both tills and keep the trio there per owner. Staging walk from 11:48 to 12:07 Bangkok. | 11:47 Bangkok |
+| A | Ten daytime fixes | Section 0c names e0a56f3fb. Keep that build running on all three staging services. CI corrections are separate. Staging walk from 11:48 to 12:07 Bangkok. | 11:47 Bangkok |
 | A | SCRUM-1274, 1284, 1285, 1273 and 1280 | Isolated daytime candidate using the landed discount fix, phone History and display; docs/progress/STATUS.md for the evidence | 11:25 Bangkok |
 
 
