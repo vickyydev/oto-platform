@@ -226,7 +226,7 @@ describe('the till’s copy of the family’s screen shows their photo, and neve
   it('shows the unticked agreement read-only on the staff mirror and keeps the Done controls on the guest display', () => {
     const form = open({ prompt: promptOf({ requestId: 'staff-mirror', familyStep: undefined, consentAcknowledged: false }),
       mirror: { step: 'agreements' }, sends: false });
-    const fields = form.all().find(node => node.props.className === 'df-scroll');
+    const fields = form.testId('read-only-guest-fields');
     expect(fields?.props.inert).toBe(true);
     const agreement = elements(fields).find((node) => node.props['data-testid'] === 'public-consent-ack');
     expect(agreement?.props.checked).toBe(false);

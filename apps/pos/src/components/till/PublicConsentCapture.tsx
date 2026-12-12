@@ -21,7 +21,7 @@ import { TouchText } from './TouchText';
 import { DropoffField } from './DropoffField';
 import { DISPLAY_TOUCH } from './consentFormLayout';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { consentFormPhone, messagingPhoneProblem } from '@/lib/consentForm';
+import { consentFormPhone, consentPhoneShown, messagingPhoneProblem } from '@/lib/consentForm';
 import { clearConsentDraft, keepConsentDraft, readConsentDraft } from '@/lib/consentDraftStore';
 import { consentMissing, photoWithTeamLine } from '@/lib/consentFinish';
 import { CHANNEL_LABEL } from '@/lib/contactChannel';
@@ -1167,6 +1167,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   const titles = [prompt.slots.length > 1 ? 'Tell us about your children' : 'Tell us about your child', 'Photo and care notes', 'One last step'];
   const title = reviewing ? 'Welcome back' : reviewEdit ? 'Change your details' : titles[index]!;
   const showGuardian = showItem('guardian') && prompt.consentRequired && ((!nameFixed && !prompt.guardianKnown) || reviewEdit === 'guardian' || !!staffEdit && !draft.guardianName.trim());
+  const mirrorOnly = !!mirror && !staffEdit;
+  const ScrollContents = mirrorOnly ? 'div' : Fragment;
   return <div ref={shell} className={`df-shell ${theme}`} data-testid={mirror ? 'consent-mirror' : 'display-consent'}
     onBlurCapture={mirror ? undefined : () => { urgent.current = true; flush.current(); }}>
     <header className="df-head">
@@ -1181,7 +1183,9 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
           {at < 2 && <span>{label(at ? '& notes' : '& contact')}</span>}</button>)}
       </nav>}
     </header>
-    <div ref={scroller} {...viewportEvents} className="df-scroll" inert={!!mirror && !staffEdit}>
+    <div ref={scroller} {...viewportEvents} className="df-scroll"
+      {...(mirrorOnly ? { role: 'region', 'aria-label': 'Guest form', tabIndex: 0 } : {})}>
+      <ScrollContents {...(mirrorOnly ? { inert: true, 'data-testid': 'read-only-guest-fields' } : {})}>
       {helpAsked && !mirror && <p role="status">{t('superviseConsent.teamComing')}</p>}
       {mirror && prompt.familyView?.popup && <p role="status">{prompt.familyView.popup === 'age' ? label('Age in years') :
         prompt.familyView.popup === 'camera' ? label('Pick-up photo') : label('Country code')} · {t('superviseConsent.mirrorFilling')}</p>}
@@ -1204,7 +1208,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
           {showItem('contact') && <div data-review-item="" data-consent-field="" data-answer-missing={missingField('contact')}>
             <h2><Phone />{label('Mobile number')}</h2>
             {phoneKept || phoneFixed && !staffEdit ? <strong>{formatStoredPhone(draft.guardianPhone)}</strong> :
-              <DropoffField value={draft.guardianPhone} onChange={guardianPhone => edit(current => ({ ...current, guardianPhone }))}>
+              <DropoffField value={consentPhoneShown(draft.guardianPhone)} onChange={guardianPhone => edit(current => ({ ...current, guardianPhone }))}>
                 {(value, change) => <PhoneInput value={value} label="" translate dropoff popupTheme={theme} onCountryOpen={setCountryOpen}
                   disabled={locked || readOnly} onChange={change} showKeypad={kioskFlags.screenKeyboard && !mirror} />}
               </DropoffField>}
@@ -1256,6 +1260,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
         {teamPhotoLine && <p>{teamPhotoLine}</p>}
       </section>}
       </>}
+      </ScrollContents>
     </div>
     {staffReviewEdit && <footer><button type="button" className="df-primary" onClick={() => setReviewEdit(null)}>{label('Save change')}</button></footer>}
     {!mirror && !prompt.completed && !submitted && <footer data-testid="consent-done-bar">
