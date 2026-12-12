@@ -122,7 +122,7 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
-| B | SCRUM-1273, SCRUM-1280 | apps/pos/src/pages/Till.tsx, packages/shared/src/display-consent.ts, apps/pos/src/i18n/dictionary.ts (append only). Drop-off display edits in B lane pending A landing per section 0b. | 09:04 Bangkok |
+| B | SCRUM-1273, SCRUM-1280 | apps/pos/src/pages/Till.tsx, packages/shared/src/display-consent.ts, packages/shared/src/supervision.ts, packages/api-types generated files, apps/pos/src/i18n/dictionary.ts (append only). Drop-off display edits in B lane pending A landing per section 0b. | 09:04 Bangkok |
 | A | SCRUM-1279, SCRUM-1271, SCRUM-1274, SCRUM-1262 | FnbPayment.tsx and docs/progress/STATUS.md | 09:02 Bangkok |
 
 
