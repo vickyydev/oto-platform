@@ -1,6 +1,6 @@
 # Codex work order, 12 December 2026: one fix set everywhere, then the owner's review tickets
 
-> **Superseded on 12 Dec 08:40 by [CODEX_RELEASE_PLAN_2026-12-12.md](CODEX_RELEASE_PLAN_2026-12-12.md).** Never handed over; kept for the record only.
+> **Superseded on 12 Dec 08:35 by [CODEX_RELEASE_PLAN_2026-12-12.md](CODEX_RELEASE_PLAN_2026-12-12.md).** Never handed over; kept for the record only.
 
 **Authorisation.** The owner gave his explicit go on 12 December 2026 (07:55 Bangkok) for both
 parts below: build, deploy to staging and test there **without waiting for CI**, then deploy to
