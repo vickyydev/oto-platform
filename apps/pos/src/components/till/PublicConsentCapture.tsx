@@ -416,7 +416,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   const [capturedFrame, setCapturedFrame] = useState<string>();
   const [countryOpen, setCountryOpen] = useState(false);
   const [olderAges, setOlderAges] = useState(false);
-  const [reviewAccepted, setReviewAccepted] = useState(false);
+  // A newly paired display can resume after the family accepted the review on another screen.
+  const [reviewAccepted, setReviewAccepted] = useState(prompt.familyStep === 'agreements');
   const photoMatches = useRef(new Map<string, () => void>());
   const [reviewWaiting, setReviewWaiting] = useState(false);
   const [localReviewEdit, setReviewEdit] = useState<string | null>(null);
@@ -1092,18 +1093,18 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   };
   const count = prompt.confirmations.filter(item => item.required).length + Number(prompt.consentRequired);
   const left = needs.filter(item => item.step === 'agreements').length;
-  const reviewRow = (key: string, caption: string, value: string, at: Step) => <div key={key} className="df-review-row">
+  const reviewRow = (key: string, caption: string, value: string, at: Step, editable = true) => <div key={key} className="df-review-row">
     <div><small>{caption}</small><strong>{value || '—'}</strong>
       {needs.some(item => item.field === key) && <span className="df-error">{t('dropoffForm.checkMarked')}</span>}</div>
-    <button type="button" disabled={!!mirror || locked} onClick={() => openItem(key, at)}>{label('Change')}</button>
+    {editable && <button type="button" disabled={!!mirror || locked} onClick={() => openItem(key, at)}>{label('Change')}</button>}
   </div>;
   const review = <section className="df-card">
     {prompt.slots.flatMap(slot => [
       reviewRow(fieldOf('name', slot.id), label('Child’s name'), draft.slots[slot.id]!.name, 'children'),
       reviewRow(fieldOf('age', slot.id), label('Age'), String(draft.slots[slot.id]!.ageYears ?? ''), 'children'),
     ])}
-    {reviewRow('guardian', label('Your name'), draft.guardianName, 'children')}
-    {reviewRow('contact', label('Mobile number'), draft.guardianPhone, 'children')}
+    {reviewRow('guardian', label('Your name'), draft.guardianName, 'children', !nameFixed)}
+    {reviewRow('contact', label('Mobile number'), draft.guardianPhone, 'children', !phoneKept && !phoneFixed)}
     {reviewRow('app', label('Contact app'), CHANNEL_LABEL[contactChannel], 'children')}
     {contactChannel === 'line' && draft.guardianLineId !== undefined && reviewRow('line', 'LINE ID', draft.guardianLineId, 'children')}
     {reviewRow('photo', label('Pick-up photo'), groupSlots.some(slot => slot.photo === 'needed') ? label('Take photo') : label('Saved photo'), 'care')}

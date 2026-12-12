@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConsentPromptSchema, type ConsentAction, type ConsentPrompt } from '@oto/shared';
-import { ChannelSelector, PhoneInput } from '@/components/shared/PhoneInput';
+import { ChannelSelector } from '@/components/shared/PhoneInput';
+import { DropoffField } from '@/components/till/DropoffField';
 import { PublicConsentCapture } from '@/components/till/PublicConsentCapture';
 import { takeConsentAction } from '@/lib/consentForm';
 import { renderHook } from './support/hooks';
@@ -11,17 +12,8 @@ vi.mock('@/i18n/LanguageContext', () => ({ useLanguage: () => ({ lang: 'en', t: 
   vars ? `${key}:${Object.values(vars).join(',')}` : key }) }));
 beforeEach(() => vi.stubGlobal('React', React));
 
-/**
- * SCRUM-1018 — THE PAIRED DISPLAY'S FORM FOR A RETURNING FAMILY (the owner's
- * answers of 19 November).
- *
- * - The number is shown filled in, with no tick (replacing SCRUM-863's
- *   tick); the family may still choose the app; only staff change the
- *   number, on the till, and the till takes no number back from the family.
- * - The parent's name comes from the profile: shown, not asked.
- * - A returning family whose children are all saved is asked only the
- *   agreement ticks: one step, the children listed above them.
- * - A form without these fields (an older till or station) is as it was.
+/** Returning families review their saved details, then open Agreements.
+ * Older tills can lock their saved phone and guardian name on the guest display.
  */
 
 type Element = React.ReactElement<Record<string, unknown>>;
@@ -49,15 +41,32 @@ function open(initial: ConsentPrompt) {
   const view = renderHook((prompt: ConsentPrompt) => PublicConsentCapture({ prompt, busy: false, onAction: (action) => { sent.push(action); } }), initial);
   const all = () => elements(view.result.current);
   const byTest = (id: string) => all().filter((node) => node.props['data-testid'] === id || node.props.testId === id);
-  return { view, sent, all, byTest, text: () => words(view.result.current) };
+  const press = (label: string) => {
+    const button = all().find(node => node.type === 'button' && words(node.props.children).startsWith(label));
+    expect(button, label).toBeDefined();
+    (button!.props.onClick as () => void)();
+  };
+  const reviewRow = (label: string) => {
+    const row = all().find(node => node.props.className === 'df-review-row' && words(node).startsWith(label));
+    expect(row, label).toBeDefined();
+    return elements(row);
+  };
+  const change = (label: string) => {
+    const edit = reviewRow(label).find(node => node.type === 'button');
+    expect(edit, label).toBeDefined();
+    (edit!.props.onClick as () => void)();
+  };
+  return { view, sent, all, byTest, press, reviewRow, change, text: () => words(view.result.current) };
 }
 
 describe('the form a returning family is shown', () => {
   it('lets the returning guest edit both saved values when the current till sends an editable form', () => {
     const form = open(promptOf({ phoneFixed: undefined, guardianFixed: undefined }));
+    form.change('Your name');
     expect(form.byTest('consent-guardian')[0]?.props.value).toBe('ZZ TEST Ploy');
-    expect(form.all().some(node => node.type === PhoneInput)).toBe(true);
-    expect(form.text()).toContain('guestContact.correct');
+    form.press('Save change');
+    form.change('Mobile number');
+    expect(form.all().find(node => node.type === DropoffField)?.props.value).toBe(PHONE);
     form.view.unmount();
   });
 
@@ -83,53 +92,49 @@ describe('the form a returning family is shown', () => {
     expect(parsed).toMatchObject({ phoneFixed: true, guardianFixed: true, agreementsOnly: true });
   });
 
-  it('is the agreements alone: no steps, the children listed, no child’s name or age to type', () => {
+  it('reviews all saved children before the family opens Agreements', () => {
     const form = open(promptOf());
     expect(form.byTest('consent-steps')).toHaveLength(0);
-    expect(form.byTest('consent-child-shown')).toHaveLength(2);
     expect(form.text()).toContain('ZZ TEST Mai');
     expect(form.text()).toContain('ZZ TEST Ben');
     expect(form.byTest('consent-child-name')).toHaveLength(0);
-    expect(form.byTest('consent-allergies')).toHaveLength(0);
-    // The agreement ticks are there, and Done; no way back to a step it does not have.
+    expect(form.byTest('public-consent-ack')).toHaveLength(0);
+    form.press('All correct');
     expect(form.byTest('public-consent-ack')).toHaveLength(1);
     expect(form.text()).toContain('ZZ TEST within 15 minutes');
-    expect(form.text()).toContain('common.done');
-    expect(form.text()).not.toContain('common.back');
     form.view.unmount();
   });
 
-  it('shows the number filled in with no tick, the app still to choose', () => {
+  it('keeps an older till�s fixed number visible while the family can change the messaging app', () => {
     const form = open(promptOf());
-    expect(form.all().some((node) => node.type === PhoneInput)).toBe(false);
-    expect(form.byTest('consent-kept-phone')).toHaveLength(1);
+    expect(form.reviewRow('Mobile number').some(node => node.type === 'button')).toBe(false);
+    expect(form.text()).toContain(PHONE);
     expect(form.byTest('public-consent-contact-confirm')).toHaveLength(0);
-    expect(form.text()).not.toContain('superviseConsent.confirmContact');
-    // The neutral line under a fixed number (fix round), not "the number you gave at the start".
-    expect(form.text()).toContain('superviseConsent.phoneShown');
-    expect(form.text()).not.toContain('till.input.phoneKept');
-    const pills = form.all().find((node) => node.type === ChannelSelector)!;
+    form.change('Contact app');
+    const pills = form.all().find(node => node.type === ChannelSelector)!;
     expect(pills.props.channel).toBe('whatsapp');
-    (pills.props.onChange as (c: string) => void)('telegram');
-    form.view.rerender(promptOf());
-    expect(form.all().find((node) => node.type === ChannelSelector)!.props.channel).toBe('telegram');
+    (pills.props.onChange as (channel: string) => void)('telegram');
+    form.press('Save change');
+    expect(form.reviewRow('Contact app').some(node => words(node).includes('Telegram'))).toBe(true);
     form.view.unmount();
   });
 
-  it('shows the parent’s name from the profile, not a box to type it in', () => {
+  it('shows the saved guardian as read-only when the paired till locks the field', () => {
     const form = open(promptOf());
-    expect(form.byTest('consent-kept-guardian')).toHaveLength(1);
+    expect(form.reviewRow('Your name').some(node => node.type === 'button')).toBe(false);
     expect(form.byTest('consent-guardian')).toHaveLength(0);
     expect(form.text()).toContain('ZZ TEST Ploy');
     form.view.unmount();
   });
 
-  it('asks the photo only of a child the till still asks it of', () => {
+  it('shows a missing pick-up photo alongside the saved children', () => {
     const form = open(promptOf({ slots: [
       { id: 'zz-mai', name: 'ZZ TEST Mai', ageYears: 6, requirement: 'drop_off', saved: true, photo: 'needed' },
       { id: 'zz-ben', name: 'ZZ TEST Ben', ageYears: 3, requirement: 'nanny', saved: true },
     ] }));
-    expect(form.byTest('consent-child-shown')).toHaveLength(2);
+    expect(form.reviewRow('Pick-up photo').some(node => words(node).includes('Take photo'))).toBe(true);
+    expect(form.text()).toContain('ZZ TEST Mai');
+    expect(form.text()).toContain('ZZ TEST Ben');
     form.view.unmount();
   });
 
