@@ -955,7 +955,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       {slot.medicalAlert === true && <p className="mt-3 text-base font-semibold text-(--cd-amber)" data-testid="consent-saved-medical-alert">
         {t('superviseConsent.medicalAlertOn')}</p>}
       {child.medicalNotes !== undefined && <>
-        <div data-consent-field=""><label className="mt-4 flex items-center gap-2 text-lg text-foreground/70"><HeartPulse className="h-5 w-5" /> {t('superviseConsent.medicalNotes')}</label>
+        <div className="df-saved-medical" data-consent-field=""><label className="mt-4 flex items-center gap-2 text-lg text-foreground/70"><HeartPulse className="h-5 w-5" /> {t('superviseConsent.medicalNotes')}</label>
         <FormText multiline value={child.medicalNotes} maxLength={500} disabled={locked} testId="consent-saved-medical" keyboardLayout="latin-first"
           onChange={(medicalNotes) => setChild(slot.id, { medicalNotes })}
           placeholder={t('superviseConsent.medicalNotesPlaceholder')}
@@ -1042,11 +1042,13 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   };
   useEffect(() => {
     if (!reviewEdit || mirror) return;
-    const fields = scroller.current?.querySelectorAll<HTMLElement>('[data-review-item] input, [data-review-item] textarea, [data-review-item] button');
+    const input = reviewEdit === 'contact' ? '[data-review-item] input[type=tel], [data-review-item] button[aria-expanded]'
+      : reviewEdit === 'app' ? '[data-review-item] [aria-pressed=true]'
+      : '[data-review-item] input, [data-review-item] textarea, [data-review-item] button';
+    const fields = scroller.current?.querySelectorAll<HTMLElement>(input);
     const field = Array.from(fields ?? []).find(candidate => candidate.getClientRects().length > 0);
-
     field?.focus();
-    if (reviewEdit.startsWith('name:') || reviewEdit === 'guardian') field?.click();
+    if (field?.matches('textarea,input:not([type=checkbox]),button[aria-expanded=false]')) field.click();
     if (reviewEdit.startsWith('age:')) { setAgeFor(reviewEdit.slice(4)); setOlderAges(false); }
   }, [reviewEdit, mirror]);
   // Camera discovery may finish after the returning family has pressed Change.

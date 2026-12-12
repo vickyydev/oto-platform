@@ -90,7 +90,7 @@
 
 .df-card[data-review-field=medical] :is(.df-allergy-label,.df-profile-note,[data-testid=consent-saved-allergies],[data-testid=consent-saved-allergies-holder],[data-testid=consent-allergies],[data-testid=consent-allergies-holder]) { display: none; }
 .df-card[data-review-field=care] :is(.df-medical-label,[data-testid=consent-medical],[data-testid=consent-medical-holder],[data-testid=consent-saved-medical],[data-testid=consent-saved-medical-holder]) { display: none; }
-.df-card[data-review-field=care] [data-consent-field]:has(> label + [data-testid^=consent-saved-medical]) { display: none; }
+.df-card[data-review-field=care] .df-saved-medical { display: none; }
 
 .df-remaining { margin-inline: auto; align-self: center; font-weight: 650; }
 .df-checks h2 small { margin-left: auto; white-space: nowrap; }
