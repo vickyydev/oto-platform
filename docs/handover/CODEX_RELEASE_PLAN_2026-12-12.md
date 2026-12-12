@@ -85,6 +85,43 @@ now**, in parallel with Agent A's morning release. Agent B does Part 1 after it.
 6. Aim: the staging walk done by about 10:15 and the owner's go at 10:30. If it is not right
    by then, it waits; it is never rushed.
 
+## 0c. The daytime release: ten fixes in one build (12 Dec 11:36)
+
+This **replaces the production steps of 0a and 0b**. The morning window passed with no production
+release. Both sets of fixes now go out together, as one build with one person responsible.
+
+- **Responsible:** Agent A, from staging to the final report. Agent B deploys nothing, on staging
+  or production, until Agent A reports the release finished or rolled back.
+- **Build:** `e0a56f3fb` on `lane/daytime-tills-20261212`. Never `127f5a3a7` (no F&B tabs button on
+  phone History, "?" instead of the baht sign in the fixed discount).
+- **In it:** SCRUM-1262, 1271, 1272, 1273, 1274, 1279, 1280, 1283, 1284, 1285. No migration, no
+  box or print change.
+- **Services:** production api, then pos and pos-web. Nothing else.
+
+**Before asking the owner**, Agent A reports: the three staging services at the exact build; each
+ticket as passed, not provable on staging (and why) or failed; the old till screens (`09576cd73`)
+tested against the new api; the current production deploy ids for rollback; and the automated test
+result with every failure explained.
+
+**Known about the tests at `127f5a3a7`:** nine till failures come from today being Saturday (weekend
+prices). The others mostly pin wording or code these tickets replaced, and the new display and
+station routes are missing from the route lists. Agent A confirms this for the release build. Test
+corrections land on main afterwards, not in the release build.
+
+**One behaviour to state plainly:** on a till that works through its counter box, staff take a
+first-time child's photo. Today the guest can finish before that photo. In this build the form
+finishes only once the photo is in. Agent A shows what the guest sees meanwhile.
+
+**Release, only on the owner's named go:** production still at `09576cd73` on all three services;
+api at the build; `/health` and `/ready`; pos; pos-web; the till page opens in a browser and serves
+the build. No box, kiosk, printer, setting or data change.
+
+**Rollback, approved in advance:** pos and pos-web to `09576cd73` first, then the api to
+`09576cd73`. Tell the owner at once.
+
+**Tonight:** before the evening release, Agent A shows that every change in this build is also on
+main, so the evening build removes nothing.
+
 ## 0. The park is live and busy today
 
 The park opens at 10:00 on the production POS, Saturday, a busy day. Stability comes first.
