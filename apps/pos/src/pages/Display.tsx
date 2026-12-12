@@ -699,7 +699,8 @@ export default function Display() {
   }, [idleForUpdate]);
   useEffect(() => () => setDisplayIdle(false), []);
 
-  const paid = document?.stage === 'thankyou';
+  // Food and shop receipts keep the pickup code, items and payment breakdown on screen.
+  const paid = document?.stage === 'thankyou' && !isFnb && !isMerch;
   const idle = !document || document.stage === 'welcome' && !document.member && !document.prompt
     && !document.cart;
   const [thankYouUntil, setThankYouUntil] = useState(0);
