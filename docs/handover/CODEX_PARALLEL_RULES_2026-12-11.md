@@ -122,6 +122,7 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
+| B | SCRUM-1291 | packages/print/src/templates/prep.ts for the approved bar and kitchen slips. Offline proof on a separate branch. | 13:45 Bangkok |
 | A | Ten daytime fixes | Section 0c names e0a56f3fb. Keep that build running on all three staging services. CI corrections are separate. Walkthrough finished. Staging stays on this build pending the owner's decision. Agent B's release hold continues under section 0c. | 11:47 Bangkok |
 | A | SCRUM-1274, 1284, 1285, 1273 and 1280 | Isolated daytime candidate using the landed discount fix, phone History and display; docs/progress/STATUS.md for the evidence | 11:25 Bangkok |
 
