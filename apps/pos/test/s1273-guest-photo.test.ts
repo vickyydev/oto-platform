@@ -10,15 +10,17 @@ it.each([['Same photo', 'matches'], ['Take a new photo', 'new']])('shows the sav
   const generation = crypto.randomUUID();
   const received: string[] = [];
   const page = await harness.open('screen=display&short=1&guestPhoto=1', { width: 768, height: 1024 }, {
-    beforeNavigate: page => page.route(/\/api\/display\/guest-photo(?:[/?]|$)/, async route => {
-      const path = new URL(route.request().url()).pathname;
-      if (path.endsWith('/choice')) {
-        received.push(route.request().postDataJSON().choice);
-        await route.fulfill({ json: { ok: true } });
-      } else if (path.endsWith('/preview')) {
-        await route.fulfill({ json: { url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1sAAAAASUVORK5CYII=' } });
-      } else await route.fulfill({ json: { offer: { generation, choice: null } } });
-    }),
+    beforeNavigate: async page => {
+      await page.route(/\/api\/display\/guest-photo(?:[/?]|$)/, async route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.endsWith('/choice')) {
+          received.push(route.request().postDataJSON().choice);
+          await route.fulfill({ json: { ok: true } });
+        } else if (path.endsWith('/preview')) {
+          await route.fulfill({ json: { url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1sAAAAASUVORK5CYII=' } });
+        } else await route.fulfill({ json: { offer: { generation, choice: null } } });
+      });
+    },
   });
   const photo = page.getByTestId('guest-saved-photo');
   await photo.waitFor();
