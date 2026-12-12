@@ -774,6 +774,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     ignored.current = 0;
     tries.current.count = 0;
     editedVisitor.current = prompt.visitorId;
+    // A newer edit made while the previous answer is out can go as soon as staff take it.
+    if (!sendable) urgent.current = true;
     setDraft(current => {
       const next = update(current);
       if (current.contactConfirmed && (consentFormPhone(current.guardianPhone) !== consentFormPhone(next.guardianPhone)

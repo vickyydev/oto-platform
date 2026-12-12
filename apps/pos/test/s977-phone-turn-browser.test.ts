@@ -331,6 +331,9 @@ describe.skipIf(!harness)('SCRUM-975 (8): the form’s first line never runs und
             detail: `button ${Math.round(button.left)}-${Math.round(button.right)}; words ${rects.map((r) => `${Math.round(r.left)}-${Math.round(r.right)}@${Math.round(r.top)}`).join(' ')}` };
         }, word('common.changeLanguage', lang));
         expect(seen.under, `${lang}: ${seen.detail}`).toBe(false);
+        const logo = await page.locator('.df-tools img').boundingBox();
+        const firstControl = await page.locator('.df-tools button').first().boundingBox();
+        expect(logo!.x + logo!.width, `${lang} wordmark and language button`).toBeLessThanOrEqual(firstControl!.x);
         expect(seen.lines, `${lang}: ${seen.detail}`).toBe(1);
       }
     }, TAPS);
@@ -373,11 +376,13 @@ describe.skipIf(!harness)('the reconnecting notice keeps the guest controls read
             element.remove();
             const online = geometry();
             parent.insertBefore(element, form);
-            return { controls, online, offline, lines: new Set(words.map(rect => Math.round(rect.top))).size,
+            const wordmarkRight = document.querySelector('.df-tools img')!.getBoundingClientRect().right;
+            return { controls, online, offline, wordmarkRight, lines: new Set(words.map(rect => Math.round(rect.top))).size,
               textRight: Math.max(...words.map(rect => Math.round(rect.right))) };
           });
           const detail = `${lang} at ${width}: ${JSON.stringify(seen)}`;
           expect(seen.offline, detail).toEqual(seen.online);
+          expect(seen.wordmarkRight, detail).toBeLessThanOrEqual(Math.min(...seen.controls.map(control => control.left)) + 0.5);
           expect(seen.controls, detail).toHaveLength(2);
           expect(seen.controls.every(control => control.reachable && !control.overlap), detail).toBe(true);
           if (width >= 600) expect(seen.lines, detail).toBe(1);

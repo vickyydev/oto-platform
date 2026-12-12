@@ -58,6 +58,10 @@
   .df-head nav button span { display: none; }
   .df-card { gap: .46rem; margin-bottom: .55rem; }
 }
+@container (max-width: 767px) {
+  .df-tools:has(> div) { justify-content: flex-start; }
+  .df-tools:has(> div) img { max-width: calc(100% - 14.5rem); }
+}
 @media (max-width: 767px) {
   /* The toolbar ends at the header's 4.1% inset. Leave room for both translated buttons. */
   [data-testid="display-form-reconnecting"]:has(+ .df-shell) {
