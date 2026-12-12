@@ -122,4 +122,3 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
-| A | SCRUM-1264 and SCRUM-1257 staging parity | staging walk from 07:36 Bangkok. API, both POS services and Radar only. Read-only checks while the owner tests. | 07:36 |

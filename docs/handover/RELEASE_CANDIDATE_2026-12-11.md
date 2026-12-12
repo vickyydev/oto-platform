@@ -46,3 +46,11 @@ Production HR, Console and Launcher were outside today's named rollout. The conf
 The hosted CI run later failed the till browser stage. Its workspace tests, build, generated contract and migration checks passed. The first failing F&B test waited for the former capitalized pickup window and button labels. The next cases then hit the occupied disposable station. The same failure reproduced locally on the released code. Correcting the test locators and handing the test station back let the F&B scenario pass through lock, cash and pickup on that application source. The follow-up updates test fixtures only. [Original hosted run](https://github.com/vickyydev/oto-platform/actions/runs/48790742529)
 
 The owner authorized Till 1 to join the same release that evening. At 20:55 Bangkok, both boxes reported 09576cd73, active, registered, online and with no outbox items. Keepalived was active on both. The Till 1 update switched the versioned box runtime and preserved its configuration, store, printer bridges and network profiles. The previous release 22a31b22b is retained. The printer failover timer remains inactive.
+
+## Shared staging alignment, 12 December 2026
+
+The owner requested shared staging be brought up to the production fixes while manual checking was underway. On 11 December the combined build passed in isolated staging and the production rollout used that build. The shared staging applications were still on earlier revisions.
+
+At 07:46 Bangkok the staging API, both tills and Radar were live at `3d39fd83ace4746688fd529c41a4ba0c08e7d07c`. Compared with production `09576cd73a242b110eb2cf5b1c3331b9f0e7ea41`, the source difference consists of documentation and browser test files. The staging deploys were API `dep-dce9e949v7es73a9ateg`, web till `dep-dce9gq6q1p3s73dpf83g`, static till `dep-dce9gq59el5s739urej0`, and Radar `dep-dce9e95bedkc73ensn00`. The API's health check passed before the till rollout.
+
+The served till assets include Add nanny and the pickup options. Radar Today returned 200 with a staging session. For 7–11 December, Floresta and Combined each returned four payment methods, ten ranked products and three recorded customer types. The checks used read requests for business data and signed out the test sessions. The owner kept control of the manual station checks.
