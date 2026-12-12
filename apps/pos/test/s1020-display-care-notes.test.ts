@@ -377,6 +377,21 @@ describe('SCRUM-1020 (5): the till wires it', () => {
 describe('SCRUM-1020 (6): the medical notes beside the allergy line', () => {
   const INHALER = 'ZZ TEST inhaler';
 
+  it('offers a new child’s medical field only when the paired till can save it', async () => {
+    const fresh = mai({ saved: undefined, careShown: undefined });
+    const firstVisit = { agreementsOnly: undefined, familyStep: 'care' as const };
+    const older = open(promptOf({ ...firstVisit, slots: [fresh] }));
+    expect(older.byTest('consent-medical')).toHaveLength(0);
+    expect(older.byTest('consent-allergies')).toHaveLength(1);
+    older.view.unmount();
+    const current = open(promptOf({ ...firstVisit, slots: [{ ...fresh, medicalNotes: '' }] }));
+    const medical = current.byTest('consent-medical')[0]!;
+    (medical.props.onChange as (value: string) => void)(INHALER);
+    await vi.advanceTimersByTimeAsync(1_100);
+    expect(fills(current.sent).at(-1)?.slots[0]).toMatchObject({ id: fresh.id, medicalNotes: INHALER });
+    current.view.unmount();
+  });
+
   it('the display shows the medical notes to update, and the alert as a line', () => {
     const form = editCare(promptOf({ slots: [mai({ medicalNotes: INHALER, medicalAlert: true })] }), true);
     expect(form.byTest('consent-saved-medical')).toHaveLength(1);
