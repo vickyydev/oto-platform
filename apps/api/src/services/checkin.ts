@@ -54,6 +54,9 @@ import {
   type SupervisionRequirement,
 } from '@oto/shared';
 import { AppError, errors } from '../lib/errors';
+import { pgErrorOf } from '../lib/scrub';
+import { memberCacheView } from './members';
+import { recordChange } from './sync';
 import { childFoodMenu } from './child-food-menu';
 import { audit } from './audit';
 import { paidOnlineRefusal, paidOnlineStaysOf, type PaidOnlineBooking } from './booking-supervision';
@@ -241,6 +244,7 @@ export interface CheckinView {
 }
 
 export interface RegistrationView {
+  guestContact?: { changedBy: 'guest'; changedAt: string; visitOnly: boolean };
   id: string;
   branchId: string;
   memberId: string | null;
@@ -700,6 +704,52 @@ async function insertStays(
   }
 }
 
+/** Keep the display edit and its audit in the registration transaction. A unique
+ * phone collision rolls back just the profile write, including any name edit. */
+async function saveGuestContact(tx: Tx, actor: Actor, input: CreateRegistrationInput,
+  phone: string | null, now: Date): Promise<RegistrationView['guestContact']> {
+  if (!input.guestEdited?.length) return;
+  let visitOnly = false;
+  if (input.memberId) {
+    const target = and(eq(member.operatorId, actor.operatorId), eq(member.id, input.memberId), isNull(member.archivedAt));
+    const [profile] = await tx.select().from(member).where(target).for('update');
+    if (!profile) throw errors.notFound('Member not found');
+    const patch: Partial<Pick<typeof profile, 'nickname' | 'phone'>> = {};
+    if (input.guestEdited.includes('name') && input.guardianName.trim() !== profile.nickname) patch.nickname = input.guardianName.trim();
+    if (input.guestEdited.includes('phone') && phone && phone !== profile.phone) patch.phone = phone;
+    if (Object.keys(patch).length) {
+      try {
+        await tx.transaction(async savepoint => {
+          const [updated] = await savepoint.update(member).set({ ...patch, updatedAt: now }).where(target).returning();
+          await recordChange(savepoint, { operatorId: actor.operatorId, branchId: null }, {
+            scope: 'members', entityType: 'member', entityId: profile.id, payload: memberCacheView(updated!),
+          });
+          await audit.record(savepoint, { actorAccountId: actor.accountId, operatorId: actor.operatorId,
+            branchId: input.branchId, requestId: actor.requestId, action: 'member.update', entityType: 'member',
+            entityId: profile.id, before: { nickname: profile.nickname, phone: profile.phone },
+            after: { ...patch, changedBy: 'guest', registrationId: input.id } });
+        });
+      } catch (error) {
+        const cause = pgErrorOf(error);
+        if (cause?.code !== '23505' || cause.constraint !== 'member_phone_unique') throw error;
+        visitOnly = true;
+      }
+    }
+  } else if (input.guestEdited.includes('phone') && phone) {
+    const [owner] = await tx.select({ id: member.id }).from(member).where(and(eq(member.operatorId, actor.operatorId),
+      eq(member.phone, phone), isNull(member.archivedAt))).limit(1);
+    visitOnly = !!owner;
+  }
+  return { changedBy: 'guest', changedAt: now.toISOString(), visitOnly };
+}
+
+/** Read the original outcome after a lost create response. */
+export async function registrationGuestContact(db: Exec, operatorId: string, id: string) {
+  const [entry] = await db.select({ after: auditLog.after }).from(auditLog).where(and(eq(auditLog.operatorId, operatorId),
+    eq(auditLog.entityType, 'registration'), eq(auditLog.entityId, id), eq(auditLog.action, 'registration.create'))).limit(1);
+  return (entry?.after as { guestContact?: RegistrationView['guestContact'] } | null)?.guestContact;
+}
+
 /**
  * ONE REGISTRATION for the family left with the park, from the gate.
  *
@@ -786,6 +836,7 @@ export async function createRegistration(
     stationId: input.stationId ?? null,
     createdByAccountId: actor.accountId,
   };
+  const guestContact = await saveGuestContact(tx, actor, input, guardianPhone, now);
   await tx.insert(registration).values(row);
   await audit.record(tx, {
     actorAccountId: actor.accountId,
@@ -797,6 +848,7 @@ export async function createRegistration(
     requestId: actor.requestId,
     actionId: actor.actionId ?? null,
     after: {
+      ...(guestContact ? { guestContact, guestEdited: input.guestEdited } : {}),
       memberId: row.memberId,
       guardianName: row.guardianName,
       guardianPhone,
@@ -822,7 +874,7 @@ export async function createRegistration(
     await reuseRegistrationPhoto(tx, actor, written!, { children: input.photoReuse }, now);
   }
   await autoSendRegistrationContact(tx, actor, row, sms);
-  return getRegistration(tx, actor.operatorId, input.id);
+  return { ...await getRegistration(tx, actor.operatorId, input.id), ...(guestContact ? { guestContact } : {}) };
 }
 
 /** The add-sibling path: more children on a registration that is still waiting. */

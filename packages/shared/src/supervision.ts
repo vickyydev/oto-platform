@@ -516,6 +516,7 @@ export const CreateRegistrationSchema = z
     memberId: uuid.nullable().optional(),
     visitId: uuid.nullable().optional(),
     guardianName: name,
+    guestEdited: z.array(z.enum(['name', 'phone'])).min(1).max(2).optional(),
     guardianPhone: z.string().trim().max(40).nullable().optional(),
     contactChannel: z.enum(['whatsapp', 'telegram', 'line']).default('whatsapp'),
     consentAcknowledged: z.boolean(),

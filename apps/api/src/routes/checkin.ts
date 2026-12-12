@@ -26,6 +26,7 @@ import {
   checkInNow,
   checkinHistory,
   createRegistration,
+  registrationGuestContact,
   dropOffToday,
   editCheckin,
   filterBoard,
@@ -159,6 +160,9 @@ export async function checkinRoutes(app: App): Promise<void> {
       if (req.body.photoReuse && req.body.photoReuse.length > 0) {
         await req.requirePermission('pos:checkin:update', { branchId: req.body.branchId });
       }
+      if (req.body.guestEdited?.length && req.body.memberId) {
+        await req.requirePermission('pos:member:update', { branchId: req.body.branchId });
+      }
       const claim = await claimClientId(
         req.body.id,
         async (id) => (await app.db.select().from(registration).where(eq(registration.id, id)).limit(1))[0],
@@ -166,7 +170,10 @@ export async function checkinRoutes(app: App): Promise<void> {
       );
       if (claim.replay) {
         reply.header(REPLAY_HEADER, 'true');
-        return getRegistration(app.db, actor.operatorId, claim.id);
+        const existing = await getRegistration(app.db, actor.operatorId, claim.id);
+        if (!req.body.guestEdited?.length) return existing;
+        const guestContact = await registrationGuestContact(app.db, actor.operatorId, claim.id);
+        return { ...existing, ...(guestContact ? { guestContact } : {}) };
       }
       const config = await supervisionConfigOf(app.db, req.body.branchId);
       return withTx(app.db, { ...opCtx(req), branchId: req.body.branchId }, 'registration.create', (tx) =>

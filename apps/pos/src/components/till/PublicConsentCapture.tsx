@@ -1,3 +1,4 @@
+import { PairedSavedPhoto } from './GuestPhotoChoice';
 import { formatStoredPhone } from '@/lib/phoneUtils';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { CONSENT_FORM_STEPS, type ConsentAction, type ConsentFormStep, type ConsentPrompt, type FilledConsentSlot } from '@oto/shared';
@@ -359,7 +360,8 @@ export const PHOTO_TRIES = 3;
 export const SLOW_SEND_MS = 1_500;
 
 /** The public part of ConsentCapture: the family fills it; the photo and staff decisions remain at the till. */
-export function PublicConsentCapture({ prompt, busy, onAction, answerPending = busy, mirror, sendPhoto }: {
+export function PublicConsentCapture({ prompt, busy, onAction, answerPending = busy, mirror, sendPhoto, displayBearer }: {
+  displayBearer?: string;
   prompt: ConsentPrompt;
   /** The form is locked: the family pressed Done or asked something the till must answer first. */
   busy: boolean;
@@ -532,12 +534,17 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     photoIds.current.set(key, id);
     return sendPhoto!({ id, visitorId: prompt.visitorId, slotId }, dataUrl);
   };
-  const photoOf = (slot: ConsentPrompt['slots'][number]) => slot.photo === undefined ? null
+  const cameraOf = (slot: ConsentPrompt['slots'][number]) => slot.photo === undefined ? null
     : mirror ? <MirrorChildPhoto mark={slot.photo} photo={mirror.photos?.[slot.id]} />
     : takesPhotos ? <DisplayChildPhoto mark={slot.photo} presence={presence} upload={uploadFor(slot.id)}
       onStored={(fileId) => setPhotosToName((queued) => [...queued.filter((item) => item.slotId !== slot.id), { slotId: slot.id, fileId }])}
       onCameraTrouble={setCameraTrouble} trouble={cameraTrouble} />
     : null;
+  const photoOf = (slot: ConsentPrompt['slots'][number]) => <>
+    {displayBearer && slot.saved && slot.requirement !== 'none' && <PairedSavedPhoto
+      bearer={displayBearer} visitorId={prompt.visitorId} slotId={slot.id} revision={prompt.requestId} disabled={locked} />}
+    {cameraOf(slot)}
+  </>;
   /**
    * SCRUM-1020 — the form as this screen sends it: a saved child's box the
    * family emptied without their tick goes as the note the till holds (kept),
@@ -583,7 +590,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   // field) asks for nothing and sends nothing new, so an older station's
   // strict reading of the step is never tripped.
   const asksConfirm = takesContact && prompt.contactConfirmed !== undefined;
-  const contactProblem = asksConfirm ? messagingPhoneProblem(draft.guardianPhone) : null;
+  const editsContact = takesContact && !phoneFixed && prompt.consentRequired;
+  const contactProblem = asksConfirm || editsContact ? messagingPhoneProblem(draft.guardianPhone) : null;
   const receptionMustCorrectPhone = takesContact && !asksConfirm && (phoneFixed || prompt.completed)
     && messagingPhoneProblem(prompt.guardianPhone ?? '') !== null;
   const contactChannel = draft.contactChannel ?? prompt.contactChannel ?? 'whatsapp';
@@ -712,7 +720,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       ...(draft.slots[slot.id] && carePending(slot, draft.slots[slot.id]!) ? [{ step: careStep, field: fieldOf('care', slot.id) }] : []),
     ]),
     ...(prompt.consentRequired && !nameFixed && !draft.guardianName.trim() ? [{ step: 'agreements' as const, field: 'guardian' }] : []),
-    ...(asksConfirm && (contactProblem !== null || draft.contactConfirmed !== true) ? [{ step: 'agreements' as const, field: 'contact' }] : []),
+    ...((editsContact && contactProblem !== null || asksConfirm && (contactProblem !== null || draft.contactConfirmed !== true)) ? [{ step: 'agreements' as const, field: 'contact' }] : []),
     ...(prompt.consentRequired && !draft.consentAcknowledged ? [{ step: 'agreements' as const, field: 'consent' }] : []),
     ...prompt.confirmations.filter((item) => item.required && !draft.confirmations.includes(item.id))
       .map((item) => ({ step: 'agreements' as const, field: fieldOf('confirm', item.id) })),
@@ -1005,7 +1013,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
           const child = draft.slots[slot.id]!;
           return <div key={slot.id} className="rounded-3xl border border-foreground/10 bg-foreground/5 p-6 space-y-4" data-testid="consent-care">
             <div className="flex items-center gap-2 text-xl font-semibold"><Baby className="h-5 w-5" />{child.name || t('superviseConsent.thisChild')}</div>
-            {slot.photo !== undefined && <div data-answer-missing={missingField(fieldOf('photo', slot.id))} data-consent-field="">{photoOf(slot)}{needLine(fieldOf('photo', slot.id), t('dropoffForm.needPhoto'))}</div>}
+            {(slot.photo !== undefined || displayBearer && slot.saved) && <div data-answer-missing={missingField(fieldOf('photo', slot.id))} data-consent-field="">{photoOf(slot)}{needLine(fieldOf('photo', slot.id), t('dropoffForm.needPhoto'))}</div>}
             {needLine(fieldOf('care', slot.id), t('superviseConsent.careClearedLine', { name: child.name.trim() || t('superviseConsent.thisChild') }))}
             {slot.saved ? careShown(slot) ? careField(slot) : <p className="text-lg text-foreground/70">{t('superviseConsent.savedOnProfile')}</p> : <>
               <div data-consent-field="">
@@ -1036,7 +1044,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
             <Badge variant={meta.badge} className="gap-1.5 px-3 py-1.5 text-base"><Icon className="h-4 w-4" />{meta.label}</Badge>
             {meta.note && <span className="text-base font-medium text-foreground/70">{meta.note}</span>}
           </div>}
-          {slot.photo !== undefined && <div data-answer-missing={missingField(fieldOf('photo', slot.id))} data-consent-field="">{photoOf(slot)}{needLine(fieldOf('photo', slot.id), t('dropoffForm.needPhoto'))}</div>}
+          {(slot.photo !== undefined || displayBearer && slot.saved) && <div data-answer-missing={missingField(fieldOf('photo', slot.id))} data-consent-field="">{photoOf(slot)}{needLine(fieldOf('photo', slot.id), t('dropoffForm.needPhoto'))}</div>}
           {/* SCRUM-1020 — the saved child's allergy and medical notes, to update. */}
           {needLine(fieldOf('care', slot.id), t('superviseConsent.careClearedLine', { name: draft.slots[slot.id]?.name.trim() || t('superviseConsent.thisChild') }))}
           {careShown(slot) && careField(slot)}
@@ -1054,6 +1062,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
             </div> : <TouchText id="public-consent-guardian" value={draft.guardianName} maxLength={100} disabled={locked} testId="consent-guardian" keyboardLayout="latin-only"
               onChange={(guardianName) => edit((current) => ({ ...current, guardianName }))}
               placeholder={t('superviseConsent.yourFullName')} className={FIELD} />}
+            {agreementsOnly && !nameFixed && <p className="mt-2 text-base text-foreground/60">{t('guestContact.correct')}</p>}
             {needLine('guardian', t('dropoffForm.needYourName'))}</div>
           <div data-consent-field="">
             <label className="flex items-center gap-2 text-lg text-foreground/70"><Phone className="h-5 w-5" /> {t('superviseConsent.phoneNumber')}</label>
@@ -1073,8 +1082,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
               inputClassName="h-14 border-foreground/10 bg-foreground/5 px-4 text-2xl text-foreground" />}
             {/* SCRUM-857 — the family confirms that this is the number for the
                 channel they chose; a changed number or channel asks again. */}
-            {asksConfirm && contactProblem === 'empty' && <p className="mt-3 text-base text-foreground/60" data-testid="consent-contact-needed">{t('superviseConsent.phoneNeeded')}</p>}
-            {asksConfirm && contactProblem === 'invalid' && <p className="mt-3 text-base text-(--cd-amber)" data-testid="consent-contact-invalid">{t('superviseConsent.phoneInvalid')}</p>}
+            {(asksConfirm || editsContact) && contactProblem === 'empty' && <p className="mt-3 text-base text-foreground/60" data-testid="consent-contact-needed">{t('superviseConsent.phoneNeeded')}</p>}
+            {(asksConfirm || editsContact) && contactProblem === 'invalid' && <p className="mt-3 text-base text-(--cd-amber)" data-testid="consent-contact-invalid">{t('superviseConsent.phoneInvalid')}</p>}
             {asksConfirm && <label data-answer-missing={missingField('contact')} data-consent-field="" className="mt-3 flex w-full items-start gap-4 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 text-left">
               <ConsentCheckbox checked={draft.contactConfirmed === true} disabled={locked || contactProblem !== null} data-testid="public-consent-contact-confirm"
                 onCheckedChange={(value) => choose((current) => ({ ...current, contactConfirmed: value === true }))}

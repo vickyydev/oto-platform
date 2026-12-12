@@ -178,16 +178,6 @@ export function LastPhotoChoice({ slot, last, onChoice }: {
   }
   if (last?.status !== 'found') return null;
   const taken = SHORT_DATE.format(new Date(last.takenAt));
-  // The owner's two answers only: once "Take a new one" is pressed the
-  // photo is taken today, with no way back to the old one.
-  if (state === 'today') {
-    return (
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground" data-testid="last-photo-new">
-        <Camera className="h-4 w-4 shrink-0" />
-        <span>A new photo is taken today.</span>
-      </div>
-    );
-  }
   return (
     <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background/40 p-3" data-testid="last-photo-choice">
       <img src={last.url} alt={`${slot.name.trim() || 'The child'} with the guardian, ${taken}`}
@@ -199,7 +189,7 @@ export function LastPhotoChoice({ slot, last, onChoice }: {
             : `Photo from the last visit (${taken}). Does it still match the child and the guardian here?`}
         </p>
         <div className="flex flex-wrap gap-2">
-          {state === 'awaits' && (
+          {state !== 'reused' && (
             <Button size="sm" className="h-8 text-sm" onClick={() => onChoice('matches')}>
               <Check className="mr-1.5 h-3.5 w-3.5" /> Still matches
             </Button>

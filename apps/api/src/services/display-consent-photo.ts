@@ -6,6 +6,7 @@ import {
   ConsentDocumentPromptSchema, DISPLAY_CONSENT_PHOTO_MAX_BYTES, DisplayPhotoDocumentPromptSchema,
   type DisplayConsentPhotoUpload,
 } from '@oto/shared';
+import { photoOffer } from './guest-photo';
 import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
 import { claimClientId } from './client-id';
@@ -94,6 +95,10 @@ const notConfigured = (): AppError => new AppError(503, 'STORAGE_NOT_CONFIGURED'
  * display for this photo and subject.
  */
 async function formAsksPhoto(db: Db, auth: DisplayDeviceAuth, visitorId: string, slotId: string): Promise<boolean> {
+  // A physical box keeps its own document. The till explicitly granted this
+  // visitor and slot a replacement photo on the paired screen.
+  const offer = await photoOffer(db, auth.station, { visitorId, slotId });
+  if (offer && !offer.closed && offer.choice === 'new') return true;
   if (!auth.station.boxId) return false;
   const { manager } = managerForStation(db, auth.station);
   const document = await manager.open(auth.station.id);

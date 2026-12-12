@@ -151,6 +151,7 @@ interface ConsentCaptureProps {
   agreementsOnly?: boolean;
   /** SCRUM-1018 — the children whose photo staff compare or reuse on the till: no camera here. */
   photoAtTillFor?: readonly string[];
+  savedPhotoFor?: (slot: SupervisedSlot) => React.ReactNode;
   /**
    * SCRUM-1053 — THE "NO ALLERGIES OR MEDICAL NEEDS" TICK, AS ON THE DISPLAY
    * (SCRUM-1020): the note on the family's profile for a saved child. Given
@@ -289,7 +290,7 @@ export function ConsentCapture({
   parentPhoneFixed = false,
   parentNameFixed = false,
   agreementsOnly = false,
-  photoAtTillFor = [],
+  photoAtTillFor = [], savedPhotoFor,
   profileNoteOf,
   displayPhoto,
 }: ConsentCaptureProps) {
@@ -495,6 +496,7 @@ export function ConsentCapture({
               <div className="mt-5 space-y-5 border-t border-foreground/10 pt-5">
                 <div className="grid gap-5 lg:grid-cols-2">
                   {/* SCRUM-1018 — a photo staff compare or reuse on the till is not asked here. */}
+                  {savedPhotoFor?.(slot)}
                   {!photoAtTillFor.includes(slot.id) && <div>
                     <label className="flex items-center gap-2 text-lg text-foreground/70">
                       <Camera className="h-5 w-5" /> {t('superviseConsent.photoTitle')}

@@ -24,6 +24,7 @@ export interface TicketGateDraft {
   tierClaim: string | null;
   guestLanguage: GuestLanguageChoice | null;
   slots: SupervisedSlot[];
+  guestEdited?: ('name' | 'phone')[];
   parentName: string;
   parentPhone: string;
   parentChannel: ContactChannel;
