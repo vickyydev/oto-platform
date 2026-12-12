@@ -920,7 +920,12 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       setNeedFocus((count) => count + 1);
       return;
     }
-    if (doneSendable) { autoSent.current = prompt.requestId; onAction({ ...fence, action: 'done' }); return; }
+    if (doneSendable) {
+      autoSent.current = prompt.requestId;
+      setSubmittedVisitor(prompt.visitorId);
+      onAction({ ...fence, action: 'done' });
+      return;
+    }
     // The last change is on its way, or the till's copy has not caught up: Done goes when it has.
     setDoneQueued(true);
   };
@@ -1243,7 +1248,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
           disabled={locked || !!mirror} onCheckedChange={value => choose(current => ({ ...current, confirmations:
             value === true ? [...new Set([...current.confirmations, item.id])] : current.confirmations.filter(id => id !== item.id) }))} />
           {confirmationText(item, lang)}{!item.required && <small>{label('Optional')}</small>}</label>)}
-        {prompt.notSaved && <p className="df-error" role="alert">{label('Could not submit. Please retry.')}
+        {(prompt.notSaved || autoSent.current === prompt.requestId && !submitted && familyFinished) && <p className="df-error" role="alert">{label('Could not submit. Please retry.')}
           <button onClick={pressDone} disabled={busy}>{label('Retry')}</button></p>}
         {left === 0 && !prompt.staffReady && <p role="status">{t('superviseConsent.waitForTeam')}</p>}
         {slowSend && <p role="status">{t('display.sending')}</p>}
