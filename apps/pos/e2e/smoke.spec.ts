@@ -353,11 +353,12 @@ test('lock → sign in → membership lookup → child confirm → sign out', as
     await expect(page.getByText('Mali', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('Thai · verified')).toBeVisible();
     await signOut(page);
+    const idleSession = fixture.display.waitForResponse(response => response.url().endsWith('/display/session') && response.ok());
     await fixture.display.reload();
     // SCRUM-870 — the sign-out releases the lease, which returns the paired
     // display to its welcome screen: no sale on it, still this station's.
-    await expect(fixture.display.getByRole('heading', { name: 'Welcome to OTO Park', exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(fixture.display.getByRole('main')).toContainText(STATION_NAME);
+    await expect(fixture.display.getByTestId('display-waiting').getByRole('heading', { name: 'Welcome to OTO Play Park', exact: true })).toBeVisible({ timeout: 20_000 });
+    expect((await (await idleSession).json()).station.name).toBe(STATION_NAME);
     await signIn(page);
     const rejected = fixture.display.waitForResponse((response) => response.url().endsWith('/display/session') && response.status() === 401);
     await fixture.revoke();

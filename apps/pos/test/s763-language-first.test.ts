@@ -135,8 +135,8 @@ describe('the first screen of a sale is the language choice', () => {
     for (const lang of LANGUAGES.map((option) => option.code)) {
       seam.lang = lang;
       const html = draw('identify', true);
-      expect(html, lang).toContain(`<h2 class="text-5xl font-black">${tFor(lang)('display.language.title')}</h2>`);
-      for (const other of LANGUAGES.filter((option) => option.code !== lang)) {
+      expect(html, lang).toContain(`<h2 lang="en" class="text-5xl font-black">${tFor('en')('display.language.title')}</h2>`);
+      for (const other of LANGUAGES.filter((option) => option.code !== 'en')) {
         expect(html, `${lang} → ${other.code}`).toContain(`<span lang="${other.code}">`);
         expect(html, `${lang} → ${other.code}`).toContain(tFor(other.code)('display.language.title'));
       }

@@ -26,7 +26,7 @@ const ADMIN_PASSWORD = process.env.POS_E2E_ADMIN_PASSWORD ?? '';
 const STATION_NAME = 'Reception Till 1';
 /** A ZZ TEST number: the family at the counter, who is not a member. */
 const FAMILY_PHONE = '0898690001';
-const IDLE_LINE = 'Please follow the staff screen.';
+const IDLE_LINE = 'Our team will start your order in a moment.';
 
 process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
@@ -107,8 +107,10 @@ async function pairDisplay(browser: Browser, staff: Page, baseURL: string) {
     const link = await (await staff.request.get('/api/me/station/link')).json();
     expect(typeof link.stationId === 'string' && typeof link.boxId === 'string').toBe(true);
     stationId = link.stationId as string;
-    expect((await admin.put('/api/me/session/station', { data: { stationId },
-      headers: { 'Idempotency-Key': `display-hold-station-${crypto.randomUUID()}` } })).status()).toBe(200);
+    // Pair the display without taking the signed-in cashier's station.
+    const station = await admin.get(`/api/stations/${stationId}`);
+    expect(station.status()).toBe(200);
+    expect((await station.json()).station.name).toBe(STATION_NAME);
     await display.goto('/display');
     await expect(display.getByRole('heading', { name: 'Set up this display' })).toBeVisible();
     const code = await display.getByTestId('display-pairing-code').textContent();
@@ -220,7 +222,7 @@ test('three quick edits keep the order on the paired display; Today returns it t
       && response.request().method() === 'POST');
     await page.getByRole('button', { name: 'Today', exact: true }).click();
     expect((await released).status()).toBe(200);
-    await expect(display.getByRole('heading', { name: 'Welcome to OTO Park', exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(display.getByRole('heading', { name: 'Welcome to OTO Play Park', exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(display.getByText(IDLE_LINE, { exact: true })).toBeVisible();
     await expect(display.getByText('Your Order', { exact: true })).toHaveCount(0);
     await expect(display.getByRole('button', { name: 'Continue', exact: true })).toHaveCount(0);
@@ -234,7 +236,7 @@ test('three quick edits keep the order on the paired display; Today returns it t
     await expect(page.getByText('Membership Check', { exact: true })).toBeVisible({ timeout: 20_000 });
     await republished;
     await expect(display.getByTestId('language-choice')).toBeVisible({ timeout: 20_000 });
-    await expect(display.getByRole('heading', { name: 'Welcome to OTO Park', exact: true })).toHaveCount(0);
+    await expect(display.getByRole('heading', { name: 'Welcome to OTO Play Park', exact: true })).toHaveCount(0);
   } finally {
     try {
       await page.goto('about:blank').catch(() => undefined);
