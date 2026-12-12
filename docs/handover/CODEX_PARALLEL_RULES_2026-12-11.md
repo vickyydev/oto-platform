@@ -122,6 +122,7 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
+| B | SCRUM-1291 | Pending bill on confirmed till orders. Sale printing, shared sale-print document, station bridge and box queue. Offline testing only. | 12 Dec Bangkok |
 | C | SCRUM-1292 and 1293 | The drop-off form, the customer display page and the Customer screen button. File list in section 0e of the release plan of 12 December | 14:33 Bangkok |
 | A | Ten daytime fixes | Section 0c names e0a56f3fb. Keep that build running on all three staging services. CI corrections are separate. Walkthrough finished. Staging stays on this build pending the owner's decision. Agent B's release hold continues under section 0c. | 11:47 Bangkok |
 | A | SCRUM-1274, 1284, 1285, 1273 and 1280 | Isolated daytime candidate using the landed discount fix, phone History and display; docs/progress/STATUS.md for the evidence | 11:25 Bangkok |
