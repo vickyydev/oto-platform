@@ -4112,7 +4112,8 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
           }
           return { state: 'failed', errorCode, errorMessage };
         }
-        const outcome = await printing.submit({
+        const pendingBills = fromPlatform && job.kind === 'receipt' && job.data.amountDue !== undefined ? saleQueue() : null;
+        const printRequest = {
           onPrinterQueued,
           id: jobId,
           kind,
@@ -4122,7 +4123,10 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
           actionId: command.actionId,
           copies: typeof payload.copies === 'number' ? payload.copies : 1,
           ...template,
-        });
+        };
+        const outcome = pendingBills
+          ? await pendingBills.printPendingBill(printRequest, reportPrintJob)
+          : await printing.submit(printRequest);
         /**
          * The COMMAND succeeded whenever the box understood it and routed it.
          * Whether paper came out is the job's answer, on the job's row, and a

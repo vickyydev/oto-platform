@@ -45,6 +45,8 @@ import {
   newId,
   partyDepositSlipCopy,
   reprintRootOf,
+  deriveId,
+  pendingBillDocument,
   salePrintDocumentOf,
   salePrintRequests,
   supervisionBadgeOf,
@@ -241,7 +243,9 @@ export interface JobRequest {
    * SCRUM-1200 — `booking`: a party deposit's slip, naming its `party_payment` (`party-deposit-slip.ts`).
    * SCRUM-1209 — `refund`: a refund's own receipt, naming its refund; `refund_drawer`: a cash refund's drawer copy.
    */
+  pendingBill?: { id: string; document: SaleReceiptDocument };
   subjectType:
+    | 'station'
     | 'sale'
     | 'band'
     | 'sale_line'
@@ -399,7 +403,7 @@ export async function writeJob(tx: Tx, scope: JobScope, request: JobRequest, off
         .limit(1)
     : [];
   const at = new Date(scope.now.getTime() + offsetMs);
-  const id = newId();
+  const id = request.pendingBill?.id ?? newId();
   const [row] = await tx
     .insert(printJob)
     .values({
@@ -436,7 +440,7 @@ export async function writeJob(tx: Tx, scope: JobScope, request: JobRequest, off
   const callerPrints = scope.dispatch === 'caller' && request.subjectType === 'band';
   if (routed && !callerPrints) {
     await tx.insert(boxCommand).values({
-      id: newId(),
+      id: request.pendingBill?.id ?? newId(),
       boxId,
       kind: 'test_print',
       payload: {
@@ -448,6 +452,7 @@ export async function writeJob(tx: Tx, scope: JobScope, request: JobRequest, off
         copies: 1,
         /** The box fetches this job's content from the platform before it prints. */
         document: 'platform',
+        ...(request.pendingBill ? { pendingBill: request.pendingBill.document } : {}),
         subjectType: request.subjectType,
         ...(scope.saleId ? { saleId: scope.saleId } : {}),
         ...(request.reprintOf ? { reprintOf: request.reprintOf } : {}),
@@ -562,6 +567,29 @@ function noteFor(job: SalePrintJobView): string | null {
 
 async function linesOf(db: Exec, saleId: string): Promise<SaleLineRow[]> {
   return effectiveSaleLines(db, saleId);
+}
+
+export async function queueConfirmedBill(
+  tx: Tx,
+  row: SaleRow,
+  stationRow: StationRow,
+  outstanding: number,
+  scope: Pick<JobScope, 'actorAccountId' | 'actionId' | 'requestId' | 'now'>,
+): Promise<void> {
+  if (!stationRow.boxId || outstanding <= 0) return;
+  const snapshot = await salePrintSnapshotOf(tx, row);
+  const document = pendingBillDocument(snapshot, outstanding);
+  await writeJob(
+    tx,
+    { ...scope, stationRow, operatorId: row.operatorId, branchId: row.branchId, saleId: null },
+    {
+      kind: 'receipt',
+      subjectType: 'station',
+      subjectId: stationRow.id,
+      pendingBill: { id: deriveId(row.id, 'pending-bill'), document },
+    },
+    0,
+  );
 }
 
 /**
@@ -1871,6 +1899,13 @@ export async function buildPrintDocument(
    * routed to — its name, model, address, station, box and the time — rather
    * than the renderer's fixed sample (`testPageDocumentOf`).
    */
+  if (row.subjectType === 'station' && row.kind === 'receipt') {
+    const [command] = await db.select({ payload: boxCommand.payload }).from(boxCommand)
+      .where(and(eq(boxCommand.id, row.id), eq(boxCommand.boxId, boxAuth.boxId))).limit(1);
+    const data = (command?.payload as { pendingBill?: SaleReceiptDocument } | undefined)?.pendingBill;
+    if (!data?.amountDue) throw noDocument();
+    return { ...base, job: { kind: 'receipt', data } };
+  }
   if (row.subjectType === 'station' && row.kind === 'test_page') {
     const data = await testPageDocumentOf(db, row);
     if (!data) throw noDocument();

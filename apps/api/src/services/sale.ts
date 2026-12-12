@@ -162,7 +162,7 @@ import { isAdditionalBillReceipt } from './party-additional-bills';
 import { applyPartySettlementClose } from './party-settlement-close';
 import { releaseSettlementTabArrivals } from './party-tab-release';
 import { assertCartStock, assertRetailStockAtPayment, stockSharesForLines, takeStockForClose, type PrizeStockTake } from './stock';
-import { printJobsOfSale, routeSalePrinting, type SalePrintingResult } from './sale-printing';
+import { printJobsOfSale, queueConfirmedBill, routeSalePrinting, type SalePrintingResult } from './sale-printing';
 import { debitForSale, debitWalletsForSale, grantSaleCredit, grantsOfSale, type SaleWalletSelection } from './wallet';
 import type { CartBandHolderInput, CartPrepaidInput, ExtraCreditFor, WalletGrantView, WalletTenderInstruction } from '@oto/shared';
 import { BAND_FOOD_REFUSALS, normalizePhone, readGuestLanguage } from '@oto/shared';
@@ -3864,6 +3864,8 @@ function assertSameLines(
 export interface CommitSaleOptions {
   /** Online till screen that submitted a fresh sale. Box replay keeps its original authority. */
   tillSessionId?: string;
+  /** The till has confirmed this order for payment. */
+  printPendingBill?: boolean;
   promoPricing?: PromoPricing;
   /** Only a box replay selects the policy that originally priced its money. */
   replayEngineVersion?: typeof PRICING_ENGINE_VERSION | typeof LEGACY_SATANG_ENGINE_VERSION;
@@ -4812,6 +4814,11 @@ export async function commitSale(
       clock.occurredAt,
       options.printing === 'skip' ? 'file' : 'refuse',
     );
+  }
+  if (!finalising && options.printPendingBill && options.printing !== 'skip' && st) {
+    await queueConfirmedBill(tx, written, st, owedAtCommit, {
+      actorAccountId: actor.accountId, actionId: input.actionId ?? newId(), requestId: actor.requestId, now,
+    });
   }
   /**
    * S2-14a — a ฿0 close earns like any other (the credit is read from the list

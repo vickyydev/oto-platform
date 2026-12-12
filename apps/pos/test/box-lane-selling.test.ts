@@ -193,6 +193,7 @@ describe('the box lane in the sale writer', () => {
 
     const calls = bridgeCalls(seen);
     expect(calls.map((c) => c.type)).toEqual(['cart.quote', 'sale.finalise']);
+    expect(calls[0]!.payload).toMatchObject({ confirmOrder: true, saleId: rung.saleId, cart: cart() });
     const finalise = calls[1]!.payload;
     expect(finalise.saleId).toBe(rung.saleId);
     expect(finalise.staffName).toBe('Nok');

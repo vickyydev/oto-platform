@@ -696,7 +696,7 @@ export async function saleRoutes(app: App): Promise<void> {
       // operation: a sale whose lines are missing is a receipt nobody can
       // reprint and a figure nobody can explain.
       const result = await withTx(app.db, opCtx(req), 'sale.create', (tx) =>
-        commitSale(tx, actor, input, undefined, { tillSessionId: req.requireAuth().sessionId }),
+        commitSale(tx, actor, input, undefined, { tillSessionId: req.requireAuth().sessionId, printPendingBill: true }),
       ).catch(async (err: unknown) => {
         // SCRUM-740 — a second charge for a child a till sale already paid
         // for is refused inside the sale's transaction; its trail is written

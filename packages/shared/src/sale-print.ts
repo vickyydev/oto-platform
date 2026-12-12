@@ -323,6 +323,7 @@ export function foodPickupOptionsOf(lines: readonly { kind: string; payload?: un
 export interface SaleReceiptDocument {
   /** Guest sale, as distinct from a refund or account statement. */
   guestReceipt?: true;
+  amountDue?: string;
   foodPickupLabel?: string;
   childPickupReference?: string;
   childPickupTimes?: string[];
@@ -796,6 +797,28 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
     orderNote: hasFnb && snapshot.note ? snapshot.note : undefined,
     taxRows: rows.map((r) => ({ label: r.label, amount: formatTHB(r.amount), kind: r.kind })),
     copy,
+  };
+}
+
+/** Only the sale facts that belong on paper handed over before payment. */
+export function pendingBillDocument(snapshot: SalePrintSnapshot, amountDueSatang: number): SaleReceiptDocument {
+  const receipt = saleReceiptDocument(snapshot);
+  return {
+    guestReceipt: true,
+    title: 'Pending payment',
+    receiptNumber: snapshot.saleId.slice(-8).toUpperCase(),
+    dateTime: receipt.dateTime,
+    staffName: receipt.staffName,
+    taxInvoiceLines: [...receiptCompanyLines(snapshot), ...(snapshot.branchName ? [snapshot.branchName] : [])],
+    lines: receipt.lines,
+    subtotal: receipt.subtotal,
+    discounts: receipt.discounts,
+    taxRows: receipt.taxRows,
+    service: receipt.service,
+    vat: receipt.vat,
+    total: receipt.total,
+    amountDue: formatTHB(amountDueSatang),
+    orderNote: `Amount to pay: ${formatTHB(amountDueSatang)}`,
   };
 }
 

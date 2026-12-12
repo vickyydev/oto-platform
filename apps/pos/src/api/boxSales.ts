@@ -239,7 +239,7 @@ export async function rungUpOnBox(sale: Omit<BoxLaneSale, 'answer' | 'lane'>): P
   const priced = await bridgeApi.intent<{ quote: ApiSaleQuote }>(
     sale.stationId,
     BRIDGE_CART_QUOTE_INTENT,
-    sale.cart as unknown as Record<string, unknown>,
+    { ...saleBody(sale), confirmOrder: true },
   );
   const quote = priced.result!.quote;
   holdLaneSale({ ...sale, lane: 'box' });
@@ -259,7 +259,7 @@ export async function rungUpOnBox(sale: Omit<BoxLaneSale, 'answer' | 'lane'>): P
   };
 }
 
-function saleBody(sale: BoxLaneSale): Record<string, unknown> {
+function saleBody(sale: Omit<BoxLaneSale, 'answer' | 'lane'>): Record<string, unknown> {
   const staffName = bridgeStaffName();
   return {
     saleId: sale.saleId,

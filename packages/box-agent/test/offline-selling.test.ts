@@ -9,6 +9,7 @@ import {
   PRICING_ENGINE_VERSION,
   bandShortCode,
   childPickupReference,
+  deriveId,
   mintBoothCode,
   saleBandDocument,
   saleReceiptDocument,
@@ -759,12 +760,11 @@ test('a ฿0 comp closes with no tender, is numbered and banded', async () => {
     };
     const total = await quote(box, cart);
     assert.equal(total, 0);
-    const answer = await send(box, 'sale.finalise', {
-      saleId: uuidv7(),
-      actionId: 'pay-comp',
-      cart: { ...cart, expectedTotalSatang: 0 },
-      tender: null,
-    });
+    const body = { saleId: uuidv7(), actionId: 'pay-comp', cart: { ...cart, expectedTotalSatang: 0 }, tender: null };
+    const before = receipts(box);
+    await box.bridge.intent(STATION_ID, box.caller, intent('cart.quote', { ...body, confirmOrder: true }));
+    assert.equal(receipts(box), before);
+    const answer = await send(box, 'sale.finalise', body);
     assert.equal(answer.finalised, true);
     assert.equal(answer.attempt, null);
     assert.equal(answer.drawer, 'not_asked');
@@ -887,6 +887,53 @@ test('SCRUM-1265: an offline No Serve order keeps both flags, its receipt and no
       { code: 'REPRINT_NOTHING_TO_REPRINT' });
     assert.equal(box.agent.printing()!.printouts(ZZ_BAR).length, 0);
     assert.equal(box.agent.printing()!.printouts(ZZ_CHECK).length, 0);
+  } finally {
+    box.close();
+  }
+});
+
+test('order confirmation prints one pending bill before payment, including on a repeat press', async () => {
+  const box = await openSellingBox();
+  try {
+    const { body } = await ticketSale(box);
+    const before = receipts(box);
+    await quote(box, body.cart);
+    assert.equal(receipts(box), before);
+    const confirm = () => box.bridge.intent(STATION_ID, box.caller, intent('cart.quote', { ...body, confirmOrder: true }));
+    await Promise.all([confirm(), confirm()]);
+    assert.equal(receipts(box), before + 1);
+    assert.equal(await box.agent.sales()!.recorded(body.saleId), null);
+    await send(box, 'sale.finalise', body);
+    assert.equal(receipts(box), before + 2);
+    await confirm();
+    assert.equal(receipts(box), before + 2);
+  } finally {
+    box.close();
+  }
+});
+
+test('a delayed platform confirmation after an offline slip and box restart reports the same paper', async () => {
+  const box = await openSellingBox();
+  try {
+    const { body } = await ticketSale(box);
+    await box.bridge.intent(STATION_ID, box.caller, intent('cart.quote', { ...body, confirmOrder: true }));
+    const id = deriveId(body.saleId, 'pending-bill');
+    assert.equal(receipts(box), 1);
+    assert.equal(box.cloud.printResults.some(r => r.jobId === id), false);
+    await box.restart();
+    const before = receipts(box);
+    const routing = { kind: 'receipt', role: 'receipt', stationId: STATION_ID };
+    box.cloud.documents.set(id, { status: 200, body: {
+      ...routing, printJobId: id, templateId: null, templateVersion: null, reprintOf: null,
+      job: { kind: 'receipt', data: { title: 'Pending payment', amountDue: '100', total: '100', lines: [] } },
+    } });
+    box.cloud.commands.push({
+      id, kind: 'test_print', payload: { ...routing, printJobId: id, document: 'platform', subjectType: 'station' },
+      actionId: body.actionId, attempts: 1, expiresAt: null, createdAt: new Date().toISOString(),
+    });
+    assert.equal(await box.agent.runPendingCommands(), 1);
+    assert.equal(box.cloud.printResults.find(r => r.jobId === id)?.body.status, 'printed');
+    assert.equal(receipts(box), before);
   } finally {
     box.close();
   }

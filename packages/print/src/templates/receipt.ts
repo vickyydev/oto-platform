@@ -125,7 +125,7 @@ export function buildReceipt({ template, creditTemplate, data, device }: Receipt
   const registerTax = headerLines.find(isRegisterTax);
   const headerText = headerLines.filter(line => !isRegisterTax(line)).join('\n');
   const blocks: Block[] = guest
-    ? [text('oto', T.heading, 'center'), space(8), ...headerBlocks(template ? { ...template, headerText, showLogo: false } : undefined, data.title, T)]
+    ? [text('oto', T.heading, 'center'), space(8), ...headerBlocks(template ? { ...template, headerText, showLogo: false } : undefined, data.amountDue !== undefined ? 'Receipt' : data.title, T)]
     : headerBlocks(template, data.title, T);
 
   if (data.taxInvoiceLines?.length) {

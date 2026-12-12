@@ -12,6 +12,8 @@ import {
   BOX_SESSION_PREFIX,
   BRIDGE_BOOKING_INTENTS,
   BRIDGE_CART_QUOTE_INTENT,
+  pendingBillDocument,
+  deriveId,
   BridgeBookingLookupSchema,
   BridgeBookingRedeemSchema,
   PAID_ONLINE_TENDER_CODE,
@@ -1623,7 +1625,10 @@ export class StationBridge {
       if ((rec(sent?.cart)?.benefit ?? sent?.benefit) && !caller.can('pos:benefit:apply')) {
         throw new BridgeError(403, 'FORBIDDEN', 'Missing permission: pos:benefit:apply');
       }
-      const quote = await this.quote(station, intent.payload);
+      // Older boxes price this same cart envelope and ignore the confirmation flag.
+      const quote = sent?.confirmOrder === true
+        ? await this.confirmOrder(station, caller, intent.payload)
+        : await this.quote(station, intent.payload);
       return { document: await this.host.sessions.open(stationId), result: { quote } };
     }
     if (caller.kind === 'till' && intent.type === BRIDGE_WALLET_INTENTS.spend) {
@@ -2446,6 +2451,30 @@ export class StationBridge {
       });
     }
     return parsed.data;
+  }
+
+  private async confirmOrder(station: BridgeStation, caller: BridgeTillCaller, payload: StationIntent['payload']) {
+    const body = this.parse(BridgeSaleFinaliseSchema, payload);
+    const prepared = await this.prepareSale(station, caller, body);
+    if (prepared.gross > 0 && !(await this.saleQueue().recorded(body.saleId))) {
+      const snapshot: SalePrintSnapshot = {
+        ...prepared.snapshot,
+        saleId: body.saleId,
+        receiptNumber: null,
+        at: this.host.now().toISOString(),
+        tenders: [],
+        bands: [],
+      };
+      await this.saleQueue().printPendingBill({
+        id: deriveId(body.saleId, 'pending-bill'),
+        kind: 'receipt',
+        stationId: station.id,
+        role: 'receipt',
+        actionId: body.actionId,
+        job: { kind: 'receipt', data: pendingBillDocument(snapshot, prepared.gross) },
+      });
+    }
+    return prepared.pricing.quote;
   }
 
   private async sell(

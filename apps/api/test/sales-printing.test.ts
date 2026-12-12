@@ -21,6 +21,7 @@ import {
 } from '@oto/db';
 import { createBoxAgent, memoryCredentialStore, type AgentFetch } from '@oto/box-agent';
 import {
+  deriveId,
   bandShortCode,
   businessDate,
   newId,
@@ -225,6 +226,32 @@ async function saleRow(id: string) {
 }
 
 // --- Printing a ticket sale (printRouting.tsx:ticketPrintJobs) ---------------
+
+describe('a confirmed order awaiting payment', () => {
+  it('queues a single frozen unpaid bill and still issues the paid receipt at settlement', async () => {
+    const id = newId();
+    const payload = { id, stationId, memberId: jamesId,
+      lines: [{ id: newId(), packageId: twoHoursId, kids: 1, adults: 1 }] };
+    const post = () => ctx.app.inject({ method: 'POST', url: '/sales', headers: { cookie: reception }, payload });
+    const first = await post();
+    expect(first.statusCode, first.body).toBe(200);
+    expect(first.json().outstandingSatang).toBeGreaterThan(0);
+    const jobId = deriveId(id, 'pending-bill');
+    const response = await documentOf(jobId);
+    expect(response.statusCode, response.body).toBe(200);
+    const bill = response.json().job.data;
+    expect(bill.title).toBe('Pending payment');
+    expect(bill.amountDue).toBe(bill.total);
+    expect(bill.tenders).toBeUndefined();
+    expect(bill.creditVouchers).toBeUndefined();
+    expect(bill.taxInvoiceLines).not.toContain('ABBREVIATED TAX INVOICE');
+    expect((await post()).json().replay).toBe(true);
+    expect(await ctx.db.select({id: boxCommand.id}).from(boxCommand).where(eq(boxCommand.id, jobId))).toHaveLength(1);
+    const paid = await finalise(id);
+    expect(paid.printing.jobs.filter((j: {kind: string}) => j.kind === 'receipt')).toHaveLength(1);
+    expect((await documentOf(jobId)).json().job.data).toEqual(bill);
+  });
+});
 
 describe('a finalised ticket sale prints its receipt and its signed bands', () => {
   it('2 kids and 1 adult: one receipt, two kids bands, one adult band — all queued for the box', async () => {

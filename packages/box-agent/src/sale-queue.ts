@@ -24,7 +24,7 @@ import {
   type Outbox,
 } from './outbox';
 import type { PrintingController } from './printing/index';
-import { bandRoleFor, routeTo, type PrintJobOutcome } from './printing/queue';
+import { bandRoleFor, routeTo, type PrintJobOutcome, type PrintRequest } from './printing/queue';
 import type { BoxConfigBundle } from './protocol';
 import { uuidv7 } from './signing';
 import type { BoxStore, EnvelopeSealer, OutboxRecord, PrintJobRecord, QueuedFact } from './store';
@@ -321,6 +321,8 @@ export interface SaleQueue {
    * and its overlay row, `write`). The printer is touched after the commit.
    */
   issueEventBands(request: EventBandRequest): Promise<EventBandAnswer>;
+  /** Reserve one pending slip per confirmed sale, across the till and platform paths. */
+  printPendingBill(request: PrintRequest, reportExisting?: (outcome: PrintJobOutcome) => Promise<void>): Promise<PrintJobOutcome>;
   /** S2-20 E3 — fresh paper for event bands the box holds the codes of. Writes nothing else. */
   printEventBands(request: EventBandPrintRequest): Promise<{ jobs: SalePrintLogJob[]; notes: string[] }>;
 }
@@ -522,6 +524,7 @@ export function parseReceiptNumber(raw: string): { prefix: string; seq: number }
 
 export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
   const { store, boxId, outbox } = deps;
+  let pendingBillReservations = Promise.resolve();
   const crash = async (point: FinaliseCrashPoint): Promise<void> => {
     await deps.crashPoint?.(point);
   };
@@ -1375,6 +1378,40 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
       return { kid: minted!, parent, printing: { jobs: logJobs, notes } };
     },
 
+    async printPendingBill(request, reportExisting) {
+      if (!request.stationId || request.kind !== 'receipt') throw new Error('A pending bill needs a receipt station');
+      const at = deps.now().toISOString();
+      const key = `pending-bill:${request.id}`;
+      const queued: PrintJobOutcome = {
+        id: request.id, role: 'receipt', stationId: request.stationId, status: 'queued', attempts: 0,
+        deviceId: null, errorCode: null, errorMessage: null, overflow: [], elapsedMs: null,
+      };
+      const record = jobRecord(request.id, request.stationId, 'receipt', request.job, request.actionId ?? null, at);
+      record.templateId = request.templateId ?? null;
+      record.templateVersion = request.templateVersion ?? null;
+      const reservation = pendingBillReservations.then(() => store.atomically(async tx => {
+        if (reportExisting) await tx.writeRuntimeValue(boxId, `pending-bill-cloud:${request.id}`, '1', at);
+        const saved = await tx.readRuntimeValue(boxId, key);
+        if (saved) return JSON.parse(saved) as PrintJobOutcome;
+        if (tx.features().printJobs && deps.durablePrinting?.()) await tx.putPrintJob(record);
+        await tx.writeRuntimeValue(boxId, key, JSON.stringify(queued), at);
+        return null;
+      }));
+      pendingBillReservations = reservation.then(() => undefined, () => undefined);
+      const previous = await reservation;
+      if (previous) {
+        request.onPrinterQueued?.();
+        await reportExisting?.(previous);
+        return previous;
+      }
+      const printing = deps.printing();
+      const outcome: PrintJobOutcome = printing ? await printing.submit(request) : {
+        ...queued, status: 'skipped', errorCode: 'PRINTING_DISABLED', errorMessage: 'Printing is unavailable at this station',
+      };
+      await store.writeRuntimeValue(boxId, key, JSON.stringify(outcome), at);
+      return outcome;
+    },
+
     async printEventBands(request) {
       const at = deps.now().toISOString();
       const logJobs: SalePrintLogJob[] = [];
@@ -1391,6 +1428,11 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
 
     async notePrintOutcome(outcome) {
       if (!store.features().boothRuntime) return false;
+      const key = `pending-bill:${outcome.id}`;
+      if (await store.readRuntimeValue(boxId, key)) {
+        await store.writeRuntimeValue(boxId, key, JSON.stringify(outcome), deps.now().toISOString());
+        return !(await store.readRuntimeValue(boxId, `pending-bill-cloud:${outcome.id}`));
+      }
       const saleId = await store.readRuntimeValue(boxId, jobKey(outcome.id)).catch(() => null);
       if (!saleId) return false;
       const sale = await readLog(saleId);
