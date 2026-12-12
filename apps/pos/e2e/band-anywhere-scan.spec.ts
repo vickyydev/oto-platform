@@ -202,14 +202,16 @@ test('nanny pickup works from the paid addition and from the admission reprint',
   // On an unpaired till, the family gives the agreements on its half of the screen.
   await expect(form).toBeHidden();
   await page.getByTestId('customer-screen-offer').getByRole('button', { name: 'Show customer display', exact: true }).click();
-  const guestForm = page.getByTestId('consent-form-body');
-  await expect(guestForm.getByTestId('consent-ack')).toBeEnabled();
-  const agreements = guestForm.getByTestId(/^consent-(ack|confirmation|contact-confirm|allergies-none)$/);
-  for (const agreement of await agreements.all()) if (!await agreement.isChecked()) await agreement.check();
-  const continueToPayment = page.getByRole('button', { name: 'Continue to payment', exact: true });
-  const messages = await page.getByTestId('gate-scroll').getByRole('listitem').allTextContents();
-  await expect(continueToPayment, messages.join(' ')).toBeEnabled();
-  await continueToPayment.click();
+  const guestForm = page.getByTestId('display-consent');
+  await expect(guestForm.getByTestId('consent-child-name')).toHaveValue('ZZ TEST Nanny Child');
+  const contact = guestForm.getByTestId('public-consent-contact-confirm');
+  if (await contact.isVisible()) await contact.check();
+  const next = guestForm.getByRole('button', { name: /^Continue/ });
+  await next.click();
+  const noAllergies = guestForm.getByTestId('public-consent-allergies-none');
+  if (await noAllergies.isVisible()) await noAllergies.check();
+  await next.click();
+  await guestForm.getByRole('button', { name: 'Agree to all', exact: true }).click();
   const prepare = page.getByTestId('supervision-addition-continue');
   await expect(prepare).toBeVisible();
   const prepared = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === `/api/sales/${saleId}/supervision-additions`);
