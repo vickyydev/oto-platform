@@ -272,6 +272,29 @@ describe('Free Socks takes stock from the Regular Socks shelf', () => {
     expect(await socksHeld()).toBe(before);
   });
 
+  it.each([
+    ['a-socks', 'AO-SOCKS', 'Regular Socks', 5_000],
+    ['a-grip-socks', 'AO-GRIPSOCKS', 'Grip Socks', 8_000],
+  ] as const)('returns the paid till alias %s to the stock it originally took', async (alias, code, name, unitSatang) => {
+    const [item] = await ctx.db.select().from(product).where(and(eq(product.branchId, branchId), eq(product.code, code)));
+    const addOn = { id: alias, name, unitSatang, quantity: 1,
+      ...(alias === 'a-grip-socks' && { variantBreakdown: [{ variantId: 'm', variantLabel: 'M', quantity: 1 }] }) };
+    const sold = await commit([ticket([addOn])]);
+    expect(sold.statusCode, sold.body).toBe(200);
+    const saleId = sold.json().sale.id;
+    const closed = await call('POST', `/sales/${saleId}/finalise`, reception, { actionId: newId() });
+    expect(closed.statusCode, closed.body).toBe(200);
+    const [line] = await ctx.db.select().from(saleLine).where(and(eq(saleLine.saleId, saleId), eq(saleLine.productId, item!.id)));
+    expect(line?.grossSatang).toBe(unitSatang);
+    const result = await call('POST', `/sales/${saleId}/refunds`, manager,
+      { mode: 'items', lineIds: [line!.id], reason: 'ZZ TEST original sock size', actionId: newId() });
+    expect(result.statusCode, result.body).toBe(200);
+    expect(result.json().refund.lines).toMatchObject([{ saleLineId: line!.id, restock: true }]);
+    const movements = await ctx.db.select().from(stockMovement).where(eq(stockMovement.saleLineId, line!.id));
+    expect(movements.map(m => m.quantity).sort((a, b) => a - b)).toEqual([-1, 1]);
+    expect(new Set(movements.map(m => m.stockItemId)).size).toBe(1);
+  });
+
   it('the box sells it from the same shelf with the link down: one more snapshot entry, the same stock item, after the owner', async () => {
     const snapshot = await stockCacheItem(ctx.db, { boxId: newId(), operatorId, branchId });
     const onShelf = snapshot.items.filter((e) => e.stockItemId === regularItemId);

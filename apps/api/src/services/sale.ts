@@ -1188,6 +1188,7 @@ interface CatalogueLookup {
    * against these socks (`PricingContext.socks.productId`).
    */
   socksStockProductId: string | null;
+  sockAddOnStockIds: Map<string, string>;
 }
 
 /** Only a uuid can be a `pos.product` id; the prototype's are strings like `a-socks`. */
@@ -1195,19 +1196,25 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The prototype's socks add-on id, and the catalogue code it was seeded under (`seed/menu.ts`). */
 const PROTOTYPE_SOCKS_ID = 'a-socks';
-const SOCKS_CODE = 'AO-SOCKS';
+const SOCK_PRODUCT_CODES = new Map([
+  [PROTOTYPE_SOCKS_ID, 'AO-SOCKS'],
+  ['a-grip-socks', 'AO-GRIPSOCKS'],
+]);
 
-/**
- * The branch's own socks product, else the operator-wide one; null when the
- * catalogue has none (the socks then stay untracked, as an unknown add-on does).
- */
-async function socksStockProductOf(db: Exec, scope: PricingScope): Promise<string | null> {
-  const rows = await db
-    .select({ id: product.id, branchId: product.branchId })
-    .from(product)
-    .where(and(eq(product.operatorId, scope.operatorId), eq(product.code, SOCKS_CODE), isNull(product.archivedAt)));
-  const own = rows.find((r) => r.branchId === scope.branchId) ?? rows.find((r) => !r.branchId);
-  return own?.id ?? null;
+/** A legacy till prices its add-on snapshot, but stock belongs to the catalogue product at this park. */
+async function sockStockIdsOf(db: Exec, scope: PricingScope, aliases: Set<string>) {
+  const ids = new Map<string, string>();
+  const wanted = [...SOCK_PRODUCT_CODES].filter(([alias]) => aliases.has(alias));
+  if (!wanted.length) return ids;
+  const rows = await db.select({ id: product.id, code: product.code, branchId: product.branchId }).from(product)
+    .where(and(eq(product.operatorId, scope.operatorId), inArray(product.code, wanted.map(([, code]) => code)),
+      or(eq(product.branchId, scope.branchId), isNull(product.branchId)), isNull(product.archivedAt)));
+  for (const [alias, code] of wanted) {
+    const item = rows.find(row => row.code === code && row.branchId === scope.branchId)
+      ?? rows.find(row => row.code === code && row.branchId === null);
+    if (item) ids.set(alias, item.id);
+  }
+  return ids;
 }
 
 async function loadCatalogue(
@@ -1277,13 +1284,12 @@ async function loadCatalogue(
     }
   }
 
-  const socksStockProductId =
-    input.socks?.addOnId === PROTOTYPE_SOCKS_ID &&
-    (input.lines ?? []).some((l) => (l.socks ?? 0) > 0)
-      ? await socksStockProductOf(db, scope)
-      : null;
-
-  return { packages, products, socksStockProductId };
+  const aliases = new Set((input.lines ?? []).flatMap(line => (line.addOns ?? []).map(addOn => addOn.id)));
+  const regularSocks = input.socks?.addOnId === PROTOTYPE_SOCKS_ID && (input.lines ?? []).some(line => (line.socks ?? 0) > 0);
+  if (regularSocks) aliases.add(PROTOTYPE_SOCKS_ID);
+  const sockAddOnStockIds = await sockStockIdsOf(db, scope, aliases);
+  const socksStockProductId = regularSocks ? sockAddOnStockIds.get(PROTOTYPE_SOCKS_ID) ?? null : null;
+  return { packages, products, socksStockProductId, sockAddOnStockIds };
 }
 
 /**
@@ -1905,7 +1911,7 @@ export async function priceCart(
       price: socksProduct?.row.priceSatang ?? input.socks?.unitSatang ?? 0,
       label: socksProduct?.row.name ?? input.socks?.label ?? 'Socks',
       // SCRUM-768 — socks named by the prototype's id are the branch's socks
-      // product (`socksStockProductOf`), so a free Regular Socks Admin saved
+      // product (`sockStockIdsOf`), so a free Regular Socks Admin saved
       // on the ticket under that product comes off the counter's socks. The
       // price stays the till's, as before.
       ...(!socksProduct && catalogue.socksStockProductId ? { productId: catalogue.socksStockProductId } : {}),
@@ -2780,7 +2786,7 @@ function buildPricedLines(
         : kind === 'socks'
           ? (catalogue.products.get(ctx.socks.addOnId)?.row.id ?? catalogue.socksStockProductId)
           : kind === 'addon' && row
-            ? (catalogue.products.get(row.key)?.row.id ?? null)
+            ? (catalogue.products.get(row.key)?.row.id ?? catalogue.sockAddOnStockIds.get(row.key) ?? null)
             : null;
     const pkg = cartLine ? catalogue.packages.get(cartLine.packageId) : undefined;
     const freeAdults = row?.key === 'adults-free' ? row.quantity : 0;
