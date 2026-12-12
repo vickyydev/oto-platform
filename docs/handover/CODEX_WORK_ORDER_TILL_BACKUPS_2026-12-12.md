@@ -1,6 +1,19 @@
-# Work order for Agent B: two backup ticket stations (SCRUM-1290)
+# Work order for Agent C: two backup ticket stations (SCRUM-1290)
 
-12 December 2026, 12:42. Owner's request, given to Agent B.
+12 December 2026, 12:42. Owner's request. A separate new chat, **Agent C**,
+does this and nothing else. Agents A and B keep their own work.
+
+## Start here if you are new
+
+- Read `AGENTS.md`, sections 0, 0c and 0d of `CODEX_RELEASE_PLAN_2026-12-12.md`, the claims table in
+  `CODEX_PARALLEL_RULES_2026-12-11.md`, then this file. Nothing else is needed.
+- The park is open and selling on production. Two other agents are working. Never touch their
+  folders, branches or tickets, and never deploy anything.
+- The owner's main project folder is old and has local files. Use it only to run the helper scripts
+  (they find their sign-in settings there). Never reset, pull, switch or clean it.
+- Work in your own worktree, made at `09576cd73`, with the packages installed there.
+- Never print a setting, password, connection string, address or a person's details.
+- Repository commits: `CONTRIBUTING.md`, with no attribution lines. Never force-push.
 
 ## What the owner wants
 
@@ -46,8 +59,8 @@ Checked in the live code (`09576cd73`):
      offline credit limit. Copy **no** display pairing and create none.
 2. **Walk on staging, no deploy.** At the till station "ZZ TEST SCRUM-718 path", confirm first that no
    display is connected. At iPad mini size, sell one ticket with a new ZZ TEST child, **cash only**:
-   the guest steps open on the same screen, the sale finishes, and no other station changes. Agent A
-   also uses staging today, so agree the time in the claims table. No F&B or Shop charge, no reprint.
+   the guest steps open on the same screen, the sale finishes, and no other station changes. Staging
+   runs Agent A's build today: leave it as it is, and add a claims row with your time first. No F&B or Shop charge, no reprint.
 3. **Rehearse on production (nothing is written).** Run the tool without `--apply`. Open the database
    access just before and remove it straight after, also when the script fails. Run the removal by
    its full path and read back **0 entries**.

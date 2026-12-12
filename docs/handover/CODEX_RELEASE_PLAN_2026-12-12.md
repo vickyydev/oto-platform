@@ -124,8 +124,8 @@ main, so the evening build removes nothing.
 
 ## 0d. Two backup ticket stations (owner, 12 Dec 12:38)
 
-SCRUM-1290, **Agent B**: "Till 1 backup" and "Till 2 backup" for a spare iPad when reception is busy.
-Settings only, no release. Work order: `CODEX_WORK_ORDER_TILL_BACKUPS_2026-12-12.md`. Agent B rehearses
+SCRUM-1290, **Agent C, a separate chat**: "Till 1 backup" and "Till 2 backup" for a spare iPad when reception is busy.
+Settings only, no release. Work order: `CODEX_WORK_ORDER_TILL_BACKUPS_2026-12-12.md`. Agent C rehearses
 and reports; production only on the owner's go, and never while Agent A's release is running.
 
 ## 0. The park is live and busy today
