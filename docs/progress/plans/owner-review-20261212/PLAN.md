@@ -1,4 +1,4 @@
-# Owner's till review, 12 December 2026 (SCRUM-1271 to SCRUM-1279)
+# Owner's till review, 12 December 2026 (SCRUM-1271 to SCRUM-1280)
 
 **State:** recorded and planned only. Nothing is built until the owner approves. Points 1–8 were
 seen on staging, point 9 on the F&B payment screen. Pictures (personal details blacked out) are
@@ -25,4 +25,5 @@ on each Jira ticket.
 - Refund items: `refundItemOptions` used by `apps/pos/src/components/history/SaleDetail.tsx`, `RefundModal.tsx`.
 - Confirmation texts: the park's supervision policy (`packages/shared/src/supervision.ts` defaults), printed as stored.
 - Add nanny: `apps/pos/src/components/history/SupervisionAdditions.tsx`, `OrderEdit.tsx`; age check in `apps/api/src/services/sale-supervision-additions.ts`.
+- Locked guardian name and phone: `ConsentCapture.tsx` (~line 139, 634), `PublicConsentCapture.tsx` (~line 1019).
 - Credit button: `apps/pos/src/components/fnb/FnbPayment.tsx` renders `OrderCreditBands` inside the method grid.

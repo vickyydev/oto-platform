@@ -11,7 +11,7 @@ Two agents work in parallel:
 
 | Agent | Owns | Services it deploys |
 |---|---|---|
-| **A, tills** | Part 2: SCRUM-1279, 1271, 1274, 1262, 1272, 1273, 1277, 1278, 1276, 1275 | staging api, pos, pos-web (and radar if touched) |
+| **A, tills** | Part 2: SCRUM-1279, 1271, 1274, 1262, 1272, 1273, 1280, 1277, 1278, 1276, 1275 | staging api, pos, pos-web (and radar if touched) |
 | **B, alignment** | Part 1: HR line into main, staging OTO App, the alignment report | staging oto-app only |
 
 ## Part 1 (Agent B): bring the production HR line into main without losing anything
@@ -75,6 +75,7 @@ and each Jira ticket. Pictures are on the tickets. Order (production layout bug 
 | 4 | SCRUM-1262 Add time note contradicts Pay later | all (wording) | — |
 | 5 | SCRUM-1272 move on after the last Confirm | scroll-to-missing and outline | pause length |
 | 6 | SCRUM-1273 guest sees saved photo, form finishes itself | guest choice on display, auto-finish, wording | can staff still change it; pause |
+| 6b | SCRUM-1280 guest corrects own name and phone (owner changes the 19 Nov "only staff" rule) | editable fields on the display, saved to the member with who/when, staff see "changed by the guest" | phone replaces profile number or only this visit; number owned by another member |
 | 7 | SCRUM-1277 confirmations translated | built-in translations of the three standard lines, Admin per-language fields, English fall-back | who checks the wording before production |
 | 8 | SCRUM-1278 Add nanny on every order | visible on every order with reason + next step; age checked before the form | no-child-ticket offer; manager age override |
 | 9 | SCRUM-1276 refund parts of a ticket | paid parts refundable alone, child ticket takes its add-ons, VAT per part | drop-off refund after check-in; socks back to stock |

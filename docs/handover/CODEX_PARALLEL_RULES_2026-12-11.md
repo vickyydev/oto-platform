@@ -126,4 +126,4 @@ attached. Never Done.
 
 ## 12 December 2026 update
 
-New work order: [CODEX_WORK_ORDER_ALIGN_AND_REVIEW_2026-12-12.md](CODEX_WORK_ORDER_ALIGN_AND_REVIEW_2026-12-12.md). Agent A (tills) claims SCRUM-1262, 1271–1279 and their POS/API files; Agent B (alignment) claims `apps/oto-app/**`, the HR merge and the staging oto-app service. Earlier claims for finished tickets are released.
+New work order: [CODEX_WORK_ORDER_ALIGN_AND_REVIEW_2026-12-12.md](CODEX_WORK_ORDER_ALIGN_AND_REVIEW_2026-12-12.md). Agent A (tills) claims SCRUM-1262, 1271–1280 and their POS/API files; Agent B (alignment) claims `apps/oto-app/**`, the HR merge and the staging oto-app service. Earlier claims for finished tickets are released.
