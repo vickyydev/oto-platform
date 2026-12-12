@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConsentActionSchema, ConsentPromptSchema, consentActionAllowed, type ConsentAction, type ConsentFormStep, type ConsentPrompt } from '@oto/shared';
-import { PhoneInput } from '@/components/shared/PhoneInput';
+import { ChannelSelector } from '@/components/shared/PhoneInput';
 import { LIVE_FILL_MAX_MS, LIVE_FILL_MS, PublicConsentCapture, mergeConsentDraft } from '@/components/till/PublicConsentCapture';
 import { renderHook } from './support/hooks';
 
@@ -59,14 +59,15 @@ function open(initial: Props) {
   const root = () => view.result.current as Element;
   const all = () => elements(view.result.current);
   const byId = (id: string) => all().find((node) => node.props.id === id);
-  const button = (label: string) => all().find((node) => words(node.props.children) === label && typeof node.props.onClick === 'function');
+  const button = (label: string) => all().find((node) => node.type === 'button' && words(node.props.children).startsWith(label));
   const set = (next: Partial<Props>) => { props = { ...props, ...next }; view.rerender(props); };
   const fills = () => sent.filter((action): action is Extract<ConsentAction, { action: 'fill' }> => action.action === 'fill');
   return {
     view, sent, fills, all, byId, button, set, root,
     press: (label: string) => (button(label)!.props.onClick as () => void)(),
     type: (id: string, value: string) => (byId(id)!.props.onChange as (v: string) => void)(value),
-    phone: () => all().find((node) => node.type === PhoneInput) as Element | undefined,
+    childName: (index: number) => all().filter(node => node.props.testId === 'consent-child-name')[index]!,
+    channel: () => all().find(node => node.type === ChannelSelector)!,
     testId: (testId: string) => all().find((node) => node.props['data-testid'] === testId) as Element | undefined,
     blur: () => (root().props.onBlurCapture as () => void)(),
     /** The till's newer copy of the form, under a new request. */
@@ -77,21 +78,21 @@ function open(initial: Props) {
 
 describe('the family’s screen sends the form as they type', () => {
   it('a typed name reaches the till a moment after they stop, without Continue', () => {
-    const form = open({ prompt: promptOf({ familyStep: 'agreements' }) });
+    const form = open({ prompt: promptOf({ familyStep: 'children' }) });
     form.type('public-consent-guardian', 'ZZ TEST Ploy');
     expect(form.fills()).toHaveLength(0);
     vi.advanceTimersByTime(LIVE_FILL_MS - 1);
     expect(form.fills()).toHaveLength(0);
     vi.advanceTimersByTime(1);
     expect(form.fills()).toHaveLength(1);
-    expect(form.fills()[0]).toMatchObject({ guardianName: 'ZZ TEST Ploy', step: 'agreements', requestId: 'zz-live-1' });
+    expect(form.fills()[0]).toMatchObject({ guardianName: 'ZZ TEST Ploy', step: 'children', requestId: 'zz-live-1' });
     const parsed = ConsentActionSchema.parse(form.fills()[0]);
     expect(consentActionAllowed(promptOf(), parsed)).toBe(true);
     form.view.unmount();
   });
 
   it('while they keep typing, the form goes at the latest every second', () => {
-    const form = open({ prompt: promptOf({ familyStep: 'agreements' }) });
+    const form = open({ prompt: promptOf({ familyStep: 'children' }) });
     const name = 'ZZ TEST Ploy Smith';
     for (let at = 1; at <= name.length; at += 1) {
       form.type('public-consent-guardian', name.slice(0, at));
@@ -104,7 +105,7 @@ describe('the family’s screen sends the form as they type', () => {
   });
 
   it('a box losing focus sends at once', () => {
-    const form = open({ prompt: promptOf({ familyStep: 'agreements' }) });
+    const form = open({ prompt: promptOf({ familyStep: 'children' }) });
     form.type('public-consent-guardian', 'ZZ TEST P');
     form.blur();
     expect(form.fills()).toHaveLength(1);
@@ -113,13 +114,13 @@ describe('the family’s screen sends the form as they type', () => {
   });
 
   it('a choice (a tick, the channel) goes at once', () => {
-    const form = open({ prompt: promptOf({ familyStep: 'agreements', guardianName: 'ZZ TEST Ploy' }) });
-    (form.testId('public-consent-ack')!.props.onCheckedChange as (v: boolean) => void)(true);
+    const form = open({ prompt: promptOf({ familyStep: 'children', guardianName: 'ZZ TEST Ploy' }) });
+    (form.testId('public-consent-contact-confirm')!.props.onCheckedChange as (v: boolean) => void)(true);
     vi.advanceTimersByTime(0);
     expect(form.fills()).toHaveLength(1);
-    expect(form.fills()[0]).toMatchObject({ consentAcknowledged: true });
-    form.till({ requestId: 'zz-live-2', consentAcknowledged: true });
-    (form.phone()!.props.onChannelChange as (v: string) => void)('telegram');
+    expect(form.fills()[0]).toMatchObject({ contactConfirmed: true });
+    form.till({ requestId: 'zz-live-2', contactConfirmed: true });
+    (form.channel().props.onChange as (v: string) => void)('telegram');
     vi.advanceTimersByTime(0);
     expect(form.fills()).toHaveLength(2);
     expect(form.fills()[1]).toMatchObject({ contactChannel: 'telegram', requestId: 'zz-live-2' });
@@ -127,23 +128,23 @@ describe('the family’s screen sends the form as they type', () => {
   });
 
   it('the step goes with the fill, so the till follows the family from step to step', () => {
-    const form = open({ prompt: promptOf() });
-    form.press('common.continue');
+    const form = open({ prompt: promptOf({ guardianName: 'ZZ TEST Ploy', contactConfirmed: true }) });
+    form.press('Continue');
     expect(form.fills()).toHaveLength(1);
     expect(form.fills()[0]).toMatchObject({ step: 'care' });
     form.till({ requestId: 'zz-live-2', familyStep: 'care' });
-    form.press('common.continue');
+    form.press('Continue');
     expect(form.fills()[1]).toMatchObject({ step: 'agreements', requestId: 'zz-live-2' });
     form.till({ requestId: 'zz-live-3', familyStep: 'agreements' });
-    form.press('common.back');
+    form.press('Back');
     expect(form.fills()[2]).toMatchObject({ step: 'care', requestId: 'zz-live-3' });
     form.view.unmount();
   });
 
   it('sends no step to a till (or through a station) that does not follow it', () => {
-    const form = open({ prompt: promptOf({ familyStep: undefined }) });
-    form.press('common.continue');
-    form.press('common.continue');
+    const form = open({ prompt: promptOf({ guardianName: 'ZZ TEST Earlier', contactConfirmed: true, familyStep: undefined }) });
+    form.press('Continue');
+    form.press('Back');
     expect(form.fills()).toHaveLength(0);
     form.type('public-consent-guardian', 'ZZ TEST Ploy');
     vi.advanceTimersByTime(LIVE_FILL_MS);
@@ -153,7 +154,7 @@ describe('the family’s screen sends the form as they type', () => {
   });
 
   it('one answer at a time: the form stays open meanwhile, and the newest goes once the till has taken the last', () => {
-    const form = open({ prompt: promptOf({ familyStep: 'agreements' }) });
+    const form = open({ prompt: promptOf({ familyStep: 'children' }) });
     form.type('public-consent-guardian', 'ZZ TEST P');
     vi.advanceTimersByTime(LIVE_FILL_MS);
     expect(form.fills()).toHaveLength(1);
@@ -163,7 +164,7 @@ describe('the family’s screen sends the form as they type', () => {
     vi.advanceTimersByTime(5_000);
     expect(form.fills()).toHaveLength(1);
     // The till took the first: its copy comes back with it, and the newest goes.
-    form.set({ answerPending: false, prompt: promptOf({ requestId: 'zz-live-2', guardianName: 'ZZ TEST P', familyStep: 'agreements' }) });
+    form.set({ answerPending: false, prompt: promptOf({ requestId: 'zz-live-2', guardianName: 'ZZ TEST P', familyStep: 'children' }) });
     expect(form.byId('public-consent-guardian')!.props.value).toBe('ZZ TEST Ploy');
     vi.advanceTimersByTime(LIVE_FILL_MS);
     expect(form.fills()).toHaveLength(2);
@@ -173,8 +174,8 @@ describe('the family’s screen sends the form as they type', () => {
 
   it('two children: both are sent, each as typed', () => {
     const form = open({ prompt: twoChildren() });
-    form.type('consent-child-0', 'ZZ TEST Mai');
-    form.type('consent-child-1', 'ZZ TEST Nok');
+    (form.childName(0).props.onChange as (name: string) => void)('ZZ TEST Mai');
+    (form.childName(1).props.onChange as (name: string) => void)('ZZ TEST Nok');
     vi.advanceTimersByTime(LIVE_FILL_MS);
     expect(form.fills()).toHaveLength(1);
     expect(form.fills()[0]!.slots.map((slot) => slot.name)).toEqual(['ZZ TEST Mai', 'ZZ TEST Nok']);
@@ -182,16 +183,16 @@ describe('the family’s screen sends the form as they type', () => {
   });
 
   it('a display that re-pairs mid-form opens on the step the till last heard, with what the till holds', () => {
-    const form = open({ prompt: promptOf({ familyStep: 'agreements', guardianName: 'ZZ TEST Ploy' }) });
+    const form = open({ prompt: promptOf({ familyStep: 'children', guardianName: 'ZZ TEST Ploy' }) });
     expect(form.byId('public-consent-guardian')!.props.value).toBe('ZZ TEST Ploy');
-    expect(form.text()).toContain('superviseConsent.stepOf:3,3');
+    expect(form.text()).toContain('Tell us about your child');
     vi.advanceTimersByTime(5_000);
     expect(form.fills()).toHaveLength(0);
     form.view.unmount();
   });
 
   it('a fill the till takes but does not keep is not sent for ever', () => {
-    const form = open({ prompt: promptOf({ familyStep: 'agreements' }) });
+    const form = open({ prompt: promptOf({ familyStep: 'children' }) });
     form.type('public-consent-guardian', 'ZZ TEST Ploy');
     // The till answers every fill with a new copy that still holds the old value.
     for (let round = 2; round < 12; round += 1) {
@@ -272,7 +273,7 @@ describe('who wins a field (`mergeConsentDraft`)', () => {
   });
 
   it('on the screen: a staff change of the number clears the family’s tick, and the next fill sends it unconfirmed', () => {
-    const form = open({ prompt: promptOf({ familyStep: 'agreements' }) });
+    const form = open({ prompt: promptOf({ familyStep: 'children' }) });
     (form.testId('public-consent-contact-confirm')!.props.onCheckedChange as (v: boolean) => void)(true);
     vi.advanceTimersByTime(0);
     expect(form.fills().at(-1)).toMatchObject({ guardianPhone: START, contactConfirmed: true });
@@ -287,7 +288,7 @@ describe('who wins a field (`mergeConsentDraft`)', () => {
   });
 
   it('on the screen: so does a staff change of the channel', () => {
-    const form = open({ prompt: promptOf({ familyStep: 'agreements' }) });
+    const form = open({ prompt: promptOf({ familyStep: 'children' }) });
     (form.testId('public-consent-contact-confirm')!.props.onCheckedChange as (v: boolean) => void)(true);
     vi.advanceTimersByTime(0);
     form.type('public-consent-guardian', 'ZZ TEST Ploy');
@@ -299,7 +300,7 @@ describe('who wins a field (`mergeConsentDraft`)', () => {
   });
 
   it('on the screen: a staff edit before the family’s fill arrived is shown, and their stale typing is never sent over it', () => {
-    const form = open({ prompt: promptOf({ familyStep: 'agreements' }) });
+    const form = open({ prompt: promptOf({ familyStep: 'children' }) });
     form.type('public-consent-guardian', 'ZZ TEST Pl');
     vi.advanceTimersByTime(LIVE_FILL_MS);
     form.type('public-consent-guardian', 'ZZ TEST Plo');
@@ -314,35 +315,35 @@ describe('who wins a field (`mergeConsentDraft`)', () => {
 
 describe('the till’s copy of the family’s screen (`mirror`)', () => {
   it('is the same form, as the till holds it, on the step the family is on, and sends nothing', () => {
-    const prompt = promptOf({ guardianName: 'ZZ TEST Ploy', familyStep: 'agreements', requestId: 'staff-mirror' });
+    const prompt = promptOf({ guardianName: 'ZZ TEST Ploy', contactConfirmed: true, familyStep: 'agreements', requestId: 'staff-mirror' });
     expect(ConsentPromptSchema.safeParse(prompt).success).toBe(true);
     const form = open({ prompt, mirror: { step: 'agreements' } });
     expect(form.root().props['data-testid']).toBe('consent-mirror');
     expect(form.root().props.inert).toBeUndefined();
     expect(form.root().props.onBlurCapture).toBeUndefined();
-    expect(form.text()).toContain('superviseConsent.mirrorFilling');
-    expect(form.byId('public-consent-guardian')!.props.value).toBe('ZZ TEST Ploy');
-    expect(form.text()).toContain('superviseConsent.stepOf:3,3');
+    expect(form.text()).toContain('One last step');
+    expect(form.testId('public-consent-ack')!.props.disabled).toBe(true);
     vi.advanceTimersByTime(5_000);
     expect(form.sent).toHaveLength(0);
     form.view.unmount();
   });
 
   it('follows the till’s state as the family’s fills arrive, step by step, with what they still need to do', () => {
-    const form = open({ prompt: twoChildren({ requestId: 'staff-mirror' }), mirror: { step: 'children' } });
-    expect(form.text()).toContain('superviseConsent.nameAndAgeFirst');
+    const familyView = { step: 'children' as const, anchor: null, offset: 0, progress: 0, active: null, warnings: true };
+    const form = open({ prompt: twoChildren({ requestId: 'staff-mirror', familyView }), mirror: { step: 'children' } });
+    expect(form.testId('consent-need-name')).toBeDefined();
     const named = [child('a'), child('b', { name: 'ZZ TEST Nok', ageYears: 4, allergiesMedical: 'ZZ TEST eggs' })];
-    form.set({ prompt: twoChildren({ requestId: 'staff-mirror', slots: named }) });
-    expect(form.byId('consent-child-0')!.props.value).toBe('ZZ TEST Mai');
-    expect(form.byId('consent-child-1')!.props.value).toBe('ZZ TEST Nok');
-    expect(form.text()).not.toContain('superviseConsent.nameAndAgeFirst');
+    form.set({ prompt: twoChildren({ requestId: 'staff-mirror', slots: named, familyView }) });
+    expect(form.childName(0).props.value).toBe('ZZ TEST Mai');
+    expect(form.childName(1).props.value).toBe('ZZ TEST Nok');
+    expect(form.testId('consent-need-name')).toBeUndefined();
     form.set({ mirror: { step: 'care' } });
     expect(form.all().filter((node) => node.props['data-testid'] === 'consent-care')).toHaveLength(2);
     expect(form.all().some((node) => node.props.value === 'ZZ TEST eggs')).toBe(true);
-    form.set({ mirror: { step: 'agreements' }, prompt: twoChildren({ requestId: 'staff-mirror', guardianPhone: '+6621234567', slots: named }) });
+    form.set({ mirror: { step: 'children' }, prompt: twoChildren({ requestId: 'staff-mirror', guardianPhone: '+6621234567', slots: named, familyView }) });
     // The validation the family is seeing: this number cannot take messages.
-    expect(form.testId('consent-contact-invalid')).toBeDefined();
-    expect(form.testId('public-consent-ack')!.props.checked).toBe(false);
+    expect(form.testId('consent-need-contact')).toBeDefined();
+    expect(form.testId('public-consent-ack')).toBeUndefined();
     expect(form.sent).toHaveLength(0);
     form.view.unmount();
   });
@@ -351,7 +352,7 @@ describe('the till’s copy of the family’s screen (`mirror`)', () => {
     const form = open({ prompt: promptOf({ requestId: 'staff-mirror', familyStep: undefined }), mirror: { step: null } });
     expect(form.all().some((node) => node.props['data-testid'] === 'consent-child')).toBe(true);
     expect(form.all().some((node) => node.props['data-testid'] === 'consent-care')).toBe(true);
-    expect(form.byId('public-consent-guardian')).toBeDefined();
+    expect(form.byId('guardian-staff-mirror')).toBeDefined();
     form.view.unmount();
   });
 
@@ -359,7 +360,8 @@ describe('the till’s copy of the family’s screen (`mirror`)', () => {
     const form = open({ prompt: promptOf({ requestId: 'staff-mirror', guardianName: 'ZZ TEST Ploy', consentAcknowledged: true, contactConfirmed: true,
       confirmations: [{ id: 'pickup', text: 'ZZ TEST pick-up', required: true, acknowledged: true }], staffReady: true, canContinue: true, completed: true }),
     mirror: { step: 'agreements' } });
-    expect(form.text()).toContain('superviseConsent.waitForTeam');
+    expect(form.testId('consent-finished')).toBeDefined();
+    expect(form.text()).toContain('Your details have been sent to reception.');
     form.view.unmount();
   });
 });
