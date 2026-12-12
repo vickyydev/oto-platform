@@ -122,6 +122,7 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
+| A | SCRUM-1274, SCRUM-1285 and evening till tickets | Staging API and both tills from 10:36. First staging walk from 10:43 to 11:00 Bangkok, or an earlier finish. | 10:36 Bangkok |
 
 
 ## 12 December 2026 update
