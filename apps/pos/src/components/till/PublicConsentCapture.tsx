@@ -1231,10 +1231,10 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
           {slot.saved ? careShown(slot) ? careField(slot) : <p>{t('superviseConsent.savedOnProfile')}</p> : <>
             <label className="df-allergy-label">{label('Dietary / Allergic notes')}</label>
             <FormText placeholder={t('superviseConsent.allergiesPlaceholder')} value={draft.slots[slot.id]!.allergiesMedical} maxLength={500} multiline disabled={locked || readOnly}
-              testId="consent-allergies" onChange={allergiesMedical => setChild(slot.id, { allergiesMedical })} />
+              testId="consent-allergies" keyboardLayout="latin-first" onChange={allergiesMedical => setChild(slot.id, { allergiesMedical })} />
             {slot.medicalNotes !== undefined && <><label className="df-medical-label">{label('Medical / Behavioural notes')}</label>
               <FormText value={draft.slots[slot.id]!.medicalNotes ?? ''} maxLength={500} multiline disabled={locked || readOnly}
-                testId="consent-medical" onChange={medicalNotes => setChild(slot.id, { medicalNotes })} /></>}</>}
+                testId="consent-medical" keyboardLayout="latin-first" onChange={medicalNotes => setChild(slot.id, { medicalNotes })} /></>}</>}
           {needLine(fieldOf('care', slot.id), t('superviseConsent.careClearedLine', { name: slot.name }))}</section>)}
         {!reviewEdit && foodCard}
       </>}

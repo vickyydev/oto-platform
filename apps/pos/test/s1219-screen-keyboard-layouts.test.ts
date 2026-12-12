@@ -316,10 +316,12 @@ describe('each field asks for its layout', () => {
     expect(half.match(/keyboardLayout="latin-only"/g)).toHaveLength(2);
     expect(half.match(/keyboardLayout="latin-first"/g)).toHaveLength(2);
     const display = src('components/till/PublicConsentCapture.tsx');
-    expect(display.match(/keyboardLayout="latin-only"/g)).toHaveLength(2);
-    expect(display.match(/keyboardLayout="latin-first"/g)).toHaveLength(4);
+    const fields = display.match(/<FormText\b[\s\S]*?\/>/g) ?? [];
     for (const id of ['consent-child-name', 'consent-guardian']) {
-      expect(display, id).toMatch(new RegExp(`testId="${id}" keyboardLayout="latin-only"`));
+      expect(fields.find(field => field.includes(`testId="${id}"`)), id).toContain('keyboardLayout="latin-only"');
+    }
+    for (const id of ['consent-allergies', 'consent-medical', 'consent-saved-allergies', 'consent-saved-medical']) {
+      expect(fields.find(field => field.includes(`testId="${id}"`)), id).toContain('keyboardLayout="latin-first"');
     }
   });
 });
