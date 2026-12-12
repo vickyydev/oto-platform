@@ -138,23 +138,19 @@ describe('the touch text box', () => {
 describe('the paired display’s care step', () => {
   const prompt: ConsentPrompt = {
     kind: 'consent', requestId: 'zz-893', visitorId: 'zz-893-visitor',
-    slots: [{ id: 'a', name: 'ZZ TEST Mai', ageYears: 6, requirement: 'drop_off', dateOfBirth: null, allergiesMedical: '', foodRestrictions: '' }],
+    slots: [{ id: 'a', name: 'ZZ TEST Mai', ageYears: 6, requirement: 'drop_off', dateOfBirth: null, allergiesMedical: '', foodRestrictions: '', medicalNotes: '' }],
     guardianName: '', guardianPhone: '+66898930001', contactChannel: 'whatsapp', contactConfirmed: false, familyStep: 'care',
     consentRequired: true, consentAcknowledged: false, confirmations: [],
     staffReady: false, canContinue: false, completed: false,
   };
 
-  it('draws the allergies box and the dietary box as touch text boxes, the allergies one with its lines', () => {
+  it('offers multiline dietary and medical notes with the touch keyboard', () => {
     seam.flags.screenKeyboard = true;
     const view = renderHook(() => PublicConsentCapture({ prompt, busy: false, onAction: () => undefined }));
-    const boxes = nodes(view.result.current).filter((node) => node.type === TouchText);
-    const allergies = boxes.find((node) => node.props.testId === 'consent-allergies');
-    const dietary = boxes.find((node) => node.props.testId === 'consent-dietary');
-    expect(allergies?.props.multiline).toBe(true);
-    expect(allergies?.props.maxLength).toBe(500);
-    expect(dietary?.props.maxLength).toBe(200);
-    // No plain textarea is left on the form for a family with no keyboard.
-    expect(nodes(view.result.current).some((node) => node.type === Textarea)).toBe(false);
+    for (const id of ['consent-allergies', 'consent-medical']) {
+      const field = nodes(view.result.current).find(node => node.props.testId === id);
+      expect(field?.props, id).toMatchObject({ multiline: true, maxLength: 500, keyboardLayout: 'latin-first' });
+    }
     view.unmount();
   });
 });
@@ -198,10 +194,12 @@ describe('where it is used', () => {
     for (const form of [display, half]) {
       expect(form).not.toMatch(/<Textarea\b/);
       expect(form).not.toMatch(/<Input\b/);
-      for (const testId of ['consent-child-name', 'consent-allergies', 'consent-dietary', 'consent-guardian']) {
+      const careId = form === display ? 'consent-medical' : 'consent-dietary';
+      for (const testId of ['consent-child-name', 'consent-allergies', careId, 'consent-guardian']) {
         expect(form).toContain(`testId="${testId}"`);
       }
     }
+    expect(display).toMatch(/<TouchText \{\.\.\.props\} value=\{text\} onChange=\{change\}/);
     // The customer half brings the keys only for the family's own half, never on the staff copy.
     expect(half).toContain('const screenKeyboard = !staffScreen && kioskFlags.screenKeyboard;');
     expect(half.match(/screenKeyboard=\{screenKeyboard\}/g)).toHaveLength(4);
@@ -210,9 +208,10 @@ describe('where it is used', () => {
 
   it('on a short screen the subtitle is left out and the keys are a little shorter, so the box and keys fit (SCRUM-894)', () => {
     expect(src('components/till/consentFormLayout.ts')).toContain("export const SHORT_HIDE = '[@media(max-height:700px)]:hidden';");
-    for (const form of ['components/till/PublicConsentCapture.tsx', 'components/till/ConsentCapture.tsx']) {
-      expect(src(form)).toMatch(/cn\('mt-1 text-lg text-foreground\/60', SHORT_HIDE\)/);
-    }
+    expect(src('components/till/ConsentCapture.tsx')).toMatch(/cn\('mt-1 text-lg text-foreground\/60', SHORT_HIDE\)/);
+    const displayStyle = src('components/till/dropoff.css');
+    expect(displayStyle).toMatch(/\.df-scroll\s*\{[^}]*overflow: auto/);
+    expect(displayStyle).toMatch(/@container \(max-height:635px\)\s*\{\s*\.df-card\s*\{[^}]*padding-block: 11px/);
     const keys = src('components/till/ScreenKeyboard.tsx');
     expect(keys).toContain("const SHORT = '[@media(max-height:700px)]:h-10';");
     // SCRUM-954: the keys' own button (Hide) is a plain key now, built on KEY,

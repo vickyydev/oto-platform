@@ -705,8 +705,9 @@ describe.skipIf(!harness)('SCRUM-963 (4): a finger’s presses on the display’
       expect(buttons.length).toBeGreaterThanOrEqual(19);
       for (const button of buttons) {
         const rect = await button.boundingBox();
-        expect(rect!.height, await button.textContent()).toBeGreaterThanOrEqual(44);
-        expect(rect!.width, await button.textContent()).toBeGreaterThanOrEqual(44);
+        const label = (await button.textContent()) ?? 'Age picker button';
+        expect(rect!.height, label).toBeGreaterThanOrEqual(44);
+        expect(rect!.width, label).toBeGreaterThanOrEqual(44);
       }
       const rect = await dialog.boundingBox();
       expect(rect!.y).toBeGreaterThanOrEqual(0);
