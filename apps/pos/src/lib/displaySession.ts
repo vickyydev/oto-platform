@@ -631,6 +631,23 @@ interface DisplayPublisher {
 }
 
 let signOutPublisher: DisplayPublisher | null = null;
+// A new page on this browser can renew the same lease as the page it replaces.
+// Finish giving that lease back before the next page claims and paints its screen.
+const pageReleases = new Map<string, Promise<void>>();
+
+function releasePageLease(channel: DisplayPublisher): void {
+  if (!channel.leaseId && !channel.claiming) return;
+  const { stationId } = channel;
+  const release = async () => {
+    const leaseId = channel.leaseId ?? await channel.claiming;
+    if (leaseId) await bridgeApi.release(stationId, leaseId);
+  };
+  const pending = release().catch(() => undefined);
+  pageReleases.set(stationId, pending);
+  void pending.then(() => {
+    if (pageReleases.get(stationId) === pending) pageReleases.delete(stationId);
+  });
+}
 
 /**
  * SCRUM-1200 — what else ends with the staff session on this browser (the
@@ -812,7 +829,7 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
       // SCRUM-964 — a lease claimed for somebody no longer signed in is theirs
       // alone to give up: the box refuses anybody else's release.
       const theirs = channel.account !== null && signedInAccount.get() !== null && channel.account !== signedInAccount.get();
-      if (channel.leaseId && !channel.signingOut && !theirs) void bridgeApi.release(stationId, channel.leaseId).catch(() => undefined);
+      if (!channel.signingOut && !theirs) releasePageLease(channel);
     };
   }, [stationId]);
 
@@ -1003,6 +1020,11 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
         let document: StationSessionDocument;
         const deliveredBefore = delivered;
         if (!channel.leaseId) {
+          const releasing = pageReleases.get(stationId);
+          if (releasing) {
+            await releasing;
+            if (paused()) return;
+          }
           const acquisition = bridgeApi.lease(stationId, channel.holder);
           channel.claiming = acquisition.then((claimed) => claimed.lease.leaseId, () => undefined);
           const claimed = await acquisition.catch((failure: unknown) => { noteClaimFailure(failure); throw failure; });

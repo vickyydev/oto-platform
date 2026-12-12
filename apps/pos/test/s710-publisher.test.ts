@@ -32,6 +32,49 @@ it('publishes changed presentation within 50ms without waiting for the 1500ms sa
   expect(mock.publish.mock.calls[1]![1].payload.prompt.nickname).toBe('ZZ TEST changed');
   hook.unmount();
 });
+it('hands the guest screen to the next till page after the previous page gives it back', async () => {
+  const openPage = () => renderHook(() => useTicketDisplay('station', state(), vi.fn()));
+  const tickets = openPage();
+  await settle();
+  let finishRelease!: () => void;
+  mock.release.mockImplementationOnce(() => new Promise<void>(resolve => { finishRelease = resolve; }));
+  tickets.unmount();
+  const nextPage = openPage();
+  try {
+    await settle();
+    expect(mock.lease).toHaveBeenCalledTimes(1);
+    finishRelease();
+    await settle();
+    expect(mock.lease).toHaveBeenCalledTimes(2);
+    expect(mock.publish).toHaveBeenCalledTimes(2);
+  } finally {
+    finishRelease();
+    nextPage.unmount();
+  }
+});
+it('returns a claim still in flight when its page closes before the next page takes the screen', async () => {
+  const openPage = () => renderHook(() => useTicketDisplay('station', state(), vi.fn()));
+  let grantLease!: () => void;
+  mock.lease.mockImplementationOnce(() => new Promise(resolve => {
+    grantLease = () => resolve({ lease: { leaseId: 'old-page' }, document: doc });
+  }));
+  const firstPage = openPage();
+  await settle();
+  firstPage.unmount();
+  const nextPage = openPage();
+  try {
+    await settle();
+    expect(mock.lease).toHaveBeenCalledOnce();
+    grantLease();
+    await settle();
+    expect(mock.release).toHaveBeenCalledWith('station', 'old-page');
+    expect(mock.lease).toHaveBeenCalledTimes(2);
+    expect(mock.publish).toHaveBeenCalledOnce();
+  } finally {
+    grantLease();
+    nextPage.unmount();
+  }
+});
 it('consumes the existing staff snapshot answer immediately and only once', async () => {
   const answer = vi.fn();
   const hook = renderHook(() => useTicketDisplay('station', state(), answer));
