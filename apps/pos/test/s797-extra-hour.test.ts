@@ -78,6 +78,21 @@ describe('the extra hour is priced per child from the order', () => {
     hook.unmount();
   });
 
+  it('opens from a scanned child with the ticket price and mandatory child bands intact', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ sale: { id: 'charge-1', status: 'tendering', totals: { grossSatang: 90_000 } }, extension: {}, replay: false });
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ sale: { id: 'charge-1', status: 'tendering', totals: { grossSatang: 90_000 } }, attempts: [] });
+    const hook = renderHook(() => ExtensionPayment({ saleId: 'source-1', stationId: 'station-1',
+      data: order, resume: null, scannedBandId: 'band-k2', operatorName: 'ZZ TEST', onClose: vi.fn() }));
+    (button(hook.result.current, '+1 hour').props.onClick as () => void)();
+    expect(words(hook.result.current)).toContain('Amount to charge฿900');
+    (button(hook.result.current, 'Continue to payment').props.onClick as () => void)();
+    await settle();
+    expect(post.mock.calls[0]?.[1]).toMatchObject({ selection: {
+      mode: 'bands', bandIds: ['band-k1', 'band-k2', 'band-k3'],
+    } });
+    hook.unmount(); post.mockRestore(); get.mockRestore();
+  });
+
   it('shows the whole sum and the amount before the charge is made, and charges the option chosen', async () => {
     const post = vi.spyOn(api, 'post').mockResolvedValue({ sale: { id: 'charge-1', status: 'tendering', totals: { grossSatang: 180_000 } }, extension: {}, replay: false });
     const get = vi.spyOn(api, 'get').mockResolvedValue({ sale: { id: 'charge-1', status: 'tendering', totals: { grossSatang: 180_000 } }, attempts: [] });

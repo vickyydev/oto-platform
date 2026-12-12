@@ -85,6 +85,7 @@ export function useSaleExtensions({
   offline,
   fmt,
   compact = false,
+  scannedBandId,
   bandScans,
   displayHandoff,
   onPaid,
@@ -97,6 +98,7 @@ export function useSaleExtensions({
   fmt: (iso: string) => string;
   /** The phone layout's smaller action buttons. */
   compact?: boolean;
+  scannedBandId?: string;
   /** Where the screen's station channel hands a band while a dialog is open. */
   bandScans?: BandScanSlot | undefined;
   /** SCRUM-797 — the station's customer display, shown a QR or card tender as any sale's. */
@@ -137,6 +139,14 @@ export function useSaleExtensions({
   if (!enabled) return { card: null, button: null, dialogs: null };
   const allowed = can('pos:sale:create') && Boolean(station) && !offline;
   const pending = data?.extensions.some((entry) => entry.status === 'pending') ?? false;
+  const scanRefusal = !scannedBandId ? null
+    : offline ? 'Reconnect to add time.'
+    : !allowed ? 'A signed-in cashier at a till is needed to add time.'
+    : error ? 'Time options could not be read. Reopen the scan to retry.'
+    : !data ? 'Reading time options…'
+    : pending ? 'Finish the pending time addition in History first.'
+    : !data.eligibleBands.some(band => band.id === scannedBandId) || !data.options.length
+      ? 'No extendable ticket on this wristband.' : null;
   const close = () => {
     setOpen(false);
     setRevision((value) => value + 1);
@@ -244,11 +254,12 @@ export function useSaleExtensions({
     </>
   );
   const button = (
+    <>
     <Button
       variant="outline"
       // SCRUM-1236 — the design's 44px action, white, in the sale's two-by-two grid.
       className={compact ? 'h-12 gap-2' : 'h-11 rounded-[12px] bg-card text-sm font-semibold gap-2'}
-      disabled={!eligible || !allowed || !data || data.eligibleBands.length === 0 || pending}
+      disabled={!eligible || !allowed || !data || data.eligibleBands.length === 0 || pending || Boolean(scanRefusal)}
       title={offline ? LEDGER_ONLY_NOTICE : undefined}
       onClick={() => {
         setFlash(null);
@@ -259,6 +270,8 @@ export function useSaleExtensions({
       <Timer className={compact ? 'w-4 h-4' : 'w-5 h-5'} />
       Add time
     </Button>
+    {scanRefusal && <p role="status" className="text-sm text-muted-foreground">{scanRefusal}</p>}
+    </>
   );
   const dialogs = (
     <>
@@ -280,6 +293,7 @@ export function useSaleExtensions({
           stationId={station.id}
           data={data}
           resume={resume}
+          {...(scannedBandId ? { scannedBandId } : {})}
           operatorName={operator?.name ?? 'this account'}
           onClose={close}
           bandScans={bandScans}
@@ -305,6 +319,7 @@ export function ExtensionPayment({
   stationId,
   data,
   resume,
+  scannedBandId,
   operatorName,
   onClose,
   onPaid,
@@ -316,6 +331,7 @@ export function ExtensionPayment({
   stationId: string;
   data: SaleExtensionsRead;
   resume: SaleExtension | null;
+  scannedBandId?: string;
   operatorName: string;
   onClose: () => void;
   /** The approved History flash once the charge is paid: what was added, to how many. */
@@ -333,7 +349,7 @@ export function ExtensionPayment({
   const [bandIds, setBandIds] = useState<string[]>(
     resume?.selection.mode === 'bands'
       ? (resume.currentBandIds ?? resume.selection.bandIds)
-      : data.eligibleBands.map((band) => band.id),
+      : data.eligibleBands.filter(band => !scannedBandId || band.charged || band.id === scannedBandId).map(band => band.id),
   );
   const [count, setCount] = useState(resume?.braceletCount ?? data.eligibleBands.length);
   const [scan, setScan] = useState('');

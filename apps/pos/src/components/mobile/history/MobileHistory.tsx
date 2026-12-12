@@ -1,3 +1,5 @@
+import { ScannedBandTime, useScannedBandHolder } from '@/components/till/WristbandLookup';
+import { useOperator } from '@/auth/OperatorContext';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TxnKind, MemberActivity as MemberActivityData, type Wristband } from '@/types';
 import { scanWallet } from '@/api/wallet';
@@ -26,6 +28,7 @@ import { MemberActivity } from '@/components/history/MemberActivity';
 import { ClientActivity } from '@/components/history/ClientActivity';
 import { Input } from '@/components/ui/input';
 import { MobileTransactionDetail } from './MobileTransactionDetail';
+import { GuestTabs } from '@/components/fnb/GuestTabs';
 import { WaitingFoodPickups } from '@/components/fnb/WaitingFoodPickups';
 import { LEDGER_ONLY_NOTICE } from '@/components/history/ledgerNotice';
 import { Button } from '@/components/ui/button';
@@ -88,6 +91,12 @@ function explain(err: unknown, subject: string): string {
     return `The platform is not answering, so ${subject} cannot be read here.`;
   }
   return err instanceof ApiError ? err.message : `${subject} could not be read.`;
+}
+
+function PhoneScannedBandTime({ code, branchId }: { code: string; branchId: string }) {
+  const { holder, error } = useScannedBandHolder(code, branchId);
+  const { offlineUnlock } = useOperator();
+  return <ScannedBandTime holder={holder} lookupFailed={error} offline={!!offlineUnlock || !navigator.onLine} />;
 }
 
 export function MobileHistory() {
@@ -454,6 +463,7 @@ export function MobileHistory() {
             </div>
           ) : (
             <div className="[&_.shrink-0.mb-4]:hidden h-full">
+              {branchApiId && <PhoneScannedBandTime key={bandResult.code} code={bandResult.code} branchId={branchApiId} />}
               <ClientActivity
                 code={bandResult.label}
                 activity={{
@@ -596,7 +606,10 @@ export function MobileHistory() {
             </button>
           ))}
         </div>
-        {branchApiId && <WaitingFoodPickups key={branchApiId} branchId={branchApiId} timeZone={timeZone} onOpenSale={setSelected} />}
+        <div className="flex flex-wrap items-center gap-2">
+          {branchApiId && <WaitingFoodPickups key={branchApiId} branchId={branchApiId} timeZone={timeZone} onOpenSale={setSelected} />}
+          <GuestTabs park={branchApiId} />
+        </div>
 
         {/* Lookup actions row */}
         <div className="flex gap-2">
