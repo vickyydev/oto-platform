@@ -785,6 +785,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   useEffect(() => {
     if (!autoReady || autoSent.current === prompt.requestId) return;
     const timer = setTimeout(() => {
+      if (autoSent.current === prompt.requestId) return;
       autoSent.current = prompt.requestId;
       sendDone.current();
     }, 200);
@@ -807,14 +808,14 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       setNeedFocus((count) => count + 1);
       return;
     }
-    if (doneSendable) { onAction({ ...fence, action: 'done' }); return; }
+    if (doneSendable) { autoSent.current = prompt.requestId; onAction({ ...fence, action: 'done' }); return; }
     // The last change is on its way, or the till's copy has not caught up: Done goes when it has.
     setDoneQueued(true);
   };
   useEffect(() => {
     if (!doneQueued) return;
     if (prompt.completed || needs.length > 0) { setDoneQueued(false); return; }
-    if (doneSendable) { setDoneQueued(false); onAction({ ...fence, action: 'done' }); }
+    if (doneSendable) { setDoneQueued(false); autoSent.current = prompt.requestId; onAction({ ...fence, action: 'done' }); }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the fence and the answer callback follow the prompt and the parent's render
   }, [doneQueued, prompt, needs.length, doneSendable]);
   // The first field still missing is brought into view on its step (after the step opens at its top).
@@ -1138,7 +1139,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       </p>}
       {/* SCRUM-1220 — a finished form says it is with the team at the counter. */}
       {prompt.completed ? <p role="status" data-testid="consent-finished">{t(prompt.finishing ? 'superviseConsent.finishing' : 'dropoffForm.withTeam')}</p>
-        : familyFinished && !slowSend ? <p role="status" data-testid="consent-auto-finishing">{t('superviseConsent.finishing')}</p> : <>
+        : <>
+        {familyFinished && !slowSend && <p role="status" data-testid="consent-auto-finishing">{t('superviseConsent.finishing')}</p>}
         {prompt.notSaved && <p role="status" className="w-full text-right text-base text-(--cd-amber)" data-testid="consent-not-saved">{t('superviseConsent.notSaved')}</p>}
         {shows('agreements') && doneLine && <p className={cn('w-full text-right text-base text-foreground/60', NARROW_LINE)} data-testid="consent-missing">{doneLine}</p>}
         {/* SCRUM-1220 — Done opened an earlier step: what is missing is marked on it. */}
