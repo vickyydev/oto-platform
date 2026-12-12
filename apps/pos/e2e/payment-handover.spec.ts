@@ -46,11 +46,11 @@ for (const ending of ['paid', 'cancelled-then-cash'] as const) {
       await page.getByRole('button', { name: /French Fries/ }).click();
       await page.getByRole('dialog').getByRole('button', { name: /^Add to order/ }).click();
       await page.getByRole('button', { name: /^Charge / }).click();
-      const pickup = page.getByRole('dialog', { name: 'Pick-up Code', exact: true });
+      const pickup = page.getByRole('dialog', { name: 'Pick-up code', exact: true });
       // Both orders stay at the kitchen after payment. Each handover needs its own waiting number.
       const pickupNumber = ending === 'paid' ? '1' : '2';
       await pickup.getByRole('button', { name: pickupNumber, exact: true }).click();
-      await pickup.getByRole('button', { name: /^Continue to Payment/ }).click();
+      await pickup.getByRole('button', { name: /^Continue to payment/ }).click();
       await expect(pickup).toBeHidden();
       await page.getByRole('button', { name: /^(PromptPay|QR)/ }).click();
       const started = page.waitForResponse(r => r.url().endsWith('/api/payments/attempts') && r.request().method() === 'POST');

@@ -48,7 +48,7 @@ test('Save as partly paid leaves the food order part-paid and frees the counter'
   await page.getByRole('dialog').getByRole('button', { name: /^Add to order/ }).click();
   await page.getByRole('button', { name: /^Charge ฿/ }).click();
   for (const digit of ['7', '8']) await page.getByRole('button', { name: digit, exact: true }).click();
-  await page.getByRole('button', { name: /^Continue to Payment/ }).click();
+  await page.getByRole('button', { name: /^Continue to payment/ }).click();
 
   // Before anything is paid there is nothing to save, and Back works.
   // The tender's tile ("Cash / Collect ฿90 in cash"), not the header's Cash action.
