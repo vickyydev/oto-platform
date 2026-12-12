@@ -66,7 +66,7 @@ function open(prompt: ConsentPrompt) {
     onAction: (action) => { sent.push(action); } }), prompt);
   const all = () => elements(view.result.current);
   const byId = (id: string) => all().find((node) => node.props.id === id);
-  const button = (label: string) => all().find((node) => words(node.props.children) === label && typeof node.props.onClick === 'function');
+  const button = (label: string) => all().find((node) => node.type === 'button' && words(node.props.children).startsWith(label));
   return {
     view, sent, byId,
     fills: () => sent.filter((action): action is Extract<ConsentAction, { action: 'fill' }> => action.action === 'fill'),
@@ -78,44 +78,46 @@ function open(prompt: ConsentPrompt) {
 
 describe('the form opened again for the same family', () => {
   it('brings back what they typed before the line dropped, on their step, and sends it', () => {
-    const before = open(promptOf({ familyStep: 'agreements' }));
+    const before = open(promptOf({ familyStep: 'children' }));
     before.type('public-consent-guardian', 'ZZ TEST Ploy');
     // The line drops before the fill goes: the display pauses and the form goes away.
     before.view.unmount();
     expect(before.fills()).toHaveLength(0);
-    const after = open(promptOf({ familyStep: 'agreements' }));
+    const after = open(promptOf({ familyStep: 'children' }));
     expect(after.byId('public-consent-guardian')!.props.value).toBe('ZZ TEST Ploy');
-    expect(after.text()).toContain('superviseConsent.stepOf:3,3');
+    expect(after.text()).toContain('Tell us about your child');
     vi.advanceTimersByTime(LIVE_FILL_MS);
     expect(after.fills()).toHaveLength(1);
-    expect(after.fills()[0]).toMatchObject({ guardianName: 'ZZ TEST Ploy', step: 'agreements' });
+    expect(after.fills()[0]).toMatchObject({ guardianName: 'ZZ TEST Ploy', step: 'children' });
     after.view.unmount();
   });
 
   it('takes a staff edit made meanwhile, and keeps the family’s own typing elsewhere', () => {
-    const before = open(promptOf({ familyStep: 'agreements' }));
+    const before = open(promptOf({ familyStep: 'children' }));
     before.type('public-consent-guardian', 'ZZ TEST Ploy');
     before.view.unmount();
     // Staff typed a care note on the till while the display was away.
-    const staff = promptOf({ requestId: 'zz-drop-2', familyStep: 'agreements', slots: [{ id: 'a', name: 'ZZ TEST Mai', ageYears: 6,
+    const staff = promptOf({ requestId: 'zz-drop-2', familyStep: 'children', slots: [{ id: 'a', name: 'ZZ TEST Mai', ageYears: 6,
       requirement: 'drop_off', dateOfBirth: null, allergiesMedical: 'ZZ TEST eggs', foodRestrictions: '' }] });
     const after = open(staff);
     expect(after.byId('public-consent-guardian')!.props.value).toBe('ZZ TEST Ploy');
-    after.press('2. superviseConsent.stepCare');
+    const confirm = elements(after.view.result.current).find(node => node.props['data-testid'] === 'public-consent-contact-confirm')!;
+    (confirm.props.onCheckedChange as (v: boolean) => void)(true);
+    after.press('Continue');
     const notes = elements(after.view.result.current).filter((node) => node.props.value === 'ZZ TEST eggs');
     expect(notes).toHaveLength(1);
     after.view.unmount();
   });
 
   it('the family’s tick is not brought back for a number staff changed while the display was away', () => {
-    const before = open(promptOf({ familyStep: 'agreements' }));
+    const before = open(promptOf({ familyStep: 'children' }));
     const tick = () => elements(before.view.result.current).find((node) => node.props['data-testid'] === 'public-consent-contact-confirm')!;
     (tick().props.onCheckedChange as (v: boolean) => void)(true);
     // The line drops before the tick goes: the display pauses and the form goes away.
     before.view.unmount();
     expect(before.fills()).toHaveLength(0);
     // Staff changed the number on the till meanwhile.
-    const after = open(promptOf({ requestId: 'zz-drop-2', familyStep: 'agreements', guardianPhone: '+66898020002', contactConfirmed: false }));
+    const after = open(promptOf({ requestId: 'zz-drop-2', familyStep: 'children', guardianPhone: '+66898020002', contactConfirmed: false }));
     const box = elements(after.view.result.current).find((node) => node.props['data-testid'] === 'public-consent-contact-confirm')!;
     expect(box.props.checked).toBe(false);
     after.type('public-consent-guardian', 'ZZ TEST Ploy');
@@ -126,44 +128,45 @@ describe('the form opened again for the same family', () => {
   });
 
   it('the family’s tick comes back when the number and channel are still the ones they confirmed', () => {
-    const before = open(promptOf({ familyStep: 'agreements' }));
+    const before = open(promptOf({ familyStep: 'children' }));
     const tick = () => elements(before.view.result.current).find((node) => node.props['data-testid'] === 'public-consent-contact-confirm')!;
     (tick().props.onCheckedChange as (v: boolean) => void)(true);
     before.view.unmount();
-    const after = open(promptOf({ familyStep: 'agreements' }));
+    const after = open(promptOf({ familyStep: 'children' }));
     vi.advanceTimersByTime(LIVE_FILL_MS);
     expect(after.fills().at(-1)).toMatchObject({ guardianPhone: '+66898020001', contactConfirmed: true });
     after.view.unmount();
   });
 
   it('a step the family moved to comes back with them', () => {
-    const before = open(promptOf());
-    before.press('common.continue');
+    const ready = promptOf({ guardianName: 'ZZ TEST Guardian', contactConfirmed: true });
+    const before = open(ready);
+    before.press('Continue');
     before.view.unmount();
     // The till never heard the step (the fill was lost with the line).
-    const after = open(promptOf());
-    expect(after.text()).toContain('superviseConsent.stepOf:2,3');
+    const after = open(ready);
+    expect(after.text()).toContain('Photo and care notes');
     vi.advanceTimersByTime(LIVE_FILL_MS);
     expect(after.fills().at(-1)).toMatchObject({ step: 'care' });
     after.view.unmount();
   });
 
   it('another family’s form starts clean, and their draft is gone', () => {
-    const before = open(promptOf({ familyStep: 'agreements' }));
+    const before = open(promptOf({ familyStep: 'children' }));
     before.type('public-consent-guardian', 'ZZ TEST Ploy');
     before.view.unmount();
-    const other = open(promptOf({ visitorId: 'zz-drop-other', familyStep: 'agreements' }));
+    const other = open(promptOf({ visitorId: 'zz-drop-other', familyStep: 'children' }));
     expect(other.byId('public-consent-guardian')!.props.value).toBe('');
     other.view.unmount();
     expect(readConsentDraft('zz-drop-visitor', (_value): _value is unknown => true)).toBeNull();
   });
 
   it('a finished form keeps nothing', () => {
-    const before = open(promptOf({ familyStep: 'agreements' }));
+    const before = open(promptOf({ familyStep: 'children' }));
     before.type('public-consent-guardian', 'ZZ TEST Ploy');
-    before.view.rerender(promptOf({ requestId: 'zz-drop-2', familyStep: 'agreements', guardianName: 'ZZ TEST Ploy', completed: false }));
+    before.view.rerender(promptOf({ requestId: 'zz-drop-2', familyStep: 'children', guardianName: 'ZZ TEST Ploy', completed: false }));
     expect(storage.values.size).toBe(1);
-    before.view.rerender(promptOf({ requestId: 'zz-drop-3', familyStep: 'agreements', guardianName: 'ZZ TEST Ploy', consentAcknowledged: true,
+    before.view.rerender(promptOf({ requestId: 'zz-drop-3', familyStep: 'children', guardianName: 'ZZ TEST Ploy', consentAcknowledged: true,
       contactConfirmed: true, staffReady: true, canContinue: true, completed: true }));
     expect(storage.values.size).toBe(0);
     before.view.unmount();
@@ -171,11 +174,13 @@ describe('the form opened again for the same family', () => {
 
   it('the till’s copy alone, when nothing was kept (another tab, storage refused)', () => {
     vi.stubGlobal('window', { get sessionStorage(): Storage { throw new Error('ZZ TEST storage refused'); } });
-    const form = open(promptOf({ familyStep: 'care', guardianName: 'ZZ TEST till' }));
-    expect(form.text()).toContain('superviseConsent.stepOf:2,3');
+    const form = open(promptOf({ familyStep: 'care', guardianName: 'ZZ TEST till', contactConfirmed: true }));
+    expect(form.text()).toContain('Photo and care notes');
     // Typing and moving on still work; only the draft is not kept.
-    form.press('common.continue');
+    form.press('Continue');
     expect(form.fills().at(-1)).toMatchObject({ step: 'agreements' });
+    form.press('Back');
+    form.press('Back');
     form.type('public-consent-guardian', 'ZZ TEST till Ploy');
     vi.advanceTimersByTime(5_000);
     expect(form.byId('public-consent-guardian')!.props.value).toBe('ZZ TEST till Ploy');
