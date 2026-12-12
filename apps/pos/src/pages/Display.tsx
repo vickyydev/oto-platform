@@ -438,7 +438,7 @@ export default function Display() {
       if (held?.device.id === current.device.id && adopt({ ...held, document: result.document })) {
         const answer = result.document.prompt?.answer as { actionId?: string } | undefined;
         if (intent.type === 'display.consent' && (intent.payload.action === 'fill' || intent.payload.action === 'view')
-          && answer?.actionId === intent.actionId) followFormAnswer.current?.(intent.actionId);
+          && typeof intent.actionId === 'string' && answer?.actionId === intent.actionId) followFormAnswer.current?.(intent.actionId);
       }
       pending.current = null;
       setError(null);
