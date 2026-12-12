@@ -122,7 +122,7 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
-| B | SCRUM-1273, SCRUM-1280 | apps/pos/src/pages/Till.tsx, packages/shared/src/display-consent.ts, packages/shared/src/supervision.ts, packages/api-types generated files, apps/pos/src/i18n/dictionary.ts (append only). Agent A changes rebased. B claims its own STATUS.md block. Staging deployment after 09:40, staging walk from 09:50 Bangkok (20 minutes). | 09:04 Bangkok |
+| B | SCRUM-1273, SCRUM-1280 | Shared source files released. Staging api first, then pos and pos-web. Staging walk from 09:50 Bangkok to 10:10 at the ZZ TEST till. | 09:40 Bangkok |
 
 
 ## 12 December 2026 update
