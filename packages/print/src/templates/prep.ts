@@ -19,7 +19,7 @@
  * them the date, the till and who took it; who the order is for on a bold line
  * of its own; the allergy alert white on black right above the dishes; each
  * dish with its count in a column of its own, its name large and bold, every
- * option on a line of its own and its note in a black strip; the order's note
+ * option on a line of its own and its note aligned with the dish name; the order's note
  * in a ruled box; and at the foot how many dishes the slip carries, and Copy
  * on a reprint. Every new fact is an optional field of the document
  * (`PrepTicketData`): a document without them prints the same slip with those
@@ -86,7 +86,7 @@ export const PREP_GAP = {
   dish: 16,
   /** Between a dish and its first option, and between two options. */
   option: 8,
-  /** Above a dish's own note strip. */
+  /** Above a dish's own note. */
   note: 10,
   /** Inside a black band or strip, around its words. */
   band: 14,
@@ -211,6 +211,10 @@ export function buildPrepTicket({ template, type, data, device }: PrepInput): Pr
     blocks.push(space(PREP_GAP.section));
   }
 
+  // SCRUM-1208 — the station, unmissable.
+  blocks.push(band(STATION_WORD[type], PREP_SIZE.station, 8, PREP_GAP.band));
+  blocks.push(space(PREP_GAP.section));
+
   if (data.takeaway) {
     const label = `TAKEAWAY - #${data.orderRef}`;
     const width = device.widthDots - 2 * (PREP_GAP.side + PREP_GAP.band);
@@ -218,10 +222,6 @@ export function buildPrepTicket({ template, type, data, device }: PrepInput): Pr
     blocks.push({ k: 'invert', padDots: PREP_GAP.band, children: [text(label, fitted.style, 'center')] });
     blocks.push(space(PREP_GAP.section));
   }
-
-  // SCRUM-1208 — the station, unmissable.
-  blocks.push(band(STATION_WORD[type], PREP_SIZE.station, 8, PREP_GAP.band));
-  blocks.push(space(PREP_GAP.section));
 
   // SCRUM-805 — a party's slip says so first.
   if (data.heading) {
@@ -365,16 +365,14 @@ export function buildPrepTicket({ template, type, data, device }: PrepInput): Pr
         blocks.push(underDish([{ text: `- ${option}` }], bold(PREP_SIZE.option), hasQty));
       }
 
-      // The dish's own note in a black strip, so it cannot be missed.
+      // Item instructions start under the name, including each wrapped line.
       if (line.note && showNotes) {
         const rows = line.note.split('\n').map((r) => r.trim()).filter((r) => r.length > 0);
         if (rows.length > 0) {
           blocks.push(space(PREP_GAP.note));
-          blocks.push({
-            k: 'invert',
-            inline: true,
-            padDots: 8,
-            children: rows.map((row, i) => text(i === 0 ? `NOTE: ${row}` : row, bold(PREP_SIZE.note))),
+          rows.forEach((row, index) => {
+            const label = index === 0 ? `NOTE: ${row}` : row;
+            blocks.push(underDish([{ text: label }], bold(PREP_SIZE.note), hasQty));
           });
         }
       }
