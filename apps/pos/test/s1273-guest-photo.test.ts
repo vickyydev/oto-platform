@@ -24,6 +24,12 @@ it.each([['Same photo', 'matches'], ['Take a new photo', 'new']])('shows the sav
   expect(await photo.locator('img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(1);
   await photo.getByRole('button', { name: label, exact: true }).click();
   await expect.poll(() => received).toEqual([choice]);
-  expect(await page.getByTestId('consent-guardian').isEditable()).toBe(true);
+  const guardianRow = page.locator('.df-review-row').filter({ has: page.getByText('Your name', { exact: true }) });
+  await guardianRow.getByRole('button', { name: 'Change' }).click();
+  const guardian = page.getByTestId('consent-guardian');
+  await guardian.fill('ZZ TEST Updated');
+  await page.getByRole('button', { name: 'Save change' }).click();
+  await guardianRow.getByText('ZZ TEST Updated', { exact: true }).waitFor();
+  await expect.poll(async () => JSON.parse(await page.locator('#till').innerText()).prompt.guardianName).toBe('ZZ TEST Updated');
   await page.close();
 }, 60_000);

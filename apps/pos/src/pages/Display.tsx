@@ -699,7 +699,7 @@ export default function Display() {
   }, [idleForUpdate]);
   useEffect(() => () => setDisplayIdle(false), []);
 
-  const paid = document?.stage === 'thankyou';
+  const paid = document?.stage === 'thankyou' && !isFnb && !isMerch;
   const idle = !document || document.stage === 'welcome' && !document.member && !document.prompt
     && !document.cart;
   const [thankYouUntil, setThankYouUntil] = useState(0);
