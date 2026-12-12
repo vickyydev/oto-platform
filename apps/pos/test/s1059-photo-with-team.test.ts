@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import type { ConsentPrompt } from '@oto/shared';
 import type { Page } from '@playwright/test';
 import { DICTIONARY as dictionary } from '@/i18n/dictionary';
 import { photoWithTeamLine, type ConsentMissing } from '@/lib/consentFinish';
@@ -41,7 +42,7 @@ describe('SCRUM-1059 (7): the line, worked out', () => {
   it('both forms put it after what the family still has to do', () => {
     const src = (file: string) => readFileSync(new URL(`../src/components/till/${file}`, import.meta.url), 'utf8');
     expect(src('PublicConsentCapture.tsx')).toContain(
-      "const doneLine = careLine ?? missingLine ?? (slowSend || doneQueued ? t('display.sending') : null) ?? teamPhotoLine;");
+      '{teamPhotoLine && <p>{teamPhotoLine}</p>}');
     expect(src('PublicConsentCapture.tsx')).toContain('photoWithStaff: prompt.photoWithStaff === true });');
     const half = src('ConsentCapture.tsx');
     expect(half).toContain('careLine ?? consentMissingLine(t, familyMissing, CHANNEL_LABEL[parentContactMethod]) ?? teamPhotoLine');
@@ -54,33 +55,53 @@ const { harness, why } = await startFamilyFormHarness();
 if (!harness) console.warn(`SCRUM-1059 photo line skipped: no browser to draw the form (${why})`);
 afterAll(async () => { await harness?.close(); });
 
-/** The agreements filled and every tick given, as a family that has done everything. */
-async function finish(page: Page): Promise<string> {
-  await page.getByTestId('consent-guardian').fill('ZZ TEST guardian');
-  for (const box of await page.getByRole('checkbox').all()) {
-    if ((await box.getAttribute('data-state')) !== 'checked') await box.click();
-  }
-  await page.waitForTimeout(600);
-  return (await page.getByTestId('consent-missing').textContent()) ?? '';
+/** Reproduce the first visit through a real display page and the suite's loopback box fixture. */
+async function completeGuestAnswers(page: Page) {
+  await page.getByTestId('consent-child-name').fill('ZZ TEST Mai');
+  await page.getByTestId('consent-guardian').fill('ZZ TEST Guardian');
+  await page.getByTestId('public-consent-contact-confirm').click();
+  await page.getByRole('button', { name: /^Continue/ }).click();
+  await page.getByText('Our team will take your photo at the counter.', { exact: true }).waitFor();
+  expect(await page.getByTestId('consent-photo').count()).toBe(0);
+  await page.getByRole('button', { name: /^Continue/ }).click();
+  await page.getByRole('button', { name: 'Agree to all' }).click();
+  await page.getByText(en('superviseConsent.waitForTeam'), { exact: true }).waitFor();
+  await expect.poll(() => page.evaluate(() => {
+    const prompt = window.__zzBox!.document.prompt as unknown as ConsentPrompt;
+    return prompt.slots[0]?.name === 'ZZ TEST Mai' && prompt.consentAcknowledged
+      && prompt.confirmations.every(item => !item.required || item.acknowledged);
+  })).toBe(true);
 }
 
-describe.skipIf(!harness)("the family's form with the photo at the till (SCRUM-1059 7)", () => {
+const doneCount = (page: Page) => page.evaluate(() =>
+  window.__zzBox!.heard.filter(intent => intent.type === 'display.consent' && intent.payload.action === 'done').length);
+
+describe.skipIf(!harness)('The guest waits for the counter photo', () => {
   for (const [size, theme] of [[{ width: 600, height: 1024 }, 'dark'], [{ width: 600, height: 1024 }, 'light'], [{ width: 768, height: 1024 }, 'dark']] as const) {
-    it(`at ${size.width}x${size.height}, ${theme}: the line says the team is checking the photo; Done can be pressed`, async () => {
-      const page = await harness!.open(`screen=display&step=agreements&short=1&photoWithStaff=1&theme=${theme}`, size);
-      expect(await finish(page)).toBe(LINE);
-      // SCRUM-1220 — Done is never greyed: the family's part is done, and the form goes to the team.
-      expect(await page.getByRole('button', { name: 'Done' }).isDisabled()).toBe(false);
-      // The line is one line of the bar, inside the screen.
-      const box = (await page.getByTestId('consent-missing').boundingBox())!;
+    it(`shows who takes the photo at ${size.width}x${size.height} in ${theme}, then finishes automatically`, async () => {
+      const page = await harness!.open(`screen=paired&theme=${theme}`, size);
+      await completeGuestAnswers(page);
+      expect(await doneCount(page)).toBe(0);
+      const line = page.getByText(en('superviseConsent.waitForTeam'), { exact: true });
+      const box = (await line.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(size.width);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `photo-with-team-${size.width}-${theme}.png`) });
+      await page.evaluate(() => {
+        const box = window.__zzBox!;
+        box.document = { ...box.document, sequence: box.document.sequence + 1, prompt: {
+          ...box.document.prompt, requestId: 'zz-963-staff-photo-900', staffReady: true, canContinue: true,
+        } };
+      });
+      await expect.poll(() => doneCount(page), { timeout: 5_000 }).toBe(1);
+      await page.getByTestId('consent-finished').waitFor();
     }, 60_000);
   }
 
-  it('without the photo at the till the line names the photo, as before', async () => {
-    const page = await harness!.open('screen=display&step=agreements&short=1', { width: 600, height: 1024 });
-    expect(await finish(page)).toBe(`Still needed before Done: ${en('superviseConsent.missingPhoto')}`);
+  it('explains when staff are comparing a previous photo after the family has answered', async () => {
+    const page = await harness!.open('screen=paired&photoWithStaff=1', { width: 600, height: 1024 });
+    await completeGuestAnswers(page);
+    await page.getByText(LINE, { exact: true }).waitFor();
+    expect(await doneCount(page)).toBe(0);
   }, 60_000);
 });
