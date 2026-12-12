@@ -49,13 +49,13 @@ function display(prompt: ConsentPrompt) {
   const view = renderHook((p: ConsentPrompt) => PublicConsentCapture({ prompt: p, busy: false, answerPending: false,
     onAction: (action) => { sent.push(action); } }), prompt);
   const all = () => elements(view.result.current);
-  const byId = (id: string) => all().find((node) => node.props.id === id);
-  const button = (label: string) => all().find((node) => words(node.props.children) === label && typeof node.props.onClick === 'function');
+  const childName = (index: number) => all().filter(node => node.props.testId === 'consent-child-name')[index]!;
+  const button = (label: string) => all().find((node) => node.type === 'button' && words(node.props.children).startsWith(label));
   return {
     view, sent,
     fills: () => sent.filter((action): action is Fill => action.action === 'fill'),
-    value: (id: string) => byId(id)!.props.value as string,
-    type: (id: string, value: string) => (byId(id)!.props.onChange as (v: string) => void)(value),
+    value: (index: number) => childName(index).props.value as string,
+    type: (index: number, value: string) => (childName(index).props.onChange as (v: string) => void)(value),
     press: (label: string) => (button(label)!.props.onClick as () => void)(),
     text: () => words(view.result.current),
   };
@@ -87,12 +87,12 @@ describe('two displays show one form', () => {
     const left = display(first);
     const right = display(first);
     const till = station([left, right]);
-    left.type('consent-child-0', 'ZZ TEST Mai');
+    left.type(0, 'ZZ TEST Mai');
     vi.advanceTimersByTime(LIVE_FILL_MS);
     expect(left.fills()).toHaveLength(1);
     till.take(left.fills()[0]!);
-    expect(right.value('consent-child-0')).toBe('ZZ TEST Mai');
-    expect(left.value('consent-child-0')).toBe('ZZ TEST Mai');
+    expect(right.value(0)).toBe('ZZ TEST Mai');
+    expect(left.value(0)).toBe('ZZ TEST Mai');
     vi.advanceTimersByTime(5_000);
     expect(right.fills()).toHaveLength(0);
     expect(left.fills()).toHaveLength(1);
@@ -100,28 +100,28 @@ describe('two displays show one form', () => {
   });
 
   it('a step pressed on one display moves the other with it, and neither pulls the form back', () => {
-    const named = { ...first, slots: [child('a', { name: 'ZZ TEST Mai', ageYears: 6, requirement: 'drop_off' }),
+    const named = { ...first, guardianName: 'ZZ TEST guardian', contactConfirmed: true, slots: [child('a', { name: 'ZZ TEST Mai', ageYears: 6, requirement: 'drop_off' }),
       child('b', { name: 'ZZ TEST Nok', ageYears: 4, requirement: 'drop_off' })] };
     const left = display(named);
     const right = display(named);
     const till = station([left, right], named);
-    expect(right.text()).toContain('superviseConsent.stepOf:1,3');
+    expect(right.text()).toContain('Tell us about your children');
     // Continue on the left display: the step goes with the fill.
-    left.press('common.continue');
+    left.press('Continue');
     const step = left.fills().at(-1)!;
     expect(step.step).toBe('care');
     till.take(step);
-    expect(right.text()).toContain('superviseConsent.stepOf:2,3');
-    expect(left.text()).toContain('superviseConsent.stepOf:2,3');
+    expect(right.text()).toContain('Photo and care notes');
+    expect(left.text()).toContain('Photo and care notes');
     vi.advanceTimersByTime(5_000);
     // The right display sends no step of its own to pull the form back to the first.
     expect(right.fills().filter((fill) => fill.step === 'children')).toHaveLength(0);
     // Back on the right display moves the left one too.
-    right.press('common.back');
+    right.press('Back');
     const back = right.fills().at(-1)!;
     expect(back.step).toBe('children');
     till.take(back);
-    expect(left.text()).toContain('superviseConsent.stepOf:1,3');
+    expect(left.text()).toContain('Tell us about your children');
     left.view.unmount(); right.view.unmount();
   });
 
@@ -129,25 +129,25 @@ describe('two displays show one form', () => {
     const left = display(first);
     const right = display(first);
     const till = station([left, right]);
-    left.type('consent-child-0', 'ZZ TEST Mai');
-    right.type('consent-child-1', 'ZZ TEST Nok');
+    left.type(0, 'ZZ TEST Mai');
+    right.type(1, 'ZZ TEST Nok');
     vi.advanceTimersByTime(LIVE_FILL_MS);
     // Both sent on the same copy: the station took the left one and refused the right one.
     expect(left.fills()).toHaveLength(1);
     expect(right.fills()).toHaveLength(1);
     till.take(left.fills()[0]!);
     // The right display shows the left one's child and keeps the child it typed.
-    expect(right.value('consent-child-0')).toBe('ZZ TEST Mai');
-    expect(right.value('consent-child-1')).toBe('ZZ TEST Nok');
+    expect(right.value(0)).toBe('ZZ TEST Mai');
+    expect(right.value(1)).toBe('ZZ TEST Nok');
     // The left display keeps what the till holds: the right display's typing has not reached it.
-    expect(left.value('consent-child-1')).toBe('');
+    expect(left.value(1)).toBe('');
     vi.advanceTimersByTime(LIVE_FILL_MS);
     const again = right.fills().at(-1)!;
     expect(again.requestId).toBe(till.copy.requestId);
     expect(again.slots.map((slot) => slot.name)).toEqual(['ZZ TEST Mai', 'ZZ TEST Nok']);
     till.take(again);
-    expect(left.value('consent-child-0')).toBe('ZZ TEST Mai');
-    expect(left.value('consent-child-1')).toBe('ZZ TEST Nok');
+    expect(left.value(0)).toBe('ZZ TEST Mai');
+    expect(left.value(1)).toBe('ZZ TEST Nok');
     left.view.unmount(); right.view.unmount();
   });
 
@@ -155,12 +155,12 @@ describe('two displays show one form', () => {
     const left = display(first);
     const right = display(first);
     const till = station([left, right]);
-    left.type('consent-child-0', 'ZZ TEST Mai');
-    right.type('consent-child-0', 'ZZ TEST Mint');
+    left.type(0, 'ZZ TEST Mai');
+    right.type(0, 'ZZ TEST Mint');
     vi.advanceTimersByTime(LIVE_FILL_MS);
     till.take(left.fills()[0]!);
-    expect(left.value('consent-child-0')).toBe('ZZ TEST Mai');
-    expect(right.value('consent-child-0')).toBe('ZZ TEST Mai');
+    expect(left.value(0)).toBe('ZZ TEST Mai');
+    expect(right.value(0)).toBe('ZZ TEST Mai');
     vi.advanceTimersByTime(5_000);
     // Nothing is sent to take it back.
     expect(right.fills().filter((fill) => fill.requestId === till.copy.requestId)).toHaveLength(0);
