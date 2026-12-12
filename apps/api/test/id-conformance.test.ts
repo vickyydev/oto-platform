@@ -317,6 +317,8 @@ const PLATFORM_NAMED: Record<string, string> = {
   // operator), which the till sends.
   'POST /branches/:branchId/end-of-day/close':
     'one row per (branch, business date), unique — the day is the key; written only at Close Day, online',
+  'POST /branches/:branchId/fnb-tabs/:tabId/settlement':
+    'the locked tab owns its collection bill and returns the same pending bill on retry',
   'POST /branches/:branchId/settlements/terminal-runs':
     'online terminal request; platform batch id with operator-scoped Idempotency-Key/source key, replayed as the same batch',
   'POST /branches/:branchId/cash-movements':
