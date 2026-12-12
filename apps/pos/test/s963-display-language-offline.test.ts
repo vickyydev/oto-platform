@@ -102,6 +102,32 @@ const mount = () => {
 const languageIntents = () => mock.intent.mock.calls.map((call) => call[2] as StationIntent)
   .filter((intent) => intent.type === 'display.set_language');
 
+describe('SCRUM-1285 — a paired display after payment', () => {
+  it('keeps the thank-you for five seconds through a quick reset, then welcomes the next family in English', async () => {
+    const idle = { ...frame(1, 'th'), stage: 'welcome' as const, cart: null, prompt: null };
+    view.consent = null;
+    mock.session.mockResolvedValue({ station, device, document: idle });
+    let publish: (document: StationSessionDocument) => void = () => {};
+    mock.stream.mockImplementation((_station: string, options: {
+      onSnapshot: (document: StationSessionDocument) => void; onState: (value: boolean) => void;
+    }) => { publish = options.onSnapshot; options.onState(true); return () => {}; });
+    const display = mount();
+    try {
+      await settle();
+      expect(display.text()).toContain('Our team will start your order in a moment.');
+      publish({ ...idle, sequence: 2, stage: 'thankyou' });
+      await settle();
+      expect(display.text()).toContain('Thank you, enjoy your visit!');
+      publish({ ...idle, sequence: 3 });
+      await vi.advanceTimersByTimeAsync(4999);
+      expect(display.byTestId('display-thank-you')).toBeDefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(display.byTestId('display-waiting')).toBeDefined();
+      expect(display.byTestId('display-thank-you')).toBeUndefined();
+    } finally { display.hook.unmount(); }
+  });
+});
+
 describe('a language chosen while the display is reconnecting (SCRUM-963, 1)', () => {
   it('leaves the form open with only the reconnecting line, and goes by itself when the box is heard from', async () => {
     mock.session.mockResolvedValueOnce({ station, device, document: frame(1, 'en') });
