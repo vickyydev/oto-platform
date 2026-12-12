@@ -115,7 +115,7 @@
 
 .df-shell.dark,.df-popup.dark { color-scheme: dark; }
 .df-shell.dark { background: linear-gradient(174deg,#101827,#192436 36%,#223046); }
-.df-shell.dark .df-tools img { mix-blend-mode: normal; filter: brightness(0) invert(.94); }
+.df-shell.dark .df-tools img { mix-blend-mode: screen; filter: grayscale(1) invert(1) contrast(1.4) brightness(1.5); }
 .df-shell.dark :is(.df-tools button,.df-head nav button,footer button,.df-review-row button) {
   background: #263549; border-color: #617085; color: #f2f5f9;
 }
