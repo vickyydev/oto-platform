@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**12 December 2026, 11:59 Bangkok. Daytime staging walkthrough complete.** The ten-ticket build on staging still hides the guest display's connection warning during an outage. Production remains on its previous release. The newer build restores the warning, and the focused checks for that change passed locally. The older production till submitted a registration against the newer staging API. The discount window accepted 15 baht on staging. A physical iPad keyboard and the F&B payment screen with the park's printers connected remain outside the completed staging checks. [Walkthrough and rollback record](../progress/plans/release-2026-12-12/RELEASE.md)
+
 **12 December 2026, 11:50 Bangkok. Section 0c names `e0a56f3fb88c24dd02c9c1b88aa1407956c279ce` for the ten-ticket release.** All three staging services run that revision. Agent A cancelled the separate CI-correction API build before it went live. Its changes remain on the release branch at `e640b70c3` for review. Use the exact SHA named here for the section 0c report. The older `09576cd73` till and display submitted a registration against the staged daytime API.
 
 The Render deployment record confirms that all three production services currently serve `09576cd73a242b110eb2cf5b1c3331b9f0e7ea41`. The rollback targets are POS `dep-dcdvmm8u01pc73bs6t60` and POS web `dep-dcdvmmd6e07s73ahhsa0`, followed by API `dep-dcdvjvek1f9s73a2ming`. These IDs came from Render control-plane metadata. No production deployment, park device command or production database query occurred.

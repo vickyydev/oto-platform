@@ -1,5 +1,36 @@
 # 12 December release
 
+## Daytime walkthrough at 11:59 Bangkok
+
+The three staging services ran `e0a56f3fb88c24dd02c9c1b88aa1407956c279ce`. API deploy `dep-dcecsf49v7es73al2u40` returned HTTP 200 on health and readiness. POS used `dep-dcecv1s9v7es73ald1l0` and POS-web used `dep-dcecv259el5s73aajt20`.
+
+| Ticket | Result on the named build | Evidence |
+| --- | --- | --- |
+| SCRUM-1262 | Passed. The extra-time note explains when time starts for both payment choices. | [Cash receipt's Add time note](../../../qa/jira-comments/attachments/SCRUM-1262/20261212-daytime-add-time.png) |
+| SCRUM-1271 | Passed. Tapping the words toggled the checkbox on both screens. | [Reception](../../../qa/jira-comments/attachments/SCRUM-1271/20261212-daytime-staff-checkbox.png), [guest](../../../qa/jira-comments/attachments/SCRUM-1271/20261212-daytime-guest-checkbox.png) |
+| SCRUM-1272 | Passed. After the photo choice was acknowledged, the last tap advanced in 1 ms. Two further guest runs advanced in 4 and 5 ms. | [Guest confirmation](../../../qa/jira-comments/attachments/SCRUM-1272/20261212-daytime-auto-completion.png) |
+| SCRUM-1273 | Passed. Returning guests kept or replaced their photo. Reception could override the guest choice. | [Guest choice](../../../qa/jira-comments/attachments/SCRUM-1273/20261212-daytime-same-photo.png), [staff override](../../../qa/jira-comments/attachments/SCRUM-1273/20261212-daytime-staff-photo-choice.png) |
+| SCRUM-1274 | Passed. History showed F&B tabs beside Waiting for pickup at 390 and 1024 pixels. | [Phone](../../../qa/jira-comments/attachments/SCRUM-1274/20261212-daytime-phone-history.png), [tablet](../../../qa/jira-comments/attachments/SCRUM-1274/20261212-daytime-tablet-history.png) |
+| SCRUM-1279 | Not provable on staging under the park's print restrictions. Reaching the payment screen requires F&B Charge. Isolated WebKit measured the credit row above Cash, Card and PromptPay at 390, 768 and 1024 pixels. | [Isolated tablet payment screen](../../../qa/jira-comments/attachments/SCRUM-1279/20261212-daytime-local-payment-layout.png) |
+| SCRUM-1280 | Passed. A unique contact correction persisted. A number belonging to another synthetic member applied to this visit only. The older till submitted its original form against the new API. | [Guest edit](../../../qa/jira-comments/attachments/SCRUM-1280/20261212-daytime-guest-edit.png), [visit-only notice](../../../qa/jira-comments/attachments/SCRUM-1280/20261212-daytime-visit-only.png), [older till](../../../qa/jira-comments/attachments/SCRUM-1280/20261212-daytime-old-till.png) |
+| SCRUM-1283 | Passed. Confirm scrolled to the next unanswered required field and highlighted it. | [Next required answer](../../../qa/jira-comments/attachments/SCRUM-1283/20261212-daytime-required-field.png) |
+| SCRUM-1284 | Partially proved on staging. The numeric input accepted 15 and showed the baht sign. The isolated WebKit window also stayed above a simulated keyboard. A physical iPad keyboard remains unverified. | [Staging input](../../../qa/jira-comments/attachments/SCRUM-1284/20261212-daytime-staging-typed-baht.png), [isolated tablet](../../../qa/jira-comments/attachments/SCRUM-1284/20261212-daytime-local-discount.png) |
+| SCRUM-1285 | Failed during disconnection. The named build can show Welcome while the screen has lost its order feed. The normal flow passed on staging, including language selection and a 5,002 ms thank-you after an actual cash ticket sale before English Welcome. | [Languages](../../../qa/jira-comments/attachments/SCRUM-1285/20261212-daytime-language.png), [thank-you](../../../qa/jira-comments/attachments/SCRUM-1285/20261212-daytime-paid-thanks.png), [waiting](../../../qa/jira-comments/attachments/SCRUM-1285/20261212-daytime-waiting.png) |
+
+For a first-time child at a box-connected counter, staff take the photo. With all guest answers complete, the guest sees “The team is checking the photo — there is nothing more for you to do.” An isolated browser stayed on that message until it received simulated staff photo confirmation, then finished automatically. The walkthrough used a browser fixture. It issued no device command. [Waiting message](../../../qa/jira-comments/attachments/SCRUM-1273/20261212-daytime-local-first-visit-wait.png)
+
+The guest-edit walkthrough created and retired its own fixtures. Readback confirmed three archived test profiles, five cancelled registrations, three voided unpaid test sales and four retired browser displays. The separate paid staging ticket remains available in History for reconciliation. No food or shop charge, kitchen order, reprint or test print was sent.
+
+### Automated checks and correction
+
+The named release passed 69 focused tests, five isolated browser walkthroughs and both package typechecks. Its hosted till job failed. Nine checks depended on weekend pricing. Other affected tests expected the previous guest contact, photo, checkbox, language, form completion and welcome behaviour. Outage checks identified a real guest display defect. The contract job failed because the saved-photo calls were missing from the checked route list. Targeted API tests also needed to cover the band-credit and free-socks correction routes, settlement identifier and authenticated guest photo calls. [Named build CI](https://github.com/vickyydev/oto-platform/actions/runs/48931224750)
+
+Correction `e640b70c38c404332269fdaa3332385ff933b250` restores the connection warning. Locally the affected till, API and contract checks passed after correcting the weekend fixtures and expectations. Both package typechecks and lint on all 28 changed TypeScript files passed. Its hosted run is queued. [CI for the correction](https://github.com/vickyydev/oto-platform/actions/runs/48932647610)
+
+### Production and rollback
+
+Production remains at `09576cd73a242b110eb2cf5b1c3331b9f0e7ea41`. The approved rollback order is POS `dep-dcdvmm8u01pc73bs6t60` and POS-web `dep-dcdvmmd6e07s73ahhsa0`, then API `dep-dcdvjvek1f9s73a2ming`. A production release requires a separate named go. The ten-ticket change requires no migration, Pi update, restart or printer update.
+
 **12 December 2026, 11:50 Bangkok. Section 0c names `e0a56f3fb88c24dd02c9c1b88aa1407956c279ce` for the ten-ticket release.** All three staging services run that revision. Agent A cancelled the separate CI-correction API build before it went live. Its changes remain on the release branch at `e640b70c3` for review. Use the exact SHA named here for the section 0c report. The older `09576cd73` till and display submitted a registration against the staged daytime API.
 
 The Render deployment record confirms that all three production services currently serve `09576cd73a242b110eb2cf5b1c3331b9f0e7ea41`. The rollback targets are POS `dep-dcdvmm8u01pc73bs6t60` and POS web `dep-dcdvmmd6e07s73ahhsa0`, followed by API `dep-dcdvjvek1f9s73a2ming`. These IDs came from Render control-plane metadata. No production deployment, park device command or production database query occurred.
