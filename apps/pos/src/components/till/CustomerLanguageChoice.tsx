@@ -16,8 +16,8 @@ import { LANGUAGES, type SupportedLang } from '@/i18n/types';
  * Laid out as the phone-number step is: its heading above, its column below.
  */
 export function CustomerLanguageChoice({ onChosen }: { onChosen?: (lang: SupportedLang) => void }) {
-  const { lang, setLang, t } = useLanguage();
-  const others = LANGUAGES.filter((option) => option.code !== lang);
+  const { setLang, t } = useLanguage();
+  const others = LANGUAGES.filter((option) => option.code !== 'en');
   return (
     <div
       className="flex-1 flex flex-col p-8 overflow-y-auto animate-in fade-in slide-in-from-bottom-4 duration-300"
@@ -28,7 +28,7 @@ export function CustomerLanguageChoice({ onChosen }: { onChosen?: (lang: Support
           <Globe className="w-6 h-6" />
           <span className="uppercase tracking-widest text-sm font-bold">{t('common.language')}</span>
         </div>
-        <h2 className="text-5xl font-black">{t('display.language.title')}</h2>
+        <h2 lang="en" className="text-5xl font-black">{tFor('en')('display.language.title')}</h2>
         <p className="text-foreground/60 text-lg mt-2">
           {others.map((option, index) => (
             <span key={option.code} lang={option.code}>

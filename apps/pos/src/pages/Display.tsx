@@ -699,8 +699,33 @@ export default function Display() {
   }, [idleForUpdate]);
   useEffect(() => () => setDisplayIdle(false), []);
 
+  const paid = document?.stage === 'thankyou';
+  const idle = !document || document.stage === 'welcome' && !document.member && !document.prompt
+    && !document.cart;
+  const [thankYouUntil, setThankYouUntil] = useState(0);
+  const lastPaid = useRef(false);
+  useEffect(() => {
+    if (paid && !lastPaid.current) setThankYouUntil(Date.now() + 5000);
+    if ((!paid && !idle) || connection === 'paused') setThankYouUntil(0);
+    lastPaid.current = paid;
+  }, [paid, idle, connection, stationId]);
+  useEffect(() => {
+    if (!thankYouUntil) return;
+    const timer = setTimeout(() => setThankYouUntil(0), Math.max(0, thankYouUntil - Date.now()));
+    return () => clearTimeout(timer);
+  }, [thankYouUntil]);
+  const thankYou = (paid || idle) && thankYouUntil > Date.now() && connection !== 'paused';
+  const waiting = connection === 'paused' || (!photo && !tender && (idle || paid));
+  const waitingScreen = <main lang="en" className="flex flex-1 flex-col items-center justify-center gap-4 bg-gradient-to-b from-[#fff9f3] to-[#fceada] p-8 text-center text-[#27201d]"
+    data-testid={thankYou ? 'display-thank-you' : 'display-waiting'}>
+    <div aria-label="OTO" className="mb-2 text-6xl font-black tracking-tight text-[#eb683a]">O<span className="text-[#239f9c]">t</span>o</div>
+    {thankYou ? <h1 className="max-w-md text-4xl font-bold">Thank you, enjoy your visit!</h1>
+      : <><h1 className="text-4xl font-bold">Welcome <span className="mt-2 block text-xl font-normal">to OTO Play Park</span></h1>
+        <p className="max-w-xs text-xl">Our team will start your order in a moment.</p></>}
+  </main>;
+
   return <div className={`${theme} h-[100dvh] w-full min-w-0 overflow-hidden bg-background text-foreground flex flex-col`} data-testid="separate-display">
-    {session && reconnecting && !onConsentForm && !onBirthdayForm && <p role="status" className="shrink-0 px-4 py-2 text-sm">{t('display.reconnecting')}</p>}
+    {session && !waiting && reconnecting && !onConsentForm && !onBirthdayForm && <p role="status" className="shrink-0 px-4 py-2 text-sm">{t('display.reconnecting')}</p>}
     {overdueAction && overdueAction === awaitingAction && connection === 'connected' && <p role="status"
       data-testid="display-waiting-for-till" className="shrink-0 bg-amber-100 px-4 py-3 text-center text-amber-950">
       {t('display.askAtCounter')}
@@ -723,9 +748,7 @@ export default function Display() {
         <Button variant="outline" onClick={newPairing}>New code</Button>
       </> : pairingMode === 'expiry-error' ? <p>Pairing is paused until code expiry is confirmed.</p>
         : <Loader2 className="h-8 w-8 animate-spin" aria-label={pairingMode === 'expiring' ? 'Expiring code' : 'Connecting'} />}
-    </main> : connection === 'paused' ? <main className="flex-1 flex items-center justify-center p-8 text-center">
-      <h1 role="status" className="text-3xl font-bold">{t('display.connectionPaused')}</h1>
-    </main> : photo && photo.deviceId === session.device.id ? <>
+    </main> : waiting ? waitingScreen : photo && photo.deviceId === session.device.id ? <>
       <div className="sr-only" data-testid="display-station">{session.station.name} · {session.device.name}</div>
       <DisplayPhotoRequest key={photo.photoId} prompt={photo} sendAnswer={sendPhotoAnswer}
         sendPhoto={(form, dataUrl) => sendDisplayConsentPhoto(bearerRef.current, form, dataUrl)} />
@@ -799,11 +822,8 @@ export default function Display() {
           onCustomerDone={() => { void send('display.contact_done', { requestId, phone, nickname, contactChannel }); }} />
       </div>
       {(busy || !!answer) && <p role="status" className="shrink-0 text-center py-3">{busy ? t('display.sending') : t('display.thankYouWait')}</p>}
-    </> : <main className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-5">
-      <Monitor className="h-14 w-14 text-primary" />
-      <h1 className="text-3xl font-bold">{document?.stage === 'input' ? t('till.welcome.staffHelp') : t('display.idle.title')}</h1>
-      <p className="text-xl">{t('display.idle.followStaff')}</p>
-      <p className="text-sm text-muted-foreground">{session.station.name} · {session.device.name}</p>
-    </main>}
+    </> : document?.stage === 'input' ? <main className="flex flex-1 items-center justify-center p-8 text-center">
+      <h1 className="text-3xl font-bold">{t('till.welcome.staffHelp')}</h1>
+    </main> : waitingScreen}
   </div>;
 }
