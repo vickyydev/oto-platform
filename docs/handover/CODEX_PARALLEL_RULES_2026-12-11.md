@@ -122,6 +122,7 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
+| A | SCRUM-1275 and evening till tickets | Agent A's STATUS.md top block and release handover. | 10:30 Bangkok |
 | A | SCRUM-1282 | sale-printing.ts, packages/print/src, shared sale-print, checkin-offline.ts and print document fields, packages/box-agent source. Local band template and till offer only. | 09:58 Bangkok |
 | A | SCRUM-1277 | Migration 0164 and its schema for optional confirmation translations, shared supervision and display-consent types, generated API types. | 09:54 Bangkok |
 | A | SCRUM-1276, SCRUM-1278, SCRUM-1284 | SaleDetail.tsx, Till.tsx, ManualDiscountModal.tsx, packages/shared/src/refund.ts and refund-receipt.ts. Evening staging work. | 09:44 Bangkok |
