@@ -750,7 +750,12 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     ignored.current = 0;
     tries.current.count = 0;
     editedVisitor.current = prompt.visitorId;
-    setDraft(update);
+    setDraft(current => {
+      const next = update(current);
+      if (current.contactConfirmed && (consentFormPhone(current.guardianPhone) !== consentFormPhone(next.guardianPhone)
+        || current.contactChannel !== next.contactChannel)) return { ...next, contactConfirmed: false };
+      return next;
+    });
   };
   /** The family chose something: sent at once. */
   const choose = (update: (current: FormDraft) => FormDraft) => {
@@ -1169,7 +1174,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
                   disabled={locked || readOnly} onChange={change} showKeypad={kioskFlags.screenKeyboard && !mirror} />}
               </DropoffField>}
             {needLine('contact', contactProblem === 'empty' ? label('Enter your mobile number.') : !digitCount.valid ? label('Mobile number') + ' · ' + digitCount.length + ' / ' + digitCount.target : t('superviseConsent.phoneInvalid'))}</div>}
-          {asksConfirm && <label><ConsentCheckbox checked={draft.contactConfirmed === true} disabled={!!mirror || locked || contactProblem !== null}
+          {asksConfirm && <label><ConsentCheckbox data-testid="public-consent-contact-confirm" checked={draft.contactConfirmed === true} disabled={!!mirror || locked || contactProblem !== null}
             onCheckedChange={value => choose(current => ({ ...current, contactConfirmed: value === true }))} /> {t('superviseConsent.confirmContact', { channel: CHANNEL_LABEL[contactChannel] })}</label>}
           {takesContact && showItem('app') && <div data-review-item="" data-consent-field=""><label>{label('Where can we reach you?')}</label>
             <ChannelSelector channel={contactChannel} kiosk={false} pillClassName="df-channel" onChange={value => { if (!locked && !readOnly) choose(current => ({ ...current, contactChannel: value })); }} /></div>}

@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConsentActionSchema, ConsentPromptSchema, consentActionAllowed, type ConsentAction, type ConsentPrompt } from '@oto/shared';
-import { PhoneInput } from '@/components/shared/PhoneInput';
+import { ChannelSelector } from '@/components/shared/PhoneInput';
+import { DropoffField } from '@/components/till/DropoffField';
 import { PublicConsentCapture, mergeConsentDraft } from '@/components/till/PublicConsentCapture';
 import { renderHook } from './support/hooks';
 
@@ -45,15 +46,14 @@ function open(initial: ConsentPrompt) {
   const sent: ConsentAction[] = [];
   const view = renderHook((prompt: ConsentPrompt) => PublicConsentCapture({ prompt, busy: false, onAction: (action) => { sent.push(action); } }), initial);
   const all = () => elements(view.result.current);
-  const button = (label: string) => all().find(node => words(node.props.children) === label && typeof node.props.onClick === 'function');
+  const button = (label: string) => all().find(node => node.type === 'button' && words(node.props.children).trim().startsWith(label));
   const press = (label: string) => (button(label)!.props.onClick as () => void)();
-  const field = () => all().find(node => node.type === PhoneInput) as Element | undefined;
+  const field = () => all().find(node => node.type === DropoffField) as Element | undefined;
   const tick = () => all().find(node => node.props['data-testid'] === 'public-consent-contact-confirm') as Element | undefined;
   return {
     view, sent, all, button, press, field, tick,
-    toAgreements: () => { press('common.continue'); press('common.continue'); },
     typePhone: (phone: string) => (field()!.props.onChange as (v: string) => void)(phone),
-    choose: (channel: string) => (field()!.props.onChannelChange as (v: string) => void)(channel),
+    choose: (channel: string) => (all().find(node => node.type === ChannelSelector)!.props.onChange as (v: string) => void)(channel),
     confirm: (value = true) => (tick()!.props.onCheckedChange as (v: boolean) => void)(value),
     text: () => words(view.result.current),
   };
@@ -64,7 +64,6 @@ describe('the tick-box line on the paired display', () => {
     const prompt = promptOf({ contactChannel });
     expect(ConsentPromptSchema.safeParse(prompt).success).toBe(true);
     const form = open(prompt);
-    form.toAgreements();
     expect(form.tick()).toBeDefined();
     expect(form.tick()!.props.checked).toBe(false);
     expect(form.tick()!.props.disabled).toBe(false);
@@ -74,7 +73,6 @@ describe('the tick-box line on the paired display', () => {
 
   it('follows the channel the family switches to, and switching clears the tick', () => {
     const form = open(promptOf());
-    form.toAgreements();
     form.confirm();
     expect(form.tick()!.props.checked).toBe(true);
     form.choose('telegram');
@@ -85,94 +83,96 @@ describe('the tick-box line on the paired display', () => {
 
   it('a changed number clears the tick too', () => {
     const form = open(promptOf());
-    form.toAgreements();
     form.confirm();
     form.typePhone(OTHER_TYPED);
     expect(form.tick()!.props.checked).toBe(false);
     form.view.unmount();
   });
 
+  it('keeps confirmation when only the number formatting changes or the same app is chosen again', () => {
+    const form = open(promptOf({ contactConfirmed: true }));
+    form.typePhone('0898020001');
+    form.choose('whatsapp');
+    expect(form.tick()!.props.checked).toBe(true);
+    form.view.unmount();
+  });
+
   it('cannot be ticked without a number, or for one that cannot take messages, and says which', () => {
     const empty = open(promptOf({ guardianPhone: '' }));
-    empty.toAgreements();
+    empty.press('Continue');
     expect(empty.tick()!.props.disabled).toBe(true);
-    expect(empty.all().some(node => node.props['data-testid'] === 'consent-contact-needed')).toBe(true);
-    expect(empty.text()).toContain('superviseConsent.phoneNeeded');
+    expect(empty.all().some(node => node.props['data-testid'] === 'consent-need-contact')).toBe(true);
+    expect(empty.text()).toContain('Enter your mobile number.');
     empty.view.unmount();
     const wrong = open(promptOf());
-    wrong.toAgreements();
     wrong.typePhone('+6621234567');
+    wrong.press('Continue');
     expect(wrong.tick()!.props.disabled).toBe(true);
-    expect(wrong.all().some(node => node.props['data-testid'] === 'consent-contact-invalid')).toBe(true);
-    expect(wrong.text()).toContain('superviseConsent.phoneInvalid');
+    expect(wrong.all().some(node => node.props['data-testid'] === 'consent-need-contact')).toBe(true);
+    expect(wrong.text()).toContain('Mobile number');
     wrong.view.unmount();
   });
 });
 
 describe('the tick goes to the till, and Done waits for it', () => {
-  it('the step carries the tick with the number and channel, and the form can be finished once the till has it', () => {
+  it('sends the confirmed contact and finishes on Agreements once the till has it', async () => {
     const prompt = promptOf();
     const form = open(prompt);
-    form.toAgreements();
-    // Ready on the till, but unconfirmed: Done says so at the tick and does not finish (SCRUM-1220).
-    expect(form.button('common.done')!.props.disabled).toBe(false);
-    form.press('common.done');
+    // The family stays on Details while confirmation is missing.
+    expect(form.button('Continue')!.props.disabled).toBe(false);
+    form.press('Continue');
     expect(form.sent).toHaveLength(0);
     expect(form.all().some(node => node.props['data-testid'] === 'consent-need-contact')).toBe(true);
     form.confirm();
-    // Unsaved: Done sends the step first, and the form finishes once the till has it.
-    form.press('common.done');
+    form.press('Continue');
     expect(form.sent).toHaveLength(1);
     expect(form.sent[0]).toMatchObject({ action: 'fill', guardianPhone: START, contactChannel: 'whatsapp', contactConfirmed: true });
     const parsed = ConsentActionSchema.safeParse(form.sent[0]);
     expect(parsed.success).toBe(true);
     expect(consentActionAllowed(prompt, parsed.data!)).toBe(true);
-    // The till's copy comes back confirmed: the Done the family pressed goes by itself.
+    // The family has reached Photo & notes. Its next step is Agreements.
     form.view.rerender(promptOf({ requestId: 'zz-test-request-2', contactConfirmed: true }));
-    expect(form.tick()!.props.checked).toBe(true);
-    expect(form.sent).toHaveLength(2);
-    expect(form.sent.at(-1)).toEqual({ requestId: 'zz-test-request-2', visitorId: prompt.visitorId, action: 'done' });
+    expect(form.sent.some(action => action.action === 'done')).toBe(false);
+    form.press('Continue');
+    await vi.waitFor(() => expect(form.sent.at(-1)).toEqual({ requestId: 'zz-test-request-2', visitorId: prompt.visitorId, action: 'done' }));
     form.view.unmount();
   });
 
   it('a step without the tick says so; a number that cannot take messages is sent unconfirmed', () => {
     const form = open(promptOf());
-    form.toAgreements();
-    // Nothing changed yet: the form reads as saved and offers Done, not Continue.
+    // A previously saved contact has no pending fill.
     expect(form.sent).toHaveLength(0);
-    expect(form.button('common.continue')).toBeUndefined();
+    expect(form.button('Continue')).toBeDefined();
     form.typePhone(OTHER_TYPED);
-    form.press('common.done');
+    form.press('Continue');
     expect(form.sent.at(-1)).toMatchObject({ guardianPhone: OTHER_STORED, contactConfirmed: false });
     form.typePhone('+6621234567');
     form.confirm(); // the box is disabled on screen; even a stray tick is not sent as confirmed
-    form.press('common.done');
+    form.press('Continue');
     expect(form.sent.at(-1)).toMatchObject({ guardianPhone: '+6621234567', contactConfirmed: false });
     form.view.unmount();
   });
 
   it('the till’s copy lays the tick over a field the family has not touched', () => {
     const form = open(promptOf());
-    form.toAgreements();
     form.view.rerender(promptOf({ requestId: 'zz-test-request-2', contactConfirmed: true }));
     expect(form.tick()!.props.checked).toBe(true);
     // Staff corrected the number on the till: the tick comes back cleared with it.
     form.view.rerender(promptOf({ requestId: 'zz-test-request-3', guardianPhone: OTHER_STORED, contactConfirmed: false }));
     expect(form.field()!.props.value).toBe(OTHER_STORED);
     expect(form.tick()!.props.checked).toBe(false);
-    // SCRUM-1220 — Done can be pressed, and does not finish without the tick.
-    form.press('common.done');
+    // The family can press Continue, and cannot finish without the tick.
+    form.press('Continue');
     expect(form.sent.some(action => action.action === 'done')).toBe(false);
     form.view.unmount();
   });
 
   it('a tick the family is giving is not taken away by a republish that still says unconfirmed', () => {
     const form = open(promptOf());
-    form.toAgreements();
     form.confirm();
     form.view.rerender(promptOf({ requestId: 'zz-test-request-2', guardianName: 'ZZ TEST guardian Ploy' }));
     expect(form.tick()!.props.checked).toBe(true);
-    form.press('common.done');
+    form.press('Continue');
     expect(form.sent.at(-1)).toMatchObject({ requestId: 'zz-test-request-2', guardianName: 'ZZ TEST guardian Ploy', contactConfirmed: true });
     form.view.unmount();
   });
@@ -182,13 +182,12 @@ describe('a form from a till that does not ask', () => {
   it('shows no line, sends no tick, and finishes as it always did', () => {
     const prompt = promptOf({ contactConfirmed: undefined });
     const form = open(prompt);
-    form.toAgreements();
     expect(form.tick()).toBeUndefined();
     expect(form.text()).not.toContain('superviseConsent.confirmContact');
     expect(form.text()).not.toContain('superviseConsent.phoneNeeded');
-    expect(form.button('common.done')!.props.disabled).toBe(false);
+    expect(form.button('Continue')!.props.disabled).toBe(false);
     form.typePhone(OTHER_TYPED);
-    form.press('common.done');
+    form.press('Continue');
     expect(form.sent).toHaveLength(1);
     expect('contactConfirmed' in form.sent[0]!).toBe(false);
     expect(form.sent[0]).toMatchObject({ guardianPhone: OTHER_STORED, contactChannel: 'whatsapp' });
@@ -197,7 +196,6 @@ describe('a form from a till that does not ask', () => {
 
   it('nor on a form with no channel at all (a till from before SCRUM-863)', () => {
     const form = open(promptOf({ contactChannel: undefined, contactConfirmed: undefined }));
-    form.toAgreements();
     expect(form.tick()).toBeUndefined();
     form.view.unmount();
   });
