@@ -4,6 +4,12 @@
 
 The three staging services ran `e0a56f3fb88c24dd02c9c1b88aa1407956c279ce`. API deploy `dep-dcecsf49v7es73al2u40` returned HTTP 200 on health and readiness. POS used `dep-dcecv1s9v7es73ald1l0` and POS-web used `dep-dcecv259el5s73aajt20`.
 
+### Final display interruption and CI evidence
+
+The named build remained on all three shared staging services. After 17.5 seconds offline, the isolated staging browser still showed Welcome. A browser loading the compiled correction `e640b70c38c404332269fdaa3332385ff933b250` against the same staging API showed "Connection paused, your order is safe" and recovered after reconnecting. Production remains on its prior release. [Named build during disconnect](../../../qa/jira-comments/attachments/SCRUM-1285/20261212-daytime-staging-offline.png), [corrected display](../../../qa/jira-comments/attachments/SCRUM-1285/20261212-daytime-corrected-offline.png)
+
+Hosted checks on the named release reported 63 till failures and three contract failures. The OTO App job passed. Six API failures reproduced locally, and their corrected checks passed. The three hosted API shards had not finished at report time. [Every observed failed test and its reason](DAYTIME_TEST_FAILURES.md)
+
 | Ticket | Result on the named build | Evidence |
 | --- | --- | --- |
 | SCRUM-1262 | Passed. The extra-time note explains when time starts for both payment choices. | [Cash receipt's Add time note](../../../qa/jira-comments/attachments/SCRUM-1262/20261212-daytime-add-time.png) |
