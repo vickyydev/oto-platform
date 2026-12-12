@@ -65,7 +65,8 @@ export async function startFamilyFormHarness(): Promise<{ harness: FamilyFormHar
           page = await browser.newPage({ viewport, hasTouch: options?.touch ?? true });
           // Vite can ask for a reload during its first dependency pre-bundle.
           for (let attempt = 0; ; attempt++) {
-            await page.goto(`${url}?${query}`);
+            // The mounted form signals readiness after Vite finishes its first bundle.
+            await page.goto(`${url}?${query}`, { waitUntil: 'commit' });
             try { await page.locator('#ready').waitFor({ timeout: 20_000 }); return page; }
             catch (error) { if (attempt === 2) throw error; }
           }

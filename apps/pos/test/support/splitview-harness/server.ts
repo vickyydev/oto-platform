@@ -61,6 +61,12 @@ export async function startSplitViewHarness(browser: Browser): Promise<SplitView
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
     const settled = async (): Promise<Reading> => {
+      // A motionless first animation frame still has the 16px slide-in offset.
+      await page.evaluate(async () => {
+        const entrances = document.getAnimations().filter(animation =>
+          Number.isFinite(animation.effect?.getComputedTiming().endTime));
+        await Promise.all(entrances.map(animation => animation.finished.catch(() => undefined)));
+      });
       // Fonts, the stock read and React's commit: two readings a frame apart agree.
       let last = '';
       for (let i = 0; i < 30; i++) {
