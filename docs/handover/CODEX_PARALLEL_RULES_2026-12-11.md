@@ -123,7 +123,7 @@ attached. Never Done.
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
 | A | Morning till screens | staging walk from 09:15 Bangkok, pos and pos-web | 09:15 Bangkok |
-| B | SCRUM-1273, SCRUM-1280 | apps/pos/src/pages/Till.tsx, packages/shared/src/display-consent.ts, packages/shared/src/supervision.ts, packages/api-types generated files, apps/pos/src/i18n/dictionary.ts (append only). Drop-off display edits in B lane pending A landing per section 0b. | 09:04 Bangkok |
+| B | SCRUM-1273, SCRUM-1280 | apps/pos/src/pages/Till.tsx, packages/shared/src/display-consent.ts, packages/shared/src/supervision.ts, packages/api-types generated files, apps/pos/src/i18n/dictionary.ts (append only). Agent A changes rebased. B claims its own STATUS.md block. Staging deployment after 09:40, staging walk from 09:50 Bangkok (20 minutes). | 09:04 Bangkok |
 
 
 ## 12 December 2026 update
