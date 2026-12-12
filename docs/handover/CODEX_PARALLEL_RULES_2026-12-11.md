@@ -122,6 +122,7 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
+| A | SCRUM-1274, 1284, 1285, 1273 and 1280 | Isolated daytime candidate using the landed discount fix, phone History and display; docs/progress/STATUS.md for the evidence | 11:25 Bangkok |
 
 
 ## 12 December 2026 update
