@@ -517,7 +517,10 @@ function layoutColumns(
   let maxY = y;
   cells.forEach((cell, i) => {
     const w = widths[i] ?? 0;
-    const end = layoutText(ctx, cell.runs, cell.style, cell.align, cellX, y + (cell.offsetDots ?? 0), w, cell.leading);
+    const pad = cell.invertPaddingDots ?? 0;
+    const top = y + (cell.offsetDots ?? 0);
+    const end = layoutText(ctx, cell.runs, cell.style, cell.align, cellX + pad, top + pad, w - 2 * pad, cell.leading) + pad;
+    if (cell.invertPaddingDots !== undefined) ctx.items.push({ k: 'invert', x: cellX, y: top, w, h: end - top });
     if (end > maxY) maxY = end;
     cellX += w + gap;
   });

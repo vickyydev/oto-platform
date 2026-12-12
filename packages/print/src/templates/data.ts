@@ -12,6 +12,8 @@
  */
 
 export interface PrintLine {
+  discounts?: { label: string; amount: string }[];
+  unitPrice?: string;
   qty: number;
   name: string;
   /** Pre-formatted, e.g. "฿700". Omitted on a prep ticket, which has no prices. */
@@ -20,6 +22,11 @@ export interface PrintLine {
 }
 
 export interface ReceiptData {
+  /** Guest sale, as distinct from a refund or account statement. */
+  guestReceipt?: true;
+  /** Staff copy of the amount due before payment. */
+  amountDue?: string;
+  taxRows?: { label: string; amount: string; kind: string }[];
   /** Staff lookup QR printed at the bottom of a child-only sale receipt. */
   foodPickupLabel?: string;
   childPickupReference?: string;
@@ -81,6 +88,8 @@ export interface ReceiptData {
 }
 
 export interface PrepTicketData {
+  /** Separate the kitchen pickup reference from the till receipt number. */
+  saleOrder?: { pickupCode?: string; number?: string };
   /** Set by the box for the staff check printer. */
   checkCopy?: boolean;
   /** `Kitchen` or `Bar` — the titles `lib/fnb.ts:204` gives them. */

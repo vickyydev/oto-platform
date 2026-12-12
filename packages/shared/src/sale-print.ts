@@ -262,6 +262,8 @@ export interface SalePrintCredit {
  * A voucher's label arrives already masked: a receipt is never a credential.
  */
 export interface SalePrintDiscount {
+  targetLineId?: string;
+  percentBp?: number;
   kind: 'manual' | 'promo';
   label: string | null;
   targetLabel: string | null;
@@ -288,6 +290,8 @@ export interface SalePrintBandHolder {
 // --- The documents (`@oto/print` `templates/data.ts`, structurally) ----------------
 
 export interface SalePrintedLine {
+  discounts?: { label: string; amount: string }[];
+  unitPrice?: string;
   qty: number;
   name: string;
   price?: string;
@@ -317,6 +321,8 @@ export function foodPickupOptionsOf(lines: readonly { kind: string; payload?: un
 }
 
 export interface SaleReceiptDocument {
+  /** Guest sale, as distinct from a refund or account statement. */
+  guestReceipt?: true;
   foodPickupLabel?: string;
   childPickupReference?: string;
   childPickupTimes?: string[];
@@ -390,6 +396,8 @@ export interface SaleReceiptDiscountRow {
 }
 
 export interface SalePrepDocument {
+  /** Separate the kitchen pickup reference from the till receipt number. */
+  saleOrder?: { pickupCode?: string; number?: string };
   title: string;
   orderRef: string;
   takeaway?: boolean;
@@ -746,7 +754,17 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
     ? childPickupTimes(snapshot) : [];
   const food = snapshot.lines.find(line => line.kind === 'fnb_item')?.payload;
   const named = snapshot.operatorName && snapshot.branchName;
+  const discountsByLine = new Map<string, { label: string; amount: string }[]>();
+  for (const discount of snapshot.discounts ?? []) {
+    if (!discount.targetLineId) continue;
+    const name = discount.label ?? 'Discount';
+    const label = discount.percentBp && !name.includes('%') ? `${name} (${discount.percentBp / 100}%)` : name;
+    const rows = discountsByLine.get(discount.targetLineId) ?? [];
+    rows.push({ label, amount: `−${formatTHB(discount.amountSatang)}` });
+    discountsByLine.set(discount.targetLineId, rows);
+  }
   return {
+    guestReceipt: true,
     title: copy ? 'Receipt (copy)' : 'Receipt',
     taxInvoiceLines: [
       'ใบกำกับภาษีอย่างย่อ',
@@ -763,7 +781,9 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
     memberNickname: printedMemberName(snapshot),
     lines: snapshot.lines
       .filter((l) => l.quantity > 0)
-      .map((l) => ({ qty: l.quantity, name: receiptLineName(l), price: formatTHB(l.grossSatang), note: lineNote(l) })),
+      .map((l) => ({ qty: l.quantity, name: receiptLineName(l), price: formatTHB(l.grossSatang), note: lineNote(l),
+        ...(discountsByLine.has(l.id) ? { discounts: discountsByLine.get(l.id) } : {}),
+        ...(l.quantity > 1 && l.grossSatang % l.quantity === 0 ? { unitPrice: formatTHB(l.grossSatang / l.quantity) } : {}) })),
     subtotal: formatTHB(snapshot.subtotalSatang),
     ...(snapshot.discounts?.length ? { discounts: snapshot.discounts.map(receiptDiscountRow) } : {}),
     service: service > 0 ? formatTHB(service) : undefined,
@@ -797,6 +817,7 @@ export function salePrepDocument(
   return {
     title: ticket?.title ?? (station === 'kitchen' ? 'Kitchen' : 'Bar'),
     ...(pickup && foodPickupOptionsOf(lines).takeaway ? { takeaway: true } : {}),
+    saleOrder: { pickupCode: pickup, number: snapshot.receiptNumber ?? undefined },
     orderRef: pickup ?? snapshot.receiptNumber ?? snapshot.saleId.slice(-6),
     time: hhmm(at, snapshot.timezone),
     holderName: holder ? holder.name || undefined : printedMemberName(snapshot),

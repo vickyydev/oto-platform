@@ -30,7 +30,7 @@ import type { ReceiptData } from './data';
 import type { PrintTemplate } from './model';
 import { fieldOn } from './model';
 import {
-  RECEIPT_TYPE as T,
+  RECEIPT_TYPE,
   divider,
   footerBlocks,
   headerBlocks,
@@ -62,6 +62,7 @@ const COLUMN_GAP_DOTS = 8;
  * the number keeps everything else.
  */
 function receiptNumberRow(data: ReceiptData, widthDots: number): Block[] {
+  const T = RECEIPT_TYPE;
   const number = data.receiptNumber ?? '';
   const when = data.dateTime ?? '';
   const room = widthDots - PADDING_DOTS * 2;
@@ -82,24 +83,73 @@ function receiptNumberRow(data: ReceiptData, widthDots: number): Block[] {
   ];
 }
 
+const guestType = {
+  small: { sizeDots: 22, weight: 'regular' },
+  body: { sizeDots: 26, weight: 'regular' },
+  title: { sizeDots: 32, weight: 'bold' },
+  heading: { sizeDots: 44, weight: 'bold' },
+  total: { sizeDots: 40, weight: 'bold' },
+  ruleDots: 1,
+} as const;
+
+const solidRule = (): Block => ({ k: 'rule', style: 'solid', thicknessDots: 1 });
+
+function guestAmount(value: string, currency = false): string {
+  const parts = /^([−-]?)฿([\d,]+)(\.\d{1,2})?$/.exec(value);
+  return parts ? `${parts[1]}${currency ? '฿' : ''}${parts[2]}${(parts[3] ?? '.').padEnd(3, '0')}` : value;
+}
+
+function guestFooter(template: PrintTemplate | undefined): Block[] {
+  const lines = (template?.footerText ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const content = lines.flatMap(line => {
+    if (/^guest copy$/i.test(line)) return [];
+    if (!/^wi[ -]?fi\s*:/i.test(line)) return [line];
+    const password = line.match(/\bpassword\s*:.+$/i);
+    return password ? [password[0]] : [];
+  });
+  const blocks: Block[] = [solidRule(), space(8), text('Wi-Fi: @otoplaypark', { ...guestType.small, weight: 'bold' }, 'center')];
+  for (const line of content) {
+    blocks.push(text(line, /^password\s*:/i.test(line) ? { ...guestType.small, weight: 'bold' } : guestType.small, 'center'));
+  }
+  if (!content.some(line => /thank you/i.test(line))) blocks.push(text('Thank you for visiting!', guestType.small, 'center'));
+  blocks.push(text('Guest Copy', guestType.small, 'center'));
+  return blocks;
+}
+
 export function buildReceipt({ template, creditTemplate, data, device }: ReceiptInput): PrintDocument {
-  const blocks: Block[] = [...headerBlocks(template, data.title, T)];
+  const guest = data.guestReceipt || data.amountDue !== undefined;
+  const T = guest ? guestType : RECEIPT_TYPE;
+  const amount = (value: string, currency = false) => guest ? guestAmount(value, currency) : value;
+  const headerLines = template?.headerText?.split(/\r?\n/) ?? [];
+  const isRegisterTax = (line: string) => /^POS Tax ID\s*:/i.test(line.trim());
+  const registerTax = headerLines.find(isRegisterTax);
+  const headerText = headerLines.filter(line => !isRegisterTax(line)).join('\n');
+  const blocks: Block[] = guest
+    ? [text('oto', T.heading, 'center'), space(8), ...headerBlocks(template ? { ...template, headerText, showLogo: false } : undefined, data.title, T)]
+    : headerBlocks(template, data.title, T);
 
   if (data.taxInvoiceLines?.length) {
     blocks.push(space(4));
-    for (const line of data.taxInvoiceLines) blocks.push(text(line, T.small, 'center'));
+    for (const line of data.taxInvoiceLines) {
+      if (data.amountDue !== undefined && /ABBREVIATED TAX INVOICE|ใบกำกับภาษีอย่างย่อ/i.test(line)) continue;
+      blocks.push(text(line, T.small, 'center'));
+    }
   }
 
   if (data.receiptNumber || data.dateTime) {
-    blocks.push(divider(T.ruleDots));
-    blocks.push(...receiptNumberRow(data, device.widthDots));
+    blocks.push(...(guest ? [space(10), solidRule(), space(10)] : [divider(T.ruleDots)]));
+    if (guest) {
+      if (registerTax) blocks.push(text(registerTax, T.small));
+      if (data.dateTime) blocks.push(text(`Order time: ${data.dateTime}`, T.small));
+      if (data.receiptNumber) blocks.push(text(`Order number: ${data.receiptNumber}`, T.small));
+    } else blocks.push(...receiptNumberRow(data, device.widthDots));
   }
   if (data.foodPickupLabel) blocks.push(text(data.foodPickupLabel, T.heading, 'center'));
-  if (data.staffName) blocks.push(text(`Served by ${data.staffName}`, T.small));
+  if (data.staffName) blocks.push(text(guest ? `Taken by: ${data.staffName}` : `Served by ${data.staffName}`, T.small));
   if (data.memberNickname) blocks.push(text(`Member: ${data.memberNickname}`, T.small));
 
   if (fieldOn(template, 'receipt', 'itemizedLines') && data.lines.length > 0) {
-    blocks.push(divider(T.ruleDots));
+    blocks.push(...(guest ? [space(10), solidRule(), space(10), moneyRow('DESCRIPTION', 'THB', false, T), space(6)] : [divider(T.ruleDots)]));
     for (const line of data.lines) {
       blocks.push({
         k: 'columns',
@@ -112,36 +162,64 @@ export function buildReceipt({ template, creditTemplate, data, device }: Receipt
             flex: 1,
           },
           {
-            runs: [{ text: line.price ?? '' }],
+            runs: [{ text: amount(line.price ?? '') }],
             align: 'right',
             style: T.body,
             widthDots: valueColumnDots(T.body.sizeDots),
           },
         ],
       });
+      if (guest) {
+        for (const discount of line.discounts ?? []) {
+          blocks.push(moneyRow(`  ${discount.label}`, amount(discount.amount), false, { ...T, body: T.small }));
+        }
+      }
+      if (guest && line.unitPrice) blocks.push(text(`  ${line.qty} × ${amount(line.unitPrice, true)}`, T.small));
       // Item notes ride with their line and are not gated on a receipt.
       if (line.note) blocks.push(text(`  ${line.note}`, T.small));
+      if (guest) blocks.push(space(5));
     }
   }
 
   if (fieldOn(template, 'receipt', 'taxServiceBreakdown')) {
     blocks.push(divider(T.ruleDots));
-    if (data.subtotal) blocks.push(moneyRow('Subtotal', data.subtotal, false, T));
+    if (data.subtotal && (!guest || data.discounts?.length || data.subtotal !== data.total)) blocks.push(moneyRow('Subtotal', amount(data.subtotal), false, T));
     // SCRUM-527 — each discount under the subtotal it came off, as History's
     // money card lists them, with its reason line in the small size.
     for (const discount of data.discounts ?? []) {
-      blocks.push(moneyRow(discount.label, discount.amount, false, T));
+      blocks.push(moneyRow(discount.label, amount(discount.amount), false, T));
       if (discount.detail) blocks.push(text(`  ${discount.detail}`, T.small));
     }
-    if (data.service) blocks.push(moneyRow('Service', data.service, false, T));
-    if (data.vat) blocks.push(moneyRow('VAT (incl.)', data.vat, false, T));
+    if (!guest && data.service) blocks.push(moneyRow('Service', data.service, false, T));
+    if (!guest && data.vat) blocks.push(moneyRow('VAT (incl.)', data.vat, false, T));
     blocks.push({ k: 'rule', style: 'solid', thicknessDots: T.ruleDots });
-    blocks.push(moneyRow('TOTAL', data.total, true, T));
+    if (guest) blocks.push(space(6));
+    blocks.push(moneyRow('TOTAL', amount(data.total, true), true, T));
+    if (guest) {
+      const rows = data.taxRows ?? [
+        ...(data.service ? [{ label: 'Service charge', amount: data.service }] : []),
+        ...(data.vat ? [{ label: 'VAT included', amount: data.vat }] : []),
+      ];
+      for (const row of rows) blocks.push(text(`(${row.label}: ${amount(row.amount, true)})`, T.small));
+    }
   }
 
+  if (data.amountDue !== undefined) {
+    blocks.push(solidRule(), space(14), text('PENDING PAYMENT', T.title, 'center'), space(8),
+      text('Amount to pay', T.body, 'center'), text(amount(data.amountDue, true), T.total, 'center'), space(14), solidRule(),
+      text('Thank you for visiting!', T.small, 'center'));
+    return {
+      media: { kind: 'receipt', widthDots: device.widthDots, dpi: 203 }, paddingDots: 24,
+      blocks, finish: { feedDots: 96, cut: 'partial' },
+    };
+  }
   if (data.tenders?.length) {
     blocks.push(space(4));
-    for (const tender of data.tenders) blocks.push(moneyRow(tender.label, tender.amount, false, T));
+    for (const tender of data.tenders) {
+      const payment = !/^(Cash tendered|Change|Deposit carried)/i.test(tender.label);
+      const label = guest && payment ? `Paid · ${tender.label}` : tender.label;
+      blocks.push(moneyRow(label, amount(tender.amount), false, guest ? { ...T, body: { ...T.body, weight: 'bold' } } : T));
+    }
   }
 
   // SCRUM-1021 — what each band the sale was paid from still holds.
@@ -174,15 +252,27 @@ export function buildReceipt({ template, creditTemplate, data, device }: Receipt
     }
     blocks.push(space(8));
     blocks.push(divider(T.ruleDots));
-    blocks.push(text('CREDIT VOUCHER', T.title, 'center'));
-    blocks.push(...creditVoucherSection(creditTemplate, credit, T));
+    if (guest) {
+      blocks.push(text('FOOD CREDIT', T.body, 'center'));
+      if (fieldOn(creditTemplate, 'credit_voucher', 'creditVoucherBalance') && credit.balance) {
+        blocks.push(text(amount(credit.balance, true), T.total, 'center'));
+      }
+      if (credit.holderName) blocks.push(text(`For ${credit.holderName}`, T.small, 'center'));
+      if (fieldOn(creditTemplate, 'credit_voucher', 'creditVoucherQr') && credit.qrCode) {
+        blocks.push({ k: 'qr', value: credit.qrCode, moduleDots: 6, ecc: 'M', align: 'center' });
+        blocks.push(text('Scan to use your food credit', T.small, 'center'));
+      }
+    } else {
+      blocks.push(text('CREDIT VOUCHER', T.title, 'center'));
+      blocks.push(...creditVoucherSection(creditTemplate, credit, T));
+    }
   }
   // The voucher's own footer said it once per slip; on one receipt, once.
   if (credits.some(credit => !credit.bandCode) && creditTemplate?.footerText) {
     blocks.push(text(creditTemplate.footerText, T.small, 'center'));
   }
 
-  blocks.push(...footerBlocks(template, T));
+  if (!guest) blocks.push(...footerBlocks(template, T));
   if (data.receiptNumber && data.childPickupReference && device.language !== 'tspl2') {
     blocks.push(
       divider(T.ruleDots),
@@ -197,9 +287,11 @@ export function buildReceipt({ template, creditTemplate, data, device }: Receipt
     }
   }
 
+  if (guest) blocks.push(space(8), ...guestFooter(template));
+
   return {
     media: { kind: 'receipt', widthDots: device.widthDots, dpi: 203 },
-    paddingDots: PADDING_DOTS,
+    paddingDots: guest ? 24 : PADDING_DOTS,
     blocks,
     finish: { feedDots: 96, cut: 'partial' },
   };

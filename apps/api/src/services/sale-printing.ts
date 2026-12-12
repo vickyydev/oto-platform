@@ -1808,6 +1808,8 @@ async function discountsOf(db: Exec, saleRow: SaleRow): Promise<SalePrintSnapsho
       kind: d.kind,
       label: voucherCode && d.label !== null ? maskedVoucherLineLabel(d.label, voucherCode) : d.label,
       targetLabel: d.targetLabel,
+      ...(d.targetLineId ? { targetLineId: d.targetLineId } : {}),
+      ...(d.percentBp !== null ? { percentBp: d.percentBp } : {}),
       amountSatang: d.amountSatang,
       reason: d.reason,
       note: d.note,
