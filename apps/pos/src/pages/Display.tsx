@@ -35,6 +35,8 @@ export const TILL_ANSWER_WAIT_MS = 15_000;
 export const DISPLAY_SILENCE_MS = 8_000;
 /** The gap between polls when no stream is open; a stream replaces polling altogether. */
 const POLL_GAP_MS = 1_000;
+/** The counter must free the previous guest edit before the display can send the next. */
+const FORM_ACK_POLL_MS = 125;
 const PAIRING_POLL_GAP_MS = 2_000;
 /** SCRUM-943 — a family's fill whose reply was lost goes again after this long, while the box answers. */
 export const FILL_RESEND_MS = 3_000;
@@ -168,6 +170,7 @@ export default function Display() {
   const pending = useRef<StationIntent | null>(null);
   const inFlight = useRef<symbol | null>(null);
   const generation = useRef(0);
+  const followFormAnswer = useRef<((actionId: string) => void) | null>(null);
 
   useEffect(() => () => { expiryOperation.current = null; }, []);
 
@@ -183,7 +186,18 @@ export default function Display() {
     let hasCode = false;
     let knownPaired = sessionRef.current !== null;
     const inactive = () => stopped || generation.current !== startedGeneration;
+    let reading = false;
+    let formAnswer: { id: string; until: number } | null = null;
+    const scheduleRead = () => {
+      clearTimeout(timer);
+      if (inactive() || reading) return;
+      const answer = sessionRef.current?.document.prompt?.answer as { actionId?: string } | undefined;
+      const waiting = !streaming.current && formAnswer && Date.now() < formAnswer.until && answer?.actionId === formAnswer.id;
+      const delay = waiting ? FORM_ACK_POLL_MS : knownPaired ? POLL_GAP_MS : PAIRING_POLL_GAP_MS;
+      timer = setTimeout(() => { void tick(); }, delay);
+    };
     const tick = async () => {
+      reading = true;
       try {
         if (knownPaired && streaming.current && !askBox.current) return;
         const bearer = bearerRef.current;
@@ -252,12 +266,23 @@ export default function Display() {
           knownPaired = false;
           if (failure.code !== 'DISPLAY_ALREADY_PAIRED') bearerRef.current = newDisplayCredential();
         } else if (!streaming.current) setError(failure instanceof Error ? failure.message : 'The display could not connect.');
+        formAnswer = null;
       } finally {
-        if (!inactive()) timer = setTimeout(() => { void tick(); }, knownPaired ? POLL_GAP_MS : PAIRING_POLL_GAP_MS);
+        reading = false;
+        scheduleRead();
       }
     };
+    followFormAnswer.current = id => {
+      if (streaming.current || inactive()) return;
+      // Only accelerate the read of this accepted fill/view, for at most one second.
+      formAnswer = { id, until: Date.now() + POLL_GAP_MS };
+      scheduleRead();
+    };
     void tick();
-    return () => { stopped = true; generation.current += 1; controller.abort(); clearTimeout(timer); };
+    return () => {
+      stopped = true; generation.current += 1; followFormAnswer.current = null;
+      controller.abort(); clearTimeout(timer);
+    };
   }, [restart, pairingMode, disconnect, recovered, adopt]);
 
   const stationId = session?.station.id;
@@ -410,7 +435,11 @@ export default function Display() {
       }
       if (!active()) return;
       const held = sessionRef.current;
-      if (held?.device.id === current.device.id) adopt({ ...held, document: result.document });
+      if (held?.device.id === current.device.id && adopt({ ...held, document: result.document })) {
+        const answer = result.document.prompt?.answer as { actionId?: string } | undefined;
+        if (intent.type === 'display.consent' && (intent.payload.action === 'fill' || intent.payload.action === 'view')
+          && typeof intent.actionId === 'string' && answer?.actionId === intent.actionId) followFormAnswer.current?.(intent.actionId);
+      }
       pending.current = null;
       setError(null);
     } catch (failure) {

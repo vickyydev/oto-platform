@@ -685,6 +685,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     ignored.current = 0;
     tries.current.count = 0;
     editedVisitor.current = prompt.visitorId;
+    // Send edits queued behind an earlier answer as soon as reception acknowledges it.
+    if (!sendable) urgent.current = true;
     setDraft(update);
   };
   /** The family chose something: sent at once. */
