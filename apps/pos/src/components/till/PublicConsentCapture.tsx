@@ -678,10 +678,12 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     return () => clearTimeout(timer);
   }, [draft, step, unsent, sendable, prompt.requestId, camera]);
   /** The family typed: sent a moment after they stop. */
+  const editedVisitor = useRef<string | null>(null);
   const edit = (update: (current: FormDraft) => FormDraft) => {
     // Something new to send: the tries on this copy start again.
     ignored.current = 0;
     tries.current.count = 0;
+    editedVisitor.current = prompt.visitorId;
     setDraft(update);
   };
   /** The family chose something: sent at once. */
@@ -780,6 +782,20 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     && needs.length === 0 && (agreementsOnly || step === 'agreements');
   const autoReady = familyFinished && doneSendable && !unsent && !doneQueued;
   const autoSent = useRef<string | null>(null);
+  const [submittedVisitor, setSubmittedVisitor] = useState<string | null>(null);
+  // The family can leave the form as soon as their last required answer is complete.
+  // The live fill stays mounted here until reception acknowledges it and accepts Done.
+  useEffect(() => {
+    if (!familyFinished || editedVisitor.current !== prompt.visitorId) return;
+    editedVisitor.current = null;
+    setSubmittedVisitor(prompt.visitorId);
+  }, [familyFinished, prompt.visitorId]);
+  const submitted = submittedVisitor === prompt.visitorId && prompt.staffReady && !helpAsked && !prompt.notSaved && needs.length === 0;
+  useEffect(() => {
+    if (!submitted || prompt.completed) return;
+    const timer = setTimeout(() => setSubmittedVisitor(null), SLOW_SEND_MS);
+    return () => clearTimeout(timer);
+  }, [submitted, prompt.completed]);
   const sendDone = useRef(() => onAction({ ...fence, action: 'done' }));
   sendDone.current = () => onAction({ ...fence, action: 'done' });
   useEffect(() => {
@@ -787,10 +803,11 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     const timer = setTimeout(() => {
       if (autoSent.current === prompt.requestId) return;
       autoSent.current = prompt.requestId;
+      setSubmittedVisitor(prompt.visitorId);
       sendDone.current();
-    }, 200);
+    }, 0);
     return () => clearTimeout(timer);
-  }, [autoReady, prompt.requestId]);
+  }, [autoReady, prompt.requestId, prompt.visitorId]);
   const pressDone = () => {
     setDoneTried(true);
     ignored.current = 0;
@@ -948,6 +965,14 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     return meta;
   };
 
+  if (!mirror && submitted && !prompt.completed) {
+    return <div data-testid="display-consent" className="flex h-full flex-col items-center justify-center gap-4 bg-[image:var(--cd-gradient)] px-8 text-center text-foreground">
+      <p role="status" data-testid="consent-finished" className="max-w-xl text-2xl font-semibold">{t('superviseConsent.finishing')}</p>
+      {doneQueued && <p data-testid="consent-missing">{t('display.sending')}</p>}
+      {autoSent.current !== prompt.requestId && !doneQueued && <Button variant="outline" className={touch}
+        disabled={locked} data-testid="consent-done" onClick={pressDone}>{t('common.done')}</Button>}
+    </div>;
+  }
   return <div className={cn('relative flex h-full w-full min-h-0 flex-col text-foreground [&_[data-next-answer]]:rounded-xl [&_[data-next-answer]]:outline-2 [&_[data-next-answer]]:outline-primary',
     mirror ? 'rounded-xl border bg-card' : 'bg-[image:var(--cd-gradient)]')}
     data-testid={mirror ? 'consent-mirror' : 'display-consent'}

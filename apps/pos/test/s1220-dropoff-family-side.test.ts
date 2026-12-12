@@ -123,6 +123,31 @@ describe('3. the family’s Done checks the form when pressed, and the till cann
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
+  it('finishes the guest screen on the last tick while a slow till still has to accept Done', () => {
+    const pending = promptOf({ consentAcknowledged: false, canContinue: false });
+    const page = form(pending);
+    const acknowledge = page.byTest('public-consent-ack')!;
+    (acknowledge.props.onCheckedChange as (checked: boolean) => void)(true);
+    expect(words(page.byTest('consent-finished'))).toBe('superviseConsent.finishing');
+    expect(page.dones()).toHaveLength(0);
+    page.view.rerender(promptOf({ requestId: 'zz-1220-accepted' }));
+    vi.advanceTimersByTime(1);
+    expect(page.dones()).toHaveLength(1);
+    page.view.unmount();
+  });
+
+  it('closes the guest form when Done is sent and allows a retry if reception stays silent', () => {
+    const page = form(promptOf());
+    vi.advanceTimersByTime(1);
+    expect(page.dones()).toHaveLength(1);
+    expect(words(page.byTest('consent-finished'))).toBe('superviseConsent.finishing');
+    expect(page.byTest('consent-done')).toBeUndefined();
+    vi.advanceTimersByTime(1500);
+    expect(page.byTest('consent-done')).toBeDefined();
+    expect(page.dones()).toHaveLength(1);
+    page.view.unmount();
+  });
+
   it('a child with no name: Done opens the children step, says so at the name, and does not finish', () => {
     const page = form(promptOf({ slots: [{ ...promptOf().slots[0]!, name: '' }], canContinue: false }));
     expect(page.byTest('consent-done')!.props.disabled).toBe(false);
