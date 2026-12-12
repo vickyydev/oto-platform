@@ -186,6 +186,7 @@ export function LastPhotoChoice({ slot, last, onChoice }: {
         <p className="text-sm">
           {state === 'reused'
             ? `Using the photo from the last visit (${taken}).`
+            : state === 'today' ? 'A new photo is taken today.'
             : `Photo from the last visit (${taken}). Does it still match the child and the guardian here?`}
         </p>
         <div className="flex flex-wrap gap-2">

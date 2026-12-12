@@ -148,7 +148,7 @@ describe('a gate run whose sale was cancelled while it saved', () => {
 
   it('every setter after an await asks whether the sale is still the run’s own', () => {
     expect(gate).toMatch(/const gateEpoch = saleEpochRef\.current;\s*const ownSale = \(\) => gateEpoch === saleEpochRef\.current;/);
-    expect(gate).toMatch(/guardian = await findOrCreateGateMember\([^)]*\)\);\s*if \(ownSale\(\)\) setMember\(guardian\);/);
+    expect(gate).toMatch(/guardian = await findOrCreateGateMember\([^;]+;\s*if \(guardian && ownSale\(\)\) setMember\(guardian\);/);
     // (Where the SCRUM-887 hold is on the till, its `gateOnline.noteWrite()` is guarded the same way.)
     expect(gate).toMatch(/onSaved: \(slotId, child, guardianId\) => \{\s*if \(!ownSale\(\)\) return;\s*(?:gateOnline\.noteWrite\(\);\s*)?applySavedChild\(child, guardianId\);/);
     // (SCRUM-1060: the gate's visit goes through `confirmHeldVisit`, which calls `confirmVisitChildren`.)

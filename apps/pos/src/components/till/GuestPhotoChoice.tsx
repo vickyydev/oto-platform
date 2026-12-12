@@ -25,8 +25,8 @@ export function SavedPhotoButtons({ url, choice, disabled, onChoose }: {
 
 /** The box continues to carry its existing consent form. The paired screen
  * reads the private preview separately, with its own display credential. */
-export function PairedSavedPhoto({ bearer, visitorId, slotId, revision, disabled }: {
-  bearer: string; visitorId: string; slotId: string; revision: string; disabled: boolean;
+export function PairedSavedPhoto({ bearer, visitorId, slotId, revision, disabled, onPending }: {
+  bearer: string; visitorId: string; slotId: string; revision: string; disabled: boolean; onPending: (pending: boolean) => void;
 }) {
   const { t } = useLanguage();
   const query = new URLSearchParams({ visitorId, slotId }).toString();
@@ -42,6 +42,10 @@ export function PairedSavedPhoto({ bearer, visitorId, slotId, revision, disabled
       .catch(() => { if (!abort.signal.aborted) setOffer(null); });
     return () => abort.abort();
   }, [bearer, query, revision, retry]);
+  const pendingCallback = useRef(onPending);
+  pendingCallback.current = onPending;
+  const awaitingChoice = !!offer && offer.choice === null;
+  useEffect(() => { pendingCallback.current(awaitingChoice); }, [awaitingChoice]);
   const generation = offer?.generation;
   useEffect(() => {
     if (!generation) return;

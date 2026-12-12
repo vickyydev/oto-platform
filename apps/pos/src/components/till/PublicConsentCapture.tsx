@@ -540,9 +540,13 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       onStored={(fileId) => setPhotosToName((queued) => [...queued.filter((item) => item.slotId !== slot.id), { slotId: slot.id, fileId }])}
       onCameraTrouble={setCameraTrouble} trouble={cameraTrouble} />
     : null;
+  const [pendingChoices, setPendingChoices] = useState<string[]>([]);
+  const trackPhotoChoice = (id: string, pending: boolean) => setPendingChoices(ids =>
+    ids.includes(id) === pending ? ids : pending ? [...ids, id] : ids.filter(value => value !== id));
   const photoOf = (slot: ConsentPrompt['slots'][number]) => <>
-    {displayBearer && slot.saved && slot.requirement !== 'none' && <PairedSavedPhoto
-      bearer={displayBearer} visitorId={prompt.visitorId} slotId={slot.id} revision={prompt.requestId} disabled={locked} />}
+    {displayBearer && slot.saved && <PairedSavedPhoto
+      bearer={displayBearer} visitorId={prompt.visitorId} slotId={slot.id} revision={prompt.requestId} disabled={locked}
+      onPending={pending => trackPhotoChoice(slot.id, pending)} />}
     {cameraOf(slot)}
   </>;
   /**
@@ -716,7 +720,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     ...prompt.slots.flatMap((slot) => [
       ...(!draft.slots[slot.id]?.name.trim() ? [{ step: 'children' as const, field: fieldOf('name', slot.id) }] : []),
       ...((draft.slots[slot.id]?.ageYears ?? null) === null ? [{ step: 'children' as const, field: fieldOf('age', slot.id) }] : []),
-      ...(slot.photo === 'needed' && familyCamera && !photoGiven(slot.id) ? [{ step: careStep, field: fieldOf('photo', slot.id) }] : []),
+      ...(pendingChoices.includes(slot.id) || slot.photo === 'needed' && familyCamera && !photoGiven(slot.id) ? [{ step: careStep, field: fieldOf('photo', slot.id) }] : []),
       ...(draft.slots[slot.id] && carePending(slot, draft.slots[slot.id]!) ? [{ step: careStep, field: fieldOf('care', slot.id) }] : []),
     ]),
     ...(prompt.consentRequired && !nameFixed && !draft.guardianName.trim() ? [{ step: 'agreements' as const, field: 'guardian' }] : []),
@@ -770,6 +774,19 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       data-testid={`consent-need-${field.split(':')[0]}`}>{text}</p> : null;
   const doneSendable = !readOnly && !locked && saved && !answerPending && prompt.canContinue
     && !(asksConfirm && !prompt.contactConfirmed) && !pendingCare;
+  const autoReady = doneSendable && !unsent && !doneQueued && !helpAsked && !prompt.notSaved
+    && needs.length === 0 && (agreementsOnly || step === 'agreements');
+  const autoSent = useRef<string | null>(null);
+  const sendDone = useRef(() => onAction({ ...fence, action: 'done' }));
+  sendDone.current = () => onAction({ ...fence, action: 'done' });
+  useEffect(() => {
+    if (!autoReady || autoSent.current === prompt.requestId) return;
+    const timer = setTimeout(() => {
+      autoSent.current = prompt.requestId;
+      sendDone.current();
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [autoReady, prompt.requestId]);
   const pressDone = () => {
     setDoneTried(true);
     ignored.current = 0;
@@ -1032,7 +1049,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
             {foodField(slot)}
           </div>;
         })}
-        {prompt.consentRequired && !(mirror ? marked : takesPhotos) && <p className="flex items-center gap-2 text-base text-foreground/70"><Camera className="h-5 w-5 shrink-0" />{t('superviseConsent.photoAtReception')}</p>}
+        {prompt.consentRequired && pendingChoices.length === 0 && !(mirror ? marked : takesPhotos) && <p className="flex items-center gap-2 text-base text-foreground/70"><Camera className="h-5 w-5 shrink-0" />{t('superviseConsent.photoAtReception')}</p>}
       </>}
 
       {agreementsOnly && prompt.slots.map((slot) => {
@@ -1089,7 +1106,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
                 onCheckedChange={(value) => choose((current) => ({ ...current, contactConfirmed: value === true }))}
                 className="mt-1 h-6 w-6 border-foreground/30 data-[state=checked]:bg-primary" />
               <span className="text-lg leading-snug text-foreground/80">{t('superviseConsent.confirmContact', { channel: CHANNEL_LABEL[contactChannel] })}</span></label>}
-            {needLine('contact', t('dropoffForm.needContactConfirm'))}
+            {needLine('contact', t(editsContact && !asksConfirm ? (contactProblem === 'empty' ? 'superviseConsent.phoneNeeded' : 'superviseConsent.phoneInvalid') : 'dropoffForm.needContactConfirm'))}
           </div>
           {prompt.consentRequired && <label data-answer-missing={missingField('consent')} data-consent-field="" className="flex w-full items-start gap-4 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 text-left">
             <ConsentCheckbox checked={draft.consentAcknowledged} disabled={locked} data-testid="public-consent-ack"

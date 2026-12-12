@@ -1,6 +1,5 @@
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import { auditLog, fileObject } from '@oto/db';
-import { newId } from '@oto/shared';
 import { z } from 'zod';
 import { errors } from '../lib/errors';
 import { audit } from './audit';
@@ -74,7 +73,7 @@ export async function guestPreview(tx: Tx, storage: FileStorage | null, station:
   const [file] = await tx.select({ key: fileObject.objectKey }).from(fileObject).where(and(
     eq(fileObject.id, photo.fileId), eq(fileObject.operatorId, station.operatorId))).limit(1);
   if (!file) throw errors.notFound('Photo no longer available');
-  await audit.record(tx, { id: newId(), operatorId: station.operatorId, branchId: station.branchId,
+  await audit.record(tx, { operatorId: station.operatorId, branchId: station.branchId,
     actorAccountId: null, action: 'file.read', entityType: 'file_object', entityId: photo.fileId,
     after: { stationId: station.id, deviceId, visitorId: form.visitorId, slotId: form.slotId } });
   return { url: await storage.presignedGet(file.key, 60) };

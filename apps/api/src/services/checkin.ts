@@ -717,7 +717,12 @@ async function saveGuestContact(tx: Tx, actor: Actor, input: CreateRegistrationI
     const patch: Partial<Pick<typeof profile, 'nickname' | 'phone'>> = {};
     if (input.guestEdited.includes('name') && input.guardianName.trim() !== profile.nickname) patch.nickname = input.guardianName.trim();
     if (input.guestEdited.includes('phone') && phone && phone !== profile.phone) patch.phone = phone;
-    if (Object.keys(patch).length) {
+    if (patch.phone) {
+      const [other] = await tx.select({ id: member.id }).from(member).where(and(eq(member.operatorId, actor.operatorId),
+        eq(member.phone, patch.phone), ne(member.id, profile.id), isNull(member.archivedAt))).limit(1);
+      visitOnly = !!other;
+    }
+    if (!visitOnly && Object.keys(patch).length) {
       try {
         await tx.transaction(async savepoint => {
           const [updated] = await savepoint.update(member).set({ ...patch, updatedAt: now }).where(target).returning();
@@ -727,7 +732,7 @@ async function saveGuestContact(tx: Tx, actor: Actor, input: CreateRegistrationI
           await audit.record(savepoint, { actorAccountId: actor.accountId, operatorId: actor.operatorId,
             branchId: input.branchId, requestId: actor.requestId, action: 'member.update', entityType: 'member',
             entityId: profile.id, before: { nickname: profile.nickname, phone: profile.phone },
-            after: { ...patch, changedBy: 'guest', registrationId: input.id } });
+            after: { ...patch, changedBy: 'guest', registrationId: input.id, stationId: input.stationId ?? null } });
         });
       } catch (error) {
         const cause = pgErrorOf(error);
@@ -848,7 +853,7 @@ export async function createRegistration(
     requestId: actor.requestId,
     actionId: actor.actionId ?? null,
     after: {
-      ...(guestContact ? { guestContact, guestEdited: input.guestEdited } : {}),
+      ...(guestContact ? { guestContact, guestEdited: input.guestEdited, stationId: row.stationId } : {}),
       memberId: row.memberId,
       guardianName: row.guardianName,
       guardianPhone,

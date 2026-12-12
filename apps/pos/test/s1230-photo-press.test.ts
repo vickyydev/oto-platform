@@ -77,7 +77,7 @@ describe('1. the family’s screen offers the photo for a returning child too', 
     expect(askOf(family)).toEqual({ photo: 'taken' });
     const card = LastPhotoChoice({ slot: family, last: LAST, onChoice: () => undefined });
     expect(words(card)).toContain('A new photo is taken today.');
-    expect(words(card)).not.toContain('Still matches');
+    expect(words(card)).toContain('Still matches'); // Staff can override a guest’s new photo.
   });
 
   it('every other rule as it was: a counter-box till, no station, a child not in care', () => {
@@ -99,7 +99,7 @@ describe('1. the family’s screen offers the photo for a returning child too', 
 
   it('the till asks it in both places and keeps the gate on every photo', () => {
     const till = readFileSync(path.resolve(import.meta.dirname, '..', 'src', 'pages', 'Till.tsx'), 'utf8');
-    expect(till).toContain('const familyTakesPhoto = (row: (typeof consentRows)[number]) => consentDisplayCamera === null\n    && familyPhotoOf(row).photo === \'needed\';');
+    expect(till).toContain('const consentFamilyReady = consentStaffReady && (!consentRequired || consentContactProblem === null);');
     expect(till).toContain('...familyPhotoOf({ slot, outcome }),');
     // Continue to payment and the family's Done (written through the gate) still need every photo.
     expect(till).toContain('const consentStaffReady = !gateSaving && consentRows.every(row => !row.outcome.needsConsent || !!row.slot.childPhotoUrl);');
@@ -241,6 +241,7 @@ describe('4. the till’s line gives the true reason', () => {
       expect(staffCameraLine({ photoStillNeeded: true, stationTakesPhotos: true, displayCamera: camera })).not.toContain('Edit details');
     }
     const till = readFileSync(path.resolve(import.meta.dirname, '..', 'src', 'pages', 'Till.tsx'), 'utf8');
-    expect(till).toContain('stationTakesPhotos: !!station?.stationId && !hasBridgeOrigin(), displayCamera: consentDisplayCamera })');
+    expect(till).toContain('stationTakesPhotos: !!station?.stationId && (!hasBridgeOrigin() || consentRows.filter(photoMissing)');
+    expect(till).toContain(".every(({ slot }) => slot.lastPhotoChoice?.choice === 'new'))");
   });
 });

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { SupervisionPolicy, ChildFoodProvision, ContactChannel } from '@/types';
 import { cn } from '@/lib/utils';
 import { CHANNEL_LABEL } from '@/lib/contactChannel';
@@ -376,6 +376,14 @@ export function ConsentCapture({
   // SCRUM-875 — what is still missing before the family's Done, in their language.
   const careLine = onDone && pendingCare
     ? t('superviseConsent.careClearedLine', { name: pendingCare.name.trim() || t('superviseConsent.thisChild') }) : null;
+  const finish = useRef(onDone);
+  finish.current = onDone;
+  const canAutoFinish = !!onDone && doneReady && !pendingCare && !doneBusy && !doneNotSaved && !staffScreen;
+  useEffect(() => {
+    if (!canAutoFinish) return;
+    const timer = setTimeout(() => finish.current?.(), 200);
+    return () => clearTimeout(timer);
+  }, [canAutoFinish]);
   const familyMissing = consentMissing({
     children: slots.map((s) => ({ name: s.name, ageYears: slotAge(s) })),
     consentRequired: anyNeedsConsent,
@@ -646,6 +654,8 @@ export function ConsentCapture({
               />
               )}
             </div>
+
+            {agreementsOnly && !staffScreen && !parentNameFixed && <p className="text-base text-foreground/60">{t('guestContact.correct')}</p>}
 
             {/* Phone + contact method: shown when the parent handlers are provided.
                 Capturing here lets autoSendWaConfirmation fire immediately on registration. */}

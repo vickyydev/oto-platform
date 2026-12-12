@@ -195,7 +195,9 @@ export async function checkinRoutes(app: App): Promise<void> {
       const actor = actorOf(req);
       const reg = await loadRegistration(app.db, actor.operatorId, req.params.id);
       await req.requirePermission('pos:checkin:read', { branchId: reg.branchId });
-      return getRegistration(app.db, actor.operatorId, reg.id);
+      const result = await getRegistration(app.db, actor.operatorId, reg.id);
+      const guestContact = await registrationGuestContact(app.db, actor.operatorId, reg.id);
+      return { ...result, ...(guestContact ? { guestContact } : {}) };
     },
   );
 

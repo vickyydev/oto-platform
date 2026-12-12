@@ -113,6 +113,11 @@ const firstPrompt: ConsentPrompt = {
   staffReady: false, canContinue: false, completed: false,
 };
 
+if (query.get('guestPhoto') === '1') {
+  firstPrompt.slots[0]!.saved = true;
+  firstPrompt.guardianName = 'ZZ TEST Guest';
+}
+
 if (query.get('siblings') === '1') {
   firstPrompt.slots = [...firstPrompt.slots, { ...firstPrompt.slots[0]!, id: 'zz-sibling' }];
 }
@@ -147,7 +152,7 @@ function DisplayForm() {
     h('output', { id: 'till', className: 'sr-only' }, JSON.stringify({ prompt, heard })),
     h('div', { className: 'relative flex-1 min-h-0' },
       reconnecting ? h(ReconnectingLine) : null,
-      h(PublicConsentCapture, { prompt, busy: false, answerPending: false, onAction: take, sendPhoto: async () => 'zz-file' })));
+      h(PublicConsentCapture, { prompt, busy: false, answerPending: false, onAction: take, displayBearer: query.get('guestPhoto') === '1' ? 'fixture' : undefined, sendPhoto: async () => 'zz-file' })));
 }
 
 function ReconnectingLine() {

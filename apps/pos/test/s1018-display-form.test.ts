@@ -53,6 +53,30 @@ function open(initial: ConsentPrompt) {
 }
 
 describe('the form a returning family is shown', () => {
+  it('lets the returning guest edit both saved values when the current till sends an editable form', () => {
+    const form = open(promptOf({ phoneFixed: undefined, guardianFixed: undefined }));
+    expect(form.byTest('consent-guardian')[0]?.props.value).toBe('ZZ TEST Ploy');
+    expect(form.all().some(node => node.type === PhoneInput)).toBe(true);
+    expect(form.text()).toContain('guestContact.correct');
+    form.view.unmount();
+  });
+
+  it('finishes once within a second only after the photos, phone, consent and ticks are ready', () => {
+    vi.useFakeTimers();
+    const ready = promptOf({ guardianFixed: undefined, phoneFixed: undefined, familyStep: 'agreements',
+      consentAcknowledged: true, confirmations: [], canContinue: true });
+    const form = open({ ...ready, canContinue: false, staffReady: false });
+    try {
+      vi.advanceTimersByTime(1000);
+      expect(form.sent.filter(a => a.action === 'done')).toHaveLength(0);
+      form.view.rerender(ready);
+      vi.advanceTimersByTime(1000);
+      expect(form.sent.filter(a => a.action === 'done')).toHaveLength(1);
+      vi.advanceTimersByTime(1000);
+      expect(form.sent.filter(a => a.action === 'done')).toHaveLength(1);
+    } finally { form.view.unmount(); vi.useRealTimers(); }
+  });
+
   it('the new fields are part of the form and travel through the station', () => {
     expect(ConsentPromptSchema.safeParse(promptOf()).success).toBe(true);
     const parsed = ConsentPromptSchema.parse(promptOf());
