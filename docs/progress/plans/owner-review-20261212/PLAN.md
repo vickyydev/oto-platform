@@ -1,4 +1,4 @@
-# Owner's till review, 12 December 2026 (SCRUM-1271 to SCRUM-1280)
+# Owner's till review, 12 December 2026 (SCRUM-1271 to SCRUM-1289)
 
 **State:** recorded and planned only. Nothing is built until the owner approves. Points 1–8 were
 seen on staging, point 9 on the F&B payment screen. Pictures (personal details blacked out) are
@@ -15,6 +15,16 @@ on each Jira ticket.
 | 7 | SCRUM-1277 | The three "Please confirm" lines stay English in other languages | Built-in translations for the three standard lines; optional per-language text in Admin; English fall-back | D1 who checks the wording |
 | 8 | SCRUM-1278 | Add nanny not visible | Pictures were staging (older build without it; production has it since 11 Dec 20:36). Show it on every order, greyed with reason and next step when not possible; check age before the form; bring staging to the production build | D1 sell child ticket + nanny together; D2 manager age override |
 | 9 | SCRUM-1279 | "Add wristband credit" sits inside the payment-method grid and breaks the row | Own full-width row above the methods; Cash, Card, PromptPay back in one row | none |
+| 11 | SCRUM-1278 (ruling) | Nanny for a child of any age ("fix it properly") | Nanny selectable at any age as the family's choice; age bands keep the minimum per age | confirm the reading |
+| 12 | SCRUM-1281 | Wristband scan window lacks Add time | Add time button in the scan window, same flow as History | none |
+| 13 | SCRUM-1282 | Nanny's name on the child's wristband | "Nanny: name" line on the kids band; reprint offered at assignment; box release | D1 which name; D2 reprint on assignment |
+| 14 | SCRUM-1283 | Guests scroll the drop-off form themselves | Form scrolls to the next empty required field after each answer and highlights it | none |
+| 15 | SCRUM-1284 | iPad keyboard not opening on the discount field; voucher window under the keyboard | Every typed field opens the keyboard; windows sit above the keyboard | none |
+| 16 | SCRUM-1285 | Customer display lock screen and first screen | No lock screen; welcome screen while waiting; language choice in English. Design for approval first | design approval |
+| 17 | SCRUM-1286 | Vouchers on production | Install the 11 flyer types (rehearsed 11 Dec); link free-item types to products; read old web-link QR codes without opening them; booth stops printing old links | D1 products per free item; D2 restaurant claims |
+| 18 | SCRUM-1287 | Free pizza voucher held on the order | ฿0 held line; "Send pizza to kitchen" from History; released if unused that day | D1 released or spent; D2 F&B till too |
+| 19 | SCRUM-1288 | Vouchers stack, one per child | Up to one voucher per child ticket; each applies to its own child | D1 percentage on that child only |
+| 20 | SCRUM-1289 | F&B station names | 208 → Bar 1 (+ backup), 206 → Bar 2 (+ backup); prefixes unchanged; done by Claude on the owner's yes | confirm the four names and when |
 
 ## Code facts (production build 09576cd73)
 

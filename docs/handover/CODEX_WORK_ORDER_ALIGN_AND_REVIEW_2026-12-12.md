@@ -87,6 +87,17 @@ read them before building the waiting parts. Never fill a decision with a defaul
 For every ticket: build, focused tests, land on main, deploy staging, walk it on staging, attach
 the picture, Jira Deployed with the picture, one plain comment. Do not wait for CI.
 
+## Part 3 (added 12 Dec 08:20): the owner's second list
+
+Same go, same rules. Plans and decisions in [PLAN.md](../progress/plans/owner-review-20261212/PLAN.md) rows 11–20 and on each ticket.
+
+| Agent | Tickets, in order | Notes |
+|---|---|---|
+| **A, tills** | SCRUM-1281 Add time in the wristband scan window; SCRUM-1283 form scrolls to the next required field; SCRUM-1278 nanny at any age (after the owner confirms the reading on the ticket); SCRUM-1282 nanny name on the band (after his D1/D2; needs a box release, Till 2 first, after closing, on his go); SCRUM-1285 customer display only **after the owner approves the design** Claude is preparing | 1283 goes with 1272/1273 |
+| **B, after Part 1** | SCRUM-1284 iPad keyboard and windows; SCRUM-1286 vouchers on production; SCRUM-1288 one voucher per child; SCRUM-1287 pizza held on the order | 1286: install the 11 flyer types with `tools/data/old-voucher-types.mjs` from `origin/codex/old-vouchers-20261211` on staging first, real flyers scanned there; production only on the owner's approval. Old web-link QR codes are read for their code, never opened |
+
+SCRUM-1289 (station names) is done by Claude on the owner's yes; not a Codex task.
+
 ## Staging and production safety (both agents)
 
 - Staging takes real money (live 2C2P): cash only, only at the till station "ZZ TEST SCRUM-718
