@@ -879,10 +879,10 @@ test('separate display guest F&B uses the captured order through lock, cash paym
 
     const payment = fnbSession('payment');
     await page.getByRole('button', { name: `Charge ฿${document.totals.total}`, exact: true }).click();
-    const pickup = page.getByRole('dialog', { name: 'Pick-up Code', exact: true });
+    const pickup = page.getByRole('dialog', { name: 'Pick-up code', exact: true });
     await pickup.getByRole('button', { name: '1', exact: true }).click();
     await pickup.getByRole('button', { name: '2', exact: true }).click();
-    await pickup.getByRole('button', { name: /^Continue to Payment/ }).click();
+    await pickup.getByRole('button', { name: /^Continue to payment/ }).click();
     const paymentDocument = (await (await payment).json()).document;
     expect(paymentDocument.cart.completion === null && paymentDocument.prompt === null
       && paymentDocument.payment.amountSatang === Math.round(document.totals.total * 100)).toBe(true);
