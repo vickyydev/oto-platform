@@ -16,7 +16,7 @@ function textOf(data: PrepTicketData, kind: 'kitchen_ticket' | 'bar_ticket' = 'k
 /**
  * The inverted bands the width of the paper a printout drew: the VOID or
  * UPDATED banner, and since SCRUM-1208 the station's own (KITCHEN, BAR) under
- * it. A dish's note strip hugs its words and is not one of them.
+ * it. Takeaway orders have one further band under the station.
  */
 function bandsOf(data: PrepTicketData, kind: 'kitchen_ticket' | 'bar_ticket' = 'kitchen_ticket') {
   const job = renderJob({ kind, data }, { device: escpos576, templates: [] });
@@ -42,7 +42,7 @@ describe('a void or updated slip on the prep ticket', () => {
     orderNote: 'Birthday table',
   };
 
-  it('bands the pickup number before each station on original, staff, void and updated takeaway slips', () => {
+  it('bands the pickup number immediately below each station on original, staff, void and updated takeaway slips', () => {
     for (const kind of ['kitchen_ticket', 'bar_ticket'] as const) {
       const station = kind === 'kitchen_ticket' ? 'KITCHEN' : 'BAR';
       for (const variant of [undefined, 'void', 'updated'] as const) {
@@ -51,7 +51,8 @@ describe('a void or updated slip on the prep ticket', () => {
           const words = textOf(paper, kind);
           const takeaway = words.indexOf('TAKEAWAY - #5');
           expect(takeaway).toBeGreaterThanOrEqual(0);
-          expect(takeaway).toBeLessThan(words.indexOf(station));
+          expect(words.split('\n')).toContain(station);
+          expect(words).toContain(`${station}\nTAKEAWAY - #5`);
           if (variant) expect(words.indexOf(variant.toUpperCase())).toBeLessThan(takeaway);
           if (checkCopy) expect(words.indexOf('CHECK COPY')).toBeLessThan(takeaway);
           expect(bandsOf(paper, kind)).toHaveLength(2 + Number(checkCopy) + Number(Boolean(variant)));

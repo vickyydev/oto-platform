@@ -64,7 +64,7 @@ const before: PrepTicketData = {
  * SCRUM-1208 — the kitchen and bar slip a cook reads from the rail: the
  * station banded, the order large, who it is for, the allergy white on black
  * above the dishes, each dish large with its count in a column, its options on
- * lines of their own and its note in a black strip, the order's note boxed,
+ * lines of their own and its note under the dish name, the order's note boxed,
  * and the count of dishes at the foot.
  */
 describe('the kitchen and bar slip', () => {
@@ -144,17 +144,40 @@ describe('the kitchen and bar slip', () => {
     expect(render(long).overflow).toEqual([]);
   });
 
-  it("draws the allergy alert and a dish's note white on black", () => {
+  it("highlights the allergy and aligns the plain item note with its dish", () => {
     const job = render(order);
     const inverts = job.layout.items.filter((i) => i.k === 'invert') as Inverted[];
     const inside = (label: Placed) => inverts.some((b) => label.baselineY > b.y && label.baselineY < b.y + b.h && label.x >= b.x);
     expect(inside(find(order, 'ALLERGY'))).toBe(true);
-    expect(inside(find(order, 'NOTE: Cut into 8 slices'))).toBe(true);
+    const itemNote = find(order, 'NOTE: Cut into 8 slices');
+    expect(inside(itemNote)).toBe(false);
+    expect(itemNote.x).toBe(find(order, 'Margherita Pizza').x);
     // The order's note is in a ruled box, not inverted.
     const box = job.layout.items.filter((i) => i.k === 'stroke') as { y: number; h: number }[];
     const note = find(order, 'ORDER NOTE');
     expect(box.some((b) => note.baselineY > b.y && note.baselineY < b.y + b.h)).toBe(true);
   });
+
+  for (const kind of ['kitchen_ticket', 'bar_ticket'] as const) {
+    for (const device of [escpos512, escpos576]) {
+      it(`keeps the top margin and every note line aligned on ${kind} at ${device.widthDots} dots`, () => {
+        const data = { ...order, lines: [{ name: 'Rice', qty: 1, note: 'Less salt\nPlease serve the sauce separately in a small cup' }] };
+        const ordinary = render(data, kind, device);
+        const takeaway = render({ ...data, takeaway: true }, kind, device);
+        const firstBand = (job: typeof ordinary) => job.layout.items.find(i => i.k === 'invert')!;
+        expect(firstBand(takeaway)).toEqual(firstBand(ordinary));
+        expect(firstBand(takeaway).y).toBe(PREP_GAP.side);
+        const labels = takeaway.layout.items.filter((i): i is Placed => i.k === 'text');
+        const start = labels.findIndex(i => i.text === 'NOTE: Less salt');
+        const end = labels.findIndex(i => i.text.startsWith('ORDER NOTE'));
+        expect(start).toBeGreaterThan(0);
+        expect(end - start).toBeGreaterThan(2);
+        const name = labels.find(i => i.text === 'Rice')!;
+        for (const row of labels.slice(start, end)) expect(row.x).toBe(name.x);
+        expect(takeaway.overflow).toEqual([]);
+      });
+    }
+  }
 
   it('says a guest order with no wristband, and the band under a holder only when the document carries it', () => {
     const guest: PrepTicketData = { ...order, holderName: undefined, bandCode: undefined, allergiesMedical: undefined, guestOrder: true };
