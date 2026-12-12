@@ -4669,7 +4669,7 @@ export default function Till() {
   const editTicketLines = gateTicketLines(lines, superSlots);
   const editSavedOffForm = savedChildrenOffForm(member?.savedChildren ?? [], superSlots);
   const consentStaffReady = !gateSaving && consentRows.every(row => !row.outcome.needsConsent || !!row.slot.childPhotoUrl);
-  const consentConfirmations = sortedConfirmations(supervisionPolicy).map(item => ({ id: item.id, text: item.text,
+  const consentConfirmations = sortedConfirmations(supervisionPolicy).map(item => ({ id: item.id, text: item.text, translations: item.translations,
     required: item.required, acknowledged: superAcknowledgedConfirmationIds.includes(item.id) }));
   /** The registration uses the contact the family and reception see on this form. */
   const consentContactProblem = messagingPhoneProblem(superParentPhone);

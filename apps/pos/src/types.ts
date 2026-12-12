@@ -2223,6 +2223,7 @@ export interface SiblingWaiver {
 // both the door screen and the public /book site. Not required = informational
 // only, but still shown so parents see the full list.
 export interface ConfirmationItem {
+  translations?: import('@oto/shared').ConfirmationTranslations;
   id: string;
   text: string;
   required: boolean;

@@ -7201,6 +7201,12 @@ export interface paths {
                                     };
                                     confirmations: {
                                         id: string;
+                                        translations?: {
+                                            th?: string;
+                                            zh?: string;
+                                            ru?: string;
+                                            fr?: string;
+                                        };
                                         text: string;
                                         required: boolean;
                                         order: number;
@@ -25818,6 +25824,12 @@ export interface paths {
                                 };
                                 confirmations: {
                                     id: string;
+                                    translations?: {
+                                        th?: string;
+                                        zh?: string;
+                                        ru?: string;
+                                        fr?: string;
+                                    };
                                     text: string;
                                     required: boolean;
                                     order: number;
@@ -26785,6 +26797,12 @@ export interface paths {
                                 };
                                 confirmations: {
                                     id: string;
+                                    translations?: {
+                                        th?: string;
+                                        zh?: string;
+                                        ru?: string;
+                                        fr?: string;
+                                    };
                                     text: string;
                                     required: boolean;
                                     order: number;
@@ -26845,6 +26863,12 @@ export interface paths {
                         items: {
                             id: string;
                             text: string;
+                            translations?: {
+                                th?: string;
+                                zh?: string;
+                                ru?: string;
+                                fr?: string;
+                            };
                             required: boolean;
                             order: number;
                         }[];
@@ -26877,6 +26901,12 @@ export interface paths {
                                 };
                                 confirmations: {
                                     id: string;
+                                    translations?: {
+                                        th?: string;
+                                        zh?: string;
+                                        ru?: string;
+                                        fr?: string;
+                                    };
                                     text: string;
                                     required: boolean;
                                     order: number;
@@ -26979,6 +27009,12 @@ export interface paths {
                                 };
                                 confirmations: {
                                     id: string;
+                                    translations?: {
+                                        th?: string;
+                                        zh?: string;
+                                        ru?: string;
+                                        fr?: string;
+                                    };
                                     text: string;
                                     required: boolean;
                                     order: number;
@@ -52900,6 +52936,12 @@ export interface paths {
                                     };
                                     confirmations: {
                                         id: string;
+                                        translations?: {
+                                            th?: string;
+                                            zh?: string;
+                                            ru?: string;
+                                            fr?: string;
+                                        };
                                         text: string;
                                         required: boolean;
                                         order: number;

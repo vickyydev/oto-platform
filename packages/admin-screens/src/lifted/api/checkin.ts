@@ -42,7 +42,7 @@ export function createCheckinAdminApi(api: LiftedAdminApi) {
       body,
     ),
 
-  saveConfirmations: (branchId: string, items: { id: string; text: string; required: boolean; order: number }[]) =>
+  saveConfirmations: (branchId: string, items: import('../model/types').ConfirmationItem[]) =>
     api.put<ApiResponse<'/checkin/config/confirmations', 'put'>>(
       `/checkin/config/confirmations?branchId=${encodeURIComponent(assertPlatformBranchId(branchId))}`,
       { items },

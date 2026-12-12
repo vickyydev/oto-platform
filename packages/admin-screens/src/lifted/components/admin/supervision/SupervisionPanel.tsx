@@ -173,7 +173,7 @@ export function SupervisionPanel() {
     await boardApi.savePolicy(platformId, { bands: policy.bands, siblingWaiver: policy.siblingWaiver });
     if (!current()) throw new Error('This supervision editor is no longer available.');
     const after = await boardApi.saveConfirmations(platformId,
-      [...policy.confirmations].sort((a, b) => a.order - b.order).map((c, i) => ({ id: c.id, text: c.text, required: c.required, order: i })),
+      [...policy.confirmations].sort((a, b) => a.order - b.order).map((c, i) => ({ ...c, order: i })),
     );
     if (!current()) throw new Error('This supervision editor is no longer available.');
     adopt(after.policy);
@@ -483,12 +483,23 @@ export function SupervisionPanelWithPorts({ ports }: { ports: SupervisionPanelPo
               key={c.id}
               className="grid grid-cols-1 gap-2 rounded-2xl border border-foreground/10 bg-foreground/[0.02] px-3 py-3 sm:grid-cols-[1fr_5rem_5.5rem_2.5rem] sm:items-center sm:py-2"
             >
-              <TextInput
+              <div className="space-y-2"><TextInput
                 value={c.text}
                 placeholder="e.g. I will remain within 15 minutes of the venue"
                 aria-label="Confirmation text"
                 onChange={(e) => patchConfirmation(c.id, { text: e.target.value })}
               />
+              <details className="text-sm">
+                <summary className="cursor-pointer">Optional translations</summary>
+                <div className="mt-2 grid gap-2">
+                  {([['th', 'Thai'], ['zh', 'Chinese'], ['ru', 'Russian'], ['fr', 'French']] as const).map(([code, language]) => (
+                    <label key={code}>{language}
+                      <TextInput value={c.translations?.[code] ?? ''} maxLength={300}
+                        onChange={event => patchConfirmation(c.id, { translations: { ...c.translations, [code]: event.target.value } })} />
+                    </label>
+                  ))}
+                </div>
+              </details></div>
               <label className="flex items-center justify-center gap-2 text-xs text-foreground/60 sm:justify-self-center">
                 <Checkbox
                   checked={c.required}

@@ -1,3 +1,4 @@
+import { confirmationText } from '@/i18n/confirmationText';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { SupervisionPolicy, ChildFoodProvision, ContactChannel } from '@/types';
 import { cn } from '@/lib/utils';
@@ -384,6 +385,32 @@ export function ConsentCapture({
     const timer = setTimeout(() => finish.current?.(), 200);
     return () => clearTimeout(timer);
   }, [canAutoFinish]);
+  const formPane = useRef<HTMLDivElement>(null);
+  const previousMissing = useRef<{ child: string | undefined; keys: string[] } | null>(null);
+  const guideAfterTyping = useRef(false);
+  const showNextMissing = () => {
+    const pane = formPane.current;
+    if (!pane || !guideAfterTyping.current) return;
+    const focused = pane.ownerDocument.activeElement;
+    if (focused && pane.contains(focused) && focused.matches('input:not([type="checkbox"]), textarea')) return;
+    guideAfterTyping.current = false;
+    pane.querySelector('[data-next-answer]')?.removeAttribute('data-next-answer');
+    const next = pane.querySelector<HTMLElement>('[data-missing-answer]');
+    if (!next) return;
+    next.setAttribute('data-next-answer', '');
+    const bounds = next.getBoundingClientRect(), visible = pane.getBoundingClientRect();
+    if (bounds.top < visible.top || bounds.bottom > visible.bottom) next.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+  useEffect(() => {
+    const pane = formPane.current;
+    if (!pane) return;
+    const keys = Array.from(pane.querySelectorAll<HTMLElement>('[data-missing-answer]'), node => node.dataset.missingAnswer!);
+    const old = previousMissing.current, child = slots[0]?.id;
+    previousMissing.current = { child, keys };
+    if (!old || old.child !== child) { guideAfterTyping.current = false; return; }
+    if (old.keys.some(key => !keys.includes(key))) guideAfterTyping.current = true;
+    showNextMissing();
+  });
   const familyMissing = consentMissing({
     children: slots.map((s) => ({ name: s.name, ageYears: slotAge(s) })),
     consentRequired: anyNeedsConsent,
@@ -431,7 +458,8 @@ export function ConsentCapture({
         </p>
       </div>
 
-      <div className={cn('flex-1 space-y-5 overflow-y-auto px-8 pb-6', phoneScroll && PHONE_SCROLL_FORM)}>
+      <div ref={formPane} onBlurCapture={() => requestAnimationFrame(showNextMissing)}
+        className={cn('flex-1 space-y-5 overflow-y-auto px-8 pb-6 [&_[data-next-answer]]:rounded-xl [&_[data-next-answer]]:outline-2 [&_[data-next-answer]]:outline-primary', phoneScroll && PHONE_SCROLL_FORM)}>
         {rows.map(({ slot, aged, effective, needsConsent }) => {
         const meta = REQUIREMENT_META[effective];
         const ReqIcon = meta.icon;
@@ -446,7 +474,7 @@ export function ConsentCapture({
               </div>
             ) : (
             <div className="flex flex-col gap-4 sm:flex-row">
-              <div className="flex-1">
+              <div className="flex-1" data-missing-answer={!slot.name.trim() ? `name:${slot.id}` : undefined}>
                 <label className="flex items-center gap-2 text-lg text-foreground/70">
                   <Baby className="h-5 w-5" /> {t('superviseConsent.childName')}
                 </label>
@@ -459,7 +487,7 @@ export function ConsentCapture({
                   className="mt-2 h-14 border-foreground/10 bg-foreground/5 px-4 text-2xl text-foreground placeholder:text-foreground/30"
                 />
               </div>
-              <div className="sm:w-40">
+              <div className="sm:w-40" data-missing-answer={!aged ? `age:${slot.id}` : undefined}>
                 <label className="text-lg text-foreground/70">{t('superviseConsent.age')}</label>
                 <ChildDobPicker
                   lang={lang}
@@ -505,7 +533,7 @@ export function ConsentCapture({
                 <div className="grid gap-5 lg:grid-cols-2">
                   {/* SCRUM-1018 — a photo staff compare or reuse on the till is not asked here. */}
                   {savedPhotoFor?.(slot)}
-                  {!photoAtTillFor.includes(slot.id) && <div>
+                  {!photoAtTillFor.includes(slot.id) && <div data-missing-answer={!photoAtReception && !slot.childPhotoUrl ? `photo:${slot.id}` : undefined}>
                     <label className="flex items-center gap-2 text-lg text-foreground/70">
                       <Camera className="h-5 w-5" /> {t('superviseConsent.photoTitle')}
                     </label>
@@ -635,7 +663,7 @@ export function ConsentCapture({
         {/* Booking-level consent: only when at least one child needs supervision. */}
         {anyNeedsConsent && (
           <div className="rounded-3xl border border-foreground/10 bg-foreground/5 p-6 space-y-5">
-            <div>
+            <div data-missing-answer={!parentNameFixed && !parentName.trim() ? 'guardian' : undefined}>
               <label className="text-lg text-foreground/70">{t('superviseConsent.parentGuardianName')}</label>
               {/* SCRUM-1018 — the family's profile name, shown, not asked. */}
               {parentNameFixed ? (
@@ -704,6 +732,7 @@ export function ConsentCapture({
                         <p className="text-base text-(--cd-amber)" data-testid="consent-contact-invalid">{t('superviseConsent.phoneInvalid')}</p>
                       )}
                       <label
+                        data-missing-answer={!contactConfirmed ? 'contact' : undefined}
                         htmlFor={`${lineId}-contact`}
                         className={cn(LINE, tickable ? 'cursor-pointer' : 'cursor-default')}
                       >
@@ -730,6 +759,7 @@ export function ConsentCapture({
                 own handler is the only one — a second on the line flipped a
                 tap on the box straight back (as SCRUM-722 found on check-in). */}
             <label
+              data-missing-answer={!consentAck ? 'consent' : undefined}
               htmlFor={`${lineId}-consent`}
               className={cn(LINE, ticksReadOnly ? 'cursor-default' : 'cursor-pointer')}
             >
@@ -767,6 +797,7 @@ export function ConsentCapture({
               return (
                 <label
                   key={c.id}
+                  data-missing-answer={c.required && !checked ? `confirmation:${c.id}` : undefined}
                   htmlFor={boxId}
                   className={cn(LINE, ticksReadOnly ? 'cursor-default' : 'cursor-pointer')}
                 >
@@ -779,7 +810,7 @@ export function ConsentCapture({
                     data-testid="consent-confirmation"
                   />
                   <span className="text-lg leading-snug text-foreground/80">
-                    {c.text}
+                    {confirmationText(c, lang)}
                     {!c.required && (
                       <span className="ml-2 text-sm text-foreground/40">({t('superviseConsent.optional')})</span>
                     )}

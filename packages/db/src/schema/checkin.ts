@@ -163,6 +163,7 @@ export const confirmationItem = pos.table(
     /** The prototype's own stable key (`confirm-15min`), so a seed re-run finds its row. */
     code: text('code').notNull(),
     text: text('text').notNull(),
+    translations: jsonb('translations').$type<Partial<Record<'th' | 'zh' | 'ru' | 'fr', string>>>(),
     required: boolean('required').notNull().default(true),
     sortOrder: integer('sort_order').notNull().default(0),
     ...timestamps,

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ConfirmationTranslationsSchema } from './supervision';
 
 const id = z.string().min(1).max(200);
 const requestId = z.string().min(1).max(64);
@@ -106,7 +107,7 @@ const promptObject = z.object({
     photo: z.enum(['needed', 'taken']).optional(),
   })).min(1).max(50),
   guardianName, consentRequired: z.boolean(), consentAcknowledged: z.boolean(),
-  confirmations: z.array(z.object({ id, text: z.string().min(1).max(1_000),
+  confirmations: z.array(z.object({ id, translations: ConfirmationTranslationsSchema.optional(), text: z.string().min(1).max(1_000),
     required: z.boolean(), acknowledged: z.boolean() })).max(50),
   /**
    * SCRUM-863 — the parent's number and channel as the till holds them: the

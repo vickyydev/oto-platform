@@ -47,7 +47,14 @@ export interface SiblingWaiverPolicy {
   staffOnly: boolean;
 }
 
+const translatedLine = z.string().trim().max(300);
+export const ConfirmationTranslationsSchema = z.object({
+  th: translatedLine, zh: translatedLine, ru: translatedLine, fr: translatedLine,
+}).partial();
+export type ConfirmationTranslations = z.infer<typeof ConfirmationTranslationsSchema>;
+
 export interface ConfirmationItem {
+  translations?: ConfirmationTranslations;
   id: string;
   text: string;
   required: boolean;

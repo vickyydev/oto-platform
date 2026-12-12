@@ -1,3 +1,4 @@
+import { confirmationText } from '@/i18n/confirmationText';
 import { PairedSavedPhoto } from './GuestPhotoChoice';
 import { formatStoredPhone } from '@/lib/phoneUtils';
 import { Fragment, useEffect, useRef, useState } from 'react';
@@ -1151,7 +1152,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
               ...current,
               confirmations: value === true ? [...current.confirmations.filter((id) => id !== item.id), item.id] : current.confirmations.filter((id) => id !== item.id),
             }))} className="mt-1 h-6 w-6 border-foreground/30 data-[state=checked]:bg-primary" />
-            <span className="text-lg leading-snug text-foreground/80">{item.text}{!item.required && <span className="ml-2 text-sm text-foreground/40">({t('superviseConsent.optional')})</span>}</span>
+            <span className="text-lg leading-snug text-foreground/80">{confirmationText(item, lang)}{!item.required && <span className="ml-2 text-sm text-foreground/40">({t('superviseConsent.optional')})</span>}</span>
           </label>{needLine(fieldOf('confirm', item.id), t('dropoffForm.needConfirmation'))}</Fragment>)}
         </div>}
       </>}

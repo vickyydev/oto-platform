@@ -14573,6 +14573,28 @@
                                   "id": {
                                     "type": "string"
                                   },
+                                  "translations": {
+                                    "type": "object",
+                                    "properties": {
+                                      "th": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      },
+                                      "zh": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      },
+                                      "ru": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      },
+                                      "fr": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
                                   "text": {
                                     "type": "string"
                                   },
@@ -63691,6 +63713,28 @@
                               "id": {
                                 "type": "string"
                               },
+                              "translations": {
+                                "type": "object",
+                                "properties": {
+                                  "th": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "zh": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "ru": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "fr": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
                               "text": {
                                 "type": "string"
                               },
@@ -65301,6 +65345,28 @@
                               "id": {
                                 "type": "string"
                               },
+                              "translations": {
+                                "type": "object",
+                                "properties": {
+                                  "th": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "zh": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "ru": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "fr": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
                               "text": {
                                 "type": "string"
                               },
@@ -65450,6 +65516,28 @@
                           "type": "string",
                           "maxLength": 300
                         },
+                        "translations": {
+                          "type": "object",
+                          "properties": {
+                            "th": {
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "zh": {
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "ru": {
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "fr": {
+                              "type": "string",
+                              "maxLength": 300
+                            }
+                          },
+                          "additionalProperties": false
+                        },
                         "required": {
                           "type": "boolean"
                         },
@@ -65573,6 +65661,28 @@
                             "properties": {
                               "id": {
                                 "type": "string"
+                              },
+                              "translations": {
+                                "type": "object",
+                                "properties": {
+                                  "th": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "zh": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "ru": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "fr": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  }
+                                },
+                                "additionalProperties": false
                               },
                               "text": {
                                 "type": "string"
@@ -65889,6 +65999,28 @@
                             "properties": {
                               "id": {
                                 "type": "string"
+                              },
+                              "translations": {
+                                "type": "object",
+                                "properties": {
+                                  "th": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "zh": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "ru": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "fr": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  }
+                                },
+                                "additionalProperties": false
                               },
                               "text": {
                                 "type": "string"
@@ -139845,6 +139977,28 @@
                                 "properties": {
                                   "id": {
                                     "type": "string"
+                                  },
+                                  "translations": {
+                                    "type": "object",
+                                    "properties": {
+                                      "th": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      },
+                                      "zh": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      },
+                                      "ru": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      },
+                                      "fr": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      }
+                                    },
+                                    "additionalProperties": false
                                   },
                                   "text": {
                                     "type": "string"

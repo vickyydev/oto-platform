@@ -664,12 +664,21 @@ describe('supervision config CRUD', () => {
         items: [
           { id: 'confirm-15min', text: 'I will remain within 10 minutes of the venue', required: true, order: 0 },
           { id: 'confirm-evac', text: 'I acknowledge the emergency evacuation point', required: true, order: 1 },
-          { id: 'confirm-photo', text: 'I agree to the pickup photo', required: false, order: 2 },
+          { id: 'confirm-photo', text: 'I agree to the pickup photo', translations: { th: 'ฉันยินยอมให้ถ่ายภาพ' }, required: false, order: 2 },
         ],
       },
     });
     expect(confirmations.statusCode, confirmations.body).toBe(200);
     expect(confirmations.json().policy.confirmations.map((c: { id: string }) => c.id)).toEqual(['confirm-15min', 'confirm-evac', 'confirm-photo']);
+    const saved = confirmations.json().policy.confirmations;
+    expect(saved[2].translations).toEqual({ th: 'ฉันยินยอมให้ถ่ายภาพ' });
+    const legacy = await ctx.app.inject({
+      method: 'PUT', url: `/checkin/config/confirmations?branchId=${branchId}`, headers: { cookie: manager },
+      payload: { items: saved.map(({ id, text, required, order }: { id: string; text: string; required: boolean; order: number }) =>
+        ({ id, text, required, order })) },
+    });
+    expect(legacy.statusCode, legacy.body).toBe(200);
+    expect(legacy.json().policy.confirmations[2].translations).toEqual(saved[2].translations);
     const items = await ctx.db.select().from(confirmationItem).where(eq(confirmationItem.branchId, branchId));
     expect(items.find((i) => i.code === 'confirm-no-refund')!.archivedAt).not.toBeNull();
     const itemActions = (

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FoodProvisionSchema } from './supervision';
+import { ConfirmationTranslationsSchema, FoodProvisionSchema } from './supervision';
 
 /** One named child on a public booking; fees and service are resolved by the park. */
 export const BookingSupervisionInputSchema = z.object({
@@ -58,7 +58,7 @@ export const PublicSupervisionConfigSchema = z.object({
   policy: z.object({
     bands: z.array(z.object({ id: z.string(), label: z.string(), minAge: z.number(), maxAge: z.number().nullable(), requirement: z.enum(['none', 'drop_off', 'nanny']) })),
     siblingWaiver: z.object({ enabled: z.boolean(), guardianMinAge: z.number(), waivableRequirement: z.enum(['none', 'drop_off', 'nanny']), staffOnly: z.boolean() }),
-    confirmations: z.array(z.object({ id: z.string(), text: z.string(), required: z.boolean(), order: z.number() })),
+    confirmations: z.array(z.object({ id: z.string(), translations: ConfirmationTranslationsSchema.optional(), text: z.string(), required: z.boolean(), order: z.number() })),
   }),
   pricing: z.object({
     oneTimeFee: z.object({ weekday: z.number(), weekend: z.number() }),

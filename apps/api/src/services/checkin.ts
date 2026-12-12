@@ -140,12 +140,12 @@ export async function supervisionConfigOf(db: Exec, branchId: string): Promise<S
           waivableRequirement: policyRow.waivableRequirement,
           staffOnly: policyRow.waiverStaffOnly,
         },
-        confirmations: items.map((i) => ({ id: i.code, text: i.text, required: i.required, order: i.sortOrder })),
+        confirmations: items.map((i) => ({ id: i.code, text: i.text, ...(i.translations && { translations: i.translations }), required: i.required, order: i.sortOrder })),
       }
     : {
         ...DEFAULT_SUPERVISION_POLICY,
         confirmations: items.length
-          ? items.map((i) => ({ id: i.code, text: i.text, required: i.required, order: i.sortOrder }))
+          ? items.map((i) => ({ id: i.code, text: i.text, ...(i.translations && { translations: i.translations }), required: i.required, order: i.sortOrder }))
           : DEFAULT_SUPERVISION_POLICY.confirmations,
       };
   const pricing: DropOffPricingConfig = pricingRow
@@ -2133,15 +2133,18 @@ export async function assignNanny(
   checkinId: string,
   nannyId: string,
   now: Date = new Date(),
-): Promise<{ checkin: BoardChild; warnings: string[] }> {
+): Promise<{ checkin: BoardChild; warnings: string[]; bandSaleId: string | null }> {
   const stay = await loadStayForUpdate(tx, actor.operatorId, checkinId);
   if (stay.status === 'out') {
     throw errors.conflict('CHECKIN_OUT', `${stay.childName} has already been collected — no nanny is needed.`);
   }
   if (stay.status === 'cancelled') throw notWaitingRefusal(stay);
   const { name, warning } = await checkNannyFor(tx, stay.branchId, nannyId, stay.id, now);
+  const [issued] = stay.bandId ? await tx.select({ saleId: band.saleId }).from(band)
+    .where(and(eq(band.id, stay.bandId), eq(band.operatorId, actor.operatorId), eq(band.branchId, stay.branchId))).limit(1) : [];
+  const bandSaleId = issued?.saleId ?? null;
   if (stay.nannyId === nannyId && stay.service === 'nanny') {
-    return { checkin: await boardChildById(tx, stay.id), warnings: warning ? [warning] : [] };
+    return { bandSaleId, checkin: await boardChildById(tx, stay.id), warnings: warning ? [warning] : [] };
   }
   const names = await nannyNamesOf(tx, [stay.nannyId]);
   await tx.update(checkin).set({ nannyId, service: 'nanny', updatedAt: now }).where(eq(checkin.id, stay.id));
@@ -2161,7 +2164,7 @@ export async function assignNanny(
     },
     after: { nannyId, nannyName: name, ...(stay.service !== 'nanny' ? { service: 'nanny' } : {}), event: 'assign_nanny' },
   });
-  return { checkin: await boardChildById(tx, stay.id), warnings: warning ? [warning] : [] };
+  return { bandSaleId, checkin: await boardChildById(tx, stay.id), warnings: warning ? [warning] : [] };
 }
 
 // --- The audited edit -----------------------------------------------------------
@@ -2951,7 +2954,7 @@ export async function saveConfirmations(
   tx: Tx,
   actor: Actor,
   branchId: string,
-  items: readonly { id: string; text: string; required: boolean; order: number }[],
+  items: ReadonlyArray<SupervisionPolicy['confirmations'][number]>,
 ): Promise<SupervisionConfig> {
   await assertBranchOf(tx, actor.operatorId, branchId);
   const codes = items.map((i) => i.id);
@@ -2986,6 +2989,10 @@ export async function saveConfirmations(
   for (const i of items) {
     const text = i.text.trim();
     const existing = byCode.get(i.id);
+    const translations = i.translations === undefined ? existing?.translations ?? null
+      : Object.fromEntries(Object.entries(i.translations).filter(([, value]) => value?.trim()).sort());
+    const previousTranslations = Object.entries(existing?.translations ?? {}).sort();
+    const wordingChanged = JSON.stringify(previousTranslations) !== JSON.stringify(Object.entries(translations ?? {}).sort());
     if (!existing) {
       const id = newId();
       await tx.insert(confirmationItem).values({
@@ -2993,7 +3000,7 @@ export async function saveConfirmations(
         operatorId: actor.operatorId,
         branchId,
         code: i.id,
-        text,
+        text, translations,
         required: i.required,
         sortOrder: i.order,
       });
@@ -3001,21 +3008,21 @@ export async function saveConfirmations(
         ...base,
         action: 'confirmation_item.create',
         entityId: id,
-        after: { code: i.id, text, required: i.required, sortOrder: i.order },
+        after: { code: i.id, text, translations, required: i.required, sortOrder: i.order },
       });
       continue;
     }
-    if (existing.text === text && existing.required === i.required && existing.sortOrder === i.order) continue;
+    if (existing.text === text && existing.required === i.required && existing.sortOrder === i.order && !wordingChanged) continue;
     await tx
       .update(confirmationItem)
-      .set({ text, required: i.required, sortOrder: i.order, updatedAt: now })
+      .set({ text, translations, required: i.required, sortOrder: i.order, updatedAt: now })
       .where(eq(confirmationItem.id, existing.id));
     await audit.record(tx, {
       ...base,
       action: 'confirmation_item.update',
       entityId: existing.id,
-      before: { text: existing.text, required: existing.required, sortOrder: existing.sortOrder },
-      after: { text, required: i.required, sortOrder: i.order },
+      before: { text: existing.text, translations: existing.translations, required: existing.required, sortOrder: existing.sortOrder },
+      after: { text, translations, required: i.required, sortOrder: i.order },
     });
   }
   return supervisionConfigOf(tx, branchId);

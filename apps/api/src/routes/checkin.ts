@@ -1,3 +1,4 @@
+import { ConfirmationTranslationsSchema } from '@oto/shared';
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
 import { branch, registration, sale, supervisionWaiver } from '@oto/db';
@@ -403,7 +404,7 @@ const SupervisionConfigSchema = z.object({
       id: z.string(), label: z.string(), minAge: z.number(), maxAge: z.number().nullable(), requirement: SERVICE,
     })),
     siblingWaiver: z.object({ enabled: z.boolean(), guardianMinAge: z.number(), waivableRequirement: SERVICE, staffOnly: z.boolean() }),
-    confirmations: z.array(z.object({ id: z.string(), text: z.string(), required: z.boolean(), order: z.number().int() })),
+    confirmations: z.array(z.object({ id: z.string(), translations: ConfirmationTranslationsSchema.optional(), text: z.string(), required: z.boolean(), order: z.number().int() })),
   }),
   pricing: z.object({
     oneTimeFee: WeekdayWeekend, nannyHourly: WeekdayWeekend, extraHour: WeekdayWeekend,
@@ -663,6 +664,7 @@ async function boardRoutes(app: App): Promise<void> {
                 z.object({
                   id: z.string().min(1).max(100),
                   text: z.string().max(300),
+                  translations: ConfirmationTranslationsSchema.optional(),
                   required: z.boolean(),
                   order: z.number().int().min(0).max(1000),
                 }),

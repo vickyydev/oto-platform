@@ -55,7 +55,7 @@ export function createCareAdminApi(transport: LiftedAdminApi) {
       }
       ensureCurrent(current);
       const answer = await boardApi.saveConfirmations(branchId, [...next.confirmations]
-        .sort((a, b) => a.order - b.order).map((item, order) => ({ id: item.id, text: item.text, required: item.required, order })));
+        .sort((a, b) => a.order - b.order).map((item, order) => ({ ...item, order })));
       if (policies.get(branchId) === progress) policies.delete(branchId);
       return answer.policy;
     },
