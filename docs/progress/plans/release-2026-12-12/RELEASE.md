@@ -1,5 +1,17 @@
 # 12 December release
 
+## Section 0e handoff to Agent C
+
+**12 December 2026, section 0e. Daytime release held.** The applicable parts of `e640b70c3`, `b9e447f91` and `ca3c23271` landed on main at `e2d1d52231b920df6dd14bf99e9a02dec213f542`. The till gives its guest screen back before the next till page takes it. Agent C owns SCRUM-1292 and SCRUM-1293 and received the protected-file handoff on SCRUM-1292. The two local browser journeys and 161 API tests passed. Sixteen display reconnect tests and three saved-photo contract tests still fail on main. No deployment.
+
+| Daytime commit | On main | In Agent C's scope |
+| --- | --- | --- |
+| `e640b70c3` | API checks for settlement identifiers, authenticated writes, band credit and free socks. The contract checker recognises the guest-display transport. Weekend pricing fixtures and independent guest-display expectations were corrected. | The customer page must show the reconnecting and paused messages. The saved-photo calls need generated API types and readable station paths. Tests tied to the rejected form were left on the original branch. |
+| `b9e447f91` | The sign-out and cart-edit browser checks verify the current Welcome screen and station binding. Manager setup preserves the cashier's station. | The paid F&B pickup code and Shop payment breakdown still need the customer page's receipt selection fix. The automatic form-submission checks belong to the superseded layout. |
+| `ca3c23271` | Browser-side station handoff and both regression checks, including leaving a page while its claim is in flight. | The returning-child photo test and its dedicated fixture hook stay with the form work. |
+
+The scoped POS run passed 157 of 173. All 16 failures concern the protected page's reconnecting or paused state. The contract suite passed seven of ten. It still flags the dynamic staff photo path, its missing route match and hand-typed photo responses. Lint and the POS typecheck passed. [Source landing](https://github.com/vickyydev/oto-platform/commit/e2d1d52231b920df6dd14bf99e9a02dec213f542) · [Agent C handoff](https://oto-suite-dev.atlassian.net/browse/SCRUM-1292)
+
 ## Daytime CI corrections after the staging walkthrough
 
 Shared staging API, POS and POS-web still serve `e0a56f3fb88c24dd02c9c1b88aa1407956c279ce`. The original eight fixes and Agent B's two guest-form fixes are in that build. The staging ticket results, pictures, old till compatibility check and rollback identifiers are in the walkthrough below. Hold production.

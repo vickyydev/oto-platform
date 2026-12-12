@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**12 December 2026, section 0e. Daytime release held.** The applicable parts of `e640b70c3`, `b9e447f91` and `ca3c23271` landed on main at `e2d1d52231b920df6dd14bf99e9a02dec213f542`. The till gives its guest screen back before the next till page takes it. Agent C owns SCRUM-1292 and SCRUM-1293 and received the protected-file handoff on SCRUM-1292. The two local browser journeys and 161 API tests passed. Sixteen display reconnect tests and three saved-photo contract tests still fail on main. No deployment. [Section 0e results](../progress/plans/release-2026-12-12/RELEASE.md)
+
 **12 December 2026, SCRUM-1291. Staff receipt redesign held for the owner.** The bar and kitchen show TAKEAWAY immediately beside the pickup code. Item notes align with their names on white paper. The paid guest designs show the Wi-Fi network in bold. The pending-payment example is a renderer preview. The till has no action for it yet. The current staging footer has no password line and its header has no POS tax ID. The earlier package at `2ba41d8bf` is superseded. The ten-ticket daytime release remains separately held.
 
 **12 December 2026, daytime CI repair. Hold production.** The ten-ticket staging walkthrough is on `e0a56f3fb`. The corrected version `ca3c23271` restores the guest connection warning and food and shop receipts. It also makes the outgoing till page return the guest display before the next page takes it. The correction passed 163 focused checks and all 12 disposable browser journeys in one run. The replacement workflow and an exact-version staging walkthrough are outstanding. [Release record](../progress/plans/release-2026-12-12/RELEASE.md)
