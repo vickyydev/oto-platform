@@ -184,8 +184,8 @@ describe('confirmations', () => {
     expect(confirmationsSatisfied(POLICY, ['confirm-15min', 'confirm-no-refund', 'confirm-evac'])).toBe(true);
     const at = '2026-10-01T03:00:00.000Z';
     expect(buildAcknowledgedConfirmations(POLICY, ['confirm-evac', 'confirm-15min'], at)).toEqual([
-      { itemId: 'confirm-15min', text: 'I will remain within 15 minutes of the venue', acknowledgedAt: at },
-      { itemId: 'confirm-evac', text: 'I acknowledge the emergency evacuation point', acknowledgedAt: at },
+      { itemId: 'confirm-15min', text: 'I will stay within 15 minutes of the park.', acknowledgedAt: at },
+      { itemId: 'confirm-evac', text: 'I know where the emergency evacuation point is.', acknowledgedAt: at },
     ]);
   });
 });
