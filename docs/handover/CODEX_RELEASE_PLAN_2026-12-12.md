@@ -50,9 +50,33 @@ one production release of **pos and pos-web only**, under these conditions. Agen
 7. Agent B does not deploy staging pos or api before 09:40. It works on Part 1 (staging oto-app
    only).
 
-Everything else in this plan stays as written for tonight. That includes SCRUM-1273 and SCRUM-1280
-(they need the server), SCRUM-1275 (finding a family's orders by phone needs the server),
+Everything else in this plan stays as written for tonight, except SCRUM-1273 and SCRUM-1280 (section 0b). That includes SCRUM-1275 (finding a family's orders by phone needs the server),
 SCRUM-1281 and SCRUM-1277.
+
+## 0b. Second small release: SCRUM-1273 and SCRUM-1280 (owner, 12 Dec 08:48)
+
+The owner wants the guest's photo choice (SCRUM-1273) and the guest's own name and phone
+(SCRUM-1280) live **during the day**, in a second small release **after his approval**. They need
+the server, so this release is api + pos + pos-web. Agent A builds it right after the morning
+release, on the same drop-off form files. The answers are in row A6 of section 6.
+
+1. **No migration.** If either ticket truly needs one, it waits for tonight. All api changes are
+   additive (section 3): the tills still on older screens must keep working against the new api.
+2. Land it, deploy staging **api first, then pos and pos-web**, and walk both tickets on staging.
+   Take pictures and run the focused tests. Do not wait for CI.
+3. **Stop and ask the owner** with:
+   - the commit Y
+   - what changes for staff and guests
+   - that no migration is in it
+   - that the old till screens were checked against the new api.
+
+   Deploy production only on his go **named for this release**, at a quiet moment he chooses.
+4. Order on production: **api at Y**, check `/health` and `/ready`, then **pos and pos-web at Y**.
+   Nothing else. No box or kiosk restart: the tills update themselves.
+5. **Rollback is approved in advance.** If anything misbehaves, put pos and pos-web back to the
+   morning commit X first, then the api back to its previous deploy. Then tell the owner.
+6. Aim: ready for his go by about 12:00. Nothing is rushed for that time: if it is not right, it
+   goes tonight.
 
 ## 0. The park is live and busy today
 
