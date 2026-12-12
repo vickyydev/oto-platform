@@ -120,7 +120,7 @@
   background: #263549; border-color: #617085; color: #f2f5f9;
 }
 .df-shell.dark .df-head nav button b { background: #172438; }
-.df-shell.dark .df-head nav [aria-current=step],.df-shell.dark .df-primary {
+.df-shell.dark .df-head nav [aria-current=step],.df-shell.dark .df-primary,.df-shell.dark footer .df-primary {
   background: linear-gradient(#ad421b,#923611); border-color: #f59c68; color: white;
 }
 .df-shell.dark .df-head nav [data-past=true],.df-shell.dark .df-checks label:has([data-state=checked]) {
