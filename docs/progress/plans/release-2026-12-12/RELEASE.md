@@ -1,5 +1,18 @@
 # 12 December release
 
+## Daytime CI corrections after the staging walkthrough
+
+Shared staging API, POS and POS-web still serve `e0a56f3fb88c24dd02c9c1b88aa1407956c279ce`. The original eight fixes and Agent B's two guest-form fixes are in that build. The staging ticket results, pictures, old till compatibility check and rollback identifiers are in the walkthrough below. Hold production.
+
+| Version tested | Result |
+| --- | --- |
+| Named staging build `e0a56f3fb` | The final hosted result had 63 failing POS tests, three failing route-contract tests and six failing API tests. The missing guest connection warning reproduced on staging. [Each failure and its reason](DAYTIME_TEST_FAILURES.md) |
+| First correction `e640b70c3` | The disconnected guest again saw the connection warning. Hosted API, POS unit and OTO App jobs passed. Eleven of twelve browser smoke cases failed. Investigation exposed a real regression in the paid guest receipt, outdated form expectations and failures following a busy test station. [Hosted run](https://github.com/vickyydev/oto-platform/actions/runs/48932647610) |
+| Receipt correction `b9e447f91` | A local simulated cash payment showed the food pickup code and the Shop payment breakdown. Two complete local browser runs each passed eleven of twelve. The guest could be left on the wrong screen when staff switched from Tickets to F&B. The hosted POS job also timed out waiting for the returning child's photo in one test. Both photo choices passed on an isolated rerun. [Hosted run](https://github.com/vickyydev/oto-platform/actions/runs/48941323699) |
+| Latest correction `ca3c23271f57af0c492c7b60eeb883617da28d98` | The next till page now waits for the outgoing page to give back the guest screen, including a claim still in flight. The photo test prepares both responses before opening the form and waits for the image to load. Two new regression tests cover the page switch. Both photo choices, the payment layout, contact, confirmation, staff-photo and connection checks passed in 163 focused local tests. POS typecheck and lint passed. [Exact-version hosted run](https://github.com/vickyydev/oto-platform/actions/runs/48942380564) |
+
+All 12 compiled-browser journeys passed together in 4.8 minutes at 13:38 Bangkok. They covered food pickup, the Shop receipt, returning the display to reception, disconnect and reconnect, and a lost form-save reply with one audit entry. The harness removed its disposable database. The shared staging walkthrough still uses the owner's named build. A staging walkthrough of the corrected version and a passing hosted run are needed before recommending production. The changes are in the till browser and tests. There is no Pi, printer or database update in the correction.
+
 ## Daytime walkthrough at 11:59 Bangkok
 
 The three staging services ran `e0a56f3fb88c24dd02c9c1b88aa1407956c279ce`. API deploy `dep-dcecsf49v7es73al2u40` returned HTTP 200 on health and readiness. POS used `dep-dcecv1s9v7es73ald1l0` and POS-web used `dep-dcecv259el5s73aajt20`.
