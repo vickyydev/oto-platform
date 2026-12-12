@@ -699,6 +699,23 @@ export default function Display() {
   }, [idleForUpdate]);
   useEffect(() => () => setDisplayIdle(false), []);
 
+  const paid = document?.stage === 'thankyou';
+  const [thankYouExpired, setThankYouExpired] = useState(false);
+  useEffect(() => {
+    setThankYouExpired(false);
+    if (!paid) return;
+    const timer = window.setTimeout(() => setThankYouExpired(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, [paid, stationId]);
+  const waiting = connection === 'paused' || paid && thankYouExpired
+    || document?.stage === 'welcome' && !document.member && !document.cart && !document.prompt;
+  const waitingScreen = <main lang="en" className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center"
+    data-testid="display-waiting">
+    <div aria-hidden="true" className="rounded-3xl bg-primary px-6 py-4 text-4xl font-black text-primary-foreground">OTO</div>
+    <h1 className="text-4xl font-bold">Welcome to OTO Play Park</h1>
+    <p className="text-xl text-muted-foreground">Our team will start your order in a moment.</p>
+  </main>;
+
   return <div className={`${theme} h-[100dvh] w-full min-w-0 overflow-hidden bg-background text-foreground flex flex-col`} data-testid="separate-display">
     {session && reconnecting && !onConsentForm && !onBirthdayForm && <p role="status" className="shrink-0 px-4 py-2 text-sm">{t('display.reconnecting')}</p>}
     {overdueAction && overdueAction === awaitingAction && connection === 'connected' && <p role="status"
@@ -723,9 +740,7 @@ export default function Display() {
         <Button variant="outline" onClick={newPairing}>New code</Button>
       </> : pairingMode === 'expiry-error' ? <p>Pairing is paused until code expiry is confirmed.</p>
         : <Loader2 className="h-8 w-8 animate-spin" aria-label={pairingMode === 'expiring' ? 'Expiring code' : 'Connecting'} />}
-    </main> : connection === 'paused' ? <main className="flex-1 flex items-center justify-center p-8 text-center">
-      <h1 role="status" className="text-3xl font-bold">{t('display.connectionPaused')}</h1>
-    </main> : photo && photo.deviceId === session.device.id ? <>
+    </main> : waiting ? waitingScreen : photo && photo.deviceId === session.device.id ? <>
       <div className="sr-only" data-testid="display-station">{session.station.name} · {session.device.name}</div>
       <DisplayPhotoRequest key={photo.photoId} prompt={photo} sendAnswer={sendPhotoAnswer}
         sendPhoto={(form, dataUrl) => sendDisplayConsentPhoto(bearerRef.current, form, dataUrl)} />
@@ -799,11 +814,8 @@ export default function Display() {
           onCustomerDone={() => { void send('display.contact_done', { requestId, phone, nickname, contactChannel }); }} />
       </div>
       {(busy || !!answer) && <p role="status" className="shrink-0 text-center py-3">{busy ? t('display.sending') : t('display.thankYouWait')}</p>}
-    </> : <main className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-5">
-      <Monitor className="h-14 w-14 text-primary" />
-      <h1 className="text-3xl font-bold">{document?.stage === 'input' ? t('till.welcome.staffHelp') : t('display.idle.title')}</h1>
-      <p className="text-xl">{t('display.idle.followStaff')}</p>
-      <p className="text-sm text-muted-foreground">{session.station.name} · {session.device.name}</p>
-    </main>}
+    </> : document?.stage === 'input' ? <main className="flex flex-1 items-center justify-center p-8 text-center">
+      <h1 className="text-3xl font-bold">{t('till.welcome.staffHelp')}</h1>
+    </main> : waitingScreen}
   </div>;
 }
