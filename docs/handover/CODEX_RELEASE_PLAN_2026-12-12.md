@@ -87,6 +87,9 @@ now**, in parallel with Agent A's morning release. Agent B does Part 1 after it.
 
 ## 0c. The daytime release: ten fixes in one build (12 Dec 11:36)
 
+> **On hold, 12 Dec 13:58.** The owner rejected the drop-off form in this build. `e0a56f3fb` and the
+> later commits of that branch are not released while that form is in them. See 0e.
+
 This **replaces the production steps of 0a and 0b**. The morning window passed with no production
 release. Both sets of fixes now go out together, as one build with one person responsible.
 
@@ -127,6 +130,15 @@ main, so the evening build removes nothing.
 SCRUM-1290, **Agent C, a separate chat**: "Till 1 backup" and "Till 2 backup" for a spare iPad when reception is busy.
 Settings only, no release. Work order: `CODEX_WORK_ORDER_TILL_BACKUPS_2026-12-12.md`. Agent C rehearses
 and reports; production only on the owner's go, and never while Agent A's release is running.
+
+## 0e. The drop-off form is rebuilt to the owner's own design (owner, 12 Dec 13:50)
+
+SCRUM-1292, **Agent A**. Design, pictures and build instructions:
+`docs/progress/plans/dropoff-form-redesign/`. It replaces the form layout and checks of SCRUM-1272,
+1273, 1280 and 1283. Three points in its table wait for the owner's answer; the rest is decided. Staging
+first, production only on the owner's go after Close Day. The evening build carries this form or the form
+that is live now, never the rejected one. The daytime corrections `e640b70c3`, `b9e447f91` and
+`ca3c23271` are not on main at 13:58: bring across what main still needs before the cut.
 
 ## 0. The park is live and busy today
 
