@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+Staging on 12 December serves the drop-off and staff-window build `41be0fad1` on the API, static till and web till. The owner has the test station. The release has staging authorization only. See SCRUM-1292, SCRUM-1293 and the newest STATUS block.
+
 **12 December 2026, drop-off form and connected staff window.** The [proposal for SCRUM-1292 and SCRUM-1293](../progress/plans/dropoff-form-redesign/proposal/index.html) is ready for owner review. Build and staging proof follow approval.
 
 
