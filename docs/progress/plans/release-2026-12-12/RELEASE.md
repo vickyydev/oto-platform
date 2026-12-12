@@ -11,10 +11,20 @@ Production is on hold. At the last Render readback, the staging API and both til
 | Payment journeys | All 12 built Chromium journeys passed together against a disposable database, including online-paid drop-off and nanny check-in, refusal of a second charge on a cash-paid child, and food and shop payment recovery. An exact family-name match in the browser test prevents two similarly named synthetic families sharing a result. |
 | Contracts and build | Generated API types matched the server. All ten route contract checks passed. The POS app, server and test typechecks passed and the deployable till bundle built. |
 | Theme and submission | The guest form follows the till theme. The earlier simulated counter-box walk showed one completion after staff recorded the first-time child's photo. A separate local regression verified Retry after reception misses the final acknowledgement. [Light](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-local-care-light.png) and [dark](../../../qa/jira-comments/attachments/SCRUM-1292/20261212-local-care-dark.png) pictures show a synthetic family on the care step. |
+| Old till compatibility | The archived till screens from `09576cd73` ran against the repaired API with a fresh local database. All three browser checks passed. Staff saw the cash-paid child in the picker, a second sale was refused before payment, and the board could check the child in without payment. |
 | Shared staging walkthrough | The repaired build still needs the paired guest and counter edit, returning-family sale, and paid-order child addition through extra-time settlement. |
 
 The prior hosted build failed the POS test job and the typecheck job. Two test diagnostics passed a nullable button label to the assertion library. The corrected diagnostics keep the touch-target checks. The staged source and the repaired source have identical API runtime, migration and box files. Relative to main, the redesigned form carries forward staging's migration 0165, which adds the optional guardian LINE ID. The four approved form languages are English, Thai, Chinese and Russian. Selecting French shows English for the new form text.
 
+
+### Whole-release alignment
+
+The fetched GitHub main tip was `8086b0e6d`. The original production till source `09576cd73` and the morning guest changes are ancestors of both main and the combined candidate. The new drop-off screens, staff window and adult ticket addition reached shared staging before the later repairs. The staging build and the combined repairs are ahead of main.
+
+- The production HR branch named in section 5 (`5ac0def61`) is absent from the history of both main and this candidate. The prescribed two-way HR comparison and staging OTO App walkthrough remain outstanding. A platform-wide rollout risks replacing HR changes.
+- The pending payment slip, two paid receipt originals, and automatic return to New sale are on the separate receipt integration branch (`17a9aaf78`). Its handover requires updated box software for the full offline behaviour. It is outside the drop-off-first release.
+- The voucher tickets SCRUM-1286, SCRUM-1287 and SCRUM-1288 showed To Do on Jira. SCRUM-1295, extending paid nanny time, remains paused by the owner.
+- Relative to the production baseline, the wider till branch includes box changes for nanny wristbands. A drop-off-first branch based on the production till revision is being verified separately. Its only proposed services are API, POS and POS-web. Its two existing additive migrations are confirmation translations and the optional guardian LINE ID.
 
 ## Section 0e handoff to Agent C
 
