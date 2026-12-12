@@ -19,6 +19,7 @@ import { satangText } from '@/lib/bahtText';
 
 /** The paid order a new sale is added to. */
 export interface OrderAdditionTarget {
+  originalHasAdult?: boolean;
   sourceSaleId: string;
   receiptNumber: string | null;
 }
@@ -37,8 +38,9 @@ export const ADD_DESTINATIONS: readonly { id: AddDestination; label: string; not
  * its original, so an addition to it is added to the original.
  */
 export function additionTargetOf(detail: Pick<ApiSaleDetail, 'sale'>, read: SaleAdditionsRead | null): OrderAdditionTarget {
-  if (read?.addedTo) return { sourceSaleId: read.addedTo.saleId, receiptNumber: read.addedTo.receiptNumber };
-  return { sourceSaleId: detail.sale.id, receiptNumber: detail.sale.receiptNumber ?? null };
+  const adult = read?.originalHasAdult ? { originalHasAdult: true } : {};
+  if (read?.addedTo) return { ...adult, sourceSaleId: read.addedTo.saleId, receiptNumber: read.addedTo.receiptNumber };
+  return { ...adult, sourceSaleId: detail.sale.id, receiptNumber: detail.sale.receiptNumber ?? null };
 }
 
 /**

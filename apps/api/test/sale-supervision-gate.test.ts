@@ -11,6 +11,7 @@ import {
 } from '@oto/shared';
 import { boxCredential } from '@oto/box-agent';
 import {
+  ADMIN,
   CENTRAL_BRANCH_CODE,
   RECEPTION,
   boxBySlot,
@@ -292,6 +293,28 @@ describe('SCRUM-478 — children are not sold tickets on their own (POST /sales)
     expect(error.details).toMatchObject({ kids: 2, adults: 0, reason: 'no_registration' });
     expect(await saleRow(saleId)).toBeUndefined();
     expect(await auditOf(saleId, 'sale.create')).toHaveLength(0);
+  });
+
+  it('counts the original adult only on an addition, and links the child sale before payment', async () => {
+    const original = newId();
+    const source = await commit({ id: original, lines: [{ ...kidLine(), adults: 1 }] });
+    expect(source.statusCode, source.body).toBe(200);
+    const addChild = () => commit({ id: newId(), addToSaleId: original, lines: [kidLine()] });
+    expect((await addChild()).statusCode).toBe(409);
+    const paid = await ctx.app.inject({ method: 'POST', url: '/sales/' + original + '/finalise', headers: { cookie }, payload: {} });
+    expect(paid.statusCode, paid.body).toBe(200);
+    const addedId = newId();
+    const added = await commit({ id: addedId, addToSaleId: original, lines: [kidLine()] });
+    expect(added.statusCode, added.body).toBe(200);
+    const family = await ctx.app.inject({ method: 'GET', url: '/sales/' + addedId + '/additions', headers: { cookie } });
+    expect(family.json()).toMatchObject({ originalHasAdult: true, addedTo: { saleId: original } });
+    const alone = await commit({ id: newId(), lines: [kidLine()] });
+    expect(alone.statusCode).toBe(409);
+    const admin = await signInAs(ctx.app, ADMIN.phone, ADMIN.password);
+    const refunded = await ctx.app.inject({ method: 'POST', url: '/sales/' + original + '/refunds', headers: { cookie: admin },
+      payload: { mode: 'whole', reason: 'ZZ TEST family cancelled', actionId: newId() } });
+    expect(refunded.statusCode, refunded.body).toBe(200);
+    expect((await addChild()).statusCode).toBe(409);
   });
 
   it('passes a kids-only cart whose lines are the registered stays — what the till sends after its gate', async () => {

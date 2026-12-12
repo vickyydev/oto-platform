@@ -11,6 +11,7 @@ import {
 import type { DiscountComponentOption } from '@/components/shared/ManualDiscountModal';
 import { useStation } from '@/station/StationContext';
 import { announceSalePrinting, dispatchPrintJobs, promptSetupStation, ticketPrintJobs } from '@/lib/printRouting';
+import { useAddedSaleLink, type OrderAdditionTarget } from '@/lib/orderAddition';
 import { takeCorrectedOrder } from '@/lib/correctedOrder';
 import { takeBookingRedeemHandoff, takeDropOffHandoff } from '@/lib/dropoffHandoff';
 import {
@@ -530,26 +531,7 @@ export default function MobileTill() {
 
   // ── Handoff corrections (same as Till.tsx) ────────────────────────────────
 
-  useEffect(() => {
-    const correction = takeCorrectedOrder();
-    if (!correction || correction.kind !== 'ticket') return;
-    if (correction.branchId && correction.branchId !== branch.apiId) {
-      toast({ title: 'Switch to the original park before correcting this sale', variant: 'destructive' });
-      return;
-    }
-    setMember(correction.member ?? null);
-    if (correction.notice) toast({ title: 'Complete the corrected order', description: correction.notice, duration: 20000 });
-    setTier(correction.tier);
-    setLines(
-      correction.lines.map((l) => ({
-        ...l,
-        id: Math.random().toString(36).substring(7),
-      })),
-    );
-    if (correction.customerPhone) setCustomerPhone(correction.customerPhone);
-    if (correction.customerNickname) setCustomerNickname(correction.customerNickname);
-    setMStep('tickets');
-  }, [branch.apiId]);
+
 
   // Shared helper: load a drop-off registration into the till as drop-off lines.
   // Used by both the handoff useEffect and the booking redemption "Check in now" flow.
@@ -668,6 +650,29 @@ export default function MobileTill() {
    * screen.
    */
   const saleWriter = useSaleWriter();
+  const [addTo, setAddTo] = useState<OrderAdditionTarget | null>(null);
+  const addedSaleLink = useAddedSaleLink(saleWriter.state, toast, setAddTo);
+  useEffect(() => {
+    const correction = takeCorrectedOrder();
+    if (!correction || correction.kind !== 'ticket') return;
+    if (correction.branchId && correction.branchId !== branch.apiId) {
+      toast({ title: 'Switch to the original park before correcting this sale', variant: 'destructive' });
+      return;
+    }
+    addedSaleLink.arm(correction.addTo);
+    setMember(correction.member ?? null);
+    if (correction.notice) toast({ title: 'Complete the corrected order', description: correction.notice, duration: 20000 });
+    setTier(correction.tier);
+    setLines(
+      correction.lines.map((l) => ({
+        ...l,
+        id: Math.random().toString(36).substring(7),
+      })),
+    );
+    if (correction.customerPhone) setCustomerPhone(correction.customerPhone);
+    if (correction.customerNickname) setCustomerNickname(correction.customerNickname);
+    setMStep('tickets');
+  }, [branch.apiId, addedSaleLink]);
   const recordedPayments = useRecordedPaymentScope();
   // SCRUM-964 — a sale rung up (a QR or card payment may be waiting) is offered Continue only, as the counter's is.
   const rungUpNow = rungUpSaleOf(saleWriter.state);
@@ -706,6 +711,7 @@ export default function MobileTill() {
       // at the tier that check supports. A member on the cart decides instead.
       tierClaimActionId,
       memberId: member?.id ?? null,
+      ...(addTo && { addToSaleId: addTo.sourceSaleId }),
       customerPhone: customerPhone || member?.phone || null,
       customerNickname: customerNickname || member?.nickname || null,
       accountId: operator.id,
@@ -717,6 +723,7 @@ export default function MobileTill() {
     operator,
     tier,
     tierClaimActionId,
+    addTo,
     member,
     customerPhone,
     customerNickname,
@@ -741,6 +748,7 @@ export default function MobileTill() {
     saleKeyRef.current = crypto.randomUUID();
     setGuestLanguage(null);
     saleWriter.reset();
+    addedSaleLink.clear();
     setResumed(null);
     setCompletionRetry(null);
     setMStep('tier');
@@ -1305,7 +1313,7 @@ export default function MobileTill() {
     setMStep('tickets');
   };
 
-  const evaluateUnaccompanied = () =>
+  const evaluateUnaccompanied = () => !addTo?.originalHasAdult &&
     lines.filter((l) => !l.dropOff).reduce((a, l) => a + l.adults, 0) === 0 &&
     lines.filter((l) => !l.dropOff).reduce((a, l) => a + l.kids, 0) > 0;
 

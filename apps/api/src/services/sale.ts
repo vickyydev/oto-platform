@@ -153,6 +153,7 @@ import {
   type TierClaimRefusal,
 } from './sale-tier';
 import type { Exec, Tx } from './tx';
+import { linkAddedSale, originalOrderHasAdult } from './sale-additions';
 import { bandsOfSale } from './bands';
 import { refundsOfSale } from './refund-slices';
 import { applySaleExtension, cancelSaleExtension, assertSaleExtensionCollectable } from './sale-extension-lifecycle';
@@ -3916,7 +3917,7 @@ export interface SupervisionVerdict {
   adults: number;
   unaccompanied: boolean;
   registrationIds: string[];
-  evidence: 'no_admissions' | 'adult' | 'registration' | 'stay' | 'none';
+  evidence: 'no_admissions' | 'adult' | 'original_adult' | 'registration' | 'stay' | 'none';
 }
 
 /**
@@ -3957,7 +3958,7 @@ async function withoutGroupLines<L extends { packageId: string }>(db: Exec, line
 export async function supervisionOf(
   db: Exec,
   actor: Pick<ActorContext, 'operatorId'>,
-  input: Pick<CommitSaleInput, 'lines' | 'registrationId'>,
+  input: Pick<CommitSaleInput, 'lines' | 'registrationId' | 'addToSaleId' | 'memberId'>,
   branchId: string,
 ): Promise<SupervisionVerdict> {
   /**
@@ -3974,6 +3975,10 @@ export async function supervisionOf(
   }
   if (adults > 0) {
     return { kids, adults, unaccompanied: false, registrationIds: [], evidence: 'adult' };
+  }
+
+  if (!input.registrationId && input.addToSaleId && await originalOrderHasAdult(db, actor.operatorId, branchId, input.addToSaleId, input.memberId ?? null)) {
+    return { kids, adults, unaccompanied: false, registrationIds: [], evidence: 'original_adult' };
   }
 
   if (input.registrationId) {
@@ -4437,6 +4442,11 @@ export async function commitSale(
       throw await receiptClashOf(tx, error, { branchId: values.branchId, stationId: st.id }, receipt);
     }
     throw error;
+  }
+
+  if (supervision?.evidence === 'original_adult' && input.addToSaleId) {
+    await linkAddedSale(tx, { ...actor, accountId: personOf(actor, 'add a child to the original order') }, input.addToSaleId,
+      { actionId: 'sale-addition:' + saleId, addedSaleId: saleId });
   }
 
   /**

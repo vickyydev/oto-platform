@@ -1450,6 +1450,7 @@ export interface SaleAddedSale {
   items: SaleAddedItem[];
 }
 export interface SaleAdditionsRead {
+  originalHasAdult?: boolean;
   addedTo: { saleId: string; receiptNumber: string | null; status: string; finalisedAt: string | null } | null;
   added: SaleAddedSale[];
 }

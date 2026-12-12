@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
-import { sale, saleAddition, saleLine } from '@oto/db';
-import { newId } from '@oto/shared';
+import { band, branch, refund, sale, saleAddition, saleLine } from '@oto/db';
+import { businessDate, newId, parseDayStart } from '@oto/shared';
 import { errors } from '../lib/errors';
 import { audit } from './audit';
 import { withoutRemovedSocks } from './sale-free-socks';
@@ -24,6 +24,29 @@ const SOURCE_STATUSES = new Set(['finalised', 'refunded']);
 const SHOWN_STATUSES = ['finalised', 'refunded'] as const;
 
 type SaleRow = typeof sale.$inferSelect;
+
+// Only an adult admission still valid on this visit can accompany another child.
+export async function originalOrderHasAdult(db: Exec, operatorId: string, branchId: string, sourceSaleId: string, memberId?: string | null) {
+  const [original] = await db.select({ date: sale.businessDate, memberId: sale.memberId,
+    timezone: branch.timezone, dayStart: branch.businessDayStart }).from(sale)
+    .innerJoin(branch, eq(branch.id, sale.branchId))
+    .where(and(eq(sale.id, sourceSaleId), eq(sale.operatorId, operatorId), eq(sale.branchId, branchId),
+      eq(sale.status, 'finalised'))).limit(1).for('share');
+  if (!original || original.date !== businessDate(new Date(), original.timezone, parseDayStart(original.dayStart))) return false;
+  if (memberId !== undefined && original.memberId && original.memberId !== memberId) return false;
+  const adults = await db.select({ id: saleLine.id, quantity: saleLine.quantity }).from(saleLine)
+    .where(and(eq(saleLine.saleId, sourceSaleId), inArray(saleLine.kind, ['adults_paid', 'adults_free'])));
+  if (!adults.length) return false;
+  const refunds = await db.select({ lines: refund.lines }).from(refund).where(eq(refund.saleId, sourceSaleId));
+  const bands = await db.select({ line: band.saleLineId, status: band.status }).from(band)
+    .where(and(eq(band.saleId, sourceSaleId), eq(band.kind, 'adult')));
+  return adults.some(adult => {
+    const returned = refunds.flatMap(r => r.lines ?? []).filter(row => row.saleLineId === adult.id && !row.restockOnly)
+      .reduce((sum, row) => sum + row.quantity, 0);
+    const issued = bands.filter(row => row.line === adult.id);
+    return adult.quantity > returned && (!issued.length || issued.some(row => row.status === 'active'));
+  });
+}
 
 async function saleOf(db: Exec, actor: ActorContext, id: string): Promise<SaleRow> {
   const [row] = await db.select().from(sale).where(and(eq(sale.id, id), eq(sale.operatorId, actor.operatorId))).limit(1);
@@ -145,5 +168,5 @@ export async function readSaleAdditions(db: Exec, actor: ActorContext, saleId: s
       items: items.get(row.id) ?? [],
     }];
   });
-  return { addedTo, added };
+  return { addedTo, added, originalHasAdult: await originalOrderHasAdult(db, actor.operatorId, current.branchId, addedTo?.saleId ?? current.id) };
 }

@@ -1,3 +1,7 @@
+## 12 December 2026 - SCRUM-1298 ticket additions
+
+An eligible adult admission on the original paid order now counts when reception adds a child ticket. The server verifies the original order and records the link in the same transaction. A new child-only sale still needs the normal supervision checks. The existing extra-time Pay later flow applies play time immediately and keeps the charge owed until pickup. The owner reserved the order-page design for tonight. The focused API tests passed 23 checks and POS tests passed 24. Staging verification is pending.
+
 ## 12 December 2026 - SCRUM-1292 staging correction
 
 The ticket till sent families with saved children through an extra confirmation before the redesigned review. The ticket screen now opens the family form directly. Reception can still change which children are visiting. With the customer half open on the till, staff see the same form and can open Staff checks. The phone hands the form to the family when supervision starts.

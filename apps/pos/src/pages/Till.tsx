@@ -2650,7 +2650,7 @@ export default function Till() {
   // supervision policy can't yet say who needs a nanny / drop-off.
   // SCRUM-1203 — a group admission's children (School, International) need no
   // adult and no form, and are left out (`lib/campaigns` unaccompaniedKids).
-  const evaluateUnaccompanied = () => unaccompaniedKids(lines);
+  const evaluateUnaccompanied = () => unaccompaniedKids(lines) && !addedSaleLink.current()?.originalHasAdult;
 
   // Open the door-flow supervision gate: one editable slot per anonymous kid,
   // remembering which cart line (and ticket) it came from for the conversion.
