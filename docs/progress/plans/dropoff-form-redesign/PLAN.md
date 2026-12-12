@@ -8,6 +8,9 @@ Agent C is now the one owner of the form. Agent A does not change it.
 
 Nothing is built before the owner has approved the proposal.
 
+**Stage 1 is ready for review.** [Open the clickable proposal](proposal/index.html) or [browse the 147 pictures](proposal/pictures/). Choose a device and a screen in the walkthrough. The four choices and the build estimate are under **Choices for approval**.
+
+
 - The design, working in any browser: [owner-design.html](owner-design.html)
 - Its screens at three sizes: [screens/](screens/) (counter display 800×1280, iPad 1024×768, phone 390×844)
 
