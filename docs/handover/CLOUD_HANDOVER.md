@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+The broader repair branch includes both the shared staging base and main as of `8086b0e6d`. Its final built Chromium smoke suite passed all 12 journeys, including two consecutive requests for staff help, and the other 12 payment journeys passed. All 620 previously affected till checks passed. The owner has prioritised a separate drop-off and layout release. A dedicated branch from the recorded production till source includes the form API and shared types. All 95 registration, 61 route and 35 confirmation checks passed locally. Three browser checks against that API used the old till screens and confirmed a paid child cannot be charged again. The designated staging till was still occupied. The full evening release also needs the HR reconciliation, receipt scope and voucher status recorded in the [release report](../progress/plans/release-2026-12-12/RELEASE.md).
+
 The release is held. The integrated till repairs through `053b18eaa` restore Retry when reception loses the final acknowledgement. The earlier candidate has failed GitHub jobs. The staging API and both till services still serve `1d454c426`. The new candidate needs its own checks and the paired till, returning-family and pickup walkthroughs.
 
 Staging on 12 December serves the drop-off and staff-window build `41be0fad1` on the API, static till and web till. The owner has the test station. The release has staging authorization only. See SCRUM-1292, SCRUM-1293 and the newest STATUS block.
