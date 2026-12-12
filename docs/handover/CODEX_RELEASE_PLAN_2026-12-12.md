@@ -133,12 +133,19 @@ and reports; production only on the owner's go, and never while Agent A's releas
 
 ## 0e. The drop-off form is rebuilt to the owner's own design (owner, 12 Dec 13:50)
 
-SCRUM-1292, **Agent A**. Design, pictures and build instructions:
-`docs/progress/plans/dropoff-form-redesign/`. It replaces the form layout and checks of SCRUM-1272,
-1273, 1280 and 1283. Three points in its table wait for the owner's answer; the rest is decided. Staging
-first, production only on the owner's go after Close Day. The evening build carries this form or the form
-that is live now, never the rejected one. The daytime corrections `e640b70c3`, `b9e447f91` and
-`ca3c23271` are not on main at 13:58: bring across what main still needs before the cut.
+SCRUM-1292 (the form) and SCRUM-1293 (staff open the customer's screen in a window), **Agent C**, both.
+Design, pictures and instructions: `docs/progress/plans/dropoff-form-redesign/`. This replaces the form
+layout and checks of SCRUM-1272, 1273, 1280 and 1283.
+
+- **Stage 1:** Agent C proposes every screen as a clickable page. No product code. The owner approves.
+- **Stage 2:** Agent C builds it, staging first. Production only on the owner's go after Close Day.
+- From 14:33 Agent A does not change the form, the customer display page or the Customer screen button.
+  Files: `PublicConsentCapture.tsx`, `ConsentCapture.tsx`, `SupervisionGate.tsx`, `GuestPhotoChoice.tsx`,
+  `FormPhotoControls.tsx`, `consentForm.ts`, `consentFinish.ts`, `display-consent.ts`, `Display.tsx`,
+  `StationHeader.tsx`, and the form's part of `Till.tsx`.
+- Agent A still brings the daytime corrections `e640b70c3`, `b9e447f91` and `ca3c23271` to main where main
+  needs them, and tells Agent C when that is done. They were not on main at 13:57.
+- Until the new form is approved, a release carries the form that is live now, never the rejected one.
 
 ## 0. The park is live and busy today
 
