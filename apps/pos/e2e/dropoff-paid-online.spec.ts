@@ -121,7 +121,8 @@ async function expectNothingToCharge(page: Page): Promise<void> {
 
 const openBoard = (page: Page) => page.getByRole('button', { name: 'Check-in', exact: true }).click();
 const familyCard = (page: Page, parentName: string) =>
-  page.locator('div.rounded-xl, [class*="bg-card"]').filter({ hasText: parentName }).filter({ has: page.getByRole('button', { name: 'Check in', exact: true }) }).last();
+  page.locator('div.rounded-xl, [class*="bg-card"]').filter({ has: page.getByText(parentName, { exact: true }) })
+    .filter({ has: page.getByRole('button', { name: 'Check in', exact: true }) }).last();
 
 test.describe.configure({ mode: 'serial' });
 
