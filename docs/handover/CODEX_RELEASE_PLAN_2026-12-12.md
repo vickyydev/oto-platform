@@ -162,7 +162,7 @@ progress from staging or production; both must have the same fixes deployed.*
 | A3 | SCRUM-1274 F&B tabs button | Move it beside "Waiting for pickup" on History, for iPad and phone. | none needed |
 | A4 | SCRUM-1262 Add time note contradicts Pay later | Wording fix, as on the ticket. | none needed |
 | A5 | SCRUM-1281 Add time in the wristband scan window | Add an Add time button in the scan window, using History's Add time flow. | none needed |
-| A6 | Drop-off form, one lane: SCRUM-1283, 1272, 1273, 1280 | **1283:** after each answer the form scrolls to the next empty required field and highlights it. **1272:** after the last Confirm the form moves on by itself. If something is missing, it scrolls there, outlines it and says what to fix in the guest's language. **1273:** the guest sees the saved photo and picks "Same photo" or "Take a new photo". The form finishes by itself once consent, ticks and photos are done; correct the photo wording. **1280:** the guest can edit their own name and phone on the display. Save who changed it and when; staff see "changed by the guest". This deliberately reverses the 19 Nov "only staff change the number" rule (SCRUM-1018). | Pause after the last Confirm or after completion: **1 second at most**, shorter is fine. Staff **can still change** the photo choice on the till. A changed phone **replaces** the number on the member's profile. **Held:** a number that belongs to another member. The database allows one member per number (`member_phone_unique`). The owner said "allowed" and has been asked how. Build everything else. If he has not answered when the rest is ready, land 1283, 1272 and 1273, and keep 1280 on its lane branch. Never let that case reach the guest as an error. |
+| A6 | Drop-off form, one lane: SCRUM-1283, 1272, 1273, 1280 | **1283:** after each answer the form scrolls to the next empty required field and highlights it. **1272:** after the last Confirm the form moves on by itself. If something is missing, it scrolls there, outlines it and says what to fix in the guest's language. **1273:** the guest sees the saved photo and picks "Same photo" or "Take a new photo". The form finishes by itself once consent, ticks and photos are done; correct the photo wording. **1280:** the guest can edit their own name and phone on the display. Save who changed it and when; staff see "changed by the guest". This deliberately reverses the 19 Nov "only staff change the number" rule (SCRUM-1018). | Pause after the last Confirm or after completion: **1 second at most**, shorter is fine. Staff **can still change** the photo choice on the till. A changed phone **replaces** the number on the member's profile. A number that already belongs to **another** member (answered 08:41): it is used for this visit's messages only, the profile keeps its old number, and staff see "this number belongs to another member" on the till. No profile changes in that case, and the guest never sees an error. |
 | A7 | SCRUM-1277 confirmations untranslated | Add built-in Thai, Chinese and Russian for the three standard "Please confirm" lines, with an English fall-back. Add optional per-language text in Admin only with no migration, or one additive migration. | Release your wording **as written**; no separate check. |
 | A8 | SCRUM-1285 customer display | Only the lock screen changes. It becomes a waiting screen, "Welcome to OTO, waiting for staff", **in English only**, with no language cycling. The language choice keeps its **old layout**, with an English heading. Add the thank-you screen as in the approved picture on the ticket. | Approved with these changes; d2 is not needed. |
 | A9 | SCRUM-1278 Add nanny on every order | Show Add nanny on every ticket order. Nanny is the family's choice **at any age**. The age bands still set the minimum care: a child whose band requires drop-off may take nanny, never the reverse. This removes the "do not qualify for nanny care" block for older children. When Add nanny is not possible, it is greyed with the reason and the next step. The age is checked before the form opens. | No child ticket on the order: show "**Add a child ticket first**" and open Add to this order. It does not sell both in one step. |
@@ -175,7 +175,7 @@ progress from staging or production; both must have the same fixes deployed.*
 | # | Ticket | Build | Owner's answers |
 |---|---|---|---|
 | B1 | SCRUM-1284 iPad keyboard | Every typed field opens the iPad keyboard, starting with the discount field. Windows such as the discount voucher window sit above the keyboard. | The owner checks this on the park iPad after the release. |
-| B2 | SCRUM-1286 vouchers on production | See the B2 steps below this table. | Free items: Free Kids Pizza, OTO CS bracelet, Mystery Box; create any that is missing. **Held:** use at the restaurant (see section 8). |
+| B2 | SCRUM-1286 vouchers on production | See the B2 steps below this table. | Free items: Free Kids Pizza, OTO CS bracelet, Mystery Box; create any that is missing. Restaurant use answered 08:41: see step 6 below. |
 | B3 | SCRUM-1288 one voucher per child | One voucher per child ticket. Several children of the same family or guardian stack on the same order, and each voucher applies to its own child's line. The second-voucher refusal (`vouchers.ts` ~1943) and the combination check (~2355) change accordingly. | A percentage voucher applies to **the item the voucher offers**, not the whole bill. |
 | B4 | SCRUM-1287 free pizza held on the order | Scanning the pizza voucher adds a ฿0 "held" line. "Send pizza to kitchen" on the order in History sends it when the child asks. Held lines never block Close Day and never change totals. **Never press Send on staging**: proof is the tests plus the window before pressing. | A held pizza not sent by the end of the park day **counts as used**. |
 
@@ -191,7 +191,12 @@ types. Its free-item types are not linked to products.
    `tillVoucher.ts`) and never opens it. Test it on one code of every type.
 5. Find what still prints web-link QR codes today. If it is our booth, print the plain code. If
    it is the old hosted app, report it only.
-6. Production gets these at gate G4 tonight.
+6. The Airport, School and Google review flyers say "off admission or restaurant". The owner
+   answered (08:41): the voucher works **once, at reception or the restaurant, whichever comes
+   first**, and is then spent everywhere. Admission stays as rehearsed; the restaurant till accepts
+   the same voucher. The F&B screens are section-2 files of the parallel rules: claim them, and
+   leave `FnbPayment.tsx` until Agent A has landed SCRUM-1279.
+7. Production gets these at gate G4 tonight.
 
 ## 7. Release cut and tonight's production release
 
@@ -232,14 +237,11 @@ additive. A box goes back to its previous release folder. Tell the owner at once
 **Tills.** Nobody restarts a till for the release. Each till takes the new page at its next
 reload, at the latest at the morning start.
 
-## 8. Waiting on the owner (asked 12 Dec)
+## 8. Waiting on the owner
 
-1. **SCRUM-1280:** the guest types a phone that belongs to **another** member.
-2. **SCRUM-1286:** the Airport, School and Google-review flyers say "off admission **or
-   restaurant**". Until he answers, they install as admission vouchers (as rehearsed), and the
-   restaurant refers these claims to the lead.
-3. SCRUM-1263 (weekend price days: four questions) and SCRUM-1270 (start float: three
-   decisions) are **not** in today's work.
+Both questions asked this morning are answered (08:41): SCRUM-1280 in row A6, SCRUM-1286 in the B2
+steps. SCRUM-1263 (weekend price days: four questions) and SCRUM-1270 (start float: three
+decisions) are **not** in today's work.
 
 ## 9. Reports
 
