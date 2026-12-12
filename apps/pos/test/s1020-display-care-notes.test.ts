@@ -182,6 +182,9 @@ describe('SCRUM-1020 (2): an emptied note is never sent without the family\'s pl
     expect(form.byTest('public-consent-allergies-none')[0]!.props.checked).toBe(true);
     expect(form.text()).not.toContain('superviseConsent.careClearedLine');
     expect(form.button('Save change')!.props.disabled).toBe(false);
+    (form.button('Save change')!.props.onClick as () => void)();
+    expect(form.button('All correct')).toBeDefined();
+    expect(form.text()).not.toContain(PEANUTS);
     form.view.unmount();
   });
 
