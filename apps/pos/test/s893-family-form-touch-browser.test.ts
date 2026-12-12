@@ -747,7 +747,7 @@ describe.skipIf(!harness)('SCRUM-963 (4): a finger’s presses on the display’
  */
 async function numberBoxClear(page: Page) {
   return page.evaluate(() => {
-    const box = document.querySelector('button.h-16.flex-1[aria-label]')!;
+    const box = Array.from(document.querySelectorAll('div.h-16.flex-1')).find(el => el.textContent?.includes('8X XXX XXXX'))!;
     const button = document.querySelector('[aria-label="Change language"]')!;
     let scroller = box.parentElement;
     while (scroller && getComputedStyle(scroller).overflowY !== 'auto') scroller = scroller.parentElement;
