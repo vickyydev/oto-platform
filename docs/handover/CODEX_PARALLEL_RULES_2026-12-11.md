@@ -125,7 +125,7 @@ attached. Never Done.
 | A | SCRUM-1282 | sale-printing.ts, packages/print/src, shared sale-print and print document fields, packages/box-agent source. Local band template and till offer only. | 09:58 Bangkok |
 | A | SCRUM-1277 | Migration 0164 and its schema for optional confirmation translations, shared supervision and display-consent types, generated API types. | 09:54 Bangkok |
 | A | SCRUM-1276, SCRUM-1278, SCRUM-1284 | SaleDetail.tsx, Till.tsx, ManualDiscountModal.tsx, packages/shared/src/refund.ts and refund-receipt.ts. Evening staging work. | 09:44 Bangkok |
-| B | SCRUM-1273, SCRUM-1280 | Shared source files released. Staging api first, then pos and pos-web. Staging walk from 09:50 Bangkok to 10:10 at the ZZ TEST till. | 09:40 Bangkok |
+| B | SCRUM-1273, SCRUM-1280 | PublicConsentCapture.tsx and the guest completion test claimed for a timing correction after the staging walk measured 1.081 seconds. Staging walk from 09:50 Bangkok to 10:10 at the ZZ TEST till. | 09:40 Bangkok |
 
 
 ## 12 December 2026 update
