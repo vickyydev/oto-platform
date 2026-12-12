@@ -68,7 +68,7 @@ describe('SCRUM-963 (2) — the language list follows the screen’s look', () =
 
   it('the display’s form gives its choices the finger’s height its pill has', () => {
     expect(src('components/shared/LanguageSwitcher.tsx')).toContain("}${buttonClassName ? ` ${buttonClassName}` : ''}`}");
-    expect(src('components/till/PublicConsentCapture.tsx')).toContain('<LanguageSwitcher variant="dark" buttonClassName={DISPLAY_TOUCH} />');
+    expect(src('components/till/PublicConsentCapture.tsx')).toContain('<LanguageSwitcher buttonClassName="min-h-11" />');
   });
 });
 
@@ -127,8 +127,11 @@ describe('SCRUM-963 (4) — a finger’s presses on the family’s screens', () 
 
   it('the display’s own form gives them its touch size, and its age picker the touch presses; its read-only copy does not', () => {
     const display = src('components/till/PublicConsentCapture.tsx');
-    expect(display).toContain('channelClassName={touch}');
-    expect(display).toContain('disabled={locked} className="mt-2" matchSurface touch={!mirror}');
+    expect(display).toContain('pillClassName="df-channel"');
+    const css = src('components/till/dropoff.css');
+    expect(css).toMatch(/\.df-card \.df-channel \{[^}]+height: clamp\(44px,/);
+    expect(display).toContain('df-popup df-age-popup ${theme}');
+    expect(css).toMatch(/\.df-age-popup button \{ min-height: 44px; min-width: 44px;/);
     expect(src('components/till/ConsentCapture.tsx')).toContain('channelClassName={phoneScroll ? DISPLAY_TOUCH : undefined}');
     // The returning family's review on the display; not the till's own copy of it.
     expect(src('components/shared/SavedChildrenReview.tsx')).toMatch(/matchSurface\r?\n[^\n]*\n\s*touch=\{publicMode\}/);
