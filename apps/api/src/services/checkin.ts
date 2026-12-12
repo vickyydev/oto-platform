@@ -593,16 +593,10 @@ async function assertPrepaidItems(
   }
 }
 
-/**
- * The server's own resolution of a child's service from the age, refusing a
- * gate that resolved something else. A mandatory requirement is the only
- * service it may carry; a child with no requirement may opt in to the same
- * flow at no fee ('none', R-86). A child the waiver covered never reaches a
- * registration — they stay a plain ticket.
- */
+/** The age band sets the minimum. A family may always choose a nanny. */
 function assertService(c: RegistrationChildInput, policy: SupervisionPolicy): void {
   const base = resolveRequirement(c.ageYears, policy);
-  if (base === c.service) return;
+  if (base === c.service || c.service === 'nanny') return;
   throw errors.conflict(
     'SERVICE_MISMATCH',
     base === 'none'

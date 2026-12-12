@@ -225,15 +225,13 @@ export async function createSupervisionAddition(tx: Tx, actor: ActorContext, sou
   if (!reg?.consentRecordedAt) {
     throw errors.conflict('CONSENT_REQUIRED', 'The guardian has not given consent yet — finish the form on the customer screen.');
   }
-  // The age rules, again on the platform: the form's registration already
-  // refused a service the age does not give; a child who needs none was let
-  // through there as an opt-in, and is stopped here: there is nothing to add.
+  // The same minimum care applies when staff add a service after admission.
   const config = await supervisionConfigOf(tx, source.branchId);
   const required = resolveRequirement(stay.childAgeYears, config.policy);
-  if (required === 'none' || stay.service === 'none') {
+  if (stay.service === 'none' || required === 'none' && stay.service !== 'nanny') {
     throw errors.conflict('SUPERVISION_ADDITION_NO_SERVICE', SUPERVISION_ADDITION_REFUSALS.noService);
   }
-  if (stay.service !== required) {
+  if (stay.service !== 'nanny' && stay.service !== required) {
     throw errors.conflict('SERVICE_MISMATCH',
       `${stay.childName} is ${stay.childAgeYears} and needs ${requirementLabel(required)}, not ${requirementLabel(stay.service)} — check the age.`,
       { checkinId: stay.id, required });

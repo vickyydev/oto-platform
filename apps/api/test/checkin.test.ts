@@ -266,6 +266,12 @@ describe('POST /checkin/registrations', () => {
     expect(missing.json().error.code).toBe('CONFIRMATIONS_REQUIRED');
   });
 
+  it.each([7, 11])('accepts the family’s choice of nanny for a child aged %i', async ageYears => {
+    const response = await register([childBody({ ageYears, service: 'nanny' })]);
+    expect(response.statusCode).toBe(200);
+    expect(response.json().children[0].service).toBe('nanny');
+  });
+
   it('resolves the service again from the age and refuses a gate that disagrees', async () => {
     const res = await register([childBody({ ageYears: 3, service: 'drop_off' })]);
     expect(res.statusCode).toBe(409);
