@@ -466,7 +466,6 @@ export default function History() {
     <div className="h-[100dvh] w-full flex flex-col bg-background text-foreground overflow-hidden">
       {/* Header */}
       <StationHeader active="history" />
-      <GuestTabs park={branchApiId} />
 
       {/* Body */}
       {/* SCRUM-1236 — the owner's History page: 14px over, 20px each side. */}
@@ -716,7 +715,10 @@ export default function History() {
                       </button>
                     ))}
                   </div>
-                  {branchApiId && <WaitingFoodPickups key={branchApiId} branchId={branchApiId} timeZone={timeZone} onOpenSale={setSelected} />}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {branchApiId && <WaitingFoodPickups key={branchApiId} branchId={branchApiId} timeZone={timeZone} onOpenSale={setSelected} />}
+                    <GuestTabs park={branchApiId} />
+                  </div>
                 </div>
                 {lookupCaption ? (
                   <span className="text-xs text-muted-foreground" data-testid="search-lookup">

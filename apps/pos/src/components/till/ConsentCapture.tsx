@@ -13,7 +13,7 @@ import { ChannelSelector, PhoneInput } from '@/components/shared/PhoneInput';
 import { TouchText } from './TouchText';
 import { DISPLAY_TOUCH, NARROW_BAR, NARROW_HEAD, NARROW_LINE, PHONE_SCROLL, PHONE_SCROLL_FORM, PHONE_SHORT_BAR, PHONE_SHORT_LINE, SHORT_HIDE } from './consentFormLayout';
 import { kioskFlags } from '@/lib/kioskFlags';
-import { Checkbox } from '@/components/ui/checkbox';
+import { ConsentCheckbox } from './ConsentCheckbox';
 import { CameraCapture } from '@/components/shared/CameraCapture';
 import type { DisplayPhotoOffer } from '@/lib/displayPhoto';
 import { ChildFoodProvisionPicker, type ChildFoodMenu } from '@/components/shared/ChildFoodProvisionPicker';
@@ -537,7 +537,7 @@ export function ConsentCapture({
                       {/* SCRUM-1053 — the display's tick, on this half too. */}
                       {careTicked(slot) && careOf(slot).asksTick && (
                         <label className="mt-3 flex w-full items-start gap-4 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 text-left">
-                          <Checkbox checked={slot.careNoneConfirmed === true} data-testid="consent-allergies-none"
+                          <ConsentCheckbox checked={slot.careNoneConfirmed === true} data-testid="consent-allergies-none"
                             onCheckedChange={(value) => tickNoCare(slot, value === true)}
                             className="mt-1 h-6 w-6 border-foreground/30 data-[state=checked]:bg-primary" />
                           <span className="text-lg leading-snug text-foreground/80">
@@ -601,7 +601,7 @@ export function ConsentCapture({
                   {!includedTickOffline && showsOrderWithIncluded(slot, includedCreditTHB?.(slot) ?? 0) && (
                     <label htmlFor={`${lineId}-included-${slot.id}`}
                       className={cn(LINE, 'mt-3', ticksReadOnly ? 'cursor-default' : 'cursor-pointer')}>
-                      <Checkbox
+                      <ConsentCheckbox
                         id={`${lineId}-included-${slot.id}`}
                         checked={slot.orderWithIncludedCredit === true}
                         disabled={ticksReadOnly}
@@ -695,7 +695,7 @@ export function ConsentCapture({
                         htmlFor={`${lineId}-contact`}
                         className={cn(LINE, tickable ? 'cursor-pointer' : 'cursor-default')}
                       >
-                        <Checkbox
+                        <ConsentCheckbox
                           id={`${lineId}-contact`}
                           checked={contactConfirmed}
                           disabled={!tickable}
@@ -721,7 +721,7 @@ export function ConsentCapture({
               htmlFor={`${lineId}-consent`}
               className={cn(LINE, ticksReadOnly ? 'cursor-default' : 'cursor-pointer')}
             >
-              <Checkbox
+              <ConsentCheckbox
                 id={`${lineId}-consent`}
                 checked={consentAck}
                 disabled={ticksReadOnly}
@@ -758,7 +758,7 @@ export function ConsentCapture({
                   htmlFor={boxId}
                   className={cn(LINE, ticksReadOnly ? 'cursor-default' : 'cursor-pointer')}
                 >
-                  <Checkbox
+                  <ConsentCheckbox
                     id={boxId}
                     checked={checked}
                     disabled={ticksReadOnly}

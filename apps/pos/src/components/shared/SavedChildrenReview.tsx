@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SavedChild } from '@/types';
 import { type SupervisedSlot, slotAge } from '@/components/till/SupervisionGate';
 import { ChildDobPicker } from '@/components/shared/ChildDobPicker';
@@ -121,6 +121,25 @@ export function SavedChildrenReview<Child extends SavedChildrenReviewChoice>({
     [slots],
   );
 
+  const [confirmedHere, setConfirmedHere] = useState<string | null>(null);
+  const latestContinue = useRef(onContinue);
+  latestContinue.current = onContinue;
+  const form = useRef<HTMLDivElement>(null);
+  const familyReview = detailsStore === 'member-record';
+  const confirmationSaved = confirmedHere !== null && confirmedIds.includes(confirmedHere);
+  useEffect(() => {
+    if (!familyReview || !confirmationSaved || busy) return;
+    if (!canContinue) {
+      form.current?.querySelector<HTMLElement>('[data-review-missing="true"]')?.scrollIntoView?.({ block: 'center' });
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setConfirmedHere(null);
+      latestContinue.current();
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [familyReview, confirmationSaved, canContinue, busy, confirmedHere]);
+
   return (
     <div className="flex h-full w-full flex-col bg-[image:var(--cd-gradient)] text-foreground">
       <div className="shrink-0 px-8 pt-8 pb-4 text-center">
@@ -136,7 +155,7 @@ export function SavedChildrenReview<Child extends SavedChildrenReviewChoice>({
         </p>
       </div>
 
-      <div className="flex-1 space-y-5 overflow-y-auto px-8 pb-6">
+      <div ref={form} className="flex-1 space-y-5 overflow-y-auto px-8 pb-6">
         {slots.map((slot, idx) => {
           const prefilled = !!slot.savedChildId;
           const confirmed = confirmedIds.includes(slot.id);
@@ -144,6 +163,7 @@ export function SavedChildrenReview<Child extends SavedChildrenReviewChoice>({
             ? childReviewAge(slot.dateOfBirth, publicReferenceDate) : slotAge(slot);
           const aged = effectiveAge !== null && (!publicMode || effectiveAge <= 17);
           const named = slot.name.trim().length > 0;
+          const missing = familyReview && confirmationSaved && (!named || !aged || prefilled && !confirmed);
           // Saved children selectable for THIS slot: unassigned ones + its own.
           const pickable = savedChildren.filter(
             (c) => !assignedIds.has(c.id) || c.id === slot.savedChildId,
@@ -153,12 +173,14 @@ export function SavedChildrenReview<Child extends SavedChildrenReviewChoice>({
             <div
               key={slot.id}
               data-testid="saved-child-review-card"
-              className={`rounded-3xl border p-6 transition-colors ${
+              data-review-missing={missing}
+              className={`rounded-3xl border p-6 transition-colors data-[review-missing=true]:ring-2 data-[review-missing=true]:ring-primary ${
                 confirmed
                   ? 'border-emerald-500/40 bg-emerald-500/5'
                   : 'border-foreground/10 bg-foreground/5'
               }`}
             >
+              {missing && <p role="status" className="mb-2 font-semibold">{t(!named ? 'dropoffForm.needChildName' : !aged ? 'dropoffForm.needChildAge' : 'childReview.stillCorrect')}</p>}
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <Badge variant="secondary" className="gap-1.5 px-3 py-1.5 text-base">
                   <Baby className="h-4 w-4" /> {t('childReview.childN', { n: idx + 1 })}
@@ -248,7 +270,7 @@ export function SavedChildrenReview<Child extends SavedChildrenReviewChoice>({
                     size="lg"
                     className="h-12 rounded-2xl px-6 text-lg font-bold"
                     disabled={busy || !named || !aged}
-                    onClick={() => onConfirmSlot(slot.id)}
+                    onClick={() => { setConfirmedHere(slot.id); onConfirmSlot(slot.id); }}
                   >
                     <Check className="mr-2 h-5 w-5" /> {t('common.confirm')}
                   </Button>
@@ -334,7 +356,7 @@ export function SavedChildrenReview<Child extends SavedChildrenReviewChoice>({
             size="lg"
             disabled={busy || !canContinue}
             className="h-14 flex-1 rounded-2xl text-lg font-bold gap-2"
-            onClick={onContinue}
+            onClick={() => { setConfirmedHere(null); onContinue(); }}
           >
             {publicMode ? t('common.done') : t('common.continue')}
             <ArrowRight className="h-5 w-5" />

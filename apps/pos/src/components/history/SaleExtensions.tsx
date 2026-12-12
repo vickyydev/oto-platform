@@ -758,7 +758,7 @@ export function ExtensionPayment({
             </p>
           )}
           <p className="text-[11px] text-muted-foreground">
-            A supervised child&apos;s check-in timer gets the added time once it is paid.
+            Pay now adds time after payment. Pay later adds time now, and the family pays at collection.
           </p>
           {!charge && !resume && (
             <Button
