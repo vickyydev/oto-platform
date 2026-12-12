@@ -122,6 +122,7 @@ attached. Never Done.
 
 | Agent | Ticket | Files or folders | Since |
 | --- | --- | --- | --- |
+| A | SCRUM-1279, SCRUM-1271, SCRUM-1274, SCRUM-1262 | FnbPayment.tsx and docs/progress/STATUS.md | 09:02 Bangkok |
 
 
 ## 12 December 2026 update
