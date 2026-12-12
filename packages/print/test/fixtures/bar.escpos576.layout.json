@@ -104,31 +104,24 @@
     },
     {
       "k": "text",
-      "x": 22,
-      "baselineY": 467,
+      "x": 160,
+      "baselineY": 459,
       "w": 242,
       "sizeDots": 28,
       "weight": "bold",
       "text": "NOTE: Less sweet"
     },
     {
-      "k": "invert",
-      "x": 14,
-      "y": 438,
-      "w": 258,
-      "h": 41
-    },
-    {
       "k": "dashes",
       "x": 14,
-      "y": 498,
+      "y": 479,
       "w": 548,
       "t": 1
     },
     {
       "k": "text",
       "x": 14,
-      "baselineY": 573,
+      "baselineY": 554,
       "w": 87,
       "sizeDots": 76,
       "weight": "bold",
@@ -137,7 +130,7 @@
     {
       "k": "text",
       "x": 160,
-      "baselineY": 575,
+      "baselineY": 556,
       "w": 328,
       "sizeDots": 46,
       "weight": "bold",
@@ -146,7 +139,7 @@
     {
       "k": "text",
       "x": 26,
-      "baselineY": 631,
+      "baselineY": 612,
       "w": 483,
       "sizeDots": 28,
       "weight": "bold",
@@ -155,7 +148,7 @@
     {
       "k": "text",
       "x": 26,
-      "baselineY": 663,
+      "baselineY": 644,
       "w": 233,
       "sizeDots": 28,
       "weight": "bold",
@@ -164,21 +157,21 @@
     {
       "k": "stroke",
       "x": 14,
-      "y": 597,
+      "y": 578,
       "w": 548,
       "h": 88
     },
     {
       "k": "rect",
       "x": 14,
-      "y": 706,
+      "y": 687,
       "w": 548,
       "h": 3
     },
     {
       "k": "text",
       "x": 14,
-      "baselineY": 744,
+      "baselineY": 725,
       "w": 102,
       "sizeDots": 28,
       "weight": "bold",

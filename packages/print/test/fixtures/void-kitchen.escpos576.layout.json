@@ -1,6 +1,6 @@
 {
   "widthDots": 576,
-  "heightDots": 985,
+  "heightDots": 966,
   "overflow": [],
   "items": [
     {
@@ -147,31 +147,24 @@
     },
     {
       "k": "text",
-      "x": 22,
-      "baselineY": 672,
+      "x": 160,
+      "baselineY": 664,
       "w": 182,
       "sizeDots": 28,
       "weight": "bold",
       "text": "NOTE: No dip"
     },
     {
-      "k": "invert",
-      "x": 14,
-      "y": 642,
-      "w": 198,
-      "h": 48
-    },
-    {
       "k": "dashes",
       "x": 14,
-      "y": 709,
+      "y": 690,
       "w": 548,
       "t": 1
     },
     {
       "k": "text",
       "x": 14,
-      "baselineY": 784,
+      "baselineY": 765,
       "w": 87,
       "sizeDots": 76,
       "weight": "bold",
@@ -180,7 +173,7 @@
     {
       "k": "text",
       "x": 160,
-      "baselineY": 787,
+      "baselineY": 768,
       "w": 386,
       "sizeDots": 46,
       "weight": "bold",
@@ -189,7 +182,7 @@
     {
       "k": "text",
       "x": 26,
-      "baselineY": 854,
+      "baselineY": 835,
       "w": 483,
       "sizeDots": 28,
       "weight": "bold",
@@ -198,7 +191,7 @@
     {
       "k": "text",
       "x": 26,
-      "baselineY": 886,
+      "baselineY": 867,
       "w": 233,
       "sizeDots": 28,
       "weight": "bold",
@@ -207,21 +200,21 @@
     {
       "k": "stroke",
       "x": 14,
-      "y": 820,
+      "y": 801,
       "w": 548,
       "h": 88
     },
     {
       "k": "rect",
       "x": 14,
-      "y": 929,
+      "y": 910,
       "w": 548,
       "h": 3
     },
     {
       "k": "text",
       "x": 14,
-      "baselineY": 967,
+      "baselineY": 948,
       "w": 102,
       "sizeDots": 28,
       "weight": "bold",
